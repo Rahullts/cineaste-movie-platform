@@ -147,8 +147,12 @@ interface UserContextValue {
   authError: string | null;
   clearAuthError: () => void;
   retryProfileSetup: () => Promise<void>;
-  updateProfile: (updates: Partial<UserProfile>) => Promise<void> | void;
-  updateSettings: (updates: Partial<UserSettings>) => Promise<void> | void;
+  updateProfile: (
+    updates: Partial<UserProfile>
+  ) => Promise<{ ok: boolean; error?: string }> | void;
+  updateSettings: (
+    updates: Partial<UserSettings>
+  ) => Promise<{ ok: boolean; error?: string }> | void;
   updateSubscription: (updates: Partial<UserSubscription>) => Promise<void> | void;
   resetUserData: () => void;
   signOut: () => Promise<void>;
@@ -296,7 +300,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             "Sci-Fi",
             "Thriller",
           ],
-          favorite_languages: profile?.language ? [profile.language] : ["English"],
+          favorite_languages: profile?.language
+            ? profile.language
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : ["English"],
           member_since: profile?.member_since || "Member",
           subscription,
           settings: {
@@ -471,8 +480,33 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   };
 
-  const updateProfile = async (updates: Partial<UserProfile>) => {
-    const updated = { ...user, ...updates };
+  const updateProfile = async (
+    updates: Partial<UserProfile>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const previousUser = user;
+    const sanitizedUpdates: Partial<UserProfile> = { ...updates };
+    if (typeof sanitizedUpdates.display_name === "string") {
+      sanitizedUpdates.display_name = sanitizedUpdates.display_name.trim().slice(0, 80);
+      if (!sanitizedUpdates.display_name) {
+        const msg = "Display name cannot be empty.";
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
+    }
+    if (typeof sanitizedUpdates.handle === "string") {
+      sanitizedUpdates.handle = sanitizedUpdates.handle
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "")
+        .slice(0, 32);
+      if (sanitizedUpdates.handle.length < 2) {
+        const msg = "Handle must contain at least 2 alphanumeric or underscore characters.";
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
+    }
+
+    const updated = { ...user, ...sanitizedUpdates };
     saveUserLocal(updated);
 
     const supabase = getBrowserClient();
@@ -480,17 +514,45 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       const payload: any = {
         updated_at: new Date().toISOString(),
       };
-      if (updates.display_name !== undefined) payload.display_name = updates.display_name;
-      if (updates.handle !== undefined) payload.username = updates.handle;
-      if (updates.bio !== undefined) payload.bio = updates.bio;
-      if (updates.avatar_url !== undefined) payload.avatar_url = updates.avatar_url;
-      if (updates.favorite_genres !== undefined) payload.preferred_genres = updates.favorite_genres;
+      if (sanitizedUpdates.display_name !== undefined) payload.display_name = sanitizedUpdates.display_name;
+      if (sanitizedUpdates.handle !== undefined) payload.username = sanitizedUpdates.handle;
+      if (sanitizedUpdates.bio !== undefined) payload.bio = sanitizedUpdates.bio.slice(0, 500);
+      if (sanitizedUpdates.avatar_url !== undefined) payload.avatar_url = sanitizedUpdates.avatar_url;
+      if (sanitizedUpdates.favorite_genres !== undefined) {
+        payload.preferred_genres = sanitizedUpdates.favorite_genres;
+      }
+      if (sanitizedUpdates.favorite_languages !== undefined) {
+        payload.language = sanitizedUpdates.favorite_languages
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .join(",")
+          .slice(0, 120);
+      }
 
-      await supabase.from("profiles").update(payload).eq("id", user.id);
+      const { error } = await supabase
+        .from("profiles")
+        .update(payload)
+        .eq("id", user.id);
+
+      if (error) {
+        saveUserLocal(previousUser);
+        const msg =
+          error.code === "23505"
+            ? "That handle is already taken by another account."
+            : `Failed to save profile changes: ${error.message}`;
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
     }
+
+    setAuthError(null);
+    return { ok: true };
   };
 
-  const updateSettings = async (updates: Partial<UserSettings>) => {
+  const updateSettings = async (
+    updates: Partial<UserSettings>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const previousUser = user;
     const updatedSettings = { ...user.settings, ...updates };
     const updatedUser = { ...user, settings: updatedSettings };
     saveUserLocal(updatedUser);
@@ -514,11 +576,41 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       if (updates.reduce_motion !== undefined) payload.reduce_motion = updates.reduce_motion;
       if (updates.high_contrast !== undefined) payload.high_contrast = updates.high_contrast;
 
-      await supabase.from("user_preferences").upsert({
-        user_id: user.id,
-        ...payload,
-      });
+      const { error } = await supabase.from("user_preferences").upsert(
+        {
+          user_id: user.id,
+          ...payload,
+        },
+        { onConflict: "user_id" }
+      );
+
+      if (error) {
+        saveUserLocal(previousUser);
+        const msg = `Failed to save settings: ${error.message}`;
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      }
+
+      if (updates.language !== undefined) {
+        const { error: langErr } = await supabase
+          .from("profiles")
+          .update({
+            language: updates.language.slice(0, 120),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", user.id);
+
+        if (langErr) {
+          saveUserLocal(previousUser);
+          const msg = `Failed to save language preference: ${langErr.message}`;
+          setAuthError(msg);
+          return { ok: false, error: msg };
+        }
+      }
     }
+
+    setAuthError(null);
+    return { ok: true };
   };
 
   const updateSubscription = (updates: Partial<UserSubscription>) => {

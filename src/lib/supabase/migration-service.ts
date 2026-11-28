@@ -283,17 +283,35 @@ export async function migrateLocalDataToSupabase(
         }
       }
 
-      // 4. Migrate Timeline Activities (strictly viewed, added, watched)
+      // 4. Migrate Timeline Activities preserving client event_type in metadata
       if (localActivities.length > 0) {
-        const validTypes = new Set(["viewed", "added", "watched"]);
+        const validTypes = new Set([
+          "viewed",
+          "added",
+          "watched",
+          "favorited",
+          "rated",
+          "reviewed",
+          "created_collection",
+          "collection_created",
+          "collected",
+          "imported",
+        ]);
         const filteredActivities = localActivities.filter((a) => validTypes.has(a.type));
 
         for (const act of filteredActivities) {
+          const dbType: "viewed" | "added" | "watched" =
+            act.type === "viewed"
+              ? "viewed"
+              : act.type === "watched" || act.type === "rated" || act.type === "reviewed"
+              ? "watched"
+              : "added";
+
           const { data: existingAct } = await supabase
             .from("movie_activities")
             .select("id")
             .eq("user_id", userId)
-            .eq("activity_type", act.type as any)
+            .eq("activity_type", dbType)
             .eq("occurred_at", act.occurred_at || "")
             .maybeSingle();
 
@@ -311,13 +329,22 @@ export async function migrateLocalDataToSupabase(
             if (m) catalogMovieId = m.id;
           }
 
+          const mergedMetadata = {
+            ...(act.metadata || {}),
+            event_type: act.type,
+            ...(act.title ? { title: act.title } : {}),
+            ...(act.poster_path ? { poster_path: act.poster_path } : {}),
+            ...(act.rating !== undefined ? { rating: act.rating } : {}),
+            ...(act.review !== undefined ? { review: act.review } : {}),
+          };
+
           const { error: actErr } = await supabase.from("movie_activities").insert({
             user_id: userId,
             movie_id: catalogMovieId,
             tmdb_id: act.tmdb_id || null,
-            activity_type: act.type as "viewed" | "added" | "watched",
+            activity_type: dbType,
             occurred_at: act.occurred_at || new Date().toISOString(),
-            metadata: act.metadata ? (act.metadata as any) : null,
+            metadata: mergedMetadata as any,
             created_at: new Date().toISOString(),
           });
 

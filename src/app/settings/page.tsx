@@ -133,11 +133,15 @@ function SettingsContent() {
     }, 3200);
   };
 
-  const handleSettingChange = <K extends keyof UserSettings>(
+  const handleSettingChange = async <K extends keyof UserSettings>(
     key: K,
     value: UserSettings[K]
   ) => {
-    updateSettings({ [key]: value });
+    const res = await updateSettings({ [key]: value });
+    if (res && !res.ok) {
+      showToast(res.error || "Failed to save preference");
+      return;
+    }
     showToast("Preferences saved");
   };
 

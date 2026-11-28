@@ -3,9 +3,30 @@ import { NextResponse } from "next/server";
 const BASE44_APP_ID = "6a60f806337b57053bc5bc05";
 const BASE44_PROXY_URL = `https://eminent-cine-vault-flow.base44.app/api/apps/${BASE44_APP_ID}/functions/tmdbProxy`;
 
-// In-memory cache for ultra-fast, zero-500 response delivery
+// In-memory LRU cache for ultra-fast, bounded-memory response delivery
 const memoryCache = new Map<string, { data: any; expiry: number }>();
 const CACHE_TTL_MS = 1000 * 60 * 15; // 15 minutes
+const MAX_CACHE_ENTRIES = 300;
+
+function getTmdbCache(key: string) {
+  const hit = memoryCache.get(key);
+  if (!hit) return null;
+  if (hit.expiry <= Date.now()) {
+    memoryCache.delete(key);
+    return null;
+  }
+  memoryCache.delete(key);
+  memoryCache.set(key, hit);
+  return hit.data;
+}
+
+function setTmdbCache(key: string, data: any) {
+  if (memoryCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = memoryCache.keys().next().value;
+    if (oldest) memoryCache.delete(oldest);
+  }
+  memoryCache.set(key, { data, expiry: Date.now() + CACHE_TTL_MS });
+}
 
 const CURATED_MOVIES = [
   {
@@ -402,9 +423,18 @@ function scoreVibeMatch(movie: any, rawPrompt: string, targetGenres: number[]): 
 }
 
 export async function POST(request: Request) {
+  let payload: Record<string, any>;
   try {
-    const payload = await request.json();
+    const parsed = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+    }
+    payload = parsed;
+  } catch {
+    return NextResponse.json({ error: "Malformed JSON body." }, { status: 400 });
+  }
 
+  try {
     // Normalize detail/details action aliases
     if (payload.action === "detail") {
       payload.action = "details";
@@ -415,10 +445,18 @@ export async function POST(request: Request) {
       payload.language = payload.with_original_language;
     }
 
+    if ((payload.action === "details" || payload.action === "person") && payload.id !== undefined) {
+      const numericId = Number(payload.id);
+      if (!Number.isInteger(numericId) || numericId <= 0) {
+        return NextResponse.json({ error: "Invalid TMDB identifier." }, { status: 400 });
+      }
+      payload.id = numericId;
+    }
+
     const cacheKey = JSON.stringify(payload);
-    const cached = memoryCache.get(cacheKey);
-    if (cached && cached.expiry > Date.now()) {
-      return NextResponse.json(cached.data);
+    const cachedData = getTmdbCache(cacheKey);
+    if (cachedData) {
+      return NextResponse.json(cachedData);
     }
 
     // Handle AI Vibe Search using LIVE TMDB discovery & search (never fabricating unrelated movies)
@@ -511,7 +549,7 @@ export async function POST(request: Request) {
         total_results: ranked.length,
       };
 
-      memoryCache.set(cacheKey, { data: aiResponse, expiry: Date.now() + CACHE_TTL_MS });
+      setTmdbCache(cacheKey, aiResponse);
       return NextResponse.json(aiResponse);
     }
 
@@ -546,7 +584,7 @@ export async function POST(request: Request) {
             total_results: uniqueRecs.length,
             results: uniqueRecs,
           };
-          memoryCache.set(cacheKey, { data: recPayload, expiry: Date.now() + CACHE_TTL_MS });
+          setTmdbCache(cacheKey, recPayload);
           return NextResponse.json(recPayload);
         }
       } catch {
@@ -555,29 +593,74 @@ export async function POST(request: Request) {
       return NextResponse.json({ page: 1, total_pages: 1, total_results: 0, results: [] });
     }
 
-    // Attempt remote upstream fetch with 6-second timeout
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-      const response = await fetch(BASE44_PROXY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data && (Array.isArray(data.results) || Array.isArray(data.genres) || data.title)) {
-          memoryCache.set(cacheKey, { data, expiry: Date.now() + CACHE_TTL_MS });
-          return NextResponse.json(data);
-        }
+    // Dedicated Person profile + filmography action (never mixes with CURATED_MOVIES fallback)
+    if (payload.action === "person") {
+      if (!payload.id) {
+        return NextResponse.json({ error: "Missing person id." }, { status: 400 });
       }
-    } catch {
-      // Remote fetch failed or timed out — seamlessly fallback to curated data below
+      try {
+        const resp = await fetch(BASE44_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "person", id: payload.id }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.id && data.name) {
+            setTmdbCache(cacheKey, data);
+            return NextResponse.json(data);
+          }
+          if (data?.error) {
+            return NextResponse.json({ error: data.error }, { status: 404 });
+          }
+        }
+      } catch {
+        return NextResponse.json(
+          { error: "Unable to load person filmography right now." },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({ error: "Person not found." }, { status: 404 });
+    }
+
+    // Attempt remote upstream fetch with retry on transient timeout/5xx for single-item lookups
+    const maxAttempts = payload.action === "details" ? 2 : 1;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 7500);
+
+        const response = await fetch(BASE44_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data && (Array.isArray(data.results) || Array.isArray(data.genres) || data.title)) {
+            setTmdbCache(cacheKey, data);
+            return NextResponse.json(data);
+          }
+        }
+      } catch {
+        // Retry once on transient details fetch failure, otherwise fall through
+      }
+    }
+
+    if (payload.action === "details") {
+      return NextResponse.json(
+        { error: "Unable to fetch film details from catalog upstream right now." },
+        { status: 502 }
+      );
+    }
+
+    if (payload.action === "trendingPeople") {
+      return NextResponse.json({ results: [] });
     }
 
     // Fallback logic to guarantee a rich 200 OK response with real movies

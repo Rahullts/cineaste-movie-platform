@@ -27,22 +27,22 @@ const nextConfig = {
     return [
       {
         source: "/watched",
-        destination: "/watchlist?tab=watched",
+        destination: "/library?tab=watched",
         permanent: false,
       },
       {
         source: "/favorites",
-        destination: "/watchlist?tab=favorites",
+        destination: "/library?tab=favorites",
         permanent: false,
       },
       {
         source: "/collections",
-        destination: "/activity?tab=collections",
+        destination: "/library?tab=collections",
         permanent: false,
       },
       {
         source: "/import",
-        destination: "/activity?tab=import",
+        destination: "/library?tab=import",
         permanent: false,
       },
       {

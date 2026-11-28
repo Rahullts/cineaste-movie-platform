@@ -301,33 +301,54 @@ export async function fetchUserCollectionsResult(
     };
   }
 
-  const results: Collection[] = [];
+  if (collections.length === 0) {
+    return { data: [], error: null };
+  }
 
-  for (const col of collections) {
-    const { data: colMovies } = await supabase
-      .from("collection_movies")
-      .select(
-        `
-        tmdb_id,
-        position,
-        movies:movie_id (
-          id,
-          title,
-          poster_path,
-          backdrop_path,
-          release_date,
-          runtime,
-          vote_average
-        )
+  const colIds = collections.map((c) => c.id);
+  const { data: allColMovies, error: colMoviesErr } = await supabase
+    .from("collection_movies")
+    .select(
       `
+      collection_id,
+      tmdb_id,
+      position,
+      movies:movie_id (
+        id,
+        title,
+        poster_path,
+        backdrop_path,
+        release_date,
+        runtime,
+        vote_average
       )
-      .eq("collection_id", col.id)
-      .order("position", { ascending: true });
+    `
+    )
+    .in("collection_id", colIds)
+    .order("position", { ascending: true });
 
+  if (colMoviesErr) {
+    console.error("Error fetching collection movies batch:", colMoviesErr);
+    return {
+      data: [],
+      error: new Error(colMoviesErr.message),
+    };
+  }
+
+  const grouped = new Map<string, any[]>();
+  (allColMovies || []).forEach((row: any) => {
+    const cid = row.collection_id;
+    const bucket = grouped.get(cid);
+    if (bucket) bucket.push(row);
+    else grouped.set(cid, [row]);
+  });
+
+  const results: Collection[] = collections.map((col) => {
+    const colMovies = grouped.get(col.id) || [];
     const movieIds: number[] = [];
     const movies: Movie[] = [];
 
-    (colMovies || []).forEach((cm: any) => {
+    colMovies.forEach((cm: any) => {
       movieIds.push(cm.tmdb_id);
       const meta = cm.movies || {};
       movies.push({
@@ -342,7 +363,7 @@ export async function fetchUserCollectionsResult(
       });
     });
 
-    results.push({
+    return {
       id: col.id,
       title: col.name,
       description: col.description || undefined,
@@ -354,8 +375,8 @@ export async function fetchUserCollectionsResult(
       movies,
       created_at: col.created_at,
       updated_at: col.updated_at,
-    });
-  }
+    };
+  });
 
   return { data: results, error: null };
 }
@@ -408,9 +429,10 @@ export async function fetchUserActivitiesResult(
     error: null,
     data: data.map((row: any) => {
       const meta = row.movies || {};
+      const resolvedType = (row.metadata?.event_type || row.activity_type) as TimelineActivity["type"];
       return {
         id: row.id,
-        type: row.activity_type,
+        type: resolvedType,
         tmdb_id: row.tmdb_id,
         title: meta.title || row.metadata?.title || "Movie Event",
         poster_path: meta.poster_path || row.metadata?.poster_path,
@@ -440,8 +462,26 @@ export async function upsertUserMovieResult(
   movie: Movie
 ): Promise<RepoResult> {
   const tmdbId = Number(movie.tmdb_id || movie.id);
-  if (!tmdbId || Number.isNaN(tmdbId)) {
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
     return { ok: false, error: "Invalid TMDB movie ID." };
+  }
+
+  const allowedStatuses = new Set(["want", "watching", "watched", "dropped"]);
+  const validStatus =
+    movie.status && allowedStatuses.has(movie.status) ? movie.status : "want";
+
+  let normalizedRating: number | null = null;
+  if (typeof movie.rating === "number" && Number.isFinite(movie.rating) && movie.rating > 0) {
+    if (movie.rating < 0.5 || movie.rating > 10) {
+      return { ok: false, error: "Personal rating must be between 0.5 and 10." };
+    }
+    normalizedRating = Math.round(movie.rating * 10) / 10;
+  }
+
+  let normalizedReview: string | null = null;
+  if (typeof movie.review === "string") {
+    const trimmed = movie.review.trim();
+    normalizedReview = trimmed.length > 0 ? trimmed.slice(0, 8000) : null;
   }
 
   const catalogRes = await ensureCatalogMovieId(supabase, movie);
@@ -460,10 +500,10 @@ export async function upsertUserMovieResult(
       user_id: userId,
       movie_id: catalogRes.data,
       tmdb_id: tmdbId,
-      status: movie.status || "want",
+      status: validStatus,
       is_favorite: Boolean(movie.is_favorite),
-      personal_rating: movie.rating ?? null,
-      review: movie.review ?? null,
+      personal_rating: normalizedRating,
+      review: normalizedReview,
       watched_date: movie.watched_date ?? null,
       added_at: movie.created_date || nowIso,
       updated_at: nowIso,
@@ -555,12 +595,17 @@ export async function createUserCollectionResult(
     resolvedCatalogIds.push({ tmdbId, catalogId: catRes.data });
   }
 
+  const cleanName = (collection.title || "").trim().slice(0, 120);
+  if (!cleanName) {
+    return { ok: false, error: "Collection title is required." };
+  }
+
   const { data, error } = await supabase
     .from("collections")
     .insert({
       user_id: userId,
-      name: collection.title.trim(),
-      description: collection.description || null,
+      name: cleanName,
+      description: collection.description ? collection.description.trim().slice(0, 600) : null,
       color: collection.color || "#00D664",
       is_public: collection.is_public ?? true,
       cover_url: collection.cover_url || null,
@@ -726,8 +771,16 @@ export async function updateUserCollectionResult(
   const payload: any = {
     updated_at: new Date().toISOString(),
   };
-  if (updates.title) payload.name = updates.title.trim();
-  if (updates.description !== undefined) payload.description = updates.description;
+  if (updates.title !== undefined) {
+    const cleanTitle = updates.title.trim().slice(0, 120);
+    if (!cleanTitle) {
+      return { ok: false, error: "Collection title cannot be empty." };
+    }
+    payload.name = cleanTitle;
+  }
+  if (updates.description !== undefined) {
+    payload.description = updates.description ? updates.description.trim().slice(0, 600) : null;
+  }
   if (updates.color) payload.color = updates.color;
   if (updates.is_public !== undefined) payload.is_public = updates.is_public;
   if (updates.cover_url !== undefined) payload.cover_url = updates.cover_url;
@@ -845,17 +898,27 @@ export async function recordMovieActivityResult(
 
   const metadataPayload = {
     ...(activity.metadata || {}),
+    event_type: activity.type,
     ...(activity.title ? { title: activity.title } : {}),
     ...(activity.poster_path ? { poster_path: activity.poster_path } : {}),
     ...(activity.rating !== undefined ? { rating: activity.rating } : {}),
     ...(activity.review !== undefined ? { review: activity.review } : {}),
   };
 
+  // Map rich client timeline events onto the base SQL CHECK constraint ('viewed' | 'added' | 'watched')
+  // while preserving exact semantic `event_type` in metadata across reloads.
+  const dbActivityType: "viewed" | "added" | "watched" =
+    activity.type === "viewed"
+      ? "viewed"
+      : activity.type === "watched" || activity.type === "rated" || activity.type === "reviewed"
+      ? "watched"
+      : "added";
+
   const { error } = await supabase.from("movie_activities").insert({
     user_id: userId,
     movie_id: catalogMovieId,
     tmdb_id: activity.tmdb_id || null,
-    activity_type: activity.type as "viewed" | "added" | "watched",
+    activity_type: dbActivityType,
     occurred_at: activity.occurred_at || new Date().toISOString(),
     metadata: Object.keys(metadataPayload).length > 0 ? (metadataPayload as any) : null,
     created_at: new Date().toISOString(),

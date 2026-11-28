@@ -40,11 +40,20 @@ export async function POST(req: NextRequest) {
 
     // 3. User is verified administrator; process requested action using admin client
     const adminClient = createAdminClient() || supabase;
-    const body = await req.json();
-    const { action, payload } = body;
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
 
-    if (!action) {
+    const { action, payload } = body || {};
+
+    if (!action || typeof action !== "string") {
       return NextResponse.json({ error: "Missing required action" }, { status: 400 });
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return NextResponse.json({ error: "Missing or invalid payload object" }, { status: 400 });
     }
 
     let result: any = null;
@@ -52,7 +61,11 @@ export async function POST(req: NextRequest) {
     switch (action) {
       case "update_role": {
         const { targetUserId, newRole } = payload;
-        if (!targetUserId || !newRole || !["admin", "user"].includes(newRole)) {
+        if (
+          typeof targetUserId !== "string" ||
+          !targetUserId.trim() ||
+          !["admin", "user"].includes(newRole)
+        ) {
           return NextResponse.json({ error: "Invalid role payload" }, { status: 400 });
         }
 
@@ -77,13 +90,27 @@ export async function POST(req: NextRequest) {
 
       case "publish_announcement": {
         const { title, body: annBody, type, target } = payload;
+        if (
+          typeof title !== "string" ||
+          !title.trim() ||
+          typeof annBody !== "string" ||
+          !annBody.trim()
+        ) {
+          return NextResponse.json(
+            { error: "Announcement title and body are required" },
+            { status: 400 }
+          );
+        }
+        const safeType = ["info", "warning", "success"].includes(type) ? type : "info";
+        const safeTarget = ["all", "pro", "premium"].includes(target) ? target : "all";
+
         const { data, error } = await adminClient
           .from("admin_announcements")
           .insert({
-            title: title.trim(),
-            body: annBody.trim(),
-            type: type || "info",
-            target: target || "all",
+            title: title.trim().slice(0, 140),
+            body: annBody.trim().slice(0, 1500),
+            type: safeType,
+            target: safeTarget,
             is_active: true,
           })
           .select("id")
@@ -96,7 +123,7 @@ export async function POST(req: NextRequest) {
           action: "publish_announcement",
           target_type: "announcement",
           target_id: data.id,
-          details: { title },
+          details: { title: title.trim().slice(0, 140) },
         });
 
         result = { success: true, id: data.id };
@@ -105,6 +132,10 @@ export async function POST(req: NextRequest) {
 
       case "toggle_flag": {
         const { flagId, enabled } = payload;
+        if (typeof flagId !== "string" || !flagId.trim() || typeof enabled !== "boolean") {
+          return NextResponse.json({ error: "Invalid feature flag payload" }, { status: 400 });
+        }
+
         const { error } = await adminClient
           .from("admin_feature_flags")
           .update({ enabled, updated_at: new Date().toISOString() })
@@ -126,15 +157,25 @@ export async function POST(req: NextRequest) {
 
       case "feature_movie": {
         const { tmdb_id, title, poster_path, backdrop_path, priority } = payload;
+        const parsedTmdbId = Number(tmdb_id);
+        if (
+          !Number.isInteger(parsedTmdbId) ||
+          parsedTmdbId <= 0 ||
+          typeof title !== "string" ||
+          !title.trim()
+        ) {
+          return NextResponse.json({ error: "Invalid spotlight movie payload" }, { status: 400 });
+        }
+
         const { data, error } = await adminClient
           .from("admin_featured_spotlight")
           .upsert(
             {
-              tmdb_id,
-              title,
-              poster_path: poster_path || null,
-              backdrop_path: backdrop_path || null,
-              priority: priority || 0,
+              tmdb_id: parsedTmdbId,
+              title: title.trim().slice(0, 200),
+              poster_path: typeof poster_path === "string" ? poster_path : null,
+              backdrop_path: typeof backdrop_path === "string" ? backdrop_path : null,
+              priority: Number.isFinite(Number(priority)) ? Number(priority) : 0,
               is_active: true,
             },
             { onConflict: "tmdb_id" }
@@ -149,7 +190,7 @@ export async function POST(req: NextRequest) {
           action: "feature_movie",
           target_type: "spotlight",
           target_id: data.id,
-          details: { title, tmdb_id },
+          details: { title: title.trim(), tmdb_id: parsedTmdbId },
         });
 
         result = { success: true, id: data.id };
@@ -158,6 +199,14 @@ export async function POST(req: NextRequest) {
 
       case "moderate_comment": {
         const { commentId, status, reason } = payload;
+        if (
+          typeof commentId !== "string" ||
+          !commentId.trim() ||
+          !["pending", "dismissed", "removed"].includes(status)
+        ) {
+          return NextResponse.json({ error: "Invalid moderation payload" }, { status: 400 });
+        }
+
         const { error } = await adminClient
           .from("admin_moderation_records")
           .update({ status })

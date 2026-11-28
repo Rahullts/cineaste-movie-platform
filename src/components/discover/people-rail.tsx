@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 export interface PersonItem {
   id: number;
@@ -16,9 +17,10 @@ interface PeopleRailProps {
 }
 
 /**
- * Reconstructed 1:1 replica of Cineaste Trending People Rail (Jbe)
+ * Cineaste Trending People Rail — links directly to /person/[id] filmography view
  */
 export function PeopleRail({ people = [], loading = false }: PeopleRailProps) {
+  const router = useRouter();
   if (!loading && people.length === 0) return null;
 
   return (
@@ -51,9 +53,15 @@ export function PeopleRail({ people = [], loading = false }: PeopleRailProps) {
               : null;
 
             return (
-              <div
+              <button
+                type="button"
                 key={person.id}
-                className="shrink-0 flex flex-col items-center gap-2 w-[100px] sm:w-[120px] group cursor-pointer"
+                onClick={() =>
+                  person.id
+                    ? router.push(`/person/${person.id}`)
+                    : router.push(`/discover?q=${encodeURIComponent(person.name)}`)
+                }
+                className="shrink-0 flex flex-col items-center gap-2 w-[100px] sm:w-[120px] group cursor-pointer text-center"
               >
                 <div className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] rounded-full overflow-hidden bg-[#181820] ring-1 ring-[#1E1F2A] group-hover:ring-[#00D878]/40 transition-all">
                   {profileUrl ? (
@@ -81,7 +89,7 @@ export function PeopleRail({ people = [], loading = false }: PeopleRailProps) {
                     </p>
                   )}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

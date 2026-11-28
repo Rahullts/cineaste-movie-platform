@@ -2,10 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Compass, Clapperboard, Loader2 } from "lucide-react";
+import { Compass, Sparkles, Loader2 } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
 import { PosterCarousel } from "@/components/dashboard/poster-carousel";
 import { tmdbFetch } from "@/lib/tmdb-service";
+import { useLibrary } from "@/lib/library-store";
+import { useUser } from "@/lib/user-context";
+import { analyzeUserTaste, buildReasonForRecommendation } from "@/lib/taste-engine";
 import type { Movie } from "@/types";
 
 interface BecauseYouWatchedSectionProps {
@@ -16,10 +19,13 @@ interface BecauseYouWatchedSectionProps {
   onToggleFavorite?: (movie: Movie) => void;
 }
 
+type RecommendedMovie = Movie & { _reason?: string };
+
 /**
- * Because You Watched
- * Generates personalized cinema recommendations strictly from the user's actual watched history,
- * excluding films already saved or watched in the user's library.
+ * Personal Movie Intelligence ("Because You Watched")
+ * Synthesizes multi-signal recommendations across the user's watched history,
+ * high personal ratings, favorites, collections, genres, and cinema languages,
+ * explaining transparently why each film was recommended.
  */
 export function BecauseYouWatchedSection({
   movies,
@@ -28,27 +34,28 @@ export function BecauseYouWatchedSection({
   onToggleWatched,
   onToggleFavorite,
 }: BecauseYouWatchedSectionProps) {
-  // Reference Movie: derived strictly from the most recently watched film (with same-day tie-breaker)
+  const library = useLibrary();
+  const { user } = useUser();
+
+  const taste = React.useMemo(
+    () => analyzeUserTaste(movies, library.collections, user),
+    [movies, library.collections, user]
+  );
+
   const referenceMovie = React.useMemo(() => {
-    const watched = movies.filter((m) => m.status === "watched");
-    if (watched.length === 0) return null;
-
-    const getDayKey = (m: Movie) =>
-      (m.watched_date || m.watched_at || m.updated_date || "").slice(0, 10);
-    const getTimeMs = (m: Movie) => {
-      const ts = new Date(m.watched_at || m.updated_date || m.watched_date || 0).getTime();
-      return Number.isNaN(ts) ? 0 : ts;
-    };
-
-    return [...watched].sort((a, b) => {
-      const dayA = getDayKey(a);
-      const dayB = getDayKey(b);
-      if (dayA !== dayB) return dayB.localeCompare(dayA);
-      return getTimeMs(b) - getTimeMs(a);
-    })[0];
-  }, [movies]);
+    if (taste.anchorMovies.length > 0) return taste.anchorMovies[0];
+    if (movies.length > 0) return movies[0];
+    return null;
+  }, [taste.anchorMovies, movies]);
 
   const refId = referenceMovie ? Number(referenceMovie.tmdb_id || referenceMovie.id) : null;
+  const secondaryAnchor = taste.anchorMovies[1] || null;
+  const secId = secondaryAnchor ? Number(secondaryAnchor.tmdb_id || secondaryAnchor.id) : null;
+  const topGenreKey = taste.topGenres.slice(0, 2).map((g) => g.id).join("|");
+  const topLangKey =
+    taste.topLanguages.find((l) => l.code !== "en")?.code ||
+    taste.topLanguages[0]?.code ||
+    "";
 
   const libraryIdsKey = React.useMemo(() => {
     return movies
@@ -58,46 +65,106 @@ export function BecauseYouWatchedSection({
       .join(",");
   }, [movies]);
 
-  const [rawRecommendations, setRawRecommendations] = React.useState<Movie[]>([]);
+  const [taggedPool, setTaggedPool] = React.useState<RecommendedMovie[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
 
-  // Fetch recommendations only when reference watched film ID changes (prevents duplicate API calls)
   React.useEffect(() => {
     let cancelled = false;
 
-    if (!refId) {
-      setRawRecommendations([]);
+    if (movies.length === 0 && taste.topGenres.length === 0) {
+      setTaggedPool([]);
       setIsLoading(false);
       return;
     }
 
-    const fetchRecs = async () => {
+    const fetchMultiSignalRecs = async () => {
       setIsLoading(true);
       try {
-        const res: any = await tmdbFetch({
-          action: "recommendations",
-          id: refId,
-        });
+        const jobs: Promise<{ tag: "anchor" | "genre" | "language"; anchor: Movie | null; res: any }>[] = [];
 
+        if (refId) {
+          jobs.push(
+            tmdbFetch({ action: "recommendations", id: refId }).then((res) => ({
+              tag: "anchor" as const,
+              anchor: referenceMovie,
+              res,
+            }))
+          );
+        }
+
+        if (secId && secId !== refId) {
+          jobs.push(
+            tmdbFetch({ action: "recommendations", id: secId }).then((res) => ({
+              tag: "anchor" as const,
+              anchor: secondaryAnchor,
+              res,
+            }))
+          );
+        }
+
+        if (topGenreKey) {
+          jobs.push(
+            tmdbFetch({
+              action: "discover",
+              with_genres: topGenreKey,
+              sort_by: "vote_average.desc",
+              min_votes: 250,
+              page: 1,
+            }).then((res) => ({
+              tag: "genre" as const,
+              anchor: referenceMovie,
+              res,
+            }))
+          );
+        }
+
+        if (topLangKey && topLangKey !== "en") {
+          jobs.push(
+            tmdbFetch({
+              action: "discover",
+              language: topLangKey,
+              sort_by: "vote_average.desc",
+              min_votes: 80,
+              page: 1,
+            }).then((res) => ({
+              tag: "language" as const,
+              anchor: referenceMovie,
+              res,
+            }))
+          );
+        }
+
+        const results = await Promise.allSettled(jobs);
         if (cancelled) return;
-        setRawRecommendations(res?.results || []);
+
+        const collected: RecommendedMovie[] = [];
+        for (const item of results) {
+          if (item.status === "fulfilled" && item.value.res?.results) {
+            const { tag, anchor, res } = item.value;
+            for (const m of res.results) {
+              collected.push({
+                ...m,
+                _reason: buildReasonForRecommendation(m, anchor, taste, tag),
+              });
+            }
+          }
+        }
+        setTaggedPool(collected);
       } catch {
-        if (!cancelled) setRawRecommendations([]);
+        if (!cancelled) setTaggedPool([]);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
     };
 
-    fetchRecs();
-
+    fetchMultiSignalRecs();
     return () => {
       cancelled = true;
     };
-  }, [refId]);
+  }, [refId, secId, topGenreKey, topLangKey, movies.length]);
 
-  // Derive filtered recommendations excluding already saved/watched films & requiring portrait posters
   const recommendations = React.useMemo(() => {
-    if (!referenceMovie || rawRecommendations.length === 0) return [];
+    if (taggedPool.length === 0) return [];
 
     const libraryTmdbIds = new Set(
       movies.map((m) => Number(m.tmdb_id || m.id)).filter(Boolean)
@@ -107,10 +174,9 @@ export function BecauseYouWatchedSection({
     );
 
     const seenIds = new Set<number>();
-    if (refId) seenIds.add(refId);
+    const filtered: RecommendedMovie[] = [];
 
-    const filtered: Movie[] = [];
-    for (const m of rawRecommendations) {
+    for (const m of taggedPool) {
       const mId = Number(m.tmdb_id || m.id);
       const title = m.title?.toLowerCase().trim();
 
@@ -121,38 +187,73 @@ export function BecauseYouWatchedSection({
 
       seenIds.add(mId);
       filtered.push(m);
-      if (filtered.length >= 15) break;
+      if (filtered.length >= 16) break;
     }
 
     return filtered;
-  }, [rawRecommendations, referenceMovie, refId, libraryIdsKey]);
+  }, [taggedPool, libraryIdsKey]);
 
-  // Adaptive rule: hide when no watched reference movie or no valid recommendations exist
-  if (!referenceMovie || (!isLoading && recommendations.length === 0)) {
+  if ((movies.length === 0 && !isLoading) || (!isLoading && recommendations.length === 0)) {
     return null;
   }
 
   return (
     <section
       id="section-because-you-watched"
-      aria-label="Because You Watched Recommendations"
+      aria-label="Personal Movie Intelligence Recommendations"
       className="space-y-3.5 sm:space-y-4 w-full"
     >
-      {/* Unified Section Header */}
       <div className="flex items-end justify-between gap-4">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <Clapperboard className="w-[18px] h-[18px] text-[#00D664] shrink-0" strokeWidth={1.9} />
+            <Sparkles className="w-[18px] h-[18px] text-[#00D664] shrink-0" strokeWidth={1.9} />
             <h2 className="font-heading text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-[-0.015em] leading-snug text-foreground flex items-baseline gap-2 min-w-0">
-              <span>Because You Watched</span>
-              <span className="text-[#00D664] truncate max-w-[200px] sm:max-w-xs md:max-w-md font-medium">
-                &bull; {referenceMovie.title}
+              <span>
+                {referenceMovie ? `Because You Watched` : "Picked For Your Taste"}
               </span>
+              {referenceMovie && (
+                <span className="text-[#00D664] truncate max-w-[200px] sm:max-w-xs md:max-w-md font-medium">
+                  &bull; {referenceMovie.title}
+                </span>
+              )}
             </h2>
           </div>
-          <p className="text-xs sm:text-[13px] text-muted-foreground font-normal mt-0.5">
-            Curated discoveries matching the tone and craft of &ldquo;{referenceMovie.title}&rdquo;
+
+          <p className="text-xs sm:text-[13px] text-muted-foreground font-normal">
+            {taste.summaryReason}
           </p>
+
+          {(taste.topGenres.length > 0 || taste.topDirectors.length > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {taste.topGenres.slice(0, 3).map((g) => (
+                <span
+                  key={g.id}
+                  className="px-2 py-0.5 rounded-full bg-[#00D878]/10 text-[#00D878] text-[11px] font-medium"
+                >
+                  {g.name}
+                </span>
+              ))}
+              {taste.topLanguages
+                .filter((l) => l.code !== "en")
+                .slice(0, 2)
+                .map((l) => (
+                  <span
+                    key={l.code}
+                    className="px-2 py-0.5 rounded-full bg-white/[0.06] text-foreground/80 text-[11px]"
+                  >
+                    {l.label} Cinema
+                  </span>
+                ))}
+              {taste.topDirectors.slice(0, 1).map((d) => (
+                <span
+                  key={d.name}
+                  className="px-2 py-0.5 rounded-full bg-white/[0.06] text-foreground/80 text-[11px]"
+                >
+                  Dir. {d.name}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <Link
@@ -164,7 +265,6 @@ export function BecauseYouWatchedSection({
         </Link>
       </div>
 
-      {/* Loading Skeleton or Poster Carousel */}
       {isLoading ? (
         <div className="flex items-start gap-3 sm:gap-4 lg:gap-5 overflow-hidden py-1">
           {Array.from({ length: 7 }).map((_, i) => (
@@ -192,6 +292,7 @@ export function BecauseYouWatchedSection({
               editorialDashboard={true}
               strictRatingSource={true}
               enableWatchedAction={true}
+              recommendationReason={movie._reason}
               onOpenDetail={onOpenDetail}
               onToggleWatchlist={onToggleWatchlist}
               onToggleWatched={onToggleWatched}
@@ -211,5 +312,4 @@ export function BecauseYouWatchedSection({
   );
 }
 
-// Backward compatibility alias
 export { BecauseYouWatchedSection as ContinueExploringSection };

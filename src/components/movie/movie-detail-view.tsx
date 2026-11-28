@@ -400,11 +400,12 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
     .map((g: any) => (typeof g === "string" ? g : g?.name || ""))
     .filter(Boolean);
 
-  const directorName =
-    movie?.director ||
-    movie?.directors?.[0]?.name ||
-    movie?.crew?.find((c: any) => c.job === "Director")?.name ||
+  const directorCrewObj =
+    movie?.directors?.[0] ||
+    movie?.crew?.find((c: any) => c.job === "Director") ||
     null;
+  const directorName = movie?.director || directorCrewObj?.name || null;
+  const directorPersonId = directorCrewObj?.id ? Number(directorCrewObj.id) : null;
 
   const writersList = (movie?.writers || movie?.crew?.filter((c: any) => c.department === "Writing") || [])
     .map((w: any) => w.name)
@@ -450,11 +451,17 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
     const profileUrl = actor.profile_path
       ? getTmdbImageUrl(actor.profile_path, "w342")
       : null;
+    const personId = Number(actor.id);
     return (
-      <div
-        key={actor.id || actor.name}
-        onClick={() => router.push(`/discover?q=${encodeURIComponent(actor.name)}`)}
-        className={`group relative flex flex-col ${inGrid ? "w-full" : "shrink-0 w-36 sm:w-44 lg:w-48"} cursor-pointer select-none`}
+      <button
+        type="button"
+        key={`${actor.id || actor.name}-${actor.character || "cast"}`}
+        onClick={() =>
+          personId > 0
+            ? router.push(`/person/${personId}`)
+            : router.push(`/discover?q=${encodeURIComponent(actor.name)}`)
+        }
+        className={`group relative flex flex-col text-left ${inGrid ? "w-full" : "shrink-0 w-36 sm:w-44 lg:w-48"} cursor-pointer select-none`}
       >
         <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#141520] shadow-xl shadow-black/60 group-hover:shadow-2xl group-hover:shadow-black/90 group-hover:-translate-y-1 transition-all duration-300">
           {profileUrl ? (
@@ -483,7 +490,7 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
             {actor.character || "Cast"}
           </p>
         </div>
-      </div>
+      </button>
     );
   };
 
@@ -702,9 +709,19 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
               {directorName && (
                 <p className="text-[#E2E6F0] font-medium">
                   Directed by{" "}
-                  <span className="text-[#00D878] font-semibold">
-                    {directorName}
-                  </span>
+                  {directorPersonId ? (
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/person/${directorPersonId}`)}
+                      className="text-[#00D878] hover:underline font-semibold cursor-pointer"
+                    >
+                      {directorName}
+                    </button>
+                  ) : (
+                    <span className="text-[#00D878] font-semibold">
+                      {directorName}
+                    </span>
+                  )}
                 </p>
               )}
 
@@ -1278,11 +1295,15 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
                         >
                           {p.logo_path && (
                             <div className="relative w-5 h-5 rounded overflow-hidden shrink-0">
-                              <Image
+                              <img
                                 src={getTmdbImageUrl(p.logo_path, "w92") || ""}
                                 alt={p.provider_name}
-                                fill
-                                className="object-cover"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  if (e.currentTarget.parentElement) {
+                                    e.currentTarget.parentElement.style.display = "none";
+                                  }
+                                }}
                               />
                             </div>
                           )}
@@ -1306,11 +1327,15 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
                         >
                           {p.logo_path && (
                             <div className="relative w-5 h-5 rounded overflow-hidden shrink-0">
-                              <Image
+                              <img
                                 src={getTmdbImageUrl(p.logo_path, "w92") || ""}
                                 alt={p.provider_name}
-                                fill
-                                className="object-cover"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  if (e.currentTarget.parentElement) {
+                                    e.currentTarget.parentElement.style.display = "none";
+                                  }
+                                }}
                               />
                             </div>
                           )}
@@ -1334,11 +1359,15 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
                         >
                           {p.logo_path && (
                             <div className="relative w-5 h-5 rounded overflow-hidden shrink-0">
-                              <Image
+                              <img
                                 src={getTmdbImageUrl(p.logo_path, "w92") || ""}
                                 alt={p.provider_name}
-                                fill
-                                className="object-cover"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  if (e.currentTarget.parentElement) {
+                                    e.currentTarget.parentElement.style.display = "none";
+                                  }
+                                }}
                               />
                             </div>
                           )}
@@ -1420,7 +1449,11 @@ export function MovieDetailView({ movie, isLoading }: MovieDetailViewProps) {
                   <button
                     key={`${c.id}-${c.job}`}
                     type="button"
-                    onClick={() => router.push(`/discover?q=${encodeURIComponent(c.name)}`)}
+                    onClick={() =>
+                      c.id > 0
+                        ? router.push(`/person/${c.id}`)
+                        : router.push(`/discover?q=${encodeURIComponent(c.name)}`)
+                    }
                     className="group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#101118] hover:bg-[#151622] transition-colors text-left cursor-pointer"
                   >
                     <span className="text-[10px] font-mono uppercase tracking-wider text-[#00D878]/90 bg-[#00D878]/10 px-1.5 py-0.5 rounded">

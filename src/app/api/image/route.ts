@@ -65,12 +65,36 @@ export async function GET(request: NextRequest) {
     }
 
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    if (!/^\/[A-Za-z0-9_-]{3,128}\.(jpg|jpeg|png|webp|svg|avif)$/i.test(cleanPath)) {
+      return new NextResponse("Invalid image path", { status: 400 });
+    }
+
     const normalized = rawW.toLowerCase().trim();
+    const ALLOWED_WIDTHS = new Set([
+      "original",
+      "w45",
+      "w92",
+      "w154",
+      "w185",
+      "w300",
+      "w342",
+      "w500",
+      "w780",
+      "w1280",
+      "h632",
+    ]);
 
     let widthNum = "original";
     if (normalized !== "original") {
-      const stripped = normalized.replace(/^w/i, "");
-      widthNum = `w${stripped}`;
+      const candidate = /^[hw]\d+$/.test(normalized)
+        ? normalized
+        : /^\d+$/.test(normalized)
+        ? `w${normalized}`
+        : "";
+      if (!candidate || !ALLOWED_WIDTHS.has(candidate)) {
+        return new NextResponse("Invalid image size parameter", { status: 400 });
+      }
+      widthNum = candidate;
     }
 
     const primarySize = widthNum;

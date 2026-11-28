@@ -10,6 +10,12 @@ import { RecentlyWatchedSection } from "@/components/dashboard/recently-watched-
 import { BecauseYouWatchedSection } from "@/components/dashboard/because-you-watched-section";
 import { MovieRatingModal } from "@/components/dashboard/movie-rating-modal";
 import { WatchlistToast } from "@/components/dashboard/watchlist-toast";
+import {
+  OnboardingModal,
+  getOnboardingStorageKey,
+} from "@/components/onboarding/onboarding-modal";
+import { DiscoveryCaptureDialog } from "@/components/capture/discovery-capture-dialog";
+import { Link2, Sparkles } from "lucide-react";
 import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
 import { tmdbFetch } from "@/lib/tmdb-service";
@@ -35,11 +41,24 @@ function DashboardContent() {
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
   const [ratingModalMovie, setRatingModalMovie] = React.useState<Movie | null>(null);
   const [isRatingModalOpen, setIsRatingModalOpen] = React.useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = React.useState(false);
+  const [isCaptureOpen, setIsCaptureOpen] = React.useState(false);
+  const [onboardingDone, setOnboardingDone] = React.useState(true);
   const [timeGreeting, setTimeGreeting] = React.useState<string>("");
 
   React.useEffect(() => {
     setTimeGreeting(getGreeting());
   }, []);
+
+  React.useEffect(() => {
+    try {
+      const uid = isAuthenticated && user.id && !user.id.startsWith("guest-") ? user.id : null;
+      const done = localStorage.getItem(getOnboardingStorageKey(uid)) === "done";
+      setOnboardingDone(done);
+    } catch {
+      setOnboardingDone(true);
+    }
+  }, [isAuthenticated, user.id]);
 
   const greetingName = React.useMemo(() => {
     if (isAuthenticated && user?.display_name && !user.display_name.toLowerCase().includes("guest")) {
@@ -341,6 +360,38 @@ function DashboardContent() {
 
       {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS */}
       <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-24 sm:pb-32 pt-4 sm:pt-6 space-y-9 sm:space-y-12 select-none relative z-20">
+        {/* Compact Action Bar: Discovery Capture & Taste Setup */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#10121C]/90 px-4 sm:px-5 py-3 shadow-lg">
+          <div className="min-w-0">
+            <p className="text-xs sm:text-[13px] font-medium text-foreground">
+              {library.movies.length === 0 && !onboardingDone
+                ? "New to Cineaste? Set your cinema taste or capture a film recommendation in seconds."
+                : "Capture film tips from links & reels or tune your Personal Movie Intelligence."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="dashboard-capture-btn"
+              onClick={() => setIsCaptureOpen(true)}
+              className="h-9 px-3.5 rounded-full bg-[#00D878]/15 hover:bg-[#00D878] text-[#00D878] hover:text-black text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Capture Film Link</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="dashboard-onboarding-btn"
+              onClick={() => setIsOnboardingOpen(true)}
+              className="h-9 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#00D878]" />
+              <span>{onboardingDone ? "Tune Taste Profile" : "Personalize Feed"}</span>
+            </button>
+          </div>
+        </div>
+
         {/* Always first below Spotlight: Discovery Showcase */}
         <YourNextGreatWatchSection
           onOpenDetail={handleOpenDetail}
@@ -371,8 +422,8 @@ function DashboardContent() {
           />
         )}
 
-        {/* Personal Section 3: Because You Watched (derived from real watched history) */}
-        {(dashboardState === "watched_only" || dashboardState === "established") && (
+        {/* Personal Section 3: Personal Movie Intelligence (derived from real library + taste signals) */}
+        {dashboardState !== "new_user" && (
           <BecauseYouWatchedSection
             movies={library.movies}
             onOpenDetail={handleOpenDetail}
@@ -391,6 +442,28 @@ function DashboardContent() {
         onSaveRating={handleSaveRating}
         onSkipRating={handleSkipRating}
         onUnmarkWatched={handleUnmarkWatched}
+      />
+
+      {/* 4. PERSONALIZATION ONBOARDING & DISCOVERY CAPTURE */}
+      <OnboardingModal
+        isOpen={isOnboardingOpen}
+        onClose={() => {
+          setIsOnboardingOpen(false);
+          setOnboardingDone(true);
+        }}
+        onComplete={(addedCount) => {
+          setOnboardingDone(true);
+          setToastMessage(
+            addedCount > 0
+              ? `Saved preferences and added ${addedCount} film${addedCount > 1 ? "s" : ""} to Watchlist`
+              : "Your cinema taste profile is saved"
+          );
+        }}
+      />
+
+      <DiscoveryCaptureDialog
+        isOpen={isCaptureOpen}
+        onClose={() => setIsCaptureOpen(false)}
       />
 
       {/* 4. WATCHLIST & RATING FLOATING TOAST */}

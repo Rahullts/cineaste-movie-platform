@@ -253,7 +253,7 @@ export function CinemaSpotlightHero({
       <div className="absolute top-0 inset-x-0 h-28 z-10 bg-gradient-to-b from-black/80 via-black/30 to-transparent pointer-events-none" />
 
       {/* Balanced Desktop Two-Column Hero Content */}
-      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-18 sm:pt-22 pb-6 sm:pb-8 lg:pb-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-12">
+      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-28 pb-6 sm:pb-8 lg:pb-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-12">
         {/* Left Column: Refined Editorial Movie Information */}
         <div className="flex-1 min-w-0 max-w-2xl space-y-3 sm:space-y-3.5">
           {/* Personalized Greeting directly under Brand Logo */}

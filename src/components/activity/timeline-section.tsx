@@ -13,13 +13,18 @@ import {
   TrendingUp,
   Upload,
   ArrowRight,
+  Heart,
+  Star,
+  FolderHeart,
+  Link2,
+  MessageSquare,
 } from "lucide-react";
 import { formatYear } from "@/lib/utils";
 import { getTmdbImageUrl } from "@/lib/image-util";
-import type { Movie, TimelineActivity, Collection } from "@/types";
+import { MemoryInsights } from "./memory-insights";
+import type { Movie, TimelineActivity, TimelineActivityType, Collection } from "@/types";
 
-// Exactly 3 allowed Movie Journey Event Types
-export type JourneyEventType = "watched" | "added" | "viewed";
+export type JourneyEventType = TimelineActivityType;
 
 interface TimelineEvent {
   id: string;
@@ -29,6 +34,8 @@ interface TimelineEvent {
   poster_path?: string;
   release_date?: string;
   occurred_at: string;
+  rating?: number;
+  review?: string;
   movie?: Movie;
 }
 
@@ -40,9 +47,17 @@ interface TimelineSectionProps {
   onNavigateToImport: () => void;
 }
 
-// 3 Movie Journey Event Configurations
+const DEFAULT_JOURNEY_STYLE = {
+  label: "Vault Activity",
+  description: "Recorded personal cinema event",
+  icon: Film,
+  color: "text-[#00D664]",
+  badgeStyle: "bg-[#00D664]/10 text-[#00D664] border border-[#00D664]/30",
+  dotStyle: "bg-[#00D664] ring-[#00D664]/30 shadow-[0_0_10px_#00D664]",
+};
+
 const JOURNEY_CONFIG: Record<
-  JourneyEventType,
+  string,
   {
     label: string;
     description: string;
@@ -75,6 +90,62 @@ const JOURNEY_CONFIG: Record<
     color: "text-cyan-400",
     badgeStyle: "bg-cyan-500/10 text-cyan-300 border border-cyan-500/30",
     dotStyle: "bg-cyan-400 ring-cyan-400/30 shadow-[0_0_10px_rgba(34,211,238,0.5)]",
+  },
+  favorited: {
+    label: "Added to Favorites",
+    description: "Highlighted among personal all-time favorites",
+    icon: Heart,
+    color: "text-rose-400",
+    badgeStyle: "bg-rose-500/10 text-rose-300 border border-rose-500/30",
+    dotStyle: "bg-rose-400 ring-rose-400/30 shadow-[0_0_10px_rgba(244,63,94,0.5)]",
+  },
+  rated: {
+    label: "Rated Film",
+    description: "Logged a personal score out of 10",
+    icon: Star,
+    color: "text-amber-400",
+    badgeStyle: "bg-amber-500/10 text-amber-300 border border-amber-500/30",
+    dotStyle: "bg-amber-400 ring-amber-400/30 shadow-[0_0_10px_rgba(251,191,36,0.5)]",
+  },
+  reviewed: {
+    label: "Wrote Screening Notes",
+    description: "Captured personal review reflections",
+    icon: MessageSquare,
+    color: "text-emerald-400",
+    badgeStyle: "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30",
+    dotStyle: "bg-emerald-400 ring-emerald-400/30 shadow-[0_0_10px_rgba(52,211,153,0.5)]",
+  },
+  collected: {
+    label: "Added to Collection",
+    description: "Curated into a themed personal shelf",
+    icon: FolderHeart,
+    color: "text-purple-400",
+    badgeStyle: "bg-purple-500/10 text-purple-300 border border-purple-500/30",
+    dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
+  },
+  created_collection: {
+    label: "Created Collection",
+    description: "Opened a new custom film shelf",
+    icon: FolderHeart,
+    color: "text-purple-400",
+    badgeStyle: "bg-purple-500/10 text-purple-300 border border-purple-500/30",
+    dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
+  },
+  collection_created: {
+    label: "Created Collection",
+    description: "Opened a new custom film shelf",
+    icon: FolderHeart,
+    color: "text-purple-400",
+    badgeStyle: "bg-purple-500/10 text-purple-300 border border-purple-500/30",
+    dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
+  },
+  imported: {
+    label: "Imported Archive",
+    description: "Synchronized historical film log",
+    icon: Link2,
+    color: "text-sky-400",
+    badgeStyle: "bg-sky-500/10 text-sky-300 border border-sky-500/30",
+    dotStyle: "bg-sky-400 ring-sky-400/30 shadow-[0_0_10px_rgba(56,189,248,0.5)]",
   },
 };
 
@@ -127,6 +198,7 @@ function formatEventTime(isoString: string): string | null {
 export function TimelineSection({
   movies,
   activities,
+  collections = [],
   onOpenDetail,
   onNavigateToImport,
 }: TimelineSectionProps) {
@@ -142,17 +214,13 @@ export function TimelineSection({
     return map;
   }, [movies]);
 
-  // Consolidate ONLY the 3 movie journey events using real timestamps
+  // Consolidate all real journey & diary events using stored timestamps
   const consolidatedEvents = React.useMemo(() => {
     const events: TimelineEvent[] = [];
     const seen = new Set<string>();
 
-    // 1. Explicit activities from library store (ONLY "watched", "added", "viewed")
+    // 1. Explicit activities from library store
     activities.forEach((act) => {
-      if (act.type !== "watched" && act.type !== "added" && act.type !== "viewed") {
-        return; // Exclude favorited, rated, reviewed, collections, imports
-      }
-
       const movieId = act.tmdb_id;
       const matched = movieId ? movieMap.get(movieId) : undefined;
       const dateKey = act.occurred_at ? act.occurred_at.split("T")[0] : "";
@@ -168,6 +236,8 @@ export function TimelineSection({
           poster_path: act.poster_path || matched?.poster_path,
           release_date: matched?.release_date,
           occurred_at: act.occurred_at,
+          rating: act.rating,
+          review: act.review,
           movie: matched || (movieId ? { id: movieId, tmdb_id: movieId, title: act.title, poster_path: act.poster_path } : undefined),
         });
       }
@@ -262,13 +332,17 @@ export function TimelineSection({
     return groups;
   }, [filteredEvents]);
 
-  // Journey Statistics
+  // Journey Statistics (computed strictly from verified runtime metadata)
   const journeyStats = React.useMemo(() => {
-    const totalScreenings = movies.filter((m) => m.status === "watched").length;
-    const totalMinutes = movies
-      .filter((m) => m.status === "watched")
-      .reduce((acc, m) => acc + (m.runtime || 115), 0);
-    const watchlistQueue = movies.filter((m) => m.status === "want").length;
+    const watchedList = movies.filter((m) => m.status === "watched");
+    const totalScreenings = watchedList.length;
+    const totalMinutes = watchedList.reduce(
+      (acc, m) => acc + (typeof m.runtime === "number" && m.runtime > 0 ? m.runtime : 0),
+      0
+    );
+    const watchlistQueue = movies.filter(
+      (m) => m.status === "want" || m.status === "watching" || !m.status
+    ).length;
 
     return {
       screenings: totalScreenings,
@@ -279,7 +353,14 @@ export function TimelineSection({
   }, [movies, groupedByDate]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <MemoryInsights
+        movies={movies}
+        collections={collections}
+        activities={activities}
+        onOpenMovie={onOpenDetail}
+      />
+
       {/* 4-Card Personal Cinema Journey Statistics Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 rounded-2xl border border-[#1E1F2A] bg-[#101118]/85 backdrop-blur-md shadow-lg space-y-1">
@@ -340,10 +421,13 @@ export function TimelineSection({
         {/* Type Filter Pills */}
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: "all", label: "All Journey Events" },
-            { id: "watched", label: "Marked as Watched", icon: CheckCircle2 },
-            { id: "added", label: "Added to Watchlist", icon: Bookmark },
-            { id: "viewed", label: "Movie Opened", icon: Eye },
+            { id: "all", label: "All Events" },
+            { id: "watched", label: "Watched", icon: CheckCircle2 },
+            { id: "added", label: "Watchlist", icon: Bookmark },
+            { id: "favorited", label: "Favorites", icon: Heart },
+            { id: "rated", label: "Rated", icon: Star },
+            { id: "reviewed", label: "Reviews", icon: MessageSquare },
+            { id: "viewed", label: "Viewed", icon: Eye },
           ].map((tab) => {
             const isCur = filterType === tab.id;
             const TabIcon = tab.icon;
@@ -444,7 +528,7 @@ export function TimelineSection({
                 {/* Day's Movie Journey Entries */}
                 <div className="space-y-3">
                   {group.events.map((event) => {
-                    const cfg = JOURNEY_CONFIG[event.type] || JOURNEY_CONFIG.added;
+                    const cfg = JOURNEY_CONFIG[event.type] || DEFAULT_JOURNEY_STYLE;
                     const Icon = cfg.icon;
                     const posterUrl = getTmdbImageUrl(event.poster_path, "w342");
                     const timeLabel = formatEventTime(event.occurred_at);

@@ -387,12 +387,12 @@ function LibraryContent() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="relative">
+          <div>
             <select
               value={sortBy}
               aria-label="Sort Library Films"
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-10 appearance-none bg-secondary dark:bg-[#171A26] text-sm text-foreground rounded-xl pl-3.5 pr-9 outline-none border-0 focus:bg-accent dark:focus:bg-[#1E2232] transition-colors cursor-pointer"
+              className="h-10 bg-secondary dark:bg-[#171A26] text-sm text-foreground rounded-xl px-3.5 outline-none border-0 focus:bg-accent dark:focus:bg-[#1E2232] transition-colors cursor-pointer"
             >
               <option value="recent">Recently Added</option>
               <option value="title">Title (A-Z)</option>
@@ -400,7 +400,6 @@ function LibraryContent() {
               <option value="rating">TMDB Rating</option>
               <option value="runtime">Runtime</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           </div>
 
           <button

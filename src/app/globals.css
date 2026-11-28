@@ -5,9 +5,9 @@
 :root {
   color-scheme: light;
   /* Fonts */
-  --font-inter: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-sora: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-brand: 'Space Grotesk', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sora: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-brand: 'Sora', -apple-system, sans-serif;
   --font-cinzel: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-editorial: 'Newsreader', Georgia, 'Times New Roman', serif;
 
@@ -182,6 +182,18 @@ dialog::backdrop {
 }
 .dark *::-webkit-scrollbar-thumb:hover {
   background: #2D2F3E;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-slideUp {
+    animation-duration: 0.01s;
+    transition-duration: 0.01s;
+  }
 }
 
 /* Safe area padding for mobile navigation */

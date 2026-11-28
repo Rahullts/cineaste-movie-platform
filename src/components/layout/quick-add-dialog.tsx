@@ -13,7 +13,9 @@ import {
   AlertCircle,
   Clock,
   ArrowUpRight,
+  Link2,
 } from "lucide-react";
+import { DiscoveryCaptureDialog } from "@/components/capture/discovery-capture-dialog";
 import { tmdbFetch } from "@/lib/tmdb-service";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
@@ -84,8 +86,25 @@ export function QuickAddDialog({
   isOpen,
   onClose,
 }: QuickAddDialogProps) {
-  if (!isOpen) return null;
-  return <MovieCommandDockContent onClose={onClose} />;
+  const [isCaptureOpen, setIsCaptureOpen] = React.useState(false);
+
+  return (
+    <>
+      {isOpen && (
+        <MovieCommandDockContent
+          onClose={onClose}
+          onSwitchToCapture={() => {
+            onClose();
+            setIsCaptureOpen(true);
+          }}
+        />
+      )}
+      <DiscoveryCaptureDialog
+        isOpen={isCaptureOpen}
+        onClose={() => setIsCaptureOpen(false)}
+      />
+    </>
+  );
 }
 
 /**
@@ -94,7 +113,13 @@ export function QuickAddDialog({
  * Compact, keyboard-first vertical command surface (560-680px desktop,
  * mobile bottom-sheet) powered cleanly by LibraryProvider + TMDB live search.
  */
-function MovieCommandDockContent({ onClose }: { onClose: () => void }) {
+function MovieCommandDockContent({
+  onClose,
+  onSwitchToCapture,
+}: {
+  onClose: () => void;
+  onSwitchToCapture: () => void;
+}) {
   const router = useRouter();
   const dialogRef = React.useRef<HTMLDialogElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -385,15 +410,26 @@ function MovieCommandDockContent({ onClose }: { onClose: () => void }) {
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close quick add"
-            className="h-6 px-2 rounded-md text-[11px] font-mono text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-white/[0.07] inline-flex items-center gap-1 transition cursor-pointer shrink-0"
-          >
-            <span>ESC</span>
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onSwitchToCapture}
+              className="h-6 px-2.5 rounded-full bg-[#00D878]/12 hover:bg-[#00D878]/22 text-[11px] font-medium text-[#00D878] inline-flex items-center gap-1 transition cursor-pointer"
+            >
+              <Link2 className="w-3 h-3" />
+              <span>Capture Link</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close quick add"
+              className="h-6 px-2 rounded-md text-[11px] font-mono text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-white/[0.07] inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+            >
+              <span>ESC</span>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Focused Search Field */}

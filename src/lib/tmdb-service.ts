@@ -122,3 +122,48 @@ export async function tmdbFetchPeople(window: string = "week"): Promise<PersonIt
     return [];
   }
 }
+
+export interface PersonProfileDetails {
+  id: number;
+  name: string;
+  profile_path: string | null;
+  biography: string;
+  birthday: string | null;
+  deathday: string | null;
+  place_of_birth: string | null;
+  known_for_department: string | null;
+  imdb_id: string | null;
+  also_known_as: string[];
+  known_for: Movie[];
+  filmography: (Movie & {
+    character?: string;
+    job?: string;
+    department?: string;
+    role_type?: string;
+  })[];
+}
+
+export async function tmdbFetchPerson(
+  personId: number
+): Promise<{ data: PersonProfileDetails | null; error?: string }> {
+  try {
+    const res = await fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "person", id: personId }),
+    });
+    const payload = await res.json();
+    if (!res.ok || payload?.error) {
+      return {
+        data: null,
+        error: payload?.error || `Failed to load person details (${res.status})`,
+      };
+    }
+    return { data: payload as PersonProfileDetails };
+  } catch (err: any) {
+    return {
+      data: null,
+      error: err?.message || "Network error loading person details",
+    };
+  }
+}

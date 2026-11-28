@@ -52,6 +52,7 @@ export function MoviePosterCard({
   subLabel,
   watchedDate,
   personalRating,
+  recommendationReason,
   isWatchlist,
   isFavorite,
   isWatched,
@@ -430,6 +431,15 @@ export function MoviePosterCard({
             ) : null}
           </div>
         </div>
+
+        {recommendationReason && (
+          <p
+            title={recommendationReason}
+            className="text-[11px] font-medium text-[#00D878]/90 truncate leading-tight"
+          >
+            {recommendationReason}
+          </p>
+        )}
 
         {/* Borderless Mobile Touch Action Strip */}
         {showActions && (

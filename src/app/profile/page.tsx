@@ -55,6 +55,7 @@ export default function ProfilePage() {
     user.favorite_genres || []
   );
   const [isSavedNotice, setIsSavedNotice] = React.useState(false);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setDisplayName(user.display_name || "");
@@ -65,7 +66,9 @@ export default function ProfilePage() {
   }, [user]);
 
   // Real library statistics calculated strictly from actual stored metadata
-  const totalSaved = library.movies.filter((m) => (m.status || "want") === "want").length;
+  const totalSaved = library.movies.filter(
+    (m) => m.status === "want" || m.status === "watching" || !m.status
+  ).length;
   const watchedFilms = library.movies.filter((m) => m.status === "watched");
   const totalWatched = watchedFilms.length;
   const totalFavorites = library.movies.filter((m) => Boolean(m.is_favorite)).length;
@@ -165,15 +168,20 @@ export default function ProfilePage() {
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile({
+    setSaveError(null);
+    const res = await updateProfile({
       display_name: displayName.trim(),
       handle: handle.trim().toLowerCase().replace(/[^a-z0-9_]/g, ""),
       bio: bio.trim(),
       avatar_url: avatarUrl,
       favorite_genres: favoriteGenres,
     });
+    if (res && !res.ok) {
+      setSaveError(res.error || "Unable to save profile changes.");
+      return;
+    }
     setIsSavedNotice(true);
     setTimeout(() => setIsSavedNotice(false), 2500);
   };
@@ -345,6 +353,11 @@ export default function ProfilePage() {
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00D878] bg-[#00D878]/15 px-3 py-1 rounded-full animate-fadeIn">
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                     <span>Profile Saved</span>
+                  </span>
+                )}
+                {saveError && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 bg-rose-500/15 px-3 py-1 rounded-full">
+                    {saveError}
                   </span>
                 )}
               </div>
