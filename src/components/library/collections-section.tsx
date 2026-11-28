@@ -76,36 +76,36 @@ export function CollectionsSection({
   return (
     <div className="space-y-6">
       {/* Command & Filter Bar */}
-      <div className="p-4 rounded-2xl bg-[#101118]/80 backdrop-blur-md shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
+      <div className="p-4 rounded-2xl bg-card dark:bg-[#101118]/80 backdrop-blur-md shadow-lg border-0 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
         {/* Left: Summary & Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 shrink-0">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-secondary dark:bg-white/5 shrink-0">
             <FolderHeart className="w-4 h-4 text-[#00D878]" />
-            <span className="text-xs font-bold text-white font-mono">
+            <span className="text-sm font-bold text-foreground font-mono">
               {collections.length} {collections.length === 1 ? "Collection" : "Collections"}
             </span>
           </div>
 
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9496A1]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="text"
               placeholder="Search collections..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#141520] focus:bg-[#1B1D2C] text-xs text-white placeholder:text-[#9496A1]/60 outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-secondary dark:bg-[#141520] focus:bg-accent dark:focus:bg-[#1B1D2C] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
             />
           </div>
         </div>
 
         {/* Right: Sort & Create CTA */}
         <div className="flex items-center gap-2.5 justify-end">
-          <div className="flex items-center gap-1 text-xs text-[#9496A1]">
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <span className="hidden sm:inline">Sort:</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="h-9 px-3 rounded-xl bg-[#141520] focus:bg-[#1B1D2C] text-xs text-white outline-none border-0 cursor-pointer transition-colors"
+              className="h-10 px-3 rounded-xl bg-secondary dark:bg-[#141520] focus:bg-accent dark:focus:bg-[#1B1D2C] text-sm text-foreground outline-none border-0 cursor-pointer transition-colors"
             >
               <option value="updated">Recently Updated</option>
               <option value="count">Most Films</option>
@@ -116,9 +116,9 @@ export function CollectionsSection({
           <button
             type="button"
             onClick={onOpenCreate}
-            className="h-9 px-4 rounded-xl bg-[#00D878] text-white font-extrabold text-xs inline-flex items-center gap-2 hover:bg-[#00B855] hover:scale-102 active:scale-98 transition shadow-lg shadow-[#00D878]/20 select-none cursor-pointer"
+            className="h-10 px-4 rounded-xl bg-[#00D878] text-black font-extrabold text-sm inline-flex items-center gap-2 hover:bg-[#00B855] hover:scale-102 active:scale-98 transition shadow-lg shadow-[#00D878]/20 select-none cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-white stroke-[3]" />
+            <Plus className="w-4 h-4 text-black stroke-[3]" />
             <span>Create Collection</span>
           </button>
         </div>
@@ -126,15 +126,15 @@ export function CollectionsSection({
 
       {/* Collections Grid or Empty State */}
       {processedCollections.length === 0 ? (
-        <div className="py-20 text-center rounded-3xl bg-[#101118]/60 p-8 space-y-4 shadow-xl">
+        <div className="py-20 text-center rounded-3xl bg-card/60 dark:bg-[#101118]/60 p-8 space-y-4 shadow-xl border-0">
           <span className="w-16 h-16 rounded-3xl bg-[#00D878]/10 grid place-items-center text-[#00D878] mx-auto shadow-xl">
             <Layers className="w-8 h-8" />
           </span>
-          <div className="space-y-1.5 max-w-md mx-auto">
-            <h3 className="font-heading text-lg font-bold text-white">
+          <div className="space-y-2 max-w-md mx-auto">
+            <h3 className="font-heading text-xl font-bold text-foreground">
               {searchQuery ? "No matching collections" : "Your Curated Library is Empty"}
             </h3>
-            <p className="text-xs text-[#9496A1] leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               {searchQuery
                 ? `No collections found matching "${searchQuery}". Try a different keyword.`
                 : "Create thematic shelves, director spotlights, genre deep-dives, or award winners. Group your films into custom collections."}
@@ -145,16 +145,16 @@ export function CollectionsSection({
               <button
                 type="button"
                 onClick={onOpenCreate}
-                className="px-6 py-2.5 rounded-full bg-[#00D878] text-white font-extrabold text-xs inline-flex items-center gap-2 hover:bg-[#00B855] transition shadow-xl shadow-[#00D878]/25 cursor-pointer"
+                className="px-6 py-2.5 rounded-full bg-[#00D878] text-black font-extrabold text-sm inline-flex items-center gap-2 hover:bg-[#00B855] transition shadow-xl shadow-[#00D878]/25 cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-white stroke-[3]" />
+                <Plus className="w-4 h-4 stroke-[3]" />
                 <span>Create Your First Collection</span>
               </button>
             </div>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {processedCollections.map((collection) => {
             const movieIds =
               collection.movie_ids ||
@@ -282,20 +282,20 @@ export function CollectionsSection({
 
                 {/* Card Body */}
                 <div
-                  className="p-4 flex-1 flex flex-col justify-between space-y-3 cursor-pointer"
+                  className="p-4 flex-1 flex flex-col justify-between space-y-3 cursor-pointer bg-card dark:bg-[#101118]"
                   onClick={() => onSelectCollection(collection)}
                 >
-                  <div className="space-y-1">
-                    <h3 className="font-heading text-sm sm:text-base font-bold text-white group-hover:text-[#00D878] transition truncate">
+                  <div className="space-y-1.5">
+                    <h3 className="font-heading text-base sm:text-lg font-bold text-foreground group-hover:text-[#00D878] transition truncate">
                       {collection.title}
                     </h3>
-                    <p className="text-xs text-[#9496A1] line-clamp-2 leading-relaxed">
+                    <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
                       {collection.description || "A curated selection of memorable cinema."}
                     </p>
                   </div>
 
                   {/* Card Footer */}
-                  <div className="flex items-center justify-between pt-2 text-[11px] text-[#9496A1]">
+                  <div className="flex items-center justify-between pt-2 text-xs sm:text-sm text-muted-foreground">
                     <span>
                       {(() => {
                         const raw = (collection as any).created_date || collection.created_at || collection.updated_at;

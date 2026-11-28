@@ -44,43 +44,41 @@ export function WatchlistFilterTray({
   if (!isOpen) return null;
 
   return (
-    <div className="rounded-2xl bg-[#101118]/95 backdrop-blur-md p-3 sm:p-4 shadow-xl animate-fadeIn space-y-3">
-      <div className="flex items-center justify-between text-xs text-[#9496A1] font-mono pb-2">
-        <span className="uppercase tracking-wider font-semibold text-white/80">
+    <div className="rounded-2xl bg-card dark:bg-[#101118]/95 backdrop-blur-md p-4 sm:p-5 shadow-lg border-0 animate-fadeIn space-y-4">
+      <div className="flex items-center justify-between text-sm text-muted-foreground font-mono pb-1">
+        <span className="uppercase tracking-wider font-semibold text-foreground">
           Archive Filter Matrix
         </span>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1 text-[#00D878] hover:underline transition font-sans"
+            className="inline-flex items-center gap-1.5 text-sm text-[#00D878] hover:underline transition font-sans cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" />
             Reset Filters
           </button>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-3">
         {/* Genre Selector */}
-        <div className="flex flex-col gap-1 min-w-[130px]">
-          <label className="text-[10px] font-mono uppercase tracking-wider text-[#9496A1]">
+        <div className="flex flex-col gap-1.5 min-w-[140px]">
+          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
             Genre
           </label>
           <select
             value={filters.genre}
             onChange={(e) => onChange({ genre: e.target.value })}
-            className={`h-9 rounded-xl bg-[#14151F] px-3 text-xs outline-none border-0 transition cursor-pointer shadow-sm ${
+            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
               filters.genre
                 ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-[#9496A1] hover:text-white"
+                : "text-foreground"
             }`}
           >
-            <option value="" className="bg-[#101118]">
-              All Genres
-            </option>
+            <option value="">All Genres</option>
             {availableGenres.map((g) => (
-              <option key={g} value={g} className="bg-[#101118]">
+              <option key={g} value={g}>
                 {g}
               </option>
             ))}
@@ -88,24 +86,22 @@ export function WatchlistFilterTray({
         </div>
 
         {/* Year Selector */}
-        <div className="flex flex-col gap-1 min-w-[110px]">
-          <label className="text-[10px] font-mono uppercase tracking-wider text-[#9496A1]">
+        <div className="flex flex-col gap-1.5 min-w-[120px]">
+          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
             Year
           </label>
           <select
             value={filters.year}
             onChange={(e) => onChange({ year: e.target.value })}
-            className={`h-9 rounded-xl bg-[#14151F] px-3 text-xs outline-none border-0 transition cursor-pointer shadow-sm ${
+            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
               filters.year
                 ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-[#9496A1] hover:text-white"
+                : "text-foreground"
             }`}
           >
-            <option value="" className="bg-[#101118]">
-              All Years
-            </option>
+            <option value="">All Years</option>
             {availableYears.map((y) => (
-              <option key={y} value={y} className="bg-[#101118]">
+              <option key={y} value={y}>
                 {y}
               </option>
             ))}
@@ -113,51 +109,41 @@ export function WatchlistFilterTray({
         </div>
 
         {/* Runtime Selector */}
-        <div className="flex flex-col gap-1 min-w-[120px]">
-          <label className="text-[10px] font-mono uppercase tracking-wider text-[#9496A1]">
+        <div className="flex flex-col gap-1.5 min-w-[130px]">
+          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
             Runtime
           </label>
           <select
             value={filters.runtime}
             onChange={(e) => onChange({ runtime: e.target.value })}
-            className={`h-9 rounded-xl bg-[#14151F] px-3 text-xs outline-none border-0 transition cursor-pointer shadow-sm ${
+            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
               filters.runtime
                 ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-[#9496A1] hover:text-white"
+                : "text-foreground"
             }`}
           >
-            <option value="" className="bg-[#101118]">
-              Any Length
-            </option>
-            <option value="short" className="bg-[#101118]">
-              ≤ 90 min
-            </option>
-            <option value="medium" className="bg-[#101118]">
-              90–150 min
-            </option>
-            <option value="long" className="bg-[#101118]">
-              150+ min
-            </option>
+            <option value="">Any Length</option>
+            <option value="short">≤ 90 min</option>
+            <option value="medium">90–150 min</option>
+            <option value="long">150+ min</option>
           </select>
         </div>
 
         {/* Rating Threshold */}
-        <div className="flex flex-col gap-1 min-w-[110px]">
-          <label className="text-[10px] font-mono uppercase tracking-wider text-[#9496A1]">
+        <div className="flex flex-col gap-1.5 min-w-[130px]">
+          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
             TMDB Rating
           </label>
           <select
             value={filters.minRating}
             onChange={(e) => onChange({ minRating: e.target.value })}
-            className={`h-9 rounded-xl bg-[#14151F] px-3 text-xs outline-none border-0 transition cursor-pointer shadow-sm ${
+            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
               filters.minRating
                 ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-[#9496A1] hover:text-white"
+                : "text-foreground"
             }`}
           >
-            <option value="" className="bg-[#101118]">
-              Any Score
-            </option>
+            <option value="">Any Score</option>
             <option value="7" className="bg-[#101118]">
               7+ ★
             </option>

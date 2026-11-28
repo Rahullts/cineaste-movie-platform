@@ -236,17 +236,17 @@ function SettingsContent() {
 
         {/* Top Header — Clean Borderless Cinematic Editorial Presentation */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
+          <div className="space-y-2">
+            <div className="flex items-center gap-3">
               <Settings className="w-7 h-7 text-[#00D878] shrink-0" />
-              <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground">
+              <h1 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-foreground">
                 Settings
               </h1>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#00D878]/10 text-[#00D878] font-bold font-mono">
+              <span className="text-xs sm:text-sm px-3 py-0.5 rounded-full bg-[#00D878]/12 text-[#00D878] font-bold font-mono">
                 Vault Console
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+            <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed">
               Customize your cinema experience, visual presentation, vault preferences, streaming regions, and account security.
             </p>
           </div>
@@ -254,14 +254,14 @@ function SettingsContent() {
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href="/profile"
-              className="h-10 px-4 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-xs font-semibold text-foreground hover:text-[#00D878] transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
+              className="h-10 px-4 rounded-xl bg-card dark:bg-white/[0.05] hover:bg-secondary dark:hover:bg-white/[0.1] text-sm font-semibold text-foreground hover:text-[#00D878] transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
             >
               <UserCheck className="w-4 h-4 text-muted-foreground group-hover:text-[#00D878] transition-colors" />
               <span>View Profile</span>
             </Link>
             <Link
               href="/billing"
-              className="h-10 px-4 rounded-xl bg-[#00D878]/15 text-xs font-bold text-[#00D878] hover:bg-[#00D878] hover:text-black transition inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-[#00D878]/10"
+              className="h-10 px-4 rounded-xl bg-[#00D878]/15 text-sm font-bold text-[#00D878] hover:bg-[#00D878] hover:text-black transition inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-[#00D878]/10"
             >
               <CreditCard className="w-4 h-4 stroke-[2.5]" />
               <span>{user.subscription.plan.toUpperCase()} Plan</span>
@@ -280,13 +280,13 @@ function SettingsContent() {
                 type="button"
                 onClick={() => handleTabSelect(tab.id)}
                 className={cn(
-                  "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer shrink-0",
+                  "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer shrink-0",
                   isActive
                     ? "bg-[#00D878] text-black shadow-md shadow-[#00D878]/20 font-bold"
-                    : "bg-white/[0.04] text-muted-foreground hover:text-foreground hover:bg-white/[0.08]"
+                    : "bg-card dark:bg-white/[0.04] text-muted-foreground hover:text-foreground hover:bg-secondary dark:hover:bg-white/[0.08]"
                 )}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-4 h-4" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -298,10 +298,10 @@ function SettingsContent() {
           {/* Left Navigation Rail (Desktop / Laptop — Borderless) */}
           <aside className="hidden md:flex flex-col w-64 lg:w-72 xl:w-80 shrink-0 space-y-6 sticky top-24">
             <div className="space-y-1.5 p-1 rounded-2xl bg-transparent">
-              <div className="px-3 py-2 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
                 Navigation Sections
               </div>
-              <nav className="space-y-1">
+              <nav className="space-y-1.5">
                 {SETTINGS_TABS.map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
@@ -311,10 +311,10 @@ function SettingsContent() {
                       type="button"
                       onClick={() => handleTabSelect(tab.id)}
                       className={cn(
-                        "w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-left transition-all cursor-pointer group relative",
+                        "w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-left transition-all cursor-pointer group relative",
                         isActive
                           ? "bg-[#00D878]/12 text-[#00D878] font-bold"
-                          : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 dark:hover:bg-white/[0.04] font-medium"
                       )}
                     >
                       {isActive && (
@@ -327,10 +327,10 @@ function SettingsContent() {
                         )}
                       />
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs sm:text-sm font-semibold block leading-tight truncate">
+                        <span className="text-sm sm:text-base font-semibold block leading-snug truncate">
                           {tab.label}
                         </span>
-                        <span className="text-[10px] sm:text-[11px] text-muted-foreground/80 hidden xl:block truncate mt-0.5">
+                        <span className="text-xs sm:text-[13px] text-muted-foreground hidden xl:block truncate mt-0.5">
                           {tab.description}
                         </span>
                       </div>
@@ -341,19 +341,19 @@ function SettingsContent() {
             </div>
 
             {/* Cloud Sync Status Indicator Card (Borderless) */}
-            <div className="p-4 rounded-2xl bg-white/[0.03] space-y-2 text-xs">
+            <div className="p-4 sm:p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
-                    "w-2 h-2 rounded-full",
+                    "w-2.5 h-2.5 rounded-full",
                     isAuthenticated ? "bg-[#00D878] animate-pulse" : "bg-amber-400"
                   )}
                 />
-                <span className="font-bold text-foreground text-[11px] uppercase tracking-wider">
+                <span className="font-bold text-foreground text-xs sm:text-sm uppercase tracking-wider">
                   {isAuthenticated ? "Cloud Sync Active" : "Local Storage Mode"}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 {isAuthenticated
                   ? "Settings synchronize with your Supabase cloud profile across all devices."
                   : "Settings are stored locally in your browser. Connect an account to sync across devices."}
@@ -364,16 +364,16 @@ function SettingsContent() {
           {/* Right Column: Settings Section Content (Expansive Fullscreen Laptop Workspace — Borderless) */}
           <div id="settings-workspace" className="flex-1 min-w-0 w-full space-y-8">
             {/* Section Header (No bottom divider line) */}
-            <div className="pb-2">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#00D878] uppercase tracking-wider mb-1">
+            <div className="pb-2 space-y-1">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-mono text-[#00D878] uppercase tracking-wider">
                 <span>Settings</span>
                 <span>/</span>
                 <span className="text-foreground font-bold">{currentTabConfig.label}</span>
               </div>
-              <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
+              <h2 className="font-heading text-2xl sm:text-3xl font-black text-foreground tracking-tight">
                 {currentTabConfig.label}
               </h2>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              <p className="text-sm sm:text-base text-muted-foreground">
                 {currentTabConfig.description}
               </p>
             </div>
@@ -384,10 +384,10 @@ function SettingsContent() {
             {activeTab === "appearance" && (
               <section className="space-y-8">
                 {/* Theme Mode Segmented Card Grid (Borderless) */}
-                <div className="space-y-3">
-                  <div>
-                    <h3 className="text-sm font-bold text-foreground">Color Theme</h3>
-                    <p className="text-xs text-muted-foreground">
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <h3 className="text-base sm:text-lg font-bold text-foreground">Color Theme</h3>
+                    <p className="text-sm text-muted-foreground">
                       Choose dark obsidian for movie night, daylight light for daytime, or synchronize with your OS.
                     </p>
                   </div>
@@ -399,7 +399,7 @@ function SettingsContent() {
                         label: "Dark Obsidian",
                         icon: Moon,
                         desc: "Deep OLED blacks for authentic cinematic viewing",
-                        bgClass: "bg-[#0A0B10]",
+                        bgClass: "bg-[#0A0B10] text-white",
                         previewBar: "bg-white/10",
                       },
                       {
@@ -415,7 +415,7 @@ function SettingsContent() {
                         label: "System Auto",
                         icon: Laptop,
                         desc: "Automatically follows your OS system preferences",
-                        bgClass: "bg-gradient-to-r from-[#0A0B10] to-[#F3F4F6]",
+                        bgClass: "bg-gradient-to-r from-[#0A0B10] to-[#F3F4F6] text-white",
                         previewBar: "bg-[#00D878]/30",
                       },
                     ].map((t) => {
@@ -429,8 +429,8 @@ function SettingsContent() {
                           className={cn(
                             "relative p-4 sm:p-5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between gap-4 group",
                             active
-                              ? "bg-white/[0.08] shadow-lg shadow-black/40"
-                              : "bg-white/[0.03] hover:bg-white/[0.06]"
+                              ? "bg-card dark:bg-white/[0.08] shadow-lg ring-2 ring-[#00D878]/35"
+                              : "bg-card/80 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06] shadow-sm dark:shadow-none"
                           )}
                         >
                           {/* Miniature Theme Preview Box */}
@@ -442,7 +442,7 @@ function SettingsContent() {
                           >
                             <div className="flex items-center justify-between">
                               <Icon className="w-4 h-4 shrink-0" />
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#00D878]" />
+                              <span className="w-2 h-2 rounded-full bg-[#00D878]" />
                             </div>
                             <div className="space-y-1.5">
                               <div className={cn("h-1.5 w-3/4 rounded-full", t.previewBar)} />
@@ -452,10 +452,10 @@ function SettingsContent() {
 
                           <div>
                             <div className="flex items-center justify-between">
-                              <span className="text-sm font-bold text-foreground">{t.label}</span>
+                              <span className="text-base font-bold text-foreground">{t.label}</span>
                               {active && <Check className="w-4 h-4 text-[#00D878] stroke-[3]" />}
                             </div>
-                            <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                               {t.desc}
                             </p>
                           </div>
@@ -466,20 +466,20 @@ function SettingsContent() {
                 </div>
 
                 {/* Accent Color Selection Card (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] space-y-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-sm font-bold text-foreground">Signature Accent Color</h3>
-                      <p className="text-xs text-muted-foreground">
+                    <div className="space-y-1">
+                      <h3 className="text-base sm:text-lg font-bold text-foreground">Signature Accent Color</h3>
+                      <p className="text-sm text-muted-foreground">
                         Customizes buttons, active badges, rating highlights, and focus indicators.
                       </p>
                     </div>
-                    <span className="text-xs font-mono font-bold text-[#00D878] bg-[#00D878]/10 px-2.5 py-1 rounded-lg self-start sm:self-auto">
+                    <span className="text-sm font-mono font-bold text-[#00D878] bg-[#00D878]/10 px-3 py-1 rounded-lg self-start sm:self-auto">
                       {ACCENT_COLORS.find((c) => c.id === user.settings.accent)?.name || "Cineaste Emerald"}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
                     {ACCENT_COLORS.map((col) => {
                       const isSelected = user.settings.accent === col.id;
                       return (
@@ -488,10 +488,10 @@ function SettingsContent() {
                           type="button"
                           onClick={() => handleSettingChange("accent", col.id)}
                           className={cn(
-                            "flex items-center gap-3 p-3 rounded-xl text-left transition-all cursor-pointer group",
+                            "flex items-center gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer group",
                             isSelected
-                              ? "bg-white/[0.09] shadow-sm"
-                              : "bg-white/[0.03] hover:bg-white/[0.06]"
+                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
+                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
                           )}
                         >
                           <span
@@ -501,10 +501,10 @@ function SettingsContent() {
                             {isSelected && <Check className="w-3.5 h-3.5 text-black stroke-[3]" />}
                           </span>
                           <div className="min-w-0">
-                            <span className="text-xs font-bold text-foreground block truncate">
+                            <span className="text-sm font-bold text-foreground block truncate">
                               {col.name}
                             </span>
-                            <span className="text-[10px] text-muted-foreground font-mono block">
+                            <span className="text-xs text-muted-foreground font-mono block">
                               {col.hex}
                             </span>
                           </div>
@@ -515,10 +515,10 @@ function SettingsContent() {
                 </div>
 
                 {/* Interface Density Segmented Control (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] space-y-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-foreground">Interface Layout Density</h3>
-                    <p className="text-xs text-muted-foreground">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
+                  <div className="space-y-1">
+                    <h3 className="text-base sm:text-lg font-bold text-foreground">Interface Layout Density</h3>
+                    <p className="text-sm text-muted-foreground">
                       Fine-tune viewport padding, movie card spacing, and typography scale.
                     </p>
                   </div>
@@ -545,13 +545,13 @@ function SettingsContent() {
                           className={cn(
                             "p-4 rounded-xl text-left transition-all cursor-pointer flex items-start justify-between gap-3 group",
                             active
-                              ? "bg-white/[0.09] shadow-sm"
-                              : "bg-white/[0.03] hover:bg-white/[0.06]"
+                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
+                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
                           )}
                         >
                           <div>
-                            <p className="text-xs sm:text-sm font-bold text-foreground">{d.label}</p>
-                            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{d.desc}</p>
+                            <p className="text-sm sm:text-base font-bold text-foreground">{d.label}</p>
+                            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{d.desc}</p>
                           </div>
                           {active && (
                             <span className="w-5 h-5 rounded-full bg-[#00D878] text-black grid place-items-center shrink-0">
@@ -572,10 +572,10 @@ function SettingsContent() {
             {activeTab === "preferences" && (
               <section className="space-y-6">
                 {/* Autoplay Trailers Toggle (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Autoplay Movie Trailers</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Autoplay Movie Trailers</p>
+                    <p className="text-sm text-muted-foreground">
                       Automatically stream theatrical YouTube trailers when opening movie details on desktop.
                     </p>
                   </div>
@@ -589,7 +589,7 @@ function SettingsContent() {
                     }
                     className={cn(
                       "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.autoplay_trailers ? "bg-[#00D878]" : "bg-white/10"
+                      user.settings.autoplay_trailers ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
                     )}
                   >
                     <span
@@ -602,10 +602,10 @@ function SettingsContent() {
                 </div>
 
                 {/* Rating Scale Selection Cards (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] space-y-4">
-                  <div>
-                    <p className="text-sm font-bold text-foreground">Preferred Rating Scale</p>
-                    <p className="text-xs text-muted-foreground">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
+                  <div className="space-y-1">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Preferred Rating Scale</p>
+                    <p className="text-sm text-muted-foreground">
                       Choose how ratings are formatted across your library, reviews, and diary.
                     </p>
                   </div>
@@ -625,15 +625,15 @@ function SettingsContent() {
                           className={cn(
                             "p-4 rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between gap-2",
                             active
-                              ? "bg-white/[0.09] shadow-sm"
-                              : "bg-white/[0.03] hover:bg-white/[0.06]"
+                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
+                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs sm:text-sm font-bold text-foreground">{r.label}</span>
+                            <span className="text-sm sm:text-base font-bold text-foreground">{r.label}</span>
                             {active && <Check className="w-4 h-4 text-[#00D878] stroke-[3]" />}
                           </div>
-                          <p className="text-[11px] text-muted-foreground">{r.desc}</p>
+                          <p className="text-sm text-muted-foreground">{r.desc}</p>
                         </button>
                       );
                     })}
@@ -641,10 +641,10 @@ function SettingsContent() {
                 </div>
 
                 {/* Streaming Region Selection (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Primary Streaming Region</p>
-                    <p className="text-xs text-muted-foreground max-w-xl">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Primary Streaming Region</p>
+                    <p className="text-sm text-muted-foreground max-w-xl">
                       Retrieves localized availability badges for Netflix, Prime Video, Disney+, Apple TV, and Hotstar.
                     </p>
                   </div>
@@ -652,10 +652,10 @@ function SettingsContent() {
                   <select
                     value={user.settings.region}
                     onChange={(e) => handleSettingChange("region", e.target.value)}
-                    className="h-10 px-4 rounded-xl bg-white/[0.08] text-xs font-semibold text-foreground outline-none transition cursor-pointer min-w-[200px]"
+                    className="h-11 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] text-sm font-semibold text-foreground outline-none transition cursor-pointer min-w-[210px]"
                   >
                     {REGIONS.map((r) => (
-                      <option key={r.code} value={r.code} className="bg-[#12131C] text-white">
+                      <option key={r.code} value={r.code} className="bg-popover text-popover-foreground">
                         {r.name}
                       </option>
                     ))}
@@ -670,10 +670,10 @@ function SettingsContent() {
             {activeTab === "notifications" && (
               <section className="space-y-6">
                 {/* Email Digest (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Email Cinema Digest</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Email Cinema Digest</p>
+                    <p className="text-sm text-muted-foreground">
                       Weekly curated film releases, upcoming theatrical premieres, and personal milestone summaries.
                     </p>
                   </div>
@@ -687,7 +687,7 @@ function SettingsContent() {
                     }
                     className={cn(
                       "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.email_notifications ? "bg-[#00D878]" : "bg-white/10"
+                      user.settings.email_notifications ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
                     )}
                   >
                     <span
@@ -700,10 +700,10 @@ function SettingsContent() {
                 </div>
 
                 {/* Push Notifications (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">In-App Streaming Alerts</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">In-App Streaming Alerts</p>
+                    <p className="text-sm text-muted-foreground">
                       Live push notifications when movies saved in your Watchlist arrive on OTT platforms.
                     </p>
                   </div>
@@ -717,7 +717,7 @@ function SettingsContent() {
                     }
                     className={cn(
                       "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.push_notifications ? "bg-[#00D878]" : "bg-white/10"
+                      user.settings.push_notifications ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
                     )}
                   >
                     <span
@@ -737,10 +737,10 @@ function SettingsContent() {
             {activeTab === "privacy" && (
               <section className="space-y-6">
                 {/* Profile Visibility (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] space-y-4">
-                  <div>
-                    <p className="text-sm font-bold text-foreground">Profile Visibility</p>
-                    <p className="text-xs text-muted-foreground">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
+                  <div className="space-y-1">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Profile Visibility</p>
+                    <p className="text-sm text-muted-foreground">
                       Controls who can discover your cinephile profile and public shelves.
                     </p>
                   </div>
@@ -760,15 +760,15 @@ function SettingsContent() {
                           className={cn(
                             "p-4 rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between gap-2",
                             active
-                              ? "bg-white/[0.09] shadow-sm"
-                              : "bg-white/[0.03] hover:bg-white/[0.06]"
+                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
+                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs sm:text-sm font-bold text-foreground">{v.label}</span>
+                            <span className="text-sm sm:text-base font-bold text-foreground">{v.label}</span>
                             {active && <Check className="w-4 h-4 text-[#00D878] stroke-[3]" />}
                           </div>
-                          <p className="text-[11px] text-muted-foreground">{v.desc}</p>
+                          <p className="text-sm text-muted-foreground">{v.desc}</p>
                         </button>
                       );
                     })}
@@ -776,10 +776,10 @@ function SettingsContent() {
                 </div>
 
                 {/* Show Activity (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Public Activity Feed</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Public Activity Feed</p>
+                    <p className="text-sm text-muted-foreground">
                       Broadcast your screening logs and milestone badges to the community timeline.
                     </p>
                   </div>
@@ -793,7 +793,7 @@ function SettingsContent() {
                     }
                     className={cn(
                       "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.show_activity ? "bg-[#00D878]" : "bg-white/10"
+                      user.settings.show_activity ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
                     )}
                   >
                     <span
@@ -806,10 +806,10 @@ function SettingsContent() {
                 </div>
 
                 {/* Show Watchlist (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Shareable Watchlist</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Shareable Watchlist</p>
+                    <p className="text-sm text-muted-foreground">
                       Permit other film enthusiasts to browse your upcoming watchlist queue.
                     </p>
                   </div>
@@ -823,7 +823,7 @@ function SettingsContent() {
                     }
                     className={cn(
                       "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.show_watchlist ? "bg-[#00D878]" : "bg-white/10"
+                      user.settings.show_watchlist ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
                     )}
                   >
                     <span
@@ -843,23 +843,23 @@ function SettingsContent() {
             {activeTab === "security" && (
               <section className="space-y-6">
                 {/* Account Identity (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Account Identifier</p>
-                    <p className="text-xs text-muted-foreground font-mono">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Account Identifier</p>
+                    <p className="text-sm text-muted-foreground font-mono">
                       {user.email || "No account signed in (Local Guest Session)"}
                     </p>
                   </div>
-                  <span className="text-xs px-3.5 py-1.5 rounded-full bg-[#00D878]/10 text-[#00D878] font-semibold self-start sm:self-auto font-mono">
+                  <span className="text-xs sm:text-sm px-3.5 py-1.5 rounded-full bg-[#00D878]/10 text-[#00D878] font-semibold self-start sm:self-auto font-mono">
                     {isAuthenticated ? "Supabase Authenticated" : "Local Guest Vault"}
                   </span>
                 </div>
 
                 {/* 2FA Status (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Two-Factor Authentication (2FA)</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Two-Factor Authentication (2FA)</p>
+                    <p className="text-sm text-muted-foreground">
                       {isAuthenticated
                         ? "Multi-factor enforcement is managed through your authentication provider settings."
                         : "Sign in with a cloud account to manage multi-factor authentication."}
@@ -875,17 +875,17 @@ function SettingsContent() {
                           : "Connect an account to configure two-factor authentication."
                       )
                     }
-                    className="h-10 px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] hover:text-[#00D878] text-xs font-semibold transition cursor-pointer self-start sm:self-auto shadow-sm"
+                    className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] hover:text-[#00D878] text-sm font-semibold transition cursor-pointer self-start sm:self-auto shadow-sm"
                   >
                     <span>Security Info</span>
                   </button>
                 </div>
 
                 {/* Active Browser Sessions — Honest Backend-Verified State Only */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Active Sessions &amp; Device Telemetry</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Active Sessions &amp; Device Telemetry</p>
+                    <p className="text-sm text-muted-foreground">
                       {isAuthenticated
                         ? "Current browser session is authenticated. Cross-device session logs and IP telemetry are unavailable in this client view."
                         : "Local guest mode — no server-side authentication session is active."}
@@ -922,19 +922,19 @@ function SettingsContent() {
                         setActiveSessionNotice("Unable to verify session status right now.");
                       }
                     }}
-                    className="h-10 px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] hover:text-[#00D878] text-xs font-semibold transition cursor-pointer self-start sm:self-auto shadow-sm"
+                    className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] hover:text-[#00D878] text-sm font-semibold transition cursor-pointer self-start sm:self-auto shadow-sm"
                   >
                     <span>Check Session</span>
                   </button>
                 </div>
 
                 {activeSessionNotice && (
-                  <div className="p-4 rounded-2xl bg-white/[0.04] text-xs text-foreground flex items-center justify-between gap-3 animate-fadeIn">
+                  <div className="p-4 rounded-2xl bg-card dark:bg-white/[0.04] text-sm text-foreground flex items-center justify-between gap-3 animate-fadeIn">
                     <span className="leading-relaxed">{activeSessionNotice}</span>
                     <button
                       type="button"
                       onClick={() => setActiveSessionNotice(null)}
-                      className="text-muted-foreground hover:text-white p-1 cursor-pointer"
+                      className="text-muted-foreground hover:text-foreground p-1 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -949,10 +949,10 @@ function SettingsContent() {
             {activeTab === "language" && (
               <section className="space-y-6">
                 {/* Language Selector (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Interface Language</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Interface Language</p>
+                    <p className="text-sm text-muted-foreground">
                       Primary localization for labels, navigation controls, and descriptions.
                     </p>
                   </div>
@@ -960,10 +960,10 @@ function SettingsContent() {
                   <select
                     value={user.settings.language}
                     onChange={(e) => handleSettingChange("language", e.target.value)}
-                    className="h-10 px-4 rounded-xl bg-white/[0.08] text-xs font-semibold text-foreground outline-none transition cursor-pointer min-w-[200px]"
+                    className="h-11 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] text-sm font-semibold text-foreground outline-none transition cursor-pointer min-w-[210px]"
                   >
                     {LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code} className="bg-[#12131C] text-white">
+                      <option key={l.code} value={l.code} className="bg-popover text-popover-foreground">
                         {l.label}
                       </option>
                     ))}
@@ -971,10 +971,10 @@ function SettingsContent() {
                 </div>
 
                 {/* Reduce Motion Toggle (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">Reduce Motion</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">Reduce Motion</p>
+                    <p className="text-sm text-muted-foreground">
                       Minimize hero parallax transitions, kinetic card animations, and carousel auto-scroll.
                     </p>
                   </div>
@@ -988,7 +988,7 @@ function SettingsContent() {
                     }
                     className={cn(
                       "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.reduce_motion ? "bg-[#00D878]" : "bg-white/10"
+                      user.settings.reduce_motion ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
                     )}
                   >
                     <span
@@ -1001,10 +1001,10 @@ function SettingsContent() {
                 </div>
 
                 {/* High Contrast Toggle (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex items-center justify-between gap-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-bold text-foreground">High Contrast Text</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">High Contrast Text</p>
+                    <p className="text-sm text-muted-foreground">
                       Enhance typography contrast for optimal readability in bright environments.
                     </p>
                   </div>
@@ -1018,7 +1018,7 @@ function SettingsContent() {
                     }
                     className={cn(
                       "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.high_contrast ? "bg-[#00D878]" : "bg-white/10"
+                      user.settings.high_contrast ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
                     )}
                   >
                     <span
@@ -1039,72 +1039,72 @@ function SettingsContent() {
               <section className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   {/* Google Card (Borderless) */}
-                  <div className="p-5 rounded-2xl bg-white/[0.03] flex flex-col justify-between gap-4 shadow-sm">
+                  <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-bold text-foreground">Google OAuth</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-base sm:text-lg font-bold text-foreground">Google OAuth</p>
                         <span
                           className={cn(
-                            "text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold",
+                            "text-xs px-2.5 py-0.5 rounded-full font-mono font-bold",
                             isAuthenticated
                               ? "bg-[#00D878]/15 text-[#00D878]"
-                              : "bg-white/[0.06] text-muted-foreground"
+                              : "bg-secondary dark:bg-white/[0.06] text-muted-foreground"
                           )}
                         >
                           {isAuthenticated ? "Linked" : "Available"}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
                         Instant single sign-on and automatic cloud profile synchronization across mobile and laptop devices.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => showToast("Google Single Sign-On is managed at login")}
-                      className="h-9 px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-foreground hover:text-[#00D878] transition self-start cursor-pointer"
+                      className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] text-sm font-semibold text-foreground hover:text-[#00D878] transition self-start cursor-pointer"
                     >
                       {isAuthenticated ? "Manage Link" : "Connect via Login"}
                     </button>
                   </div>
 
                   {/* TMDB Card (Borderless) */}
-                  <div className="p-5 rounded-2xl bg-white/[0.03] flex flex-col justify-between gap-4 shadow-sm">
+                  <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-bold text-foreground">The Movie Database (TMDB)</p>
-                        <span className="text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold bg-[#00D878]/15 text-[#00D878]">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-base sm:text-lg font-bold text-foreground">The Movie Database (TMDB)</p>
+                        <span className="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold bg-[#00D878]/15 text-[#00D878]">
                           Active Gateway
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
                         Powers poster artwork, high-resolution backdrops, cast credits, and live algorithmic recommendations.
                       </p>
                     </div>
-                    <span className="text-xs text-[#00D878] font-medium inline-flex items-center gap-1.5">
+                    <span className="text-sm text-[#00D878] font-medium inline-flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" />
                       <span>Live Metadata Connected</span>
                     </span>
                   </div>
 
                   {/* Letterboxd / IMDb Card (Borderless) */}
-                  <div className="p-5 rounded-2xl bg-white/[0.03] flex flex-col justify-between gap-4 shadow-sm">
+                  <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-bold text-foreground">Letterboxd &amp; IMDb</p>
-                        <span className="text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold bg-white/[0.06] text-muted-foreground">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-base sm:text-lg font-bold text-foreground">Letterboxd &amp; IMDb</p>
+                        <span className="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold bg-secondary dark:bg-white/[0.06] text-muted-foreground">
                           Ready
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
                         Import CSV watchlist archives and export Cineaste diary logs compatible with major cinema platforms.
                       </p>
                     </div>
                     <Link
                       href="/import"
-                      className="h-9 px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-foreground hover:text-[#00D878] transition self-start cursor-pointer inline-flex items-center gap-1.5"
+                      className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] text-sm font-semibold text-foreground hover:text-[#00D878] transition self-start cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <span>Open Import Tool</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <ExternalLink className="w-4 h-4" />
                     </Link>
                   </div>
                 </div>
@@ -1118,20 +1118,20 @@ function SettingsContent() {
               <section className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {/* Export Card (Borderless) */}
-                  <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex flex-col justify-between gap-4 shadow-sm">
+                  <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2.5">
                         <Download className="w-5 h-5 text-[#00D878]" />
-                        <p className="text-sm font-bold text-foreground">Export Complete Vault Archive</p>
+                        <p className="text-base sm:text-lg font-bold text-foreground">Export Complete Vault Archive</p>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
                         Download a comprehensive JSON archive containing all your saved films, watched history, custom collections, and personal ratings.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleExportData}
-                      className="h-10 px-5 rounded-xl bg-[#00D878] hover:bg-[#00B855] text-black text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-md shadow-[#00D878]/20 cursor-pointer self-start"
+                      className="h-10 px-5 rounded-xl bg-[#00D878] hover:bg-[#00B855] text-black text-sm font-bold inline-flex items-center justify-center gap-2 transition shadow-md shadow-[#00D878]/20 cursor-pointer self-start"
                     >
                       <Download className="w-4 h-4 stroke-[2.5]" />
                       <span>Export cineaste-vault-export.json</span>
@@ -1139,20 +1139,20 @@ function SettingsContent() {
                   </div>
 
                   {/* Clear Cache Card (Borderless) */}
-                  <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] flex flex-col justify-between gap-4 shadow-sm">
+                  <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2.5">
                         <Trash2 className="w-5 h-5 text-amber-400" />
-                        <p className="text-sm font-bold text-foreground">Search History &amp; Cache</p>
+                        <p className="text-base sm:text-lg font-bold text-foreground">Search History &amp; Cache</p>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
                         Purge recent movie, director, and actor search query recommendations cached in your local browser storage.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleClearSearches}
-                      className="h-10 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] hover:text-destructive text-foreground text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer self-start"
+                      className="h-10 px-5 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] hover:text-destructive text-foreground text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer self-start"
                     >
                       <Trash2 className="w-4 h-4" />
                       <span>{clearedSearches ? "Searches Purged!" : "Clear Search History"}</span>
@@ -1161,14 +1161,14 @@ function SettingsContent() {
                 </div>
 
                 {/* Storage Diagnostics Bar (Borderless) */}
-                <div className="p-5 rounded-2xl bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
+                <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.02] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2.5">
                     <HardDrive className="w-4 h-4 text-[#00D878]" />
                     <span className="font-medium text-foreground">
                       Vault Total: {library.movies.length} Films • {library.collections.length} Collections
                     </span>
                   </div>
-                  <span className="font-mono text-[11px] text-[#00D878] bg-[#00D878]/10 px-2.5 py-1 rounded-lg self-start sm:self-auto">
+                  <span className="font-mono text-xs sm:text-sm text-[#00D878] bg-[#00D878]/10 px-3 py-1 rounded-lg self-start sm:self-auto">
                     Storage Engine: Synchronized
                   </span>
                 </div>
@@ -1180,12 +1180,12 @@ function SettingsContent() {
             {/* ============================================================= */}
             {activeTab === "danger" && (
               <section className="space-y-6">
-                <div className="p-5 sm:p-6 rounded-2xl bg-rose-500/[0.04] space-y-6">
+                <div className="p-5 sm:p-6 rounded-2xl bg-rose-500/[0.05] space-y-6">
                   {/* Reset Vault Data (Borderless) */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
                     <div className="space-y-1">
-                      <p className="text-sm font-bold text-foreground">Reset Vault Data</p>
-                      <p className="text-xs text-muted-foreground max-w-xl">
+                      <p className="text-base sm:text-lg font-bold text-foreground">Reset Vault Data</p>
+                      <p className="text-sm text-muted-foreground max-w-xl">
                         Purges all movies, watched logs, custom shelves, and activity milestones while retaining account credentials.
                       </p>
                     </div>
@@ -1193,7 +1193,7 @@ function SettingsContent() {
                     <button
                       type="button"
                       onClick={() => setShowResetModal(true)}
-                      className="h-10 px-4 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-bold transition cursor-pointer self-start sm:self-auto shrink-0"
+                      className="h-10 px-4 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-sm font-bold transition cursor-pointer self-start sm:self-auto shrink-0"
                     >
                       <span>Reset Vault</span>
                     </button>
@@ -1202,8 +1202,8 @@ function SettingsContent() {
                   {/* Delete Account (Borderless) */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <p className="text-sm font-bold text-foreground">Delete Account &amp; Vault</p>
-                      <p className="text-xs text-muted-foreground max-w-xl">
+                      <p className="text-base sm:text-lg font-bold text-foreground">Delete Account &amp; Vault</p>
+                      <p className="text-sm text-muted-foreground max-w-xl">
                         Permanently eradicate your user identity, custom collections, watch records, and sign-in credentials from Cineaste.
                       </p>
                     </div>
@@ -1211,7 +1211,7 @@ function SettingsContent() {
                     <button
                       type="button"
                       onClick={() => setShowDeleteModal(true)}
-                      className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-900/20 cursor-pointer self-start sm:self-auto shrink-0"
+                      className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition shadow-md shadow-rose-900/20 cursor-pointer self-start sm:self-auto shrink-0"
                     >
                       <span>Delete Account</span>
                     </button>
@@ -1230,28 +1230,28 @@ function SettingsContent() {
             aria-labelledby="reset-modal-title"
             className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md grid place-items-center p-4 animate-fadeIn"
           >
-            <div className="w-full max-w-md rounded-3xl bg-[#12131C] p-6 sm:p-7 space-y-4 shadow-2xl">
+            <div className="w-full max-w-md rounded-3xl bg-card dark:bg-[#12131C] p-6 sm:p-7 space-y-4 shadow-2xl">
               <div className="flex items-center gap-3 text-rose-400">
                 <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h3 id="reset-modal-title" className="font-heading text-base font-bold text-white">
+                <h3 id="reset-modal-title" className="font-heading text-lg font-bold text-foreground">
                   Reset Cinema Vault Data?
                 </h3>
               </div>
-              <p className="text-xs text-[#9496A1] leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 This action will delete all saved movies, watched history, custom collections, and activity logs. Your account credentials will be preserved.
               </p>
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowResetModal(false)}
-                  className="h-9 px-4 rounded-xl bg-white/10 text-foreground hover:bg-white/15 text-xs font-semibold transition cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/10 text-foreground hover:bg-muted dark:hover:bg-white/15 text-sm font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleResetLibrary}
-                  className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition cursor-pointer"
                 >
                   Confirm Reset
                 </button>
@@ -1268,28 +1268,28 @@ function SettingsContent() {
             aria-labelledby="delete-modal-title"
             className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md grid place-items-center p-4 animate-fadeIn"
           >
-            <div className="w-full max-w-md rounded-3xl bg-[#12131C] p-6 sm:p-7 space-y-4 shadow-2xl">
+            <div className="w-full max-w-md rounded-3xl bg-card dark:bg-[#12131C] p-6 sm:p-7 space-y-4 shadow-2xl">
               <div className="flex items-center gap-3 text-rose-400">
                 <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h3 id="delete-modal-title" className="font-heading text-base font-bold text-white">
+                <h3 id="delete-modal-title" className="font-heading text-lg font-bold text-foreground">
                   Permanently Delete Account?
                 </h3>
               </div>
-              <p className="text-xs text-[#9496A1] leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed">
                 This action cannot be undone. All personal screening logs, reviews, ratings, vault lists, and authentication tokens will be permanently erased.
               </p>
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(false)}
-                  className="h-9 px-4 rounded-xl bg-white/10 text-foreground hover:bg-white/15 text-xs font-semibold transition cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/10 text-foreground hover:bg-muted dark:hover:bg-white/15 text-sm font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleDeleteAccount}
-                  className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition cursor-pointer"
                 >
                   Confirm Delete
                 </button>

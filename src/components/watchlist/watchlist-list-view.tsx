@@ -33,22 +33,22 @@ const STATUS_BADGES: Record<
 > = {
   want: {
     label: "In Watchlist",
-    cls: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+    cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
     icon: VaultMark,
   },
   watching: {
-    label: "Watching",
-    cls: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+    label: "In Watchlist",
+    cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
     icon: OrbitMark,
   },
   watched: {
     label: "Watched",
-    cls: "bg-[#00D878]/15 text-[#00D878] border-[#00D878]/30",
+    cls: "bg-[#00D878]/15 text-[#00A859] dark:text-[#00D878]",
     icon: CompletionFrameMark,
   },
   dropped: {
     label: "Dropped",
-    cls: "bg-red-500/15 text-red-300 border-red-500/30",
+    cls: "bg-red-500/15 text-red-500 dark:text-red-300",
     icon: Trash2,
   },
 };
@@ -67,7 +67,7 @@ export function WatchlistListView({
   const [failedImages, setFailedImages] = React.useState<Record<number, boolean>>({});
 
   return (
-    <div className="rounded-2xl bg-card/90 border border-border/50 backdrop-blur-sm overflow-hidden shadow-xl space-y-1">
+    <div className="rounded-2xl bg-card dark:bg-[#101118]/90 border-0 backdrop-blur-sm overflow-hidden shadow-lg space-y-1 p-1.5">
       {items.map((movie) => {
         const mId = movie.tmdb_id || movie.id;
         const status = STATUS_BADGES[movie.status || "want"] || STATUS_BADGES.want;
@@ -84,12 +84,12 @@ export function WatchlistListView({
         return (
           <div
             key={mId}
-            className="flex items-center gap-3.5 sm:gap-5 p-3 sm:p-4 hover:bg-muted/40 rounded-xl transition-colors group/row"
+            className="flex items-center gap-4 sm:gap-5 p-3 sm:p-4 hover:bg-muted/50 rounded-xl transition-colors group/row"
           >
             {/* Poster Thumbnail via /api/image proxy */}
             <div
               onClick={() => onOpenDetail(movie)}
-              className="relative w-12 sm:w-16 aspect-[2/3] rounded-xl overflow-hidden bg-muted shrink-0 shadow-md cursor-pointer group-hover/row:scale-[1.02] transition"
+              className="relative w-14 sm:w-16 aspect-[2/3] rounded-xl overflow-hidden bg-muted shrink-0 shadow-md cursor-pointer group-hover/row:scale-[1.02] transition"
             >
               {posterUrl ? (
                 <Image
@@ -112,32 +112,32 @@ export function WatchlistListView({
               onClick={() => onOpenDetail(movie)}
               className="flex-1 min-w-0 cursor-pointer select-none"
             >
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover/row:text-[#00D878] transition-colors truncate">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h3 className="text-base sm:text-lg font-semibold text-foreground group-hover/row:text-[#00D878] transition-colors truncate">
                   {movie.title}
                 </h3>
-                <span className="text-xs sm:text-[13px] font-medium text-foreground/80 tabular-nums">
+                <span className="text-sm font-medium text-foreground/80 tabular-nums">
                   {formatYear(movie.release_date)}
                 </span>
                 {movie.runtime ? (
-                  <span className="text-xs text-muted-foreground/70 font-mono hidden sm:inline">
+                  <span className="text-xs sm:text-sm text-muted-foreground font-mono hidden sm:inline">
                     • {formatRuntime(movie.runtime)}
                   </span>
                 ) : null}
               </div>
 
               {/* Genres & Note Excerpt */}
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                 {genreList.slice(0, 3).map((g) => (
                   <span
                     key={g}
-                    className="text-[10px] px-2 py-0.5 rounded-md bg-muted border border-border text-muted-foreground"
+                    className="text-xs px-2.5 py-0.5 rounded-md bg-muted border-0 text-muted-foreground"
                   >
                     {g}
                   </span>
                 ))}
                 {movie.review && (
-                  <span className="text-xs text-muted-foreground/75 italic truncate max-w-xs hidden md:inline">
+                  <span className="text-xs sm:text-sm text-muted-foreground italic truncate max-w-xs hidden md:inline">
                     &ldquo;{movie.review}&rdquo;
                   </span>
                 )}
@@ -149,7 +149,7 @@ export function WatchlistListView({
               {movie.rating ? (
                 <div
                   title="Your Personal Cineaste Rating"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00D878]/10 border border-[#00D878]/20 text-[#00D878] text-xs font-bold font-mono"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00D878]/12 border-0 text-[#00D878] text-xs sm:text-sm font-bold font-mono"
                 >
                   <Star className="w-3.5 h-3.5 fill-current" />
                   <span>{movie.rating}/10</span>
@@ -157,28 +157,28 @@ export function WatchlistListView({
               ) : (movie.imdb_rating || 0) > 0 ? (
                 <div
                   title="IMDb Rating"
-                  className="flex items-center gap-1 px-2 py-1 rounded-lg bg-muted border border-border text-[#FBBF24] text-xs font-semibold font-mono"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-muted border-0 text-[#FBBF24] text-xs sm:text-sm font-semibold font-mono"
                 >
-                  <Star className="w-3 h-3 fill-current" />
-                  <span className="text-[9px] text-muted-foreground">IMDb</span>
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <span className="text-[11px] text-muted-foreground">IMDb</span>
                   <span>{formatScore(movie.imdb_rating)}</span>
                 </div>
               ) : (movie.vote_average || 0) > 0 ? (
                 <div
                   title="TMDB Community Score"
-                  className="flex items-center gap-1 px-2 py-1 rounded-lg bg-muted border border-border text-[#FBBF24] text-xs font-semibold font-mono"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-muted border-0 text-[#FBBF24] text-xs sm:text-sm font-semibold font-mono"
                 >
-                  <Star className="w-3 h-3 fill-current" />
-                  <span className="text-[9px] text-muted-foreground">TMDB</span>
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <span className="text-[11px] text-muted-foreground">TMDB</span>
                   <span>{formatScore(movie.vote_average)}</span>
                 </div>
               ) : null}
 
               {/* Unified Status Pill */}
               <span
-                className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${status.cls}`}
+                className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border-0 ${status.cls}`}
               >
-                <StatusIcon size={12} />
+                <StatusIcon size={13} />
                 <span>{status.label}</span>
               </span>
             </div>

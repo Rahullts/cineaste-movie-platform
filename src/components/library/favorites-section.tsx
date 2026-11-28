@@ -106,24 +106,24 @@ export function FavoritesSection({
   return (
     <div className="space-y-6">
       {/* Command & Filter Bar */}
-      <div className="p-4 rounded-2xl bg-[#101118]/80 backdrop-blur-md shadow-lg flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+      <div className="p-4 rounded-2xl bg-card dark:bg-[#101118]/80 backdrop-blur-md shadow-lg border-0 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
         {/* Left: Summary & Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 shrink-0">
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-secondary dark:bg-white/5 shrink-0">
             <Heart className="w-4 h-4 text-[#00D878] fill-[#00D878]" />
-            <span className="text-xs font-bold text-white font-mono">
+            <span className="text-sm font-bold text-foreground font-mono">
               {favoriteMovies.length} {favoriteMovies.length === 1 ? "Favorite" : "Favorites"}
             </span>
           </div>
 
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9496A1]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="text"
               placeholder="Search favorites by title or director..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#141520] focus:bg-[#1B1D2C] text-xs text-white placeholder:text-[#9496A1]/60 outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-secondary dark:bg-[#141520] focus:bg-accent dark:focus:bg-[#1B1D2C] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
             />
           </div>
         </div>
@@ -135,7 +135,7 @@ export function FavoritesSection({
             <select
               value={selectedGenre}
               onChange={(e) => setSelectedGenre(e.target.value)}
-              className="h-9 px-3 rounded-xl bg-[#141520] focus:bg-[#1B1D2C] text-xs text-white outline-none border-0 cursor-pointer transition-colors"
+              className="h-10 px-3.5 rounded-xl bg-secondary dark:bg-[#141520] focus:bg-accent dark:focus:bg-[#1B1D2C] text-sm text-foreground outline-none border-0 cursor-pointer transition-colors"
             >
               <option value="all">All Genres</option>
               {availableGenres.map((g) => (
@@ -150,7 +150,7 @@ export function FavoritesSection({
           <select
             value={selectedDecade}
             onChange={(e) => setSelectedDecade(e.target.value)}
-            className="h-9 px-3 rounded-xl bg-[#141520] focus:bg-[#1B1D2C] text-xs text-white outline-none border-0 cursor-pointer transition-colors"
+            className="h-10 px-3.5 rounded-xl bg-secondary dark:bg-[#141520] focus:bg-accent dark:focus:bg-[#1B1D2C] text-sm text-foreground outline-none border-0 cursor-pointer transition-colors"
           >
             <option value="all">All Eras</option>
             <option value="2020s">2020s</option>
@@ -164,7 +164,7 @@ export function FavoritesSection({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="h-9 px-3 rounded-xl bg-[#141520] focus:bg-[#1B1D2C] text-xs text-white outline-none border-0 cursor-pointer transition-colors"
+            className="h-10 px-3.5 rounded-xl bg-secondary dark:bg-[#141520] focus:bg-accent dark:focus:bg-[#1B1D2C] text-sm text-foreground outline-none border-0 cursor-pointer transition-colors"
           >
             <option value="recent">Recently Added</option>
             <option value="rating">Highest Rated</option>
@@ -173,30 +173,30 @@ export function FavoritesSection({
           </select>
 
           {/* View Switcher */}
-          <div className="flex items-center rounded-xl bg-[#141520] p-0.5">
+          <div className="flex items-center rounded-xl bg-secondary dark:bg-[#141520] p-1">
             <button
               type="button"
               onClick={() => setViewMode("grid")}
               title="Grid View"
-              className={`p-1.5 rounded-lg transition ${
+              className={`p-2 rounded-lg transition cursor-pointer ${
                 viewMode === "grid"
                   ? "bg-[#00D878] text-black"
-                  : "text-[#9496A1] hover:text-white"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Grid3X3 className="w-3.5 h-3.5" />
+              <Grid3X3 className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("list")}
               title="List View"
-              className={`p-1.5 rounded-lg transition ${
+              className={`p-2 rounded-lg transition cursor-pointer ${
                 viewMode === "list"
                   ? "bg-[#00D878] text-black"
-                  : "text-[#9496A1] hover:text-white"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <List className="w-3.5 h-3.5" />
+              <List className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -204,17 +204,17 @@ export function FavoritesSection({
 
       {/* Grid, List, or Empty State */}
       {processedFavorites.length === 0 ? (
-        <div className="py-20 text-center rounded-3xl bg-[#101118]/60 p-8 space-y-4 shadow-xl">
+        <div className="py-20 text-center rounded-3xl bg-card/60 dark:bg-[#101118]/60 p-8 space-y-4 shadow-xl border-0">
           <span className="w-16 h-16 rounded-3xl bg-[#00D878]/10 grid place-items-center text-[#00D878] mx-auto shadow-xl">
             <Heart className="w-8 h-8 fill-[#00D878]" />
           </span>
-          <div className="space-y-1.5 max-w-md mx-auto">
-            <h3 className="font-heading text-lg font-bold text-white">
+          <div className="space-y-2 max-w-md mx-auto">
+            <h3 className="font-heading text-xl font-bold text-foreground">
               {searchQuery || selectedGenre !== "all" || selectedDecade !== "all"
                 ? "No matching favorites"
                 : "No Favorites Saved Yet"}
             </h3>
-            <p className="text-xs text-[#9496A1] leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               {searchQuery || selectedGenre !== "all" || selectedDecade !== "all"
                 ? "No films match your current filters. Try resetting the search or filter options."
                 : "Your favorites archive holds films that define your cinematic taste. Click the heart icon on any movie in your vault or discover to bookmark it here."}
@@ -223,23 +223,23 @@ export function FavoritesSection({
           <div className="flex items-center justify-center gap-3 pt-2">
             <Link
               href="/discover"
-              className="px-5 py-2 rounded-full bg-[#00D878] text-black font-extrabold text-xs inline-flex items-center gap-2 hover:bg-[#00B855] transition shadow-xl shadow-[#00D878]/25"
+              className="px-5 py-2.5 rounded-full bg-[#00D878] text-black font-extrabold text-sm inline-flex items-center gap-2 hover:bg-[#00B855] transition shadow-xl shadow-[#00D878]/25"
             >
               <Compass className="w-4 h-4 stroke-[2.5]" />
               <span>Explore Discover</span>
             </Link>
             <Link
               href="/watchlist"
-              className="px-5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs inline-flex items-center gap-2 transition"
+              className="px-5 py-2.5 rounded-full bg-secondary dark:bg-white/10 hover:bg-muted dark:hover:bg-white/15 text-foreground font-bold text-sm inline-flex items-center gap-2 transition"
             >
               <Film className="w-4 h-4" />
-              <span>Browse Vault</span>
+              <span>Browse Watchlist</span>
             </Link>
           </div>
         </div>
       ) : viewMode === "grid" ? (
         /* Poster Grid */
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {processedFavorites.map((movie) => {
             const mId = movie.tmdb_id || movie.id;
             const posterUrl = getTmdbImageUrl(movie.poster_path, "w500");
@@ -247,11 +247,11 @@ export function FavoritesSection({
             return (
               <div
                 key={mId}
-                className="group relative rounded-2xl overflow-hidden bg-[#101118] transition-all duration-300 shadow-xl flex flex-col hover:-translate-y-1"
+                className="group relative rounded-2xl overflow-hidden bg-card dark:bg-[#101118] border-0 transition-all duration-300 shadow-lg flex flex-col hover:-translate-y-1"
               >
                 {/* Poster Artwork */}
                 <div
-                  className="relative aspect-[2/3] w-full bg-[#181922] cursor-pointer overflow-hidden"
+                  className="relative aspect-[2/3] w-full bg-muted dark:bg-[#181922] cursor-pointer overflow-hidden"
                   onClick={() => onOpenDetail(movie)}
                 >
                   {posterUrl ? (
@@ -259,11 +259,11 @@ export function FavoritesSection({
                       src={posterUrl}
                       alt={movie.title}
                       fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, (max-width: 1536px) 16vw, 12vw"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   ) : (
-                    <div className="w-full h-full grid place-items-center text-xs text-[#9496A1]">
+                    <div className="w-full h-full grid place-items-center text-sm text-muted-foreground">
                       No Poster
                     </div>
                   )}
@@ -279,7 +279,7 @@ export function FavoritesSection({
                       onToggleFavorite(movie);
                     }}
                     title="Remove from favorites"
-                    className="absolute top-2.5 right-2.5 w-8 h-8 rounded-xl bg-black/80 backdrop-blur-md text-red-500 hover:text-red-400 grid place-items-center transition shadow-lg"
+                    className="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-black/80 backdrop-blur-md text-red-500 hover:text-red-400 grid place-items-center transition shadow-lg cursor-pointer"
                   >
                     <Heart className="w-4 h-4 fill-current" />
                   </button>
@@ -292,7 +292,7 @@ export function FavoritesSection({
                       onOpenAddToCollection(movie);
                     }}
                     title="Add to Collection"
-                    className="absolute top-2.5 left-2.5 w-8 h-8 rounded-xl bg-black/80 backdrop-blur-md text-[#9496A1] hover:text-[#00D878] grid place-items-center opacity-0 group-hover:opacity-100 transition shadow-lg"
+                    className="absolute top-2.5 left-2.5 w-9 h-9 rounded-xl bg-black/80 backdrop-blur-md text-white/80 hover:text-[#00D878] grid place-items-center opacity-0 group-hover:opacity-100 transition shadow-lg cursor-pointer"
                   >
                     <FolderPlus className="w-4 h-4" />
                   </button>
@@ -301,18 +301,18 @@ export function FavoritesSection({
                   {movie.rating ? (
                     <div
                       title="Your Personal Cineaste Rating"
-                      className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/85 backdrop-blur-md text-[11px] font-mono text-[#00D878] font-bold flex items-center gap-1 shadow-md"
+                      className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-black/85 backdrop-blur-md text-xs font-mono text-[#00D878] font-bold flex items-center gap-1 shadow-md"
                     >
-                      <Star className="w-3 h-3 fill-current" />
+                      <Star className="w-3.5 h-3.5 fill-current" />
                       <span>{movie.rating}/10</span>
                     </div>
                   ) : movie.vote_average && Number(movie.vote_average) > 0 ? (
                     <div
                       title="TMDB Community Score"
-                      className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/85 backdrop-blur-md text-[11px] font-mono text-[#FBBF24] font-bold flex items-center gap-1 shadow-md"
+                      className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-black/85 backdrop-blur-md text-xs font-mono text-[#FBBF24] font-bold flex items-center gap-1 shadow-md"
                     >
-                      <Star className="w-3 h-3 fill-current" />
-                      <span className="text-[9px] text-white/70">TMDB</span>
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span className="text-[11px] text-white/80">TMDB</span>
                       <span>{Number(movie.vote_average).toFixed(1)}</span>
                     </div>
                   ) : null}
@@ -320,13 +320,13 @@ export function FavoritesSection({
 
                 {/* Metadata Body */}
                 <div
-                  className="p-3 bg-[#101118] space-y-1 flex-1 flex flex-col justify-between cursor-pointer"
+                  className="p-3.5 bg-card dark:bg-[#101118] space-y-1 flex-1 flex flex-col justify-between cursor-pointer"
                   onClick={() => onOpenDetail(movie)}
                 >
-                  <p className="text-xs font-bold text-white truncate hover:text-[#00D878] transition">
+                  <p className="text-base font-bold text-foreground truncate hover:text-[#00D878] transition">
                     {movie.title}
                   </p>
-                  <p className="text-[10px] text-[#9496A1] truncate">
+                  <p className="text-sm text-muted-foreground truncate">
                     {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
                     {movie.runtime ? ` • ${movie.runtime}m` : ""}
                   </p>
@@ -337,7 +337,7 @@ export function FavoritesSection({
         </div>
       ) : (
         /* List View */
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {processedFavorites.map((movie) => {
             const mId = movie.tmdb_id || movie.id;
             const posterUrl = getTmdbImageUrl(movie.poster_path, "w185");
@@ -345,29 +345,29 @@ export function FavoritesSection({
             return (
               <div
                 key={mId}
-                className="group flex items-center justify-between p-3 rounded-2xl bg-[#101118] transition shadow-md gap-4"
+                className="group flex items-center justify-between p-3.5 rounded-2xl bg-card dark:bg-[#101118] border-0 transition shadow-md gap-4"
               >
                 {/* Left: Thumbnail & Info */}
                 <div
                   className="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"
                   onClick={() => onOpenDetail(movie)}
                 >
-                  <div className="relative w-12 h-16 rounded-xl overflow-hidden bg-[#181922] shrink-0">
+                  <div className="relative w-14 h-20 rounded-xl overflow-hidden bg-muted dark:bg-[#181922] shrink-0">
                     {posterUrl && (
                       <Image
                         src={posterUrl}
                         alt={movie.title}
                         fill
-                        sizes="48px"
+                        sizes="56px"
                         className="object-cover"
                       />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-white truncate group-hover:text-[#00D878] transition">
+                    <p className="text-base font-bold text-foreground truncate group-hover:text-[#00D878] transition">
                       {movie.title}
                     </p>
-                    <p className="text-xs text-[#9496A1]">
+                    <p className="text-sm text-muted-foreground mt-0.5">
                       {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
                       {movie.director ? ` • Dir. ${movie.director}` : ""}
                       {movie.runtime ? ` • ${movie.runtime}m` : ""}
@@ -379,7 +379,7 @@ export function FavoritesSection({
                 {movie.rating ? (
                   <div
                     title="Your Personal Cineaste Rating"
-                    className="px-2.5 py-1 rounded-lg bg-[#00D878]/10 border border-[#00D878]/30 text-xs font-mono text-[#00D878] font-bold flex items-center gap-1 shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-[#00D878]/12 border-0 text-sm font-mono text-[#00D878] font-bold flex items-center gap-1 shrink-0"
                   >
                     <Star className="w-3.5 h-3.5 fill-current" />
                     <span>{movie.rating}/10</span>
@@ -387,10 +387,10 @@ export function FavoritesSection({
                 ) : movie.vote_average ? (
                   <div
                     title="TMDB Community Score"
-                    className="px-2.5 py-1 rounded-lg bg-black/50 border border-[#FBBF24]/30 text-xs font-mono text-[#FBBF24] font-bold flex items-center gap-1 shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-muted dark:bg-black/50 border-0 text-sm font-mono text-[#FBBF24] font-bold flex items-center gap-1 shrink-0"
                   >
                     <Star className="w-3.5 h-3.5 fill-current" />
-                    <span className="text-[9px] text-white/70">TMDB</span>
+                    <span className="text-xs text-muted-foreground">TMDB</span>
                     <span>{Number(movie.vote_average).toFixed(1)}</span>
                   </div>
                 ) : null}
@@ -401,7 +401,7 @@ export function FavoritesSection({
                     type="button"
                     onClick={() => onOpenAddToCollection(movie)}
                     title="Add to Collection"
-                    className="p-2 rounded-xl text-[#9496A1] hover:text-[#00D878] hover:bg-white/5 border border-[#1E1F2A] transition"
+                    className="p-2 rounded-xl text-muted-foreground hover:text-[#00D878] hover:bg-muted dark:hover:bg-white/5 border-0 transition cursor-pointer"
                   >
                     <FolderPlus className="w-4 h-4" />
                   </button>
@@ -409,7 +409,7 @@ export function FavoritesSection({
                     type="button"
                     onClick={() => onToggleFavorite(movie)}
                     title="Remove from favorites"
-                    className="p-2 rounded-xl text-red-500 hover:text-red-400 hover:bg-red-500/10 border border-[#1E1F2A] transition"
+                    className="p-2 rounded-xl text-red-500 hover:text-red-400 hover:bg-red-500/10 border-0 transition cursor-pointer"
                   >
                     <Heart className="w-4 h-4 fill-current" />
                   </button>

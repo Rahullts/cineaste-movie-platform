@@ -191,14 +191,14 @@ export default function ProfilePage() {
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
               <User className="w-7 h-7 text-[#00D878] shrink-0" />
-              <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white uppercase">
+              <h1 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-foreground uppercase">
                 Profile
               </h1>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#00D878]/10 text-[#00D878] font-bold font-mono">
+              <span className="text-xs sm:text-sm px-3 py-0.5 rounded-full bg-[#00D878]/10 text-[#00D878] font-bold font-mono">
                 Personal Identity
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#9496A1] max-w-2xl">
+            <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
               How you appear across Cineaste, your taste profile, achievements, and personal cinema vault identity.
             </p>
           </div>
@@ -206,14 +206,14 @@ export default function ProfilePage() {
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href="/settings"
-              className="h-10 px-4 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-xs font-semibold text-white hover:text-[#00D878] transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
+              className="h-10 px-4 rounded-xl bg-card dark:bg-white/[0.05] hover:bg-secondary dark:hover:bg-white/[0.1] text-sm font-semibold text-foreground hover:text-[#00D878] transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
             >
-              <SettingsIcon className="w-4 h-4 text-[#9496A1] group-hover:text-[#00D878] transition-colors" />
+              <SettingsIcon className="w-4 h-4 text-muted-foreground group-hover:text-[#00D878] transition-colors" />
               <span>Settings</span>
             </Link>
             <Link
               href="/billing"
-              className="h-10 px-4 rounded-xl bg-[#00D878]/15 text-xs font-bold text-[#00D878] hover:bg-[#00D878] hover:text-black transition inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-[#00D878]/10"
+              className="h-10 px-4 rounded-xl bg-[#00D878]/15 text-sm font-bold text-[#00D878] hover:bg-[#00D878] hover:text-black transition inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-[#00D878]/10"
             >
               <CreditCard className="w-4 h-4 stroke-[2.5]" />
               <span>{user.subscription.plan.toUpperCase()} Plan</span>
@@ -222,12 +222,12 @@ export default function ProfilePage() {
         </div>
 
         {/* 1. Profile Hero & Live Film Stats Ribbon (Seamless Borderless Surface) */}
-        <div className="rounded-3xl bg-white/[0.03] backdrop-blur-xl p-6 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 shadow-xl relative overflow-hidden">
+        <div className="rounded-3xl bg-card dark:bg-white/[0.03] backdrop-blur-xl p-6 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-[#00D878]/5 via-transparent to-transparent pointer-events-none rounded-full blur-3xl" />
 
           {/* Avatar with Camera upload button */}
           <div className="relative shrink-0">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-white/[0.05] grid place-items-center text-3xl font-heading font-black text-white shadow-2xl">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-secondary dark:bg-white/[0.05] grid place-items-center text-3xl font-heading font-black text-foreground shadow-2xl">
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
@@ -259,45 +259,45 @@ export default function ProfilePage() {
           <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
             <div>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
-                <h2 className="font-heading text-xl sm:text-2xl font-black text-white">
+                <h2 className="font-heading text-2xl sm:text-3xl font-black text-foreground">
                   {displayName || "Film Enthusiast"}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#00D878]/15 text-[#00D878]">
+                <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-[#00D878]/15 text-[#00D878]">
                   {planInfo.name}
                 </span>
                 {user.role === "admin" && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-400">
+                  <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-purple-500/15 text-purple-400">
                     Administrator
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-[#9496A1] mt-0.5">
+              <p className="text-sm sm:text-base text-muted-foreground mt-1">
                 @{handle || "guest"}{user.email ? ` • ${user.email}` : " • Local Session"}
               </p>
               {user.member_since && (
-                <p className="text-[11px] text-[#9496A1]/70 font-mono mt-0.5">
+                <p className="text-xs sm:text-sm text-muted-foreground/80 font-mono mt-1">
                   Member since {user.member_since}
                 </p>
               )}
             </div>
 
             {bio && (
-              <p className="text-xs sm:text-sm text-[#F3F4F6] italic max-w-2xl leading-relaxed pt-1">
+              <p className="text-sm sm:text-base text-foreground italic max-w-2xl leading-relaxed pt-1">
                 &quot;{bio}&quot;
               </p>
             )}
 
             {/* Live Library Metric Ribbon (Seamless pills, no borders) */}
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-3 pt-2 text-xs">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] text-white font-mono">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#00D878]" />
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3 pt-2 text-sm">
+              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-secondary dark:bg-white/[0.04] text-foreground font-mono">
+                <CheckCircle2 className="w-4 h-4 text-[#00D878]" />
                 <span className="font-bold">{totalWatched}</span>
-                <span className="text-[#9496A1]">watched</span>
+                <span className="text-muted-foreground">watched</span>
               </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] text-white font-mono">
-                <Bookmark className="w-3.5 h-3.5 text-indigo-400" />
+              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-secondary dark:bg-white/[0.04] text-foreground font-mono">
+                <Bookmark className="w-4 h-4 text-indigo-400" />
                 <span className="font-bold">{totalSaved}</span>
-                <span className="text-[#9496A1]">saved</span>
+                <span className="text-muted-foreground">saved</span>
               </div>
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] text-white font-mono">
                 <Heart className="w-3.5 h-3.5 text-rose-400" />

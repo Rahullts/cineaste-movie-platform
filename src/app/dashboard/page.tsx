@@ -107,63 +107,68 @@ function DashboardContent() {
     return "established";
   }, [savedMovies.length, watchedMovies.length]);
 
-  // Curated spotlight candidate pool with multi-film carousel switching
+  // Curated spotlight candidate pool:
+  // 1) When the user has movies in their Watchlist, show ONLY their Watchlist movies cleanly.
+  // 2) When Watchlist is empty, showcase 5-6 Trending movies from TMDB instead.
   const spotlightCandidates = React.useMemo<Movie[]>(() => {
-    const list: Movie[] = [];
+    if (!library.isLoaded && savedMovies.length === 0) {
+      return [];
+    }
+
     if (savedMovies.length > 0) {
-      const watching = savedMovies.find((m) => m?.status === "watching");
-      const fav = savedMovies.find((m) => m?.is_favorite);
-      const primary = watching || fav || savedMovies[0];
-      if (primary) list.push(primary);
+      return [...savedMovies]
+        .sort((a, b) => {
+          const scoreA = (a.status === "watching" ? 2 : 0) + (a.is_favorite ? 1 : 0);
+          const scoreB = (b.status === "watching" ? 2 : 0) + (b.is_favorite ? 1 : 0);
+          if (scoreA !== scoreB) return scoreB - scoreA;
+          const tA = new Date(a.created_date || a.updated_date || 0).getTime();
+          const tB = new Date(b.created_date || b.updated_date || 0).getTime();
+          return tB - tA;
+        })
+        .slice(0, 12);
     }
+
     if (spotlightGlobalMovies.length > 0) {
-      for (const m of spotlightGlobalMovies) {
-        if (!list.some((existing) => (existing.tmdb_id || existing.id) === (m.tmdb_id || m.id))) {
-          list.push(m);
-        }
-        if (list.length >= 6) break;
-      }
+      return spotlightGlobalMovies.slice(0, 6);
     }
-    // Curated verified fallback classics if API has not responded yet
-    if (list.length === 0) {
-      list.push(
-        {
-          id: 693134,
-          tmdb_id: 693134,
-          title: "Dune: Part Two",
-          release_date: "2024-03-01",
-          vote_average: 8.2,
-          overview:
-            "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.",
-          backdrop_path: "/xOMo8BRK7PfcJv9JCnx7s520gh0.jpg",
-          poster_path: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
-        },
-        {
-          id: 157336,
-          tmdb_id: 157336,
-          title: "Interstellar",
-          release_date: "2014-11-05",
-          vote_average: 8.4,
-          overview:
-            "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
-          backdrop_path: "/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
-          poster_path: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
-        },
-        {
-          id: 275,
-          tmdb_id: 275,
-          title: "Fargo",
-          release_date: "1996-03-08",
-          vote_average: 7.8,
-          overview:
-            "Jerry, a small-town Minnesota car salesman is bursting at the seams with debt... but he's got a plan. He's going to hire two thugs to kidnap his wife in a scheme to collect a hefty ransom from his wealthy father-in-law.",
-          backdrop_path: "/747dgDfL5d8esobk7h4odaOFhUq.jpg",
-          poster_path: "/rt7cpEr1uP6RTZykBFhBTcRaKvG.jpg",
-        }
-      );
-    }
-    return list;
-  }, [savedMovies, spotlightGlobalMovies]);
+
+    // Fallback curated showcase only when Watchlist is empty and TMDB trending is still loading/offline
+    return [
+      {
+        id: 693134,
+        tmdb_id: 693134,
+        title: "Dune: Part Two",
+        release_date: "2024-03-01",
+        vote_average: 8.2,
+        overview:
+          "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.",
+        backdrop_path: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+        poster_path: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+      },
+      {
+        id: 157336,
+        tmdb_id: 157336,
+        title: "Interstellar",
+        release_date: "2014-11-05",
+        vote_average: 8.4,
+        overview:
+          "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+        backdrop_path: "/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
+        poster_path: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+      },
+      {
+        id: 275,
+        tmdb_id: 275,
+        title: "Fargo",
+        release_date: "1996-03-08",
+        vote_average: 7.8,
+        overview:
+          "Jerry, a small-town Minnesota car salesman is bursting at the seams with debt... but he's got a plan. He's going to hire two thugs to kidnap his wife in a scheme to collect a hefty ransom from his wealthy father-in-law.",
+        backdrop_path: "/747dgDfL5d8esobk7h4odaOFhUq.jpg",
+        poster_path: "/rt7cpEr1uP6RTZykBFhBTcRaKvG.jpg",
+      },
+    ];
+  }, [library.isLoaded, savedMovies, spotlightGlobalMovies]);
 
   const activeIndex = spotlightIndex % (spotlightCandidates.length || 1);
   const spotlightMovie = spotlightCandidates[activeIndex] || null;

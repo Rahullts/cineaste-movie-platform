@@ -19,10 +19,12 @@ import {
   Mic,
   X,
   Check,
+  SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme, type Theme } from "@/lib/theme-context";
 import { useUser, CINEASTE_PLANS } from "@/lib/user-context";
+import { useVoiceSearch } from "@/lib/use-voice-search";
 import { CineasteLogo } from "@/components/ui/cineaste-logo";
 
 export interface TopNavProps {
@@ -52,6 +54,16 @@ export function TopNav({
   const router = useRouter();
   const pathname = usePathname();
   const isDashboard = pathname === "/" || pathname === "/dashboard";
+  const isLibraryRoute =
+    pathname.startsWith("/library") ||
+    pathname.startsWith("/watchlist") ||
+    pathname === "/watched" ||
+    pathname === "/favorites" ||
+    pathname === "/collections" ||
+    pathname === "/timeline" ||
+    pathname === "/import" ||
+    pathname.startsWith("/activity");
+  const showHeaderSearch = isDashboard || isLibraryRoute;
   const isFullBleed = isDashboard || pathname.startsWith("/movie/");
   const { theme, resolvedTheme, setTheme } = useTheme();
   const { user, isAdmin, isAuthenticated, signOut, openAuthModal } = useUser();
@@ -71,9 +83,6 @@ export function TopNav({
   const [isSearchOpen, setIsSearchOpen] = React.useState(false);
   const [isAiMode, setIsAiMode] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [isListeningVoice, setIsListeningVoice] = React.useState(false);
-  const [voiceStatus, setVoiceStatus] = React.useState<string | null>(null);
-  const voiceRecognitionRef = React.useRef<any>(null);
 
   // Theme dropdown state
   const [isThemeMenuOpen, setIsThemeMenuOpen] = React.useState(false);
@@ -121,6 +130,13 @@ export function TopNav({
     };
   }, []);
 
+  // Close header search popover when navigating to routes without header search (e.g. Discover)
+  React.useEffect(() => {
+    if (!showHeaderSearch) {
+      setIsSearchOpen(false);
+    }
+  }, [showHeaderSearch]);
+
   // Handle Quick Add click
   const handleQuickAddClick = () => {
     if (onOpenQuickAdd) {
@@ -130,93 +146,40 @@ export function TopNav({
     }
   };
 
-  // Voice Search Handler
-  const handleVoiceToggle = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const executeSearch = React.useCallback(
+    (query: string, ai: boolean) => {
+      const trimmed = query.trim();
+      if (!trimmed) return;
 
-    if (typeof window === "undefined") return;
-    const SpeechRecognition =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setVoiceStatus("Voice search not supported in this browser.");
-      setTimeout(() => setVoiceStatus(null), 3000);
-      return;
-    }
-
-    if (isListeningVoice) {
-      try {
-        voiceRecognitionRef.current?.stop();
-      } catch {}
-      setIsListeningVoice(false);
-      return;
-    }
-
-    try {
-      const recognition = new SpeechRecognition();
-      voiceRecognitionRef.current = recognition;
-      recognition.lang = "en-US";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        setIsListeningVoice(true);
-        setVoiceStatus("Listening... speak movie or mood");
-      };
-
-      recognition.onresult = (event: any) => {
-        const transcript = event.results[0]?.[0]?.transcript;
-        if (transcript) {
-          const trimmed = transcript.trim();
-          setSearchQuery(trimmed);
-          setVoiceStatus(`Recognized: "${trimmed}"`);
-          setTimeout(() => {
-            setVoiceStatus(null);
-            executeSearch(trimmed, isAiMode);
-          }, 600);
-        }
-      };
-
-      recognition.onerror = (event: any) => {
-        setIsListeningVoice(false);
-        const err = event?.error;
-        setVoiceStatus(
-          err === "not-allowed" || err === "service-not-allowed"
-            ? "Microphone permission denied. Allow mic access in browser settings."
-            : "Could not hear voice. Please try again."
+      if (isDashboard) {
+        window.dispatchEvent(
+          new CustomEvent("dashboard-search", {
+            detail: { query: trimmed, aiMode: ai },
+          })
         );
-        setTimeout(() => setVoiceStatus(null), 3500);
-      };
+      } else {
+        router.push(`/discover?q=${encodeURIComponent(trimmed)}${ai ? "&ai=1" : ""}`);
+      }
+      setIsSearchOpen(false);
+    },
+    [isDashboard, router]
+  );
 
-      recognition.onend = () => {
-        setIsListeningVoice(false);
-      };
-
-      recognition.start();
-    } catch {
-      setIsListeningVoice(false);
-      setVoiceStatus("Failed to access microphone.");
-      setTimeout(() => setVoiceStatus(null), 3000);
-    }
-  };
-
-  const executeSearch = (query: string, ai: boolean) => {
-    const trimmed = query.trim();
-    if (!trimmed) return;
-
-    if (isDashboard) {
-      window.dispatchEvent(
-        new CustomEvent("dashboard-search", {
-          detail: { query: trimmed, aiMode: ai },
-        })
-      );
-    } else {
-      router.push(`/discover?q=${encodeURIComponent(trimmed)}${ai ? "&ai=1" : ""}`);
-    }
-    setIsSearchOpen(false);
-  };
+  const {
+    isListening: isListeningVoice,
+    voiceError,
+    voiceStatusText,
+    toggleVoice: handleVoiceToggle,
+    clearVoiceFeedback,
+  } = useVoiceSearch({
+    onTranscript: (text) => {
+      setSearchQuery(text);
+    },
+    onFinalTranscript: (text) => {
+      setSearchQuery(text);
+      executeSearch(text, isAiMode);
+    },
+  });
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,63 +215,37 @@ export function TopNav({
             : "bg-background/80 backdrop-blur-md"
       )}
     >
-      {/* 1. Brand Logo Link + Compact Editorial Destinations */}
-      <div className="flex items-center gap-5 lg:gap-7 shrink-0 pointer-events-auto">
+      {/* 1. Brand Logo Link + Compact Brand Tag */}
+      <div className="flex items-center shrink-0 pointer-events-auto">
         <Link
           href="/dashboard"
           aria-label="Cineaste Home"
-          className="shrink-0 flex items-center group cursor-pointer"
+          className="shrink-0 flex items-center gap-2.5 group cursor-pointer"
         >
           <CineasteLogo
             size={26}
             showWordmark={true}
             forceLightWordmark={isFullBleed && !scrolled}
           />
+          <span
+            className={cn(
+              "hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.16em] font-semibold",
+              isFullBleed && !scrolled
+                ? "bg-white/12 text-white/90"
+                : isLightMode
+                  ? "bg-slate-900/[0.06] text-slate-700"
+                  : "bg-white/[0.06] text-[#A1A6B8]"
+            )}
+          >
+            {pathname.startsWith("/discover")
+              ? "Cinema Index"
+              : isLibraryRoute
+                ? "Personal Vault"
+                : pathname.startsWith("/settings")
+                  ? "Console"
+                  : "Film Vault"}
+          </span>
         </Link>
-
-        {/* Compact inline navigation routes (Discover, My Library, Journal) */}
-        <nav aria-label="Header Navigation" className="hidden md:flex items-center gap-1">
-          {[
-            {
-              label: "Discover",
-              href: "/discover",
-              active: pathname.startsWith("/discover"),
-            },
-            {
-              label: "My Library",
-              href: "/library",
-              active:
-                pathname.startsWith("/library") ||
-                pathname.startsWith("/watchlist") ||
-                pathname === "/favorites" ||
-                pathname === "/watched" ||
-                pathname === "/collections",
-            },
-            {
-              label: "Journal",
-              href: "/activity",
-              active:
-                pathname.startsWith("/activity") ||
-                pathname === "/timeline" ||
-                pathname === "/import",
-            },
-          ].map((navItem) => (
-            <Link
-              key={navItem.href}
-              href={navItem.href}
-              className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-medium tracking-wide transition-colors",
-                navItem.active
-                  ? "text-[#00D664] bg-[#00D664]/10 font-semibold"
-                  : useLightHeaderChrome
-                    ? "text-slate-700 hover:text-slate-950 hover:bg-slate-900/[0.06]"
-                    : "text-[#C5C8D4] hover:text-white hover:bg-white/[0.06]"
-              )}
-            >
-              {navItem.label}
-            </Link>
-          ))}
-        </nav>
       </div>
 
       {/* Center Spacer */}
@@ -317,97 +254,149 @@ export function TopNav({
       {/* Right Controls Container */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 relative pointer-events-auto">
         {/* ================================================================= */}
-        {/* 1. Compact Search Icon Control (Floating circular, no box borders) */}
+        {/* 1. Compact Search Icon Control — Shown ONLY on Dashboard & Library */}
         {/* ================================================================= */}
-        <div className="relative" ref={searchContainerRef}>
-          <button
-            type="button"
-            onClick={() => setIsSearchOpen((prev) => !prev)}
-            aria-label="Search movies"
-            aria-expanded={isSearchOpen}
-            title="Search films, voice mode, AI mode"
-            className={cn(
-              "h-9 w-9 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md",
-              isSearchOpen
-                ? "bg-[#00D878]/20 text-[#00D878] shadow-[0_0_12px_rgba(0,216,120,0.25)]"
-                : actionButtonIdleClass
-            )}
-          >
-            <Search className="w-4 h-4" />
-          </button>
+        {showHeaderSearch && (
+          <div className="relative" ref={searchContainerRef}>
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen((prev) => !prev)}
+              aria-label="Search movies"
+              aria-expanded={isSearchOpen}
+              title="Search films, voice mode, AI mode"
+              className={cn(
+                "h-9 w-9 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md",
+                isSearchOpen
+                  ? "bg-[#00D878]/20 text-[#00D878] shadow-[0_0_12px_rgba(0,216,120,0.25)]"
+                  : actionButtonIdleClass
+              )}
+            >
+              <Search className="w-4 h-4" />
+            </button>
 
-          {/* Compact Tab-like Search Popover (Borderless Floating Tonal Surface) */}
-          {isSearchOpen && (
-            <div className="absolute top-12 right-0 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200">
-              <div className="w-[320px] sm:w-[420px] p-2 rounded-2xl bg-popover dark:bg-[#12141F] text-popover-foreground shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl border-0">
-                <form
-                  onSubmit={handleSearchSubmit}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-secondary dark:bg-[#1A1D2B] transition-colors border-0 focus-within:bg-accent dark:focus-within:bg-[#202436]"
-                >
-                  <Search className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <input
-                    type="text"
-                    autoFocus
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={
-                      isAiMode
-                        ? "AI Vibe Search (e.g. cozy rainy day noir)..."
-                        : "Search films, directors, keywords..."
-                    }
-                    className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 focus-visible:outline-none"
-                  />
+            {/* Compact Tab-like Search Popover (Borderless Floating Tonal Surface) */}
+            {isSearchOpen && (
+              <div className="absolute top-12 right-0 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200">
+                <div className="w-[330px] sm:w-[440px] p-2 rounded-2xl bg-popover dark:bg-[#12141F] text-popover-foreground shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl border-0">
+                  <form
+                    onSubmit={handleSearchSubmit}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-secondary dark:bg-[#1A1D2B] transition-colors border-0 focus-within:bg-accent dark:focus-within:bg-[#202436]"
+                  >
+                    <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <input
+                      type="text"
+                      autoFocus
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        clearVoiceFeedback();
+                      }}
+                      placeholder={
+                        isAiMode
+                          ? "AI Mood (e.g. cozy rainy noir)..."
+                          : "Search films, directors, keywords..."
+                      }
+                      className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 focus-visible:outline-none"
+                    />
 
-                  {/* Clear Button */}
-                  {searchQuery && (
+                    {/* Clear Button */}
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        aria-label="Clear search query"
+                        className="p-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    {/* AI Mood Toggle */}
                     <button
                       type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="p-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
+                      onClick={() => setIsAiMode((prev) => !prev)}
+                      aria-pressed={isAiMode}
+                      title={isAiMode ? "AI Mood active" : "Toggle AI Mood"}
+                      className={cn(
+                        "h-7 px-2 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer shrink-0",
+                        isAiMode
+                          ? "bg-[#00D664] text-[#050608]"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      )}
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />
+                      <span className="hidden sm:inline">AI</span>
+                    </button>
+
+                    {/* Voice Mode Button */}
+                    <button
+                      type="button"
+                      onClick={handleVoiceToggle}
+                      aria-label={isListeningVoice ? "Stop voice search" : "Voice search"}
+                      title={
+                        isListeningVoice
+                          ? "Stop listening"
+                          : "Voice search mode (Speak query)"
+                      }
+                      className={cn(
+                        "p-1.5 rounded-lg transition-colors cursor-pointer shrink-0",
+                        isListeningVoice
+                          ? "bg-rose-500 text-white animate-pulse"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      )}
+                    >
+                      <Mic className="w-4 h-4" />
+                    </button>
+
+                    {/* Close Tab Button */}
+                    <button
+                      type="button"
+                      onClick={() => setIsSearchOpen(false)}
+                      aria-label="Close search"
+                      className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
+                  </form>
+
+                  {(voiceError || voiceStatusText) && (
+                    <div
+                      role="status"
+                      className={cn(
+                        "mt-2 px-3 py-1.5 text-xs rounded-xl flex items-center justify-between gap-2 animate-fadeIn",
+                        voiceError
+                          ? "bg-rose-500/12 text-rose-400"
+                          : "bg-[#00D878]/12 text-[#00D878]"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={cn(
+                            "w-1.5 h-1.5 rounded-full shrink-0",
+                            voiceError
+                              ? "bg-rose-400"
+                              : isListeningVoice
+                                ? "bg-[#00D878] animate-ping"
+                                : "bg-[#00D878]"
+                          )}
+                        />
+                        <span className="truncate">{voiceError || voiceStatusText}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearVoiceFeedback}
+                        aria-label="Dismiss voice status"
+                        className="opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
                   )}
-
-                  {/* Voice Mode Button */}
-                  <button
-                    type="button"
-                    onClick={handleVoiceToggle}
-                    title={
-                      isListeningVoice
-                        ? "Stop listening"
-                        : "Voice search mode (Speak query)"
-                    }
-                    className={cn(
-                      "p-1.5 rounded-lg transition-colors cursor-pointer",
-                      isListeningVoice
-                        ? "bg-rose-500 text-white animate-pulse"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                    )}
-                  >
-                    <Mic className="w-4 h-4" />
-                  </button>
-
-                  {/* Close Tab Button */}
-                  <button
-                    type="button"
-                    onClick={() => setIsSearchOpen(false)}
-                    className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </form>
-
-                {voiceStatus && (
-                  <div className="mt-2 px-3 py-1 text-[11px] text-[#00D878] bg-[#00D878]/10 rounded-lg flex items-center gap-1.5 animate-fadeIn">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#00D878] animate-ping" />
-                    <span>{voiceStatus}</span>
-                  </div>
-                )}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* ================================================================= */}
         {/* 2. Quick Add Control (Floating circular, dedicated sleek plus icon) */}

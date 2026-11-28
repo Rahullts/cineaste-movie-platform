@@ -60,7 +60,7 @@ export function RecentlyAddedSection({
         </div>
 
         <Link
-          href="/library?tab=all-films"
+          href="/library?tab=watchlist"
           className="text-[13px] text-foreground/80 hover:text-[#00D664] font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
         >
           <span>View All Films</span>

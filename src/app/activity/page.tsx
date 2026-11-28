@@ -104,34 +104,34 @@ function ActivityHubContent() {
   return (
     <div className="w-full space-y-6 pb-12 select-none">
       {/* Shared Page Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 border-b border-[#1E1F2A] pb-6">
-        <div className="space-y-1">
+      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 pb-6">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#00D664] bg-[#00D664]/10 border border-[#00D664]/20 px-2.5 py-0.5 rounded-full">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#00D664] bg-[#00D664]/10 px-3 py-1 rounded-full">
               Cinema Chronicle
             </span>
           </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-black tracking-tight text-white uppercase">
+          <h1 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-foreground uppercase">
             Activity Hub
           </h1>
-          <p className="text-xs sm:text-sm text-[#9496A1]">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Everything you add, import and experience — in one place.
           </p>
         </div>
 
         {/* Unified 3-Tab Segmented Internal Navigation */}
-        <div className="flex items-center p-1 rounded-2xl bg-[#141520] border border-[#1E1F2A] shadow-inner">
+        <div className="flex items-center p-1 rounded-2xl bg-card dark:bg-[#141520] shadow-inner">
           {/* Tab 1: Import */}
           <button
             type="button"
             onClick={() => handleTabChange("import")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "import"
                 ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
-                : "text-[#9496A1] hover:text-white hover:bg-white/5"
+                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
             }`}
           >
-            <Upload className="w-3.5 h-3.5" />
+            <Upload className="w-4 h-4" />
             <span>Import</span>
           </button>
 
@@ -139,19 +139,19 @@ function ActivityHubContent() {
           <button
             type="button"
             onClick={() => handleTabChange("collections")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "collections"
                 ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
-                : "text-[#9496A1] hover:text-white hover:bg-white/5"
+                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
             }`}
           >
-            <Gem className="w-3.5 h-3.5" />
+            <Gem className="w-4 h-4" />
             <span>Collections</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-black ${
+              className={`px-2 py-0.5 rounded-full text-xs font-mono font-black ${
                 activeTab === "collections"
                   ? "bg-black/20 text-black"
-                  : "bg-white/10 text-white"
+                  : "bg-muted dark:bg-white/10 text-foreground"
               }`}
             >
               {library.collections.length}
@@ -162,13 +162,13 @@ function ActivityHubContent() {
           <button
             type="button"
             onClick={() => handleTabChange("timeline")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "timeline"
                 ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
-                : "text-[#9496A1] hover:text-white hover:bg-white/5"
+                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
             }`}
           >
-            <Calendar className="w-3.5 h-3.5" />
+            <Calendar className="w-4 h-4" />
             <span>Timeline</span>
           </button>
         </div>

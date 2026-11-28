@@ -77,23 +77,23 @@ export function WatchlistFilterChips({
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1 animate-fadeIn">
-      <span className="text-xs text-[#9496A1] font-mono mr-1">
+      <span className="text-sm text-muted-foreground font-mono mr-1">
         Active ({activeChips.length}):
       </span>
 
       {activeChips.map((chip) => (
         <span
           key={chip.id}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181820] border border-[#1E1F2A] text-xs text-white hover:border-[#00D878]/40 transition group"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary dark:bg-[#181820] border-0 text-sm text-foreground transition group"
         >
           <span>{chip.label}</span>
           <button
             type="button"
             onClick={chip.onRemove}
-            className="w-4 h-4 rounded-full flex items-center justify-center text-[#9496A1] hover:text-[#00D878] hover:bg-white/10 transition"
+            className="w-4 h-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-[#00D878] hover:bg-white/10 transition cursor-pointer"
             title="Remove filter"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </span>
       ))}
@@ -102,14 +102,14 @@ export function WatchlistFilterChips({
         <button
           type="button"
           onClick={onClearAll}
-          className="inline-flex items-center gap-1 text-xs text-[#00D878] hover:underline ml-1 font-medium transition"
+          className="inline-flex items-center gap-1 text-sm text-[#00D878] hover:underline ml-1 font-medium transition cursor-pointer"
         >
-          <RotateCcw className="w-3 h-3" />
+          <RotateCcw className="w-3.5 h-3.5" />
           Clear All
         </button>
       )}
 
-      <span className="text-xs text-[#9496A1]/60 font-mono ml-auto hidden sm:inline">
+      <span className="text-xs sm:text-sm text-muted-foreground font-mono ml-auto hidden sm:inline">
         Showing {totalFilteredCount} matching films
       </span>
     </div>

@@ -40,6 +40,7 @@ import { DiscoverFiltersDialog } from "@/components/discover/discover-filters-di
 import { tmdbFetch, tmdbAiSearch } from "@/lib/tmdb-service";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { useLibrary } from "@/lib/library-store";
+import { useVoiceSearch } from "@/lib/use-voice-search";
 import { formatScore, formatYear, cn } from "@/lib/utils";
 import {
   INITIAL_FILTER_STATE,
@@ -295,7 +296,7 @@ function IndexActionPair({
           "w-7 h-7 sm:w-8 sm:h-8 rounded-md grid place-items-center backdrop-blur-md transition active:scale-95 cursor-pointer",
           isSaved
             ? "bg-[#00D664] text-[#050608]"
-            : "bg-[#0A0B0F]/80 hover:bg-[#0A0B0F] text-white/90 hover:text-white border border-white/15"
+            : "bg-[#0A0B0F]/80 hover:bg-[#0A0B0F] text-white/90 hover:text-white"
         )}
       >
         {isSaved ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <Plus className="w-3.5 h-3.5" />}
@@ -311,7 +312,7 @@ function IndexActionPair({
           "w-7 h-7 sm:w-8 sm:h-8 rounded-md grid place-items-center backdrop-blur-md transition active:scale-95 cursor-pointer",
           isFav
             ? "bg-rose-500 text-white"
-            : "bg-[#0A0B0F]/80 hover:bg-[#0A0B0F] text-white/90 hover:text-rose-400 border border-white/15"
+            : "bg-[#0A0B0F]/80 hover:bg-[#0A0B0F] text-white/90 hover:text-rose-400"
         )}
       >
         <Heart className={cn("w-3.5 h-3.5", isFav && "fill-current")} />
@@ -359,7 +360,7 @@ function IndexHeroMosaic({
         {/* LEFT COLUMN (5 cols): Controlled Editorial Featured Selection */}
         <article
           onClick={() => onOpenDetail(lead)}
-          className="lg:col-span-5 group relative min-h-[340px] sm:min-h-[390px] rounded-xl overflow-hidden bg-[#101118] border border-[#1E1F2A] cursor-pointer flex flex-col justify-between p-5 sm:p-6 select-none"
+          className="lg:col-span-5 group relative min-h-[340px] sm:min-h-[390px] rounded-xl overflow-hidden bg-[#101118] border-0 shadow-lg cursor-pointer flex flex-col justify-between p-5 sm:p-6 select-none"
         >
           {(lead.backdrop_path || lead.poster_path) && (
             <img
@@ -381,7 +382,7 @@ function IndexHeroMosaic({
 
           {/* Top Bar */}
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#0A0B0F]/80 border border-white/10 text-[11px] font-mono uppercase tracking-[0.14em] text-[#00D664] backdrop-blur-md">
+            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#0A0B0F]/80 text-[11px] font-mono uppercase tracking-[0.14em] text-[#00D664] backdrop-blur-md">
               <span>№ 01</span>
               <span className="text-white/30">/</span>
               <span className="text-[#F3F4F6]">Featured Index</span>
@@ -441,7 +442,7 @@ function IndexHeroMosaic({
                 className={cn(
                   "h-9 px-4 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer",
                   leadSaved
-                    ? "bg-[#00D664]/18 text-[#00D664] border border-[#00D664]/35"
+                    ? "bg-[#00D664]/18 text-[#00D664]"
                     : "bg-[#00D664] hover:bg-[#00BF59] text-[#050608]"
                 )}
               >
@@ -475,7 +476,7 @@ function IndexHeroMosaic({
                 <article
                   key={id}
                   onClick={() => onOpenDetail(movie)}
-                  className="group relative h-44 sm:h-[186px] rounded-xl overflow-hidden bg-[#101118] border border-[#1E1F2A] cursor-pointer flex flex-col justify-between p-4 select-none"
+                  className="group relative h-44 sm:h-[186px] rounded-xl overflow-hidden bg-[#101118] border-0 shadow-md cursor-pointer flex flex-col justify-between p-4 select-none"
                 >
                   {(movie.backdrop_path || movie.poster_path) && (
                     <img
@@ -487,7 +488,7 @@ function IndexHeroMosaic({
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/45 to-[#0A0B0F]/20 pointer-events-none" />
 
                   <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#0A0B0F]/80 border border-white/10 text-[10px] font-mono text-white/85">
+                    <span className="px-2 py-0.5 rounded bg-[#0A0B0F]/80 text-[10px] font-mono text-white/85">
                       № 0{idx + 2}
                     </span>
                     <IndexActionPair
@@ -535,7 +536,7 @@ function IndexHeroMosaic({
                 <article
                   key={id}
                   onClick={() => onOpenDetail(movie)}
-                  className="group relative aspect-[2/3] rounded-xl overflow-hidden bg-[#101118] border border-[#1E1F2A] cursor-pointer flex flex-col justify-between p-2.5 select-none"
+                  className="group relative aspect-[2/3] rounded-xl overflow-hidden bg-[#101118] border-0 shadow-md cursor-pointer flex flex-col justify-between p-2.5 select-none"
                 >
                   {(movie.poster_path || movie.backdrop_path) && (
                     <img
@@ -665,10 +666,10 @@ function CriticallyAcclaimedEditorial({
 
       {isLoading && movies.length === 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-4 h-72 rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] animate-pulse" />
+          <div className="lg:col-span-4 h-72 rounded-xl bg-card dark:bg-[#101118] border-0 animate-pulse" />
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-24 rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] animate-pulse" />
+              <div key={i} className="h-24 rounded-xl bg-card dark:bg-[#101118] border-0 animate-pulse" />
             ))}
           </div>
         </div>
@@ -677,7 +678,7 @@ function CriticallyAcclaimedEditorial({
           {feature && (
             <article
               onClick={() => onOpenDetail(feature)}
-              className="lg:col-span-4 group relative min-h-[290px] rounded-xl overflow-hidden bg-[#101118] border border-[#1E1F2A] cursor-pointer flex flex-col justify-between p-5 select-none"
+              className="lg:col-span-4 group relative min-h-[290px] rounded-xl overflow-hidden bg-[#101118] border-0 shadow-lg cursor-pointer flex flex-col justify-between p-5 select-none"
             >
               {(feature.backdrop_path || feature.poster_path) && (
                 <img
@@ -689,7 +690,7 @@ function CriticallyAcclaimedEditorial({
               <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/60 to-transparent pointer-events-none" />
 
               <div className="relative z-10 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#0A0B0F]/80 border border-white/10 text-[10px] font-mono uppercase tracking-wider text-[#FBBF24]">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#0A0B0F]/80 text-[10px] font-mono uppercase tracking-wider text-[#FBBF24]">
                   <Award className="w-3 h-3" />
                   <span>Canonical Pick</span>
                 </span>
@@ -738,7 +739,7 @@ function CriticallyAcclaimedEditorial({
                 <div
                   key={id}
                   onClick={() => onOpenDetail(movie)}
-                  className="group flex items-center justify-between gap-3 p-2.5 rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] hover:border-[#00D664]/40 transition-colors cursor-pointer"
+                  className="group flex items-center justify-between gap-3 p-2.5 rounded-xl bg-card dark:bg-[#101118] border-0 shadow-sm dark:shadow-none hover:bg-secondary/70 dark:hover:bg-[#151824] transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className="w-12 h-[72px] rounded-md overflow-hidden bg-background dark:bg-[#0A0B0F] shrink-0">
@@ -854,7 +855,7 @@ function HiddenGemsArchiveGrid({
       {isLoading && items.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-32 rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] animate-pulse" />
+            <div key={i} className="h-32 rounded-xl bg-card dark:bg-[#101118] border-0 animate-pulse" />
           ))}
         </div>
       ) : (
@@ -870,7 +871,7 @@ function HiddenGemsArchiveGrid({
               <article
                 key={id}
                 onClick={() => onOpenDetail(movie)}
-                className="group flex items-stretch gap-3.5 p-3 rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] hover:border-[#00D664]/35 transition-colors cursor-pointer"
+                className="group flex items-stretch gap-3.5 p-3 rounded-xl bg-card dark:bg-[#101118] border-0 shadow-sm dark:shadow-none hover:bg-secondary/70 dark:hover:bg-[#151824] transition-colors cursor-pointer"
               >
                 <div className="w-20 aspect-[2/3] rounded-md overflow-hidden bg-background dark:bg-[#0A0B0F] shrink-0">
                   {movie.poster_path ? (
@@ -992,7 +993,7 @@ function IndexPosterRail({
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="shrink-0 w-36 sm:w-44 md:w-48 aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] animate-pulse"
+              className="shrink-0 w-36 sm:w-44 md:w-48 aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border-0 animate-pulse"
             />
           ))}
         </div>
@@ -1026,8 +1027,6 @@ function DiscoverContent() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [hasSubmittedSearch, setHasSubmittedSearch] = React.useState(false);
   const [isAiMode, setIsAiMode] = React.useState(false);
-  const [isListeningVoice, setIsListeningVoice] = React.useState(false);
-  const [voiceNotice, setVoiceNotice] = React.useState<string | null>(null);
   const [searchResults, setSearchResults] = React.useState<Movie[]>([]);
   const [aiInterpretation, setAiInterpretation] = React.useState<string | null>(null);
   const [searchError, setSearchError] = React.useState<string | null>(null);
@@ -1080,7 +1079,6 @@ function DiscoverContent() {
   const [personalizedRecs, setPersonalizedRecs] = React.useState<Movie[]>([]);
   const [isLoadingSections, setIsLoadingSections] = React.useState(false);
 
-  const voiceRecognitionRef = React.useRef<any>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleOpenDetail = (m: Movie) => {
@@ -1432,78 +1430,22 @@ function DiscoverContent() {
     }
   }, [searchParams, executeSearch, handleSelectCategory]);
 
-  // 5. Voice Recognition Handler with Explicit Permission Error Handling
-  const handleVoiceSearch = async () => {
-    if (typeof window === "undefined") return;
-    setVoiceNotice(null);
-
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setVoiceNotice("Voice recognition is not supported in this browser.");
-      return;
-    }
-
-    if (isListeningVoice) {
-      voiceRecognitionRef.current?.stop();
-      setIsListeningVoice(false);
-      return;
-    }
-
-    // Check explicit microphone permission state if exposed by browser
-    try {
-      if (navigator.permissions?.query) {
-        const status = await navigator.permissions.query({
-          name: "microphone" as PermissionName,
-        });
-        if (status.state === "denied") {
-          setVoiceNotice(
-            "Microphone access is blocked. Enable microphone permission in your browser settings to use voice search."
-          );
-          return;
-        }
-      }
-    } catch {
-      // Permissions API unsupported for microphone; proceed to SpeechRecognition error handler
-    }
-
-    try {
-      const recognition = new SpeechRecognition();
-      voiceRecognitionRef.current = recognition;
-      recognition.lang = "en-US";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => setIsListeningVoice(true);
-      recognition.onresult = (event: any) => {
-        const transcript = event.results[0]?.[0]?.transcript;
-        if (transcript) {
-          const trimmed = transcript.trim();
-          setSearchQuery(trimmed);
-          setVoiceNotice(null);
-          executeSearch(trimmed, isAiMode);
-        }
-      };
-      recognition.onerror = (event: any) => {
-        setIsListeningVoice(false);
-        const code = event?.error;
-        if (code === "not-allowed" || code === "service-not-allowed") {
-          setVoiceNotice(
-            "Microphone permission denied. Enable microphone access in your browser to search by voice."
-          );
-        } else if (code === "audio-capture") {
-          setVoiceNotice("No microphone input device detected.");
-        } else if (code !== "aborted") {
-          setVoiceNotice("Voice search did not detect clear speech. Try again or type above.");
-        }
-      };
-      recognition.onend = () => setIsListeningVoice(false);
-      recognition.start();
-    } catch {
-      setIsListeningVoice(false);
-      setVoiceNotice("Could not start voice recognition.");
-    }
-  };
+  // 5. Shared Synchronous Voice Recognition Hook
+  const {
+    isListening: isListeningVoice,
+    voiceError,
+    voiceStatusText,
+    toggleVoice: handleVoiceSearch,
+    clearVoiceFeedback,
+  } = useVoiceSearch({
+    onTranscript: (text) => {
+      setSearchQuery(text);
+    },
+    onFinalTranscript: (text) => {
+      setSearchQuery(text);
+      executeSearch(text, isAiMode);
+    },
+  });
 
   const isSearchActive = hasSubmittedSearch && searchQuery.trim().length > 0;
   const isCategoryActive = selectedCategory !== "all";
@@ -1512,30 +1454,72 @@ function DiscoverContent() {
 
   return (
     <AppShell>
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 space-y-6 pt-1 pb-10 select-none">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 space-y-6 pt-2 pb-10 select-none">
         {/* ================================================================= */}
-        {/* COMPACT EDITORIAL MASTHEAD + INTEGRATED COMMAND SEARCH STRIP      */}
+        {/* BORDERLESS SINGLE-ROW DISCOVER COMMAND STRIP & CATEGORY PILLS     */}
         {/* ================================================================= */}
-        <header aria-label="The Cinema Index Masthead" className="space-y-3.5">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-border/70 dark:border-[#1E1F2A] pb-4">
-            {/* Editorial Title Block (No giant marketing hero) */}
-            <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#00D664]">
-                <span>CINEASTE</span>
-                <span className="text-muted-foreground/50">/</span>
-                <span className="text-muted-foreground">THE CINEMA INDEX</span>
+        <header aria-label="Discover Controls" className="space-y-2.5">
+          <h1 className="sr-only">Discover Cinema Index</h1>
+
+          <div className="flex flex-col-reverse lg:flex-row lg:items-center justify-between gap-3">
+            {/* Left: Category Selector Rail */}
+            <div className="relative flex-1 min-w-0">
+              {catCanScrollLeft && (
+                <button
+                  type="button"
+                  onClick={() => scrollCategories("left")}
+                  aria-label="Scroll categories left"
+                  className="hidden sm:grid place-items-center absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-card dark:bg-[#171923] border-0 shadow-md text-foreground hover:text-[#00D664] transition cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <div
+                ref={categoryRailRef}
+                onScroll={updateCategoryScrollButtons}
+                aria-label="Cinephile Index Categories"
+                className={cn(
+                  "flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 scroll-smooth",
+                  catCanScrollLeft && "sm:pl-9",
+                  catCanScrollRight && "pr-9"
+                )}
+              >
+                {CINEPHILE_CATEGORIES.map((cat) => {
+                  const active = selectedCategory === cat.id;
+                  const CatIcon = cat.icon;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => handleSelectCategory(cat.id)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 border-0",
+                        active
+                          ? "bg-[#00D664] text-[#050608] font-semibold"
+                          : "bg-card dark:bg-[#101118] text-muted-foreground hover:text-foreground hover:bg-secondary dark:hover:bg-[#181B28]"
+                      )}
+                    >
+                      <CatIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <h1 className="font-brand font-bold text-xl sm:text-2xl lg:text-[26px] tracking-[-0.02em] text-foreground leading-tight">
-                THE WORLD OF FILM, IN ONE PLACE
-              </h1>
-              <p className="text-xs sm:text-[13px] text-muted-foreground">
-                Explore cinema across cultures, genres and generations.
-              </p>
+              {catCanScrollRight && (
+                <button
+                  type="button"
+                  onClick={() => scrollCategories("right")}
+                  aria-label="Scroll categories right"
+                  className="grid place-items-center absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-card dark:bg-[#171923] border-0 shadow-md text-foreground hover:text-[#00D664] transition cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
-            {/* Single Primary Compact Command Toolbar */}
+            {/* Right: Single Primary Compact Borderless Search Toolbar */}
             <div className="flex flex-col items-stretch lg:items-end gap-2 w-full lg:w-[460px] xl:w-[500px] shrink-0">
-              <div className="w-full flex items-center gap-1.5 h-10 px-2.5 rounded-lg bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] focus-within:border-[#00D664]/50 transition-colors">
+              <div className="w-full flex items-center gap-1.5 h-10 px-3 rounded-xl bg-card dark:bg-[#101118] border-0 shadow-sm dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] focus-within:bg-secondary/60 dark:focus-within:bg-[#161822] transition-colors">
                 <form
                   onSubmit={handleSearchSubmit}
                   className="flex-1 min-w-0 flex items-center gap-2"
@@ -1554,6 +1538,7 @@ function DiscoverContent() {
                     onChange={(e) => {
                       const v = e.target.value;
                       setSearchQuery(v);
+                      clearVoiceFeedback();
                       if (!v.trim()) {
                         setSearchResults([]);
                         setAiInterpretation(null);
@@ -1578,6 +1563,7 @@ function DiscoverContent() {
                         setAiInterpretation(null);
                         setSearchError(null);
                         setHasSubmittedSearch(false);
+                        clearVoiceFeedback();
                       }}
                       className="p-1 rounded text-muted-foreground hover:text-foreground cursor-pointer"
                       title="Clear search"
@@ -1600,7 +1586,7 @@ function DiscoverContent() {
                     }}
                     title={isAiMode ? "AI Mood active — click for standard search" : "Switch to AI Mood search"}
                     className={cn(
-                      "h-7 px-2.5 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer shrink-0",
+                      "h-7 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer shrink-0",
                       isAiMode
                         ? "bg-[#00D664] text-[#050608]"
                         : "bg-secondary dark:bg-[#171923] text-muted-foreground hover:text-foreground"
@@ -1613,11 +1599,11 @@ function DiscoverContent() {
                   {/* Voice Button */}
                   <button
                     type="button"
-                    onClick={() => void handleVoiceSearch()}
-                    aria-label="Voice search"
+                    onClick={handleVoiceSearch}
+                    aria-label={isListeningVoice ? "Stop voice search" : "Voice search"}
                     title={isListeningVoice ? "Stop voice listening" : "Voice search"}
                     className={cn(
-                      "w-7 h-7 rounded grid place-items-center transition cursor-pointer shrink-0",
+                      "w-7 h-7 rounded-lg grid place-items-center transition cursor-pointer shrink-0",
                       isListeningVoice
                         ? "bg-rose-500 text-white animate-pulse"
                         : "text-muted-foreground hover:text-foreground hover:bg-secondary dark:hover:bg-[#171923]"
@@ -1635,83 +1621,37 @@ function DiscoverContent() {
                   onClear={() => setFilters(INITIAL_FILTER_STATE)}
                 />
               </div>
-
-              {voiceNotice && (
-                <div
-                  role="status"
-                  className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-[11px] text-rose-400"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{voiceNotice}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setVoiceNotice(null)}
-                    aria-label="Dismiss voice alert"
-                    className="hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 
-          {/* Index Category Selector Rail */}
-          <div className="relative">
-            {catCanScrollLeft && (
-              <button
-                type="button"
-                onClick={() => scrollCategories("left")}
-                aria-label="Scroll categories left"
-                className="hidden sm:grid place-items-center absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-card dark:bg-[#171923] border border-border dark:border-[#1E1F2A] text-foreground hover:text-[#00D664] transition cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-            )}
+          {(voiceError || voiceStatusText) && (
             <div
-              ref={categoryRailRef}
-              onScroll={updateCategoryScrollButtons}
-              aria-label="Cinephile Index Categories"
+              role="status"
               className={cn(
-                "flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 scroll-smooth",
-                catCanScrollLeft && "sm:pl-9",
-                catCanScrollRight && "pr-9"
+                "flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-xs ml-auto w-full lg:w-[460px] xl:w-[500px]",
+                voiceError
+                  ? "bg-rose-500/12 text-rose-400"
+                  : "bg-[#00D664]/12 text-[#00D664]"
               )}
             >
-              {CINEPHILE_CATEGORIES.map((cat) => {
-                const active = selectedCategory === cat.id;
-                const CatIcon = cat.icon;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleSelectCategory(cat.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0",
-                      active
-                        ? "bg-[#00D664] text-[#050608] font-semibold"
-                        : "bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] text-muted-foreground hover:text-foreground hover:border-[#2E3142]"
-                    )}
-                  >
-                    <CatIcon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {catCanScrollRight && (
+              <span className="inline-flex items-center gap-2">
+                {voiceError ? (
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <span className="w-2 h-2 rounded-full bg-[#00D664] animate-ping shrink-0" />
+                )}
+                <span>{voiceError || voiceStatusText}</span>
+              </span>
               <button
                 type="button"
-                onClick={() => scrollCategories("right")}
-                aria-label="Scroll categories right"
-                className="grid place-items-center absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-card dark:bg-[#171923] border border-border dark:border-[#1E1F2A] text-foreground hover:text-[#00D664] transition cursor-pointer"
+                onClick={clearVoiceFeedback}
+                aria-label="Dismiss voice alert"
+                className="hover:opacity-100 opacity-75 cursor-pointer"
               >
-                <ChevronRight className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" />
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </header>
 
         {/* ================================================================= */}
@@ -1756,12 +1696,12 @@ function DiscoverContent() {
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div
                     key={i}
-                    className="aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] animate-pulse"
+                    className="aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border-0 animate-pulse"
                   />
                 ))}
               </div>
             ) : searchError ? (
-              <div className="py-14 px-6 text-center space-y-3 bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] rounded-xl">
+              <div className="py-14 px-6 text-center space-y-3 bg-card dark:bg-[#101118] border-0 rounded-xl">
                 <p className="text-sm text-rose-400 font-medium">{searchError}</p>
                 <button
                   type="button"
@@ -1773,7 +1713,7 @@ function DiscoverContent() {
                 </button>
               </div>
             ) : searchResults.length === 0 ? (
-              <div className="py-14 px-6 text-center space-y-3 bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] rounded-xl">
+              <div className="py-14 px-6 text-center space-y-3 bg-card dark:bg-[#101118] border-0 rounded-xl">
                 <p className="text-sm text-muted-foreground">
                   No matching films found for &ldquo;{searchQuery}&rdquo;.
                   {isAiMode
@@ -1854,12 +1794,12 @@ function DiscoverContent() {
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div
                     key={i}
-                    className="aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] animate-pulse"
+                    className="aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border-0 animate-pulse"
                   />
                 ))}
               </div>
             ) : filterError ? (
-              <div className="py-14 px-6 text-center space-y-3 bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] rounded-xl">
+              <div className="py-14 px-6 text-center space-y-3 bg-card dark:bg-[#101118] border-0 rounded-xl">
                 <p className="text-sm text-rose-400">{filterError}</p>
                 <button
                   type="button"
@@ -1871,7 +1811,7 @@ function DiscoverContent() {
                 </button>
               </div>
             ) : filteredMovies.length === 0 ? (
-              <div className="py-14 px-6 text-center text-sm text-muted-foreground bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] rounded-xl">
+              <div className="py-14 px-6 text-center text-sm text-muted-foreground bg-card dark:bg-[#101118] border-0 rounded-xl">
                 No films matched your selected filter criteria.
               </div>
             ) : (
@@ -1899,7 +1839,7 @@ function DiscoverContent() {
         {/* ================================================================= */}
         {!isSearchActive && !hasActiveFilters && isCategoryActive && activeCategoryDef && (
           <section className="space-y-5 animate-fadeIn">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-card dark:bg-[#101118] border-0 shadow-sm dark:shadow-none">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <activeCategoryDef.icon className="w-4 h-4 text-[#00D664]" />
@@ -1926,12 +1866,12 @@ function DiscoverContent() {
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div
                     key={i}
-                    className="aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] animate-pulse"
+                    className="aspect-[2/3] rounded-xl bg-card dark:bg-[#101118] border-0 animate-pulse"
                   />
                 ))}
               </div>
             ) : categoryMovies.length === 0 ? (
-              <div className="py-16 text-center text-sm text-muted-foreground bg-card dark:bg-[#101118] border border-border dark:border-[#1E1F2A] rounded-xl">
+              <div className="py-16 text-center text-sm text-muted-foreground bg-card dark:bg-[#101118] border-0 rounded-xl">
                 No entries currently listed for {activeCategoryDef.label}.
               </div>
             ) : (
