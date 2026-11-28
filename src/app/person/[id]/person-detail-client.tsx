@@ -54,6 +54,14 @@ export default function PersonDetailClient({ id }: { id: string }) {
     };
   }, [personId]);
 
+  const { hasActingCredits, hasCrewCredits } = React.useMemo(() => {
+    const raw = person?.filmography || [];
+    return {
+      hasActingCredits: raw.some((item) => item.role_type === "cast" || Boolean(item.character)),
+      hasCrewCredits: raw.some((item) => item.role_type === "crew" || Boolean(item.job)),
+    };
+  }, [person]);
+
   const filteredCredits = React.useMemo(() => {
     const raw = person?.filmography || [];
     const filtered = raw.filter((item) => {
@@ -293,29 +301,31 @@ export default function PersonDetailClient({ id }: { id: string }) {
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 bg-secondary dark:bg-[#141622] p-1 rounded-full self-start">
-            {(
-              [
-                { id: "all", label: "All Credits" },
-                { id: "acting", label: "Acting" },
-                { id: "crew", label: "Directing & Crew" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setRoleFilter(tab.id)}
-                className={cn(
-                  "px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer",
-                  roleFilter === tab.id
-                    ? "bg-[#00D878] text-black"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {hasActingCredits && hasCrewCredits && (
+            <div className="inline-flex items-center gap-1.5 bg-secondary dark:bg-[#141622] p-1 rounded-full self-start">
+              {(
+                [
+                  { id: "all", label: "All Credits" },
+                  { id: "acting", label: "Acting" },
+                  { id: "crew", label: "Directing & Crew" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setRoleFilter(tab.id)}
+                  className={cn(
+                    "px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer",
+                    roleFilter === tab.id
+                      ? "bg-[#00D878] text-black"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {filteredCredits.length === 0 ? (
