@@ -99,6 +99,20 @@ export default function PersonDetailClient({ id }: { id: string }) {
     }
   };
 
+  const portraitCandidates = React.useMemo(() => {
+    if (!person?.profile_path) return [];
+    return [
+      getTmdbImageUrl(person.profile_path, "h632"),
+      getTmdbImageUrl(person.profile_path, "original"),
+      `https://image.tmdb.org/t/p/h632${person.profile_path.startsWith("/") ? person.profile_path : `/${person.profile_path}`}`,
+    ].filter(Boolean) as string[];
+  }, [person?.profile_path]);
+  const [portraitIdx, setPortraitIdx] = React.useState(0);
+  React.useEffect(() => {
+    setPortraitIdx(0);
+  }, [person?.profile_path]);
+  const portraitUrl = portraitCandidates[portraitIdx] || null;
+
   if (isLoading) {
     return (
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-8 animate-pulse space-y-8">
@@ -138,20 +152,6 @@ export default function PersonDetailClient({ id }: { id: string }) {
       </div>
     );
   }
-
-  const portraitCandidates = React.useMemo(() => {
-    if (!person?.profile_path) return [];
-    return [
-      getTmdbImageUrl(person.profile_path, "h632"),
-      getTmdbImageUrl(person.profile_path, "original"),
-      `https://image.tmdb.org/t/p/h632${person.profile_path.startsWith("/") ? person.profile_path : `/${person.profile_path}`}`,
-    ].filter(Boolean) as string[];
-  }, [person?.profile_path]);
-  const [portraitIdx, setPortraitIdx] = React.useState(0);
-  React.useEffect(() => {
-    setPortraitIdx(0);
-  }, [person?.profile_path]);
-  const portraitUrl = portraitCandidates[portraitIdx] || null;
 
   const hasLongBio = (person.biography || "").length > 360;
 
