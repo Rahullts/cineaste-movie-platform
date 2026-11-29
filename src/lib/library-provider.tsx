@@ -160,6 +160,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   // Concurrency, ordering, and cross-tab sync coordination refs
   const mutationEpochRef = React.useRef(0);
+  const globalMutationSeqRef = React.useRef(0);
   const activeMutationCountRef = React.useRef(0);
   const pendingRevalidateRef = React.useRef(false);
   const lastCloudSyncAtRef = React.useRef(0);
@@ -251,12 +252,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const nextMovieSeq = React.useCallback((tmdbId: number): number => {
+    globalMutationSeqRef.current += 1;
     const next = (movieSeqRef.current.get(tmdbId) || 0) + 1;
     movieSeqRef.current.set(tmdbId, next);
     return next;
   }, []);
 
   const nextCollectionSeq = React.useCallback((colKey: string): number => {
+    globalMutationSeqRef.current += 1;
     const next = (collectionSeqRef.current.get(colKey) || 0) + 1;
     collectionSeqRef.current.set(colKey, next);
     return next;
@@ -264,19 +267,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const enqueueMovieMutation = React.useCallback(
     <T,>(tmdbId: number, task: () => Promise<T>): Promise<T> => {
+      activeMutationCountRef.current += 1;
       const prev = movieQueuesRef.current.get(tmdbId) || Promise.resolve();
       const next = prev
         .catch(() => undefined)
-        .then(async () => {
-          activeMutationCountRef.current += 1;
-          try {
-            return await task();
-          } finally {
-            activeMutationCountRef.current = Math.max(
-              0,
-              activeMutationCountRef.current - 1
-            );
-          }
+        .then(() => task())
+        .finally(() => {
+          activeMutationCountRef.current = Math.max(
+            0,
+            activeMutationCountRef.current - 1
+          );
         });
       movieQueuesRef.current.set(tmdbId, next);
       return next;
@@ -286,6 +286,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const enqueueCollectionMutation = React.useCallback(
     <T,>(collectionKey: string, task: () => Promise<T>): Promise<T> => {
+      activeMutationCountRef.current += 1;
       const rootKey = resolveCollectionId(collectionKey);
       const prev =
         collectionQueuesRef.current.get(collectionKey) ||
@@ -293,16 +294,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         Promise.resolve();
       const next = prev
         .catch(() => undefined)
-        .then(async () => {
-          activeMutationCountRef.current += 1;
-          try {
-            return await task();
-          } finally {
-            activeMutationCountRef.current = Math.max(
-              0,
-              activeMutationCountRef.current - 1
-            );
-          }
+        .then(() => task())
+        .finally(() => {
+          activeMutationCountRef.current = Math.max(
+            0,
+            activeMutationCountRef.current - 1
+          );
         });
       collectionQueuesRef.current.set(collectionKey, next);
       collectionQueuesRef.current.set(rootKey, next);
@@ -354,6 +351,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const loadCloudLibrary = React.useCallback(
     async (uid: string, epoch: number, runMigration: boolean) => {
       if (!isSupabaseConfigured) return;
+      const startSeq = globalMutationSeqRef.current;
       if (
         epoch !== mutationEpochRef.current ||
         activeUserIdRef.current !== uid ||
@@ -380,7 +378,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         if (
           epoch !== mutationEpochRef.current ||
           activeUserIdRef.current !== uid ||
-          activeMutationCountRef.current > 0
+          activeMutationCountRef.current > 0 ||
+          globalMutationSeqRef.current !== startSeq
         ) {
           pendingRevalidateRef.current = true;
           return;
@@ -399,7 +398,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         ) {
           return;
         }
-        if (activeMutationCountRef.current > 0) {
+        if (
+          activeMutationCountRef.current > 0 ||
+          globalMutationSeqRef.current !== startSeq
+        ) {
           pendingRevalidateRef.current = true;
           return;
         }
@@ -673,9 +675,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       ];
       commitMovies(uid, nextList, true);
 
-      let actEntry: TimelineActivity | null = null;
+      let actPromise: Promise<TimelineActivity> | null = null;
       if (!existing || existing.status !== "want") {
-        actEntry = await pushActivity(
+        actPromise = pushActivity(
           uid,
           epoch,
           {
@@ -689,11 +691,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!uid || !isSupabaseConfigured) {
+        if (actPromise) await actPromise;
         setSyncError(null);
         return { ok: true };
       }
 
       return enqueueMovieMutation(tmdbId, async () => {
+        const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
         }
@@ -837,7 +841,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       ];
       commitMovies(uid, nextList, true);
 
-      const actEntry = await pushActivity(
+      const actPromise = pushActivity(
         uid,
         epoch,
         {
@@ -852,11 +856,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (!uid || !isSupabaseConfigured) {
+        await actPromise;
         setSyncError(null);
         return { ok: true };
       }
 
       return enqueueMovieMutation(tmdbId, async () => {
+        const actEntry = await actPromise;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
         }
@@ -933,9 +939,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         : [favMovie, ...moviesRef.current];
       commitMovies(uid, nextList, true);
 
-      let actEntry: TimelineActivity | null = null;
+      let actPromise: Promise<TimelineActivity> | null = null;
       if (nextFav) {
-        actEntry = await pushActivity(
+        actPromise = pushActivity(
           uid,
           epoch,
           {
@@ -949,11 +955,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!uid || !isSupabaseConfigured) {
+        if (actPromise) await actPromise;
         setSyncError(null);
         return { ok: true };
       }
 
       return enqueueMovieMutation(tmdbId, async () => {
+        const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
         }
@@ -1033,9 +1041,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       );
       commitMovies(uid, nextList, true);
 
-      let actEntry: TimelineActivity | null = null;
+      let actPromise: Promise<TimelineActivity> | null = null;
       if (status === "watched") {
-        actEntry = await pushActivity(
+        actPromise = pushActivity(
           uid,
           epoch,
           {
@@ -1049,11 +1057,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!uid || !isSupabaseConfigured) {
+        if (actPromise) await actPromise;
         setSyncError(null);
         return { ok: true };
       }
 
       return enqueueMovieMutation(tmdbId, async () => {
+        const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
         }
@@ -1141,9 +1151,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       );
       commitMovies(uid, nextList, true);
 
-      let actEntry: TimelineActivity | null = null;
+      let actPromise: Promise<TimelineActivity> | null = null;
       if ((rating && rating > 0) || (review && review.trim().length > 0)) {
-        actEntry = await pushActivity(
+        actPromise = pushActivity(
           uid,
           epoch,
           {
@@ -1159,11 +1169,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!uid || !isSupabaseConfigured) {
+        if (actPromise) await actPromise;
         setSyncError(null);
         return { ok: true };
       }
 
       return enqueueMovieMutation(tmdbId, async () => {
+        const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
         }
