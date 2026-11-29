@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { X, Film } from "lucide-react";
+import { Film, X } from "lucide-react";
 
 interface TrailerModalProps {
   isOpen: boolean;
@@ -10,83 +10,123 @@ interface TrailerModalProps {
   movieTitle: string;
 }
 
+/**
+ * Native top-layer <dialog> trailer player using `showModal()`,
+ * `closedby="any"` + pointerdown/up bounds fallback for light-dismiss.
+ */
 export function TrailerModal({
   isOpen,
   onClose,
   trailerKey,
   movieTitle,
 }: TrailerModalProps) {
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+  const pointerDownInsideRef = React.useRef(false);
 
-  if (!isOpen) return null;
+  React.useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      if (!dialog.open) {
+        try {
+          dialog.showModal();
+        } catch {
+          // Ignore invalid state errors if already open
+        }
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  React.useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleDialogClose = () => {
+      onClose();
+    };
+    dialog.addEventListener("close", handleDialogClose);
+    return () => dialog.removeEventListener("close", handleDialogClose);
+  }, [onClose]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDialogElement>) => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    const inside =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.bottom;
+    pointerDownInsideRef.current = inside;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDialogElement>) => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const rect = dialog.getBoundingClientRect();
+    const inside =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.bottom;
+    if (!pointerDownInsideRef.current && !inside && e.target === dialog) {
+      dialog.close();
+    }
+  };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Official Trailer for ${movieTitle}`}
-      data-testid="trailer-modal"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-md animate-fadeIn"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      {...({ closedby: "any" } as Record<string, string>)}
+      aria-labelledby="trailer-dialog-title"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      className="m-auto w-[min(92vw,960px)] max-w-4xl rounded-2xl bg-[#101715] text-[#E9E7DE] border border-[rgba(233,231,222,0.14)] p-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-md"
     >
-      <div
-        className="relative w-full max-w-5xl rounded-2xl bg-[#0D0E14] border border-[#1E1F2A] shadow-2xl overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header — solid opaque bar isolated above video layer */}
-        <div className="relative z-20 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 border-b border-[#1E1F2A] bg-[#101118] shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-[#00D878] shrink-0 animate-pulse" />
-            <span className="text-xs font-mono uppercase tracking-widest text-[#00D878] font-semibold shrink-0">
-              Official Trailer
-            </span>
-            <span className="text-xs text-[#D1D5DB] truncate">
-              • {movieTitle}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close trailer"
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition border border-white/15 shrink-0 cursor-pointer"
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-[rgba(233,231,222,0.09)] bg-[#171F1C]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Film className="w-4 h-4 text-[#35D18A] shrink-0" />
+          <h3
+            id="trailer-dialog-title"
+            className="font-heading text-sm sm:text-base font-semibold truncate text-[#E9E7DE]"
           >
-            <X className="w-4 h-4" />
-          </button>
+            {movieTitle} — Official Trailer
+          </h3>
         </div>
-
-        {/* Video Player */}
-        <div className="relative z-10 aspect-video w-full bg-black overflow-hidden flex items-center justify-center">
-          {trailerKey ? (
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0&modestbranding=1`}
-              title={`${movieTitle} Official Trailer`}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="w-full h-full border-0 block"
-            />
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-3 text-center p-8 text-[#9496A1]">
-              <Film className="w-12 h-12 opacity-30 text-[#00D878]" />
-              <p className="text-sm font-semibold text-white">
-                Trailer Not Available
-              </p>
-              <p className="text-xs max-w-sm">
-                No official streaming trailer was provided for {movieTitle} in
-                TMDB video records.
-              </p>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => dialogRef.current?.close()}
+          aria-label="Close trailer modal"
+          className="w-9 h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] border border-[rgba(233,231,222,0.09)] grid place-items-center transition-colors cursor-pointer shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
-    </div>
+
+      <div className="aspect-video w-full bg-[#090C0D] relative">
+        {isOpen && trailerKey ? (
+          <iframe
+            src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&rel=0`}
+            title={`${movieTitle} Trailer`}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="w-full h-full border-0"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#A6B2A8] space-y-2">
+            <Film className="w-10 h-10 opacity-30" />
+            <p className="text-sm font-semibold text-[#E9E7DE]">
+              Trailer Not Available
+            </p>
+            <p className="text-xs max-w-sm">
+              No official streaming trailer was provided for {movieTitle} in TMDB video records.
+            </p>
+          </div>
+        )}
+      </div>
+    </dialog>
   );
 }

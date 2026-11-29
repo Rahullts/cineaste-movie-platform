@@ -30,6 +30,42 @@ export function getUserProfileStorageKey(uid: string | null): string {
   return `cineaste:user_profile:${STORAGE_VERSION}:${uid || "guest"}`;
 }
 
+export function getRemindersStorageKey(uid: string | null): string {
+  return `cineaste:library:reminders:${STORAGE_VERSION}:${uid || "guest"}`;
+}
+
+export function loadScopedReminders(uid: string | null): Record<number, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(getRemindersStorageKey(uid));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveScopedReminder(
+  uid: string | null,
+  tmdbId: number,
+  remindOn: string | null
+): Record<number, string> {
+  const current = loadScopedReminders(uid);
+  const next = { ...current };
+  if (remindOn && remindOn.trim()) {
+    next[tmdbId] = remindOn.trim();
+  } else {
+    delete next[tmdbId];
+  }
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(getRemindersStorageKey(uid), JSON.stringify(next));
+    } catch {}
+  }
+  return next;
+}
+
 /**
  * Exact fingerprints of the 15 hardcoded demo movies that older Cineaste versions
  * automatically seeded into guest localStorage. Any record matching its seeded
@@ -213,8 +249,18 @@ export function loadScopedLocalLibrary(uid: string | null): ScopedLocalLibrary {
   const v3ColsRaw = localStorage.getItem(v3ColsKey);
   const v3ActsRaw = localStorage.getItem(v3ActsKey);
 
+  const reminders = loadScopedReminders(uid);
+  const attachReminders = (list: Movie[]) =>
+    list.map((m) => {
+      const mid = Number(m.tmdb_id || m.id);
+      const rem = reminders[mid];
+      return rem ? { ...m, remind_on: rem } : { ...m, remind_on: undefined };
+    });
+
   if (alreadyUpgraded) {
-    const cleanedMovies = filterSeededDemoMovies(dedupeMovies(safeParseArray<Movie>(v3MoviesRaw)));
+    const cleanedMovies = attachReminders(
+      filterSeededDemoMovies(dedupeMovies(safeParseArray<Movie>(v3MoviesRaw)))
+    );
     return {
       movies: cleanedMovies,
       collections: dedupeCollections(safeParseArray<Collection>(v3ColsRaw)),
@@ -270,7 +316,7 @@ export function loadScopedLocalLibrary(uid: string | null): ScopedLocalLibrary {
     } catch {}
   }
 
-  return { movies, collections, activities };
+  return { movies: attachReminders(movies), collections, activities };
 }
 
 export function saveScopedLocalEntity(

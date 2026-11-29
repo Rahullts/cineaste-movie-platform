@@ -113,14 +113,14 @@ export function WatchlistListView({
               className="flex-1 min-w-0 cursor-pointer select-none"
             >
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="text-base sm:text-lg font-semibold text-foreground group-hover/row:text-[#00D878] transition-colors truncate">
+                <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover/row:text-primary transition-colors truncate">
                   {movie.title}
                 </h3>
-                <span className="text-sm font-medium text-foreground/80 tabular-nums">
+                <span className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
                   {formatYear(movie.release_date)}
                 </span>
                 {movie.runtime ? (
-                  <span className="text-xs sm:text-sm text-muted-foreground font-mono hidden sm:inline">
+                  <span className="text-xs text-muted-foreground hidden sm:inline tabular-nums">
                     • {formatRuntime(movie.runtime)}
                   </span>
                 ) : null}
@@ -131,13 +131,13 @@ export function WatchlistListView({
                 {genreList.slice(0, 3).map((g) => (
                   <span
                     key={g}
-                    className="text-xs px-2.5 py-0.5 rounded-md bg-muted border-0 text-muted-foreground"
+                    className="text-[11px] px-2 py-0.5 rounded bg-elevated border border-border text-muted-foreground"
                   >
                     {g}
                   </span>
                 ))}
                 {movie.review && (
-                  <span className="text-xs sm:text-sm text-muted-foreground italic truncate max-w-xs hidden md:inline">
+                  <span className="text-xs text-muted-foreground font-editorial italic truncate max-w-xs hidden md:inline">
                     &ldquo;{movie.review}&rdquo;
                   </span>
                 )}
@@ -149,7 +149,7 @@ export function WatchlistListView({
               {movie.rating ? (
                 <div
                   title="Your Personal Cineaste Rating"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00D878]/12 border-0 text-[#00D878] text-xs sm:text-sm font-bold font-mono"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs sm:text-sm font-semibold tabular-nums"
                 >
                   <Star className="w-3.5 h-3.5 fill-current" />
                   <span>{movie.rating}/10</span>
@@ -157,7 +157,7 @@ export function WatchlistListView({
               ) : (movie.imdb_rating || 0) > 0 ? (
                 <div
                   title="IMDb Rating"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-muted border-0 text-[#FBBF24] text-xs sm:text-sm font-semibold font-mono"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated border border-border text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
                 >
                   <Star className="w-3.5 h-3.5 fill-current" />
                   <span className="text-[11px] text-muted-foreground">IMDb</span>
@@ -166,7 +166,7 @@ export function WatchlistListView({
               ) : (movie.vote_average || 0) > 0 ? (
                 <div
                   title="TMDB Community Score"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-muted border-0 text-[#FBBF24] text-xs sm:text-sm font-semibold font-mono"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated border border-border text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
                 >
                   <Star className="w-3.5 h-3.5 fill-current" />
                   <span className="text-[11px] text-muted-foreground">TMDB</span>
@@ -176,7 +176,7 @@ export function WatchlistListView({
 
               {/* Unified Status Pill */}
               <span
-                className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border-0 ${status.cls}`}
+                className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border border-border ${status.cls}`}
               >
                 <StatusIcon size={13} />
                 <span>{status.label}</span>
@@ -193,7 +193,7 @@ export function WatchlistListView({
                   className={`w-8 h-8 rounded-lg grid place-items-center transition cursor-pointer ${
                     movie.is_favorite
                       ? "text-rose-400 bg-rose-500/15"
-                      : "text-muted-foreground hover:text-rose-400 hover:bg-muted"
+                      : "text-muted-foreground hover:text-rose-400 hover:bg-elevated"
                   }`}
                 >
                   <Heart
@@ -210,8 +210,8 @@ export function WatchlistListView({
                 title={movie.status === "watched" ? "Mark as unwatched" : "Mark as watched"}
                 className={`w-8 h-8 rounded-lg grid place-items-center transition cursor-pointer ${
                   movie.status === "watched"
-                    ? "text-[#00D878] bg-[#00D878]/10"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    ? "text-primary bg-primary/10"
+                    : "text-muted-foreground hover:text-foreground hover:bg-elevated"
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -221,7 +221,7 @@ export function WatchlistListView({
                 type="button"
                 onClick={() => onOpenDetail(movie)}
                 title="View Details"
-                className="w-8 h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+                className="w-8 h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-foreground hover:bg-elevated transition cursor-pointer"
               >
                 <Info className="w-4 h-4" />
               </button>

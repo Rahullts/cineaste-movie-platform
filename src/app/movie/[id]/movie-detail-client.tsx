@@ -27,6 +27,8 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
 
   const [tmdbDetails, setTmdbDetails] = React.useState<any | null>(null);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = React.useState(0);
   const libraryMovieRef = React.useRef(libraryMovie);
   libraryMovieRef.current = libraryMovie;
 
@@ -35,6 +37,7 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
 
     async function loadMovieDetails() {
       setIsLoading(true);
+      setLoadError(null);
       try {
         const currentLib = libraryMovieRef.current;
         const targetId = isNaN(parsedId)
@@ -46,20 +49,24 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
           body: JSON.stringify({ action: "details", id: targetId }),
         });
 
-        if (res.ok) {
-          const details = await res.json();
-          if (!isCancelled && details && details.title) {
+        const details = await res.json();
+        if (!isCancelled) {
+          if (res.ok && details && details.title) {
             setTmdbDetails(details);
-            setIsLoading(false);
-            return;
+          } else {
+            setLoadError(
+              details?.error || "Unable to retrieve film dossier right now."
+            );
           }
         }
-      } catch (err) {
-        console.error("Failed to load TMDB details:", err);
-      }
-
-      if (!isCancelled) {
-        setIsLoading(false);
+      } catch (err: any) {
+        if (!isCancelled) {
+          setLoadError(err?.message || "Network error loading film dossier.");
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
       }
     }
 
@@ -68,7 +75,7 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
     return () => {
       isCancelled = true;
     };
-  }, [parsedId, id]);
+  }, [parsedId, id, reloadNonce]);
 
   // Dynamically merge TMDB catalog metadata with reactive library state
   const mergedMovie = React.useMemo(() => {
@@ -82,6 +89,9 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
         user_status: libraryMovie?.status,
         rating: libraryMovie?.rating ?? tmdbDetails.rating,
         review: libraryMovie?.review ?? tmdbDetails.review,
+        watched_date: libraryMovie?.watched_date || libraryMovie?.watched_at,
+        watched_at: libraryMovie?.watched_at || libraryMovie?.watched_date,
+        remind_on: libraryMovie?.remind_on,
         is_favorite: libraryMovie?.is_favorite ?? false,
       };
     }
@@ -92,6 +102,9 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
     <MovieDetailView
       movie={mergedMovie}
       isLoading={isLoading && !mergedMovie}
+      isLoadingDetails={isLoading && !tmdbDetails}
+      loadError={loadError}
+      onRetry={() => setReloadNonce((n) => n + 1)}
     />
   );
 }

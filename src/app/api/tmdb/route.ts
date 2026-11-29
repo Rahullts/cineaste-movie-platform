@@ -624,6 +624,124 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Person not found." }, { status: 404 });
     }
 
+    // Enhance standard `search` cleanly with Genre matching + live Person matching
+    if (payload.action === "search" && payload.query) {
+      const qRaw = String(payload.query).trim();
+      const qLower = qRaw.toLowerCase();
+      const matchedGenre = GENRES_LIST.find(
+        (g) =>
+          g.name.toLowerCase() === qLower ||
+          (qLower === "sci-fi" || qLower === "science fiction" ? g.id === 878 : false)
+      );
+
+      const searchJobs: Promise<any>[] = [
+        fetch(BASE44_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(7500),
+        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(BASE44_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "trendingPeople", window: "week" }),
+          signal: AbortSignal.timeout(5000),
+        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ];
+
+      if (matchedGenre) {
+        searchJobs.push(
+          fetch(BASE44_PROXY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "discover",
+              with_genres: String(matchedGenre.id),
+              sort_by: "popularity.desc",
+              page: payload.page || 1,
+            }),
+            signal: AbortSignal.timeout(7500),
+          }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        );
+      }
+
+      const [titleData, peopleData, genreData] = await Promise.all(searchJobs);
+      const mergedMovies = new Map<number, any>();
+
+      // If user explicitly queried a genre name, lead with live discover genre films first
+      for (const source of [genreData?.results, titleData?.results]) {
+        if (!Array.isArray(source)) continue;
+        for (const item of source) {
+          const id = Number(item?.tmdb_id || item?.id);
+          if (id && !mergedMovies.has(id)) mergedMovies.set(id, item);
+        }
+      }
+
+      const matchingPeople: any[] = [];
+      if (Array.isArray(peopleData?.results)) {
+        for (const p of peopleData.results) {
+          if (p?.name && String(p.name).toLowerCase().includes(qLower)) {
+            matchingPeople.push({
+              id: p.id,
+              name: p.name,
+              profile_path: p.profile_path || null,
+              known_for_department: p.known_for_department || "",
+            });
+            if (Array.isArray(p.known_for)) {
+              for (const kf of p.known_for) {
+                const kid = Number(kf?.tmdb_id || kf?.id);
+                if (kid && kf?.title && !mergedMovies.has(kid)) {
+                  mergedMovies.set(kid, kf);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // If user queried a multi-word keyword/mood that yielded few title hits, enrich with live discover intent
+      if (mergedMovies.size < 4) {
+        const vibe = parseAiVibePrompt(qRaw);
+        if (vibe.genreIds.length > 0 || vibe.language || vibe.year) {
+          try {
+            const vibeRes = await fetch(BASE44_PROXY_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "discover",
+                with_genres: vibe.genreIds.length > 0 ? vibe.genreIds.join("|") : undefined,
+                language: vibe.language,
+                year: vibe.year,
+                min_votes: vibe.minVotes ?? 80,
+                sort_by: "popularity.desc",
+                page: 1,
+              }),
+              signal: AbortSignal.timeout(6500),
+            });
+            if (vibeRes.ok) {
+              const vj = await vibeRes.json();
+              for (const item of vj?.results || []) {
+                const id = Number(item?.tmdb_id || item?.id);
+                if (id && !mergedMovies.has(id)) mergedMovies.set(id, item);
+              }
+            }
+          } catch {}
+        }
+      }
+
+      if (mergedMovies.size > 0 || matchingPeople.length > 0) {
+        const searchPayload = {
+          page: titleData?.page || 1,
+          total_pages: Math.max(1, titleData?.total_pages || 1),
+          total_results: Math.max(mergedMovies.size, titleData?.total_results || 0),
+          results: Array.from(mergedMovies.values()),
+          people: matchingPeople.slice(0, 6),
+        };
+        setTmdbCache(cacheKey, searchPayload);
+        return NextResponse.json(searchPayload);
+      }
+    }
+
     // Attempt remote upstream fetch with retry on transient timeout/5xx for single-item lookups
     const maxAttempts = payload.action === "details" ? 2 : 1;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {

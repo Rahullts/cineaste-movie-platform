@@ -4,36 +4,37 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Bookmark,
-  CheckCircle2,
-  Heart,
-  FolderHeart,
-  Calendar,
-  Upload,
-  Plus,
-  SlidersHorizontal,
-  LayoutGrid,
-  List,
+  AlertCircle,
   AlignJustify,
   ArrowUpDown,
-  Film,
-  ArrowRight,
-  Star,
+  Bookmark,
+  CheckCircle2,
   ChevronDown,
-  Library as LibraryIcon,
+  ChevronUp,
+  Clock,
+  Compass,
+  Eye,
+  Film,
+  FolderHeart,
+  Heart,
+  Layers,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Upload,
+  X,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { BrandedSelect } from "@/components/ui/branded-select";
+import { MoviePosterCard } from "@/components/movie-poster-card";
 import {
-  type ViewMode,
-  type SortOption,
-  type SortDirection,
-} from "@/components/watchlist/watchlist-command-bar";
-import {
-  type FilterState,
+  WatchlistFilterTray,
   INITIAL_FILTER_STATE,
+  type FilterState,
 } from "@/components/watchlist/watchlist-filter-tray";
 import { WatchlistFilterChips } from "@/components/watchlist/watchlist-filter-chips";
-import { MoviePosterCard } from "@/components/movie-poster-card";
 import { WatchlistListView } from "@/components/watchlist/watchlist-list-view";
 import { WatchlistCompactView } from "@/components/watchlist/watchlist-compact-view";
 import { FavoritesSection } from "@/components/library/favorites-section";
@@ -44,9 +45,53 @@ import { CollectionDetailSheet } from "@/components/library/collection-detail-sh
 import { TimelineSection } from "@/components/activity/timeline-section";
 import { ImportSection } from "@/components/activity/import-section";
 import { useLibrary } from "@/lib/library-store";
-import { formatScore, formatYear, cn } from "@/lib/utils";
 import { getTmdbImageUrl } from "@/lib/image-util";
-import type { Movie, Collection } from "@/types";
+import { formatYear, cn } from "@/lib/utils";
+import type { Collection, Movie } from "@/types";
+
+export type LibraryTabKey =
+  | "watchlist"
+  | "watched"
+  | "favorites"
+  | "collections"
+  | "timeline"
+  | "all-films"
+  | "import";
+
+export type ViewMode = "grid" | "list" | "compact";
+export type SortOption = "recent" | "updated" | "title" | "year" | "rating" | "runtime";
+export type SortDirection = "asc" | "desc";
+
+const LIBRARY_TABS: {
+  key: LibraryTabKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { key: "watchlist", label: "Watchlist", icon: Bookmark },
+  { key: "watched", label: "Watched", icon: Eye },
+  { key: "favorites", label: "Favorites", icon: Heart },
+  { key: "collections", label: "Collections", icon: FolderHeart },
+  { key: "timeline", label: "Activity", icon: Clock },
+  { key: "all-films", label: "All Films", icon: Layers },
+  { key: "import", label: "Import", icon: Upload },
+];
+
+function normalizeTabParam(raw: string | null): LibraryTabKey {
+  if (!raw) return "watchlist";
+  if (raw === "activity") return "timeline";
+  if (
+    raw === "watchlist" ||
+    raw === "watched" ||
+    raw === "favorites" ||
+    raw === "collections" ||
+    raw === "timeline" ||
+    raw === "all-films" ||
+    raw === "import"
+  ) {
+    return raw;
+  }
+  return "watchlist";
+}
 
 function formatWatchedDate(dateStr?: string): string | undefined {
   if (!dateStr) return undefined;
@@ -63,210 +108,52 @@ function formatWatchedDate(dateStr?: string): string | undefined {
   }
 }
 
-function getGenreNames(m: Movie): string[] {
-  if (m.genres && Array.isArray(m.genres)) {
-    return m.genres
-      .map((g: any) => (typeof g === "string" ? g : g?.name || ""))
-      .filter(Boolean);
-  }
-  return [];
+function getMovieGenreNames(movie: Movie): string[] {
+  return (movie.genres || [])
+    .map((g) => (typeof g === "string" ? g : g?.name))
+    .filter((n): n is string => Boolean(n));
 }
-
-function filterAndSortMovies(
-  source: Movie[],
-  searchTerm: string,
-  filters: FilterState,
-  sortBy: SortOption,
-  sortDirection: SortDirection
-): Movie[] {
-  let list = [...source];
-
-  if (searchTerm.trim()) {
-    const q = searchTerm.toLowerCase();
-    list = list.filter((m) => m.title.toLowerCase().includes(q));
-  }
-  if (filters.genre) {
-    list = list.filter((m) =>
-      getGenreNames(m).some((g) => g.toLowerCase() === filters.genre.toLowerCase())
-    );
-  }
-  if (filters.year) {
-    list = list.filter((m) => formatYear(m.release_date) === filters.year);
-  }
-  if (filters.runtime) {
-    list = list.filter((m) => {
-      const r = m.runtime || 0;
-      if (filters.runtime === "<90" || filters.runtime === "short") return r > 0 && r < 90;
-      if (filters.runtime === "90-120" || filters.runtime === "medium")
-        return r >= 90 && r <= 150;
-      if (filters.runtime === ">120" || filters.runtime === "long") return r > 120;
-      return true;
-    });
-  }
-  if (filters.minRating) {
-    const min = parseFloat(filters.minRating);
-    list = list.filter((m) => (m.vote_average || 0) >= min);
-  }
-
-  list.sort((a, b) => {
-    let cmp = 0;
-    if (sortBy === "title") {
-      cmp = (a.title || "").localeCompare(b.title || "");
-    } else if (sortBy === "year") {
-      const ya = parseInt(formatYear(a.release_date)) || 0;
-      const yb = parseInt(formatYear(b.release_date)) || 0;
-      cmp = ya - yb;
-    } else if (sortBy === "rating") {
-      cmp = (a.vote_average || 0) - (b.vote_average || 0);
-    } else if (sortBy === "runtime") {
-      cmp = (a.runtime || 0) - (b.runtime || 0);
-    } else {
-      const ta = new Date(a.created_date || a.updated_date || 0).getTime();
-      const tb = new Date(b.created_date || b.updated_date || 0).getTime();
-      cmp = ta - tb;
-    }
-    return sortDirection === "desc" ? -cmp : cmp;
-  });
-
-  return list;
-}
-
-export type LibraryTabKey =
-  | "watchlist"
-  | "all-films"
-  | "watched"
-  | "favorites"
-  | "collections"
-  | "timeline"
-  | "import";
-
-interface LibraryTabConfig {
-  key: LibraryTabKey;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  getCount?: (store: any) => number | string;
-}
-
-/**
- * Cineaste My Library — Seven organized tabs starting with Watchlist:
- * 1. Watchlist (only want / watching films)
- * 2. All Films
- * 3. Watched
- * 4. Favorites
- * 5. Collections
- * 6. Timeline
- * 7. Import
- */
-const LIBRARY_TABS: LibraryTabConfig[] = [
-  {
-    key: "watchlist",
-    label: "Watchlist",
-    icon: Bookmark,
-    getCount: (s) =>
-      s.movies.filter((m: Movie) => (m.status || "want") === "want" || m.status === "watching")
-        .length,
-  },
-  {
-    key: "all-films",
-    label: "All Films",
-    icon: Film,
-    getCount: (s) => s.movies.length,
-  },
-  {
-    key: "watched",
-    label: "Watched",
-    icon: CheckCircle2,
-    getCount: (s) => s.movies.filter((m: Movie) => m.status === "watched").length,
-  },
-  {
-    key: "favorites",
-    label: "Favorites",
-    icon: Heart,
-    getCount: (s) => s.movies.filter((m: Movie) => m.is_favorite).length,
-  },
-  {
-    key: "collections",
-    label: "Collections",
-    icon: FolderHeart,
-    getCount: (s) => s.collections.length,
-  },
-  {
-    key: "timeline",
-    label: "Timeline",
-    icon: Calendar,
-  },
-  {
-    key: "import",
-    label: "Import",
-    icon: Upload,
-  },
-];
 
 function LibraryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const library = useLibrary();
 
-  const tabRailRef = React.useRef<HTMLDivElement>(null);
-  const [canScrollTabsRight, setCanScrollTabsRight] = React.useState(false);
-
-  const checkTabsOverflow = React.useCallback(() => {
-    const el = tabRailRef.current;
-    if (!el) return;
-    setCanScrollTabsRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
-  }, []);
+  const tabParam = searchParams.get("tab");
+  const [activeTab, setActiveTab] = React.useState<LibraryTabKey>(() =>
+    normalizeTabParam(tabParam)
+  );
 
   React.useEffect(() => {
-    checkTabsOverflow();
-    window.addEventListener("resize", checkTabsOverflow);
-    return () => window.removeEventListener("resize", checkTabsOverflow);
-  }, [checkTabsOverflow, library.movies.length, library.collections.length]);
+    setActiveTab(normalizeTabParam(tabParam));
+  }, [tabParam]);
 
-  // Primary tab state synced with URL ?tab=... (defaults strictly to Watchlist)
-  const rawTab = (searchParams.get("tab") || "watchlist").toLowerCase();
-  const activeTab: LibraryTabKey =
-    rawTab === "watchlist" || rawTab === "currently-watching" || rawTab === "watching"
-      ? "watchlist"
-      : rawTab === "all-films" || rawTab === "all"
-      ? "all-films"
-      : rawTab === "watched"
-      ? "watched"
-      : rawTab === "favorites" || rawTab === "favorite"
-      ? "favorites"
-      : rawTab === "collections" || rawTab === "collection"
-      ? "collections"
-      : rawTab === "timeline"
-      ? "timeline"
-      : rawTab === "import"
-      ? "import"
-      : "watchlist";
+  const handleTabChange = React.useCallback(
+    (tab: LibraryTabKey) => {
+      setActiveTab(tab);
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", tab === "timeline" ? "activity" : tab);
+      window.history.replaceState({}, "", url.toString());
+    },
+    []
+  );
 
-  const handleTabChange = (tab: LibraryTabKey) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", tab);
-    router.replace(`/library?${params.toString()}`, { scroll: false });
-  };
-
-  // Shared View, Sort, Filter & Side Panel states
+  // Command / Toolbar state
   const [viewMode, setViewMode] = React.useState<ViewMode>("grid");
   const [sortBy, setSortBy] = React.useState<SortOption>("recent");
   const [sortDirection, setSortDirection] = React.useState<SortDirection>("desc");
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [isFiltersOpen, setIsFiltersOpen] = React.useState<boolean>(false);
   const [searchTerm, setSearchTerm] = React.useState<string>("");
   const [filters, setFilters] = React.useState<FilterState>(INITIAL_FILTER_STATE);
-  const [secondaryColumnMode, setSecondaryColumnMode] = React.useState<"recent" | "all">("recent");
+  const [showRecentStrip, setShowRecentStrip] = React.useState<boolean>(false);
 
-  const handleOpenMovieDetail = (movie: Movie) => {
-    router.push(`/movie/${movie.tmdb_id || movie.id}`);
-  };
-
-  // Collections dialog states
+  // Collections modals state
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editingCollection, setEditingCollection] = React.useState<Collection | null>(null);
   const [detailCollection, setDetailCollection] = React.useState<Collection | null>(null);
   const [movieForAddDialog, setMovieForAddDialog] = React.useState<Movie | null>(null);
 
-  // Derive active collection live from shared LibraryContext so edits/adds reflect without closing
   const activeDetailCollection = React.useMemo(() => {
     if (!detailCollection) return null;
     const resolvedId = library.resolveCollectionId(detailCollection.id);
@@ -277,253 +164,395 @@ function LibraryContent() {
     );
   }, [detailCollection, library]);
 
-  // Strict dataset segmentation: Watchlist vs Watched vs Favorites
-  const watchlistMovies = React.useMemo(() => {
-    return library.movies.filter((m) => (m.status || "want") === "want" || m.status === "watching");
-  }, [library.movies]);
+  // Real dataset segmentation
+  const watchlistMovies = React.useMemo(
+    () =>
+      library.movies.filter(
+        (m) => (m.status || "want") === "want" || m.status === "watching"
+      ),
+    [library.movies]
+  );
 
-  const watchedMovies = React.useMemo(() => {
-    return library.movies.filter((m) => m.status === "watched");
-  }, [library.movies]);
+  const watchedMovies = React.useMemo(
+    () => library.movies.filter((m) => m.status === "watched"),
+    [library.movies]
+  );
 
-  const favoriteMovies = React.useMemo(() => {
-    return library.movies.filter((m) => m.is_favorite);
+  const favoriteMovies = React.useMemo(
+    () => library.movies.filter((m) => Boolean(m.is_favorite)),
+    [library.movies]
+  );
+
+  const recentlyAddedMovies = React.useMemo(() => {
+    return [...library.movies]
+      .sort((a, b) => {
+        const da = new Date(a.created_date || a.updated_date || 0).getTime();
+        const db = new Date(b.created_date || b.updated_date || 0).getTime();
+        return db - da;
+      })
+      .slice(0, 8);
   }, [library.movies]);
 
   const availableGenres = React.useMemo(() => {
     const set = new Set<string>();
-    library.movies.forEach((m) => getGenreNames(m).forEach((g) => set.add(g)));
+    for (const m of library.movies) {
+      for (const name of getMovieGenreNames(m)) set.add(name);
+    }
     return Array.from(set).sort();
   }, [library.movies]);
 
+  const availableYears = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const m of library.movies) {
+      if (m.release_date) {
+        const yr = m.release_date.slice(0, 4);
+        if (yr) set.add(yr);
+      }
+    }
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [library.movies]);
+
+  const hasActiveFilters = React.useMemo(
+    () =>
+      Boolean(
+        searchTerm.trim() ||
+          statusFilter !== "all" ||
+          filters.genre ||
+          filters.year ||
+          filters.runtime ||
+          filters.minRating
+      ),
+    [searchTerm, statusFilter, filters]
+  );
+
+  const filterAndSortMovies = React.useCallback(
+    (source: Movie[], allowStatusFilter = false) => {
+      const q = searchTerm.trim().toLowerCase();
+      const result = source.filter((m) => {
+        if (allowStatusFilter && statusFilter !== "all") {
+          const st = m.status || "want";
+          if (statusFilter === "want" && st !== "want") return false;
+          if (statusFilter === "watched" && st !== "watched") return false;
+          if (statusFilter === "watching" && st !== "watching") return false;
+          if (statusFilter === "dropped" && st !== "dropped") return false;
+        }
+        if (q) {
+          const inTitle = (m.title || "").toLowerCase().includes(q);
+          const inDirector = (m.director || "").toLowerCase().includes(q);
+          const inReview = (m.review || "").toLowerCase().includes(q);
+          if (!inTitle && !inDirector && !inReview) return false;
+        }
+        if (filters.genre) {
+          if (!getMovieGenreNames(m).includes(filters.genre)) return false;
+        }
+        if (filters.year) {
+          if (!(m.release_date || "").startsWith(filters.year)) return false;
+        }
+        if (filters.runtime) {
+          const rt = Number(m.runtime || 0);
+          if (!rt) return false;
+          if (filters.runtime === "short" && rt > 90) return false;
+          if (filters.runtime === "medium" && (rt < 90 || rt > 150)) return false;
+          if (filters.runtime === "long" && rt < 150) return false;
+        }
+        if (filters.minRating) {
+          const threshold = Number(filters.minRating);
+          const score = Number(m.vote_average || 0);
+          if (score < threshold) return false;
+        }
+        return true;
+      });
+
+      const dir = sortDirection === "asc" ? 1 : -1;
+      result.sort((a, b) => {
+        if (sortBy === "title") {
+          return a.title.localeCompare(b.title) * dir;
+        }
+        if (sortBy === "year") {
+          const ya = Number((a.release_date || "").slice(0, 4)) || 0;
+          const yb = Number((b.release_date || "").slice(0, 4)) || 0;
+          return (ya - yb) * dir;
+        }
+        if (sortBy === "rating") {
+          // Sort strictly by Personal Rating first; fall back to TMDB score when both unrated
+          const ra = typeof a.rating === "number" && a.rating > 0 ? a.rating : -1;
+          const rb = typeof b.rating === "number" && b.rating > 0 ? b.rating : -1;
+          if (ra !== rb) {
+            if (ra === -1) return 1;
+            if (rb === -1) return -1;
+            return (ra - rb) * dir;
+          }
+          const va = Number(a.vote_average || 0);
+          const vb = Number(b.vote_average || 0);
+          return (va - vb) * dir;
+        }
+        if (sortBy === "runtime") {
+          return ((a.runtime || 0) - (b.runtime || 0)) * dir;
+        }
+        if (sortBy === "updated") {
+          const da = new Date(a.updated_date || a.created_date || 0).getTime();
+          const db = new Date(b.updated_date || b.created_date || 0).getTime();
+          return (da - db) * dir;
+        }
+        const ca = new Date(a.created_date || a.updated_date || 0).getTime();
+        const cb = new Date(b.created_date || b.updated_date || 0).getTime();
+        return (ca - cb) * dir;
+      });
+
+      return result;
+    },
+    [searchTerm, statusFilter, filters, sortBy, sortDirection]
+  );
+
   const processedWatchlistMovies = React.useMemo(
-    () => filterAndSortMovies(watchlistMovies, searchTerm, filters, sortBy, sortDirection),
-    [watchlistMovies, searchTerm, filters, sortBy, sortDirection]
+    () => filterAndSortMovies(watchlistMovies, false),
+    [filterAndSortMovies, watchlistMovies]
+  );
+
+  const processedWatchedMovies = React.useMemo(
+    () => filterAndSortMovies(watchedMovies, false),
+    [filterAndSortMovies, watchedMovies]
   );
 
   const processedAllMovies = React.useMemo(
-    () => filterAndSortMovies(library.movies, searchTerm, filters, sortBy, sortDirection),
-    [library.movies, searchTerm, filters, sortBy, sortDirection]
+    () => filterAndSortMovies(library.movies, true),
+    [filterAndSortMovies, library.movies]
   );
 
-  const secondaryColumnMovies = React.useMemo(() => {
-    const sorted = [...library.movies].sort((a, b) => {
-      const ta = new Date(a.created_date || a.updated_date || 0).getTime();
-      const tb = new Date(b.created_date || b.updated_date || 0).getTime();
-      return tb - ta;
-    });
-    return secondaryColumnMode === "recent" ? sorted.slice(0, 8) : sorted;
-  }, [library.movies, secondaryColumnMode]);
-
-  const hasActiveFilters = Boolean(
-    searchTerm.trim() || filters.genre || filters.year || filters.runtime || filters.minRating
+  const handleOpenMovieDetail = React.useCallback(
+    (movie: Movie) => {
+      const mId = movie.tmdb_id || movie.id;
+      if (mId) router.push(`/movie/${mId}`);
+    },
+    [router]
   );
 
-  const handleSaveCollection = (
-    title: string,
-    color: string,
-    description: string,
-    selectedMovies: Movie[]
-  ) => {
-    if (editingCollection) {
-      library.updateCollection(editingCollection.id, {
-        title,
-        color,
-        description,
-        movie_ids: selectedMovies.map((m) => m.tmdb_id || m.id),
-        movies: selectedMovies,
-        movie_count: selectedMovies.length,
-      });
+  const handleToggleWatched = React.useCallback(
+    (movie: Movie) => {
+      const mId = movie.tmdb_id || movie.id;
+      if (!mId) return;
+      if (movie.status === "watched") {
+        library.updateStatus(mId, "want");
+      } else {
+        library.markWatched(movie);
+      }
+    },
+    [library]
+  );
+
+  const handleSaveCollection = React.useCallback(
+    (title: string, color: string, description: string, selectedMovies: Movie[]) => {
+      if (editingCollection) {
+        library.updateCollection(editingCollection.id, {
+          title,
+          color,
+          description,
+          movies: selectedMovies,
+          movie_ids: selectedMovies.map((m) => m.tmdb_id || m.id),
+        });
+      } else {
+        library.createCollection(title, color, description, selectedMovies);
+      }
+      setIsCreateOpen(false);
       setEditingCollection(null);
-    } else {
-      library.createCollection(title, color, description, selectedMovies);
-    }
+    },
+    [editingCollection, library]
+  );
+
+  const handleToggleInCollection = React.useCallback(
+    (collectionId: string, movie: Movie) => {
+      const resolvedId = library.resolveCollectionId(collectionId);
+      const col = library.collections.find(
+        (c) => c.id === collectionId || c.id === resolvedId
+      );
+      if (!col) return;
+      const mId = movie.tmdb_id || movie.id;
+      const currentIds =
+        col.movie_ids || (col.movies || []).map((m) => m.tmdb_id || m.id);
+      if (currentIds.includes(mId)) {
+        void library.removeMovieFromCollection(col.id, mId);
+      } else {
+        void library.addMovieToCollection(col.id, movie);
+      }
+    },
+    [library]
+  );
+
+  const handleResetFilters = React.useCallback(() => {
+    setSearchTerm("");
+    setStatusFilter("all");
+    setFilters(INITIAL_FILTER_STATE);
+  }, []);
+
+  const getTabCount = (key: LibraryTabKey): number | null => {
+    if (key === "watchlist") return watchlistMovies.length;
+    if (key === "watched") return watchedMovies.length;
+    if (key === "favorites") return favoriteMovies.length;
+    if (key === "collections") return library.collections.length;
+    if (key === "all-films") return library.movies.length;
+    return null;
   };
 
-  const handleToggleWatched = (movie: Movie) => {
-    if (movie.status === "watched") {
-      library.updateStatus(movie.tmdb_id || movie.id, "want");
-    } else {
-      library.markWatched(movie);
-    }
-  };
-
-  const handleToggleInCollection = (collectionId: string, movie: Movie) => {
-    const resolvedId = library.resolveCollectionId(collectionId);
-    const col = library.collections.find(
-      (c) => c.id === collectionId || c.id === resolvedId
-    );
-    if (!col) return;
-    const mId = movie.tmdb_id || movie.id;
-    const currentIds =
-      col.movie_ids || (col.movies || []).map((m) => m.tmdb_id || m.id);
-    if (currentIds.includes(mId)) {
-      void library.removeMovieFromCollection(col.id, mId);
-    } else {
-      void library.addMovieToCollection(col.id, movie);
-    }
-  };
-
-  const renderCommandToolbar = (label: string, count: number) => (
+  const renderCommandToolbar = (
+    filteredCount: number,
+    options?: { allowStatusFilter?: boolean }
+  ) => (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card/85 dark:bg-[#101118]/90 px-4 py-3 rounded-2xl shadow-lg border-0">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-mono font-bold uppercase tracking-wide text-foreground">
-            {label} ({count})
-          </span>
-          <button
-            type="button"
-            onClick={() => setIsFiltersOpen((prev) => !prev)}
-            className={cn(
-              "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer border-0",
-              isFiltersOpen || hasActiveFilters
-                ? "bg-[#00D878]/18 text-[#00D878]"
-                : "bg-secondary dark:bg-[#171A26] text-muted-foreground hover:text-foreground hover:bg-accent"
+      <div className="p-3 sm:p-3.5 rounded-xl bg-card border border-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* Left: Scoped Archive Search & Quick Filters */}
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Filter archive by title, director, notes..."
+              className="w-full h-9 pl-8 pr-7 rounded-lg bg-elevated border border-border focus:border-primary/50 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Clear filter search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>Filters</span>
-          </button>
+          </div>
+
+          {options?.allowStatusFilter && (
+            <BrandedSelect
+              label="Status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "want", label: "Watchlist" },
+                { value: "watching", label: "Watching" },
+                { value: "watched", label: "Watched" },
+                { value: "dropped", label: "Dropped" },
+              ]}
+            />
+          )}
+
+          {availableGenres.length > 0 && (
+            <BrandedSelect
+              label="Genre"
+              value={filters.genre}
+              onChange={(val) => setFilters((prev) => ({ ...prev, genre: val }))}
+              options={[
+                { value: "", label: "All Genres" },
+                ...availableGenres.map((g) => ({ value: g, label: g })),
+              ]}
+            />
+          )}
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div>
-            <select
+        {/* Right: Sort + Direction + Filter Tray + View Switcher */}
+        <div className="flex flex-wrap items-center gap-2 justify-between lg:justify-end shrink-0">
+          <div className="flex items-center gap-1.5">
+            <BrandedSelect
+              label="Sort Archive"
               value={sortBy}
-              aria-label="Sort Library Films"
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-10 bg-secondary dark:bg-[#171A26] text-sm text-foreground rounded-xl px-3.5 outline-none border-0 focus:bg-accent dark:focus:bg-[#1E2232] transition-colors cursor-pointer"
+              onChange={(val) => setSortBy(val as SortOption)}
+              options={[
+                { value: "recent", label: "Recently Added" },
+                { value: "updated", label: "Recently Updated" },
+                { value: "title", label: "Title (A–Z)" },
+                { value: "year", label: "Release Year" },
+                { value: "rating", label: "Personal Rating" },
+                { value: "runtime", label: "Runtime" },
+              ]}
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setSortDirection((prev) => (prev === "desc" ? "asc" : "desc"))
+              }
+              title={
+                sortDirection === "desc"
+                  ? "Descending order (click to flip)"
+                  : "Ascending order (click to flip)"
+              }
+              aria-label="Flip sort order"
+              className="h-9 w-9 rounded-lg bg-elevated border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer"
             >
-              <option value="recent">Recently Added</option>
-              <option value="title">Title (A-Z)</option>
-              <option value="year">Release Year</option>
-              <option value="rating">TMDB Rating</option>
-              <option value="runtime">Runtime</option>
-            </select>
+              <ArrowUpDown className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           <button
             type="button"
-            onClick={() => setSortDirection((d) => (d === "asc" ? "desc" : "asc"))}
-            className="h-10 w-10 grid place-items-center rounded-xl bg-secondary dark:bg-[#171A26] text-muted-foreground hover:text-foreground cursor-pointer border-0 transition-colors"
-            title={`Sort Direction: ${sortDirection === "asc" ? "Ascending" : "Descending"}`}
+            onClick={() => setIsFiltersOpen((prev) => !prev)}
+            className={cn(
+              "h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+              isFiltersOpen || filters.year || filters.runtime || filters.minRating
+                ? "bg-primary/10 border-primary/40 text-primary"
+                : "bg-elevated border-border text-muted-foreground hover:text-foreground"
+            )}
           >
-            <ArrowUpDown className="w-4 h-4" />
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>More Filters</span>
           </button>
 
-          <div className="flex items-center bg-secondary dark:bg-[#171A26] rounded-xl p-1 border-0">
+          <div className="flex items-center rounded-lg bg-elevated border border-border p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("grid")}
+              title="Poster Grid"
+              aria-label="Poster Grid View"
               className={cn(
-                "p-2 rounded-lg cursor-pointer transition",
+                "p-1.5 rounded-md transition cursor-pointer",
                 viewMode === "grid"
-                  ? "bg-[#00D878] text-black font-bold"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
-              title="Grid View"
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("list")}
+              title="List View"
+              aria-label="List View"
               className={cn(
-                "p-2 rounded-lg cursor-pointer transition",
+                "p-1.5 rounded-md transition cursor-pointer",
                 viewMode === "list"
-                  ? "bg-[#00D878] text-black font-bold"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
-              title="List View"
             >
-              <List className="w-4 h-4" />
+              <List className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("compact")}
+              title="Compact Index"
+              aria-label="Compact Index View"
               className={cn(
-                "p-2 rounded-lg cursor-pointer transition",
+                "p-1.5 rounded-md transition cursor-pointer",
                 viewMode === "compact"
-                  ? "bg-[#00D878] text-black font-bold"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
-              title="Compact View"
             >
-              <AlignJustify className="w-4 h-4" />
+              <AlignJustify className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {isFiltersOpen && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-card dark:bg-[#101118]/95 space-y-4 shadow-xl border-0 animate-fadeIn">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-mono font-bold text-foreground uppercase tracking-wider">
-              Filter Catalog
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchTerm("");
-                setFilters(INITIAL_FILTER_STATE);
-              }}
-              className="text-sm font-semibold text-[#00D878] hover:underline cursor-pointer"
-            >
-              Reset Filters
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by title..."
-              className="w-full h-10 px-3.5 rounded-xl bg-secondary focus:bg-accent dark:bg-[#171A26] dark:focus:bg-[#1E2232] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
-            />
-            <div className="relative">
-              <select
-                value={filters.genre}
-                onChange={(e) => setFilters((f) => ({ ...f, genre: e.target.value }))}
-                className="w-full h-10 appearance-none pl-3.5 pr-9 rounded-xl bg-secondary focus:bg-accent dark:bg-[#171A26] dark:focus:bg-[#1E2232] text-sm text-foreground outline-none border-0 transition-colors cursor-pointer"
-              >
-                <option value="">All Genres</option>
-                {availableGenres.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            </div>
-            <div className="relative">
-              <select
-                value={filters.runtime}
-                onChange={(e) => setFilters((f) => ({ ...f, runtime: e.target.value }))}
-                className="w-full h-10 appearance-none pl-3.5 pr-9 rounded-xl bg-secondary focus:bg-accent dark:bg-[#171A26] dark:focus:bg-[#1E2232] text-sm text-foreground outline-none border-0 transition-colors cursor-pointer"
-              >
-                <option value="">Any Runtime</option>
-                <option value="<90">&lt; 90 mins</option>
-                <option value="90-120">90 - 150 mins</option>
-                <option value=">120">&gt; 150 mins</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            </div>
-            <div className="relative">
-              <select
-                value={filters.minRating}
-                onChange={(e) => setFilters((f) => ({ ...f, minRating: e.target.value }))}
-                className="w-full h-10 appearance-none pl-3.5 pr-9 rounded-xl bg-secondary focus:bg-accent dark:bg-[#171A26] dark:focus:bg-[#1E2232] text-sm text-foreground outline-none border-0 transition-colors cursor-pointer"
-              >
-                <option value="">Any TMDB Score</option>
-                <option value="8.0">8.0+ Rating</option>
-                <option value="7.0">7.0+ Rating</option>
-                <option value="6.0">6.0+ Rating</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            </div>
-          </div>
-        </div>
-      )}
+      <WatchlistFilterTray
+        isOpen={isFiltersOpen}
+        filters={filters}
+        onChange={(updated) => setFilters((prev) => ({ ...prev, ...updated }))}
+        onClear={handleResetFilters}
+        hasActiveFilters={hasActiveFilters}
+        availableGenres={availableGenres}
+        availableYears={availableYears}
+      />
 
       {hasActiveFilters && (
         <WatchlistFilterChips
@@ -531,481 +560,335 @@ function LibraryContent() {
           onClearSearch={() => setSearchTerm("")}
           filters={filters}
           onRemoveFilter={(key) => setFilters((prev) => ({ ...prev, [key]: "" }))}
-          onClearAll={() => {
-            setSearchTerm("");
-            setFilters(INITIAL_FILTER_STATE);
-          }}
-          totalFilteredCount={count}
+          onClearAll={handleResetFilters}
+          totalFilteredCount={filteredCount}
         />
       )}
     </div>
   );
 
+  const renderPosterGrid = (items: Movie[]) => (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5">
+      {items.map((movie, idx) => {
+        const mId = movie.tmdb_id || movie.id;
+        return (
+          <MoviePosterCard
+            key={mId}
+            movie={movie}
+            variant="grid"
+            index={idx}
+            isWatchlist={(movie.status || "want") === "want" || movie.status === "watching"}
+            isWatched={movie.status === "watched"}
+            isFavorite={Boolean(movie.is_favorite)}
+            watchedDate={formatWatchedDate(movie.watched_date || movie.watched_at)}
+            personalRating={typeof movie.rating === "number" ? movie.rating : undefined}
+            enableWatchedAction={true}
+            onOpenDetail={handleOpenMovieDetail}
+            onToggleWatched={handleToggleWatched}
+            onToggleFavorite={(m) => library.toggleFavorite(m)}
+            onRemove={(id) => library.removeFromWatchlist(id)}
+          />
+        );
+      })}
+    </div>
+  );
+
+  const renderEmptyArchive = (kind: "watchlist" | "watched" | "all", isFiltered: boolean) => {
+    if (isFiltered) {
+      return (
+        <div className="py-14 px-6 rounded-2xl bg-card border border-border text-center space-y-3">
+          <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
+          <div className="space-y-1">
+            <h3 className="font-heading text-base font-semibold text-foreground">
+              No films match these filters
+            </h3>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
+              Reset active search terms or filters to inspect the rest of your archive.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
+      );
+    }
+
+    const copy =
+      kind === "watched"
+        ? "Mark any film as Watched on its page or quick controls to log screenings here."
+        : kind === "all"
+          ? "Save titles from Discover, or tap Quick Add to start building your second brain for movies."
+          : "Queue films to screen next from Discover or Quick Add, and track every impression.";
+
+    return (
+      <div className="py-16 px-6 rounded-2xl bg-card border border-border text-center space-y-4">
+        <span className="w-12 h-12 rounded-xl bg-primary/10 text-primary grid place-items-center mx-auto">
+          <Bookmark className="w-6 h-6 stroke-[1.75]" />
+        </span>
+        <div className="space-y-1.5 max-w-md mx-auto">
+          <h3 className="font-heading text-lg sm:text-xl font-semibold tracking-tight text-foreground">
+            YOUR CINEMA ARCHIVE STARTS HERE.
+          </h3>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{copy}</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <Link
+            href="/discover"
+            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition"
+          >
+            <Compass className="w-4 h-4" />
+            <span>Explore Discover</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+            className="h-9 px-4 rounded-lg bg-elevated border border-border hover:border-primary/40 text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Quick Add Film</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <AppShell>
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 py-5 sm:py-7 space-y-6 sm:space-y-8 pb-24 select-none">
-        {/* ================================================================= */}
-        {/* MY LIBRARY HEADER (Enhanced Typography & Contrast)                */}
-        {/* ================================================================= */}
-        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <LibraryIcon className="w-7 h-7 text-[#00D878] shrink-0" />
-              <h1 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-foreground">
-                My Library
-              </h1>
-            </div>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Your personal cinema sanctuary. Watchlist queue, screenings, favorites, and film diary.
+      <div className="space-y-6 pb-12">
+        {/* Editorial Archive Header */}
+        <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-5">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
+              Your Film Archive
+            </p>
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              My Library
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Every film you save, watch and remember.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            {/* Compact Real Stats */}
+            <div className="flex items-center gap-4 text-xs text-muted-foreground tabular-nums pr-1">
+              <span>
+                <strong className="text-foreground font-semibold">{watchlistMovies.length}</strong>{" "}
+                Watchlist
+              </span>
+              <span>
+                <strong className="text-foreground font-semibold">{watchedMovies.length}</strong>{" "}
+                Watched
+              </span>
+              <span>
+                <strong className="text-foreground font-semibold">{favoriteMovies.length}</strong>{" "}
+                Favorites
+              </span>
+              <span>
+                <strong className="text-foreground font-semibold">{library.collections.length}</strong>{" "}
+                Collections
+              </span>
+            </div>
+
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#00D878] hover:bg-[#00BF59] text-white font-bold text-sm shadow-md shadow-[#00D878]/20 transition-transform active:scale-95 cursor-pointer"
+              className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition cursor-pointer shrink-0"
             >
-              <Plus className="w-4 h-4 text-white stroke-[3]" />
-              <span className="text-white">Quick Add</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingCollection(null);
-                setIsCreateOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-card hover:bg-muted text-foreground font-semibold text-sm transition cursor-pointer border-0"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>New Collection</span>
+              <Plus className="w-4 h-4 stroke-[2.25]" />
+              <span>Quick Add</span>
             </button>
           </div>
-        </section>
+        </header>
 
-        {/* ================================================================= */}
-        {/* COMPACT 7-TAB HORIZONTAL SUB-NAVIGATION (Larger Readable Type)    */}
-        {/* ================================================================= */}
-        <div className="relative">
+        {library.syncError && (
           <div
-            ref={tabRailRef}
-            onScroll={checkTabsOverflow}
-            className="flex items-center md:flex-wrap gap-2 overflow-x-auto md:overflow-visible no-scrollbar pb-2.5 pr-8 md:pr-0"
+            role="alert"
+            className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 flex items-center gap-2.5 text-xs text-rose-300"
           >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{library.syncError}</span>
+          </div>
+        )}
+
+        {/* Underline Archive Tabs */}
+        <nav aria-label="Library Sections" className="border-b border-border overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1 min-w-max">
             {LIBRARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
-              const count = tab.getCount ? tab.getCount(library) : null;
-
+              const count = getTabCount(tab.key);
               return (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => handleTabChange(tab.key)}
+                  data-testid={`library-tab-${tab.key}`}
                   className={cn(
-                    "inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition shrink-0 cursor-pointer whitespace-nowrap border-0",
+                    "relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer",
                     isActive
-                      ? "bg-[#00D878]/18 text-[#00D878]"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <Icon className={cn("w-4 h-4", isActive && "text-[#00D878]")} />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{tab.label}</span>
                   {count !== null && (
                     <span
                       className={cn(
-                        "text-xs px-2 py-0.5 rounded-full font-mono",
+                        "text-[11px] px-1.5 py-0.5 rounded tabular-nums",
                         isActive
-                          ? "bg-[#00D878]/20 text-[#00D878] font-bold"
-                          : "bg-muted text-muted-foreground"
+                          ? "bg-primary/15 text-primary"
+                          : "bg-elevated text-muted-foreground"
                       )}
                     >
                       {count}
                     </span>
                   )}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 bottom-0 h-[2px] bg-primary rounded-full"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
-          {canScrollTabsRight && (
-            <div className="md:hidden pointer-events-none absolute right-0 top-0 bottom-2.5 w-12 bg-gradient-to-l from-background via-background/85 to-transparent flex items-center justify-end">
-              <button
-                type="button"
-                aria-label="Scroll library tabs right"
-                onClick={() => tabRailRef.current?.scrollBy({ left: 180, behavior: "smooth" })}
-                className="pointer-events-auto h-7 w-7 rounded-full bg-card border-0 text-foreground grid place-items-center shadow-md cursor-pointer"
-              >
-                <span className="text-sm font-bold">›</span>
-              </button>
-            </div>
-          )}
-        </div>
+        </nav>
 
-        {/* ================================================================= */}
-        {/* TAB 1: WATCHLIST (DEFAULT 2-COLUMN SPLIT: WATCHLIST | RECENT/ALL) */}
-        {/* ================================================================= */}
+        {/* TAB 1: WATCHLIST (Full-width compact poster grid + collapsible single-row Recently Added strip) */}
         {activeTab === "watchlist" && (
-          <div className="space-y-6 animate-fadeIn">
-            {renderCommandToolbar("Watchlist", processedWatchlistMovies.length)}
+          <section className="space-y-5">
+            {watchlistMovies.length > 0 && recentlyAddedMovies.length > 0 && (
+              <div className="rounded-xl bg-card border border-border overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowRecentStrip((prev) => !prev)}
+                  className="w-full px-4 py-2.5 flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <span className="text-[11px] uppercase tracking-[0.14em] text-primary">
+                      Recent Activity
+                    </span>
+                    <span>
+                      Latest additions across your library ({recentlyAddedMovies.length})
+                    </span>
+                  </span>
+                  {showRecentStrip ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </button>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
-              {/* COLUMN 1: Watchlist Queue Only (2-column Grid / List / Compact) */}
-              <div className="lg:col-span-7 xl:col-span-7 space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-                      <Bookmark className="w-5 h-5 text-[#00D878]" />
-                      <span>Watchlist ({processedWatchlistMovies.length})</span>
-                    </h2>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      Only saved films queued for future viewing (excludes already watched titles).
-                    </p>
-                  </div>
-                </div>
-
-                {processedWatchlistMovies.length === 0 ? (
-                  <div className="rounded-3xl bg-card/50 dark:bg-[#101118]/75 p-10 text-center space-y-4 shadow-xl border-0">
-                    <div className="w-14 h-14 rounded-2xl bg-[#00D878]/12 text-[#00D878] mx-auto grid place-items-center">
-                      <Bookmark className="w-7 h-7" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <h3 className="font-heading font-bold text-lg text-foreground">
-                        Your Watchlist Queue is Empty
-                      </h3>
-                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                        Save upcoming screenings with Quick Add or from Discover to feature them in your Watchlist and Dashboard spotlight.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                      className="px-5 py-2.5 rounded-full bg-[#00D878] hover:bg-[#00BF59] text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-[#00D878]/20"
-                    >
-                      <Plus className="w-4 h-4 text-white stroke-[3]" />
-                      <span>Quick Add Film</span>
-                    </button>
-                  </div>
-                ) : viewMode === "grid" ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {processedWatchlistMovies.map((movie, idx) => (
-                      <MoviePosterCard
-                        key={movie.tmdb_id || movie.id}
-                        movie={movie}
-                        variant="grid"
-                        index={idx}
-                        subLabel="In Watchlist"
-                        enableWatchedAction={true}
-                        onOpenDetail={() => handleOpenMovieDetail(movie)}
-                        onToggleWatched={() => handleToggleWatched(movie)}
-                        onToggleFavorite={() => library.toggleFavorite(movie)}
-                        onRemove={(id) => library.removeFromWatchlist(id)}
-                      />
-                    ))}
-                  </div>
-                ) : viewMode === "list" ? (
-                  <WatchlistListView
-                    items={processedWatchlistMovies}
-                    onOpenDetail={handleOpenMovieDetail}
-                    onToggleWatched={handleToggleWatched}
-                    onToggleFavorite={library.toggleFavorite}
-                    onRemove={(id) => library.removeFromWatchlist(id)}
-                  />
-                ) : (
-                  <WatchlistCompactView
-                    items={processedWatchlistMovies}
-                    onOpenDetail={handleOpenMovieDetail}
-                    onToggleFavorite={library.toggleFavorite}
-                    onRemove={(id) => library.removeFromWatchlist(id)}
-                  />
-                )}
-              </div>
-
-              {/* COLUMN 2: Recently Added / All Films Index Drawer */}
-              <aside
-                aria-label="Recently Added & All Library"
-                className="lg:col-span-5 xl:col-span-5 rounded-3xl bg-card/85 dark:bg-[#101118]/90 p-5 sm:p-6 shadow-xl border-0 space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-heading text-lg sm:text-xl font-bold text-foreground">
-                      {secondaryColumnMode === "recent" ? "Recently Added" : "All Library"}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      {secondaryColumnMode === "recent"
-                        ? "Latest additions across your library"
-                        : `All ${library.movies.length} stored titles`}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1 rounded-xl bg-secondary dark:bg-[#171A26] p-1">
-                    <button
-                      type="button"
-                      onClick={() => setSecondaryColumnMode("recent")}
-                      className={cn(
-                        "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer",
-                        secondaryColumnMode === "recent"
-                          ? "bg-[#00D878] text-black font-bold"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      Recent
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSecondaryColumnMode("all")}
-                      className={cn(
-                        "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer",
-                        secondaryColumnMode === "all"
-                          ? "bg-[#00D878] text-black font-bold"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      All ({library.movies.length})
-                    </button>
-                  </div>
-                </div>
-
-                {secondaryColumnMovies.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-muted-foreground">
-                    No films saved yet. Add a title to build your archive.
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {secondaryColumnMovies.map((movie) => {
-                      const mId = movie.tmdb_id || movie.id;
-                      const posterUrl = getTmdbImageUrl(movie.poster_path, "w185");
-                      const year = formatYear(movie.release_date);
-                      const isWatched = movie.status === "watched";
-
+                {showRecentStrip && (
+                  <div className="px-4 pb-3.5 pt-1 flex gap-3 overflow-x-auto no-scrollbar border-t border-border">
+                    {recentlyAddedMovies.map((m) => {
+                      const id = m.tmdb_id || m.id;
+                      const posterUrl = getTmdbImageUrl(m.poster_path, "w185");
                       return (
-                        <div
-                          key={mId}
-                          onClick={() => handleOpenMovieDetail(movie)}
-                          className="group flex items-center justify-between gap-3.5 p-2.5 rounded-2xl bg-secondary/45 dark:bg-[#141724]/80 hover:bg-secondary dark:hover:bg-[#1B1F30] transition-colors cursor-pointer"
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => handleOpenMovieDetail(m)}
+                          className="shrink-0 flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-elevated border border-border hover:border-primary/40 transition-colors cursor-pointer text-left max-w-[220px]"
                         >
-                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                            <div className="w-12 h-[72px] rounded-xl overflow-hidden bg-muted shrink-0">
-                              {posterUrl ? (
-                                <img
-                                  src={posterUrl}
-                                  alt={movie.title}
-                                  className="w-full h-full object-cover"
-                                  loading="lazy"
-                                />
-                              ) : (
-                                <div className="w-full h-full grid place-items-center text-muted-foreground">
-                                  <Film className="w-4 h-4" />
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="min-w-0 space-y-1">
-                              <p className="font-heading text-sm sm:text-base font-bold text-foreground group-hover:text-[#00D878] transition-colors truncate">
-                                {movie.title}
-                              </p>
-                              <div className="flex items-center flex-wrap gap-2 text-xs sm:text-sm text-muted-foreground tabular-nums">
-                                {year && <span>{year}</span>}
-                                <span
-                                  className={cn(
-                                    "px-2 py-0.5 rounded-full text-xs font-semibold",
-                                    isWatched
-                                      ? "bg-[#00D878]/15 text-[#00A859] dark:text-[#00D878]"
-                                      : "bg-blue-500/15 text-blue-600 dark:text-blue-300"
-                                  )}
-                                >
-                                  {isWatched ? "Watched" : "Watchlist"}
-                                </span>
-                                {(movie.vote_average || 0) > 0 && (
-                                  <span className="inline-flex items-center gap-1 text-[#FBBF24] font-semibold text-xs">
-                                    <Star className="w-3 h-3 fill-[#FBBF24]" />
-                                    {formatScore(movie.vote_average)}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
+                          <div className="w-8 aspect-[2/3] rounded overflow-hidden bg-card shrink-0">
+                            {posterUrl ? (
+                              <img
+                                src={posterUrl}
+                                alt={m.title}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : null}
                           </div>
-
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="flex items-center gap-1.5 shrink-0"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => library.toggleFavorite(movie)}
-                              aria-label={movie.is_favorite ? "Remove Favorite" : "Add Favorite"}
-                              className={cn(
-                                "w-9 h-9 rounded-xl grid place-items-center transition cursor-pointer",
-                                movie.is_favorite
-                                  ? "bg-rose-500 text-white"
-                                  : "bg-card/80 dark:bg-white/5 text-muted-foreground hover:text-rose-400"
-                              )}
-                            >
-                              <Heart className={cn("w-4 h-4", movie.is_favorite && "fill-current")} />
-                            </button>
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-foreground truncate">
+                              {m.title}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              {formatYear(m.release_date) || "Film"}
+                            </p>
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
                 )}
-
-                {library.movies.length > 0 && (
-                  <div className="pt-1 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => handleTabChange("all-films")}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D878] hover:underline cursor-pointer"
-                    >
-                      <span>View Complete Archive ({library.movies.length})</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </aside>
-            </div>
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* TAB 2: ALL FILMS                                                  */}
-        {/* ================================================================= */}
-        {activeTab === "all-films" && (
-          <div className="space-y-6 animate-fadeIn">
-            {renderCommandToolbar("All Films", processedAllMovies.length)}
-
-            {processedAllMovies.length === 0 ? (
-              <div className="rounded-3xl bg-card/50 dark:bg-[#101118]/75 p-12 text-center space-y-4 shadow-xl border-0">
-                <div className="w-14 h-14 rounded-2xl bg-[#00D878]/10 text-[#00D878] mx-auto grid place-items-center">
-                  <Film className="w-7 h-7" />
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="font-heading font-bold text-xl text-foreground">
-                    Your Cinema Vault is Ready
-                  </h3>
-                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                    Add movies to your personal library using Quick Add or by exploring Discover.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                  className="px-5 py-2.5 rounded-full bg-[#00D878] hover:bg-[#00BF59] text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-[#00D878]/20"
-                >
-                  <Plus className="w-4 h-4 text-white stroke-[3]" />
-                  <span>Quick Add Film</span>
-                </button>
               </div>
+            )}
+
+            {watchlistMovies.length > 0 &&
+              renderCommandToolbar(processedWatchlistMovies.length)}
+
+            {processedWatchlistMovies.length === 0 ? (
+              renderEmptyArchive("watchlist", watchlistMovies.length > 0 && hasActiveFilters)
             ) : viewMode === "grid" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                {processedAllMovies.map((movie, idx) => (
-                  <MoviePosterCard
-                    key={movie.tmdb_id || movie.id}
-                    movie={movie}
-                    variant="grid"
-                    index={idx}
-                    subLabel={
-                      movie.status === "watched"
-                        ? "Watched"
-                        : movie.status === "dropped"
-                          ? "Dropped"
-                          : "In Watchlist"
-                    }
-                    onOpenDetail={() => handleOpenMovieDetail(movie)}
-                    enableWatchedAction={true}
-                    onToggleWatched={() => handleToggleWatched(movie)}
-                    onToggleFavorite={() => library.toggleFavorite(movie)}
-                    onRemove={(id) => library.removeFromWatchlist(id)}
-                  />
-                ))}
-              </div>
+              renderPosterGrid(processedWatchlistMovies)
             ) : viewMode === "list" ? (
               <WatchlistListView
-                items={processedAllMovies}
+                items={processedWatchlistMovies}
                 onOpenDetail={handleOpenMovieDetail}
                 onToggleWatched={handleToggleWatched}
-                onToggleFavorite={library.toggleFavorite}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
                 onRemove={(id) => library.removeFromWatchlist(id)}
               />
             ) : (
               <WatchlistCompactView
-                items={processedAllMovies}
+                items={processedWatchlistMovies}
                 onOpenDetail={handleOpenMovieDetail}
-                onToggleFavorite={library.toggleFavorite}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
                 onRemove={(id) => library.removeFromWatchlist(id)}
               />
             )}
-          </div>
+          </section>
         )}
 
-        {/* ================================================================= */}
-        {/* TAB 3: WATCHED MOVIES                                             */}
-        {/* ================================================================= */}
+        {/* TAB 2: WATCHED */}
         {activeTab === "watched" && (
-          <div className="space-y-6 animate-fadeIn">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2.5">
-                  <CheckCircle2 className="w-5 h-5 text-[#38BDF8]" />
-                  <span>Logged Screenings ({watchedMovies.length})</span>
-                </h2>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  Films you have finished watching with your personal ratings and screening history.
-                </p>
-              </div>
-            </div>
+          <section className="space-y-5">
+            {watchedMovies.length > 0 &&
+              renderCommandToolbar(processedWatchedMovies.length)}
 
-            {watchedMovies.length === 0 ? (
-              <div className="rounded-3xl bg-card/50 dark:bg-[#101118]/75 p-12 text-center space-y-4 shadow-xl border-0">
-                <div className="w-14 h-14 rounded-2xl bg-[#38BDF8]/10 text-[#38BDF8] mx-auto grid place-items-center">
-                  <CheckCircle2 className="w-7 h-7" />
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="font-heading font-bold text-xl text-foreground">
-                    No watched movies yet
-                  </h3>
-                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                    Mark films as watched from your Watchlist queue or log screenings with personal ratings.
-                  </p>
-                </div>
-              </div>
+            {processedWatchedMovies.length === 0 ? (
+              renderEmptyArchive("watched", watchedMovies.length > 0 && hasActiveFilters)
+            ) : viewMode === "grid" ? (
+              renderPosterGrid(processedWatchedMovies)
+            ) : viewMode === "list" ? (
+              <WatchlistListView
+                items={processedWatchedMovies}
+                onOpenDetail={handleOpenMovieDetail}
+                onToggleWatched={handleToggleWatched}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+                onRemove={(id) => library.removeFromWatchlist(id)}
+              />
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                {watchedMovies.map((movie, idx) => (
-                  <MoviePosterCard
-                    key={movie.tmdb_id || movie.id}
-                    movie={movie}
-                    variant="grid"
-                    index={idx}
-                    isWatched={true}
-                    watchedDate={formatWatchedDate(movie.watched_date || movie.watched_at)}
-                    personalRating={typeof movie.rating === "number" ? movie.rating : undefined}
-                    enableWatchedAction={true}
-                    onOpenDetail={() => handleOpenMovieDetail(movie)}
-                    onToggleWatched={() => handleToggleWatched(movie)}
-                    onToggleFavorite={() => library.toggleFavorite(movie)}
-                    onRemove={(id) => library.removeFromWatchlist(id)}
-                  />
-                ))}
-              </div>
+              <WatchlistCompactView
+                items={processedWatchedMovies}
+                onOpenDetail={handleOpenMovieDetail}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+                onRemove={(id) => library.removeFromWatchlist(id)}
+              />
             )}
-          </div>
+          </section>
         )}
 
-        {/* ================================================================= */}
-        {/* TAB 4: FAVORITES                                                  */}
-        {/* ================================================================= */}
+        {/* TAB 3: FAVORITES */}
         {activeTab === "favorites" && (
           <FavoritesSection
             favoriteMovies={favoriteMovies}
+            onToggleFavorite={(m) => library.toggleFavorite(m)}
             onOpenDetail={handleOpenMovieDetail}
-            onToggleFavorite={library.toggleFavorite}
             onOpenAddToCollection={(m) => setMovieForAddDialog(m)}
           />
         )}
 
-        {/* ================================================================= */}
-        {/* TAB 5: COLLECTIONS                                                */}
-        {/* ================================================================= */}
+        {/* TAB 4: COLLECTIONS */}
         {activeTab === "collections" && (
           <CollectionsSection
             collections={library.collections}
@@ -1014,18 +897,16 @@ function LibraryContent() {
               setEditingCollection(null);
               setIsCreateOpen(true);
             }}
-            onOpenEdit={(col) => {
-              setEditingCollection(col);
+            onOpenEdit={(c) => {
+              setEditingCollection(c);
               setIsCreateOpen(true);
             }}
             onDeleteCollection={(id) => library.deleteCollection(id)}
-            onSelectCollection={(col) => setDetailCollection(col)}
+            onSelectCollection={(c) => setDetailCollection(c)}
           />
         )}
 
-        {/* ================================================================= */}
-        {/* TAB 6: TIMELINE                                                   */}
-        {/* ================================================================= */}
+        {/* TAB 5: ACTIVITY TIMELINE */}
         {activeTab === "timeline" && (
           <TimelineSection
             movies={library.movies}
@@ -1036,9 +917,38 @@ function LibraryContent() {
           />
         )}
 
-        {/* ================================================================= */}
-        {/* TAB 7: IMPORT                                                     */}
-        {/* ================================================================= */}
+        {/* TAB 6: ALL FILMS */}
+        {activeTab === "all-films" && (
+          <section className="space-y-5">
+            {library.movies.length > 0 &&
+              renderCommandToolbar(processedAllMovies.length, {
+                allowStatusFilter: true,
+              })}
+
+            {processedAllMovies.length === 0 ? (
+              renderEmptyArchive("all", library.movies.length > 0 && hasActiveFilters)
+            ) : viewMode === "grid" ? (
+              renderPosterGrid(processedAllMovies)
+            ) : viewMode === "list" ? (
+              <WatchlistListView
+                items={processedAllMovies}
+                onOpenDetail={handleOpenMovieDetail}
+                onToggleWatched={handleToggleWatched}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+                onRemove={(id) => library.removeFromWatchlist(id)}
+              />
+            ) : (
+              <WatchlistCompactView
+                items={processedAllMovies}
+                onOpenDetail={handleOpenMovieDetail}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+                onRemove={(id) => library.removeFromWatchlist(id)}
+              />
+            )}
+          </section>
+        )}
+
+        {/* TAB 7: IMPORT */}
         {activeTab === "import" && (
           <ImportSection
             existingMovies={library.movies}
@@ -1049,9 +959,7 @@ function LibraryContent() {
           />
         )}
 
-        {/* ================================================================= */}
-        {/* DIALOGS & OVERLAYS                                                */}
-        {/* ================================================================= */}
+        {/* Collection Modals */}
         <CreateCollectionDialog
           isOpen={isCreateOpen}
           editCollection={editingCollection}
@@ -1098,7 +1006,7 @@ function LibraryContent() {
 
 export default function LibraryPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-background dark:bg-[#0A0B0F]" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-background" />}>
       <LibraryContent />
     </React.Suspense>
   );

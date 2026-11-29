@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Heart, RotateCcw } from "lucide-react";
-import { CuratedStar } from "./watchlist-icons";
+import { RotateCcw } from "lucide-react";
+import { BrandedSelect } from "@/components/ui/branded-select";
 
 export interface FilterState {
   genre: string;
@@ -44,16 +44,16 @@ export function WatchlistFilterTray({
   if (!isOpen) return null;
 
   return (
-    <div className="rounded-2xl bg-card dark:bg-[#101118]/95 backdrop-blur-md p-4 sm:p-5 shadow-lg border-0 animate-fadeIn space-y-4">
-      <div className="flex items-center justify-between text-sm text-muted-foreground font-mono pb-1">
-        <span className="uppercase tracking-wider font-semibold text-foreground">
-          Archive Filter Matrix
+    <div className="rounded-xl bg-card border border-border p-4 sm:p-5 space-y-4">
+      <div className="flex items-center justify-between text-xs text-muted-foreground pb-1 border-b border-border">
+        <span className="uppercase tracking-[0.14em] font-semibold text-foreground">
+          Archive Filters
         </span>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1.5 text-sm text-[#00D878] hover:underline transition font-sans cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Filters
@@ -61,100 +61,58 @@ export function WatchlistFilterTray({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        {/* Genre Selector */}
-        <div className="flex flex-col gap-1.5 min-w-[140px]">
-          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-            Genre
-          </label>
-          <select
-            value={filters.genre}
-            onChange={(e) => onChange({ genre: e.target.value })}
-            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
-              filters.genre
-                ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-foreground"
-            }`}
-          >
-            <option value="">All Genres</option>
-            {availableGenres.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <BrandedSelect
+          label="Genre"
+          showLabel
+          className="flex-col items-stretch gap-1.5"
+          value={filters.genre}
+          onChange={(val) => onChange({ genre: val })}
+          options={[
+            { value: "", label: "All Genres" },
+            ...availableGenres.map((g) => ({ value: g, label: g })),
+          ]}
+        />
 
-        {/* Year Selector */}
-        <div className="flex flex-col gap-1.5 min-w-[120px]">
-          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-            Year
-          </label>
-          <select
-            value={filters.year}
-            onChange={(e) => onChange({ year: e.target.value })}
-            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
-              filters.year
-                ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-foreground"
-            }`}
-          >
-            <option value="">All Years</option>
-            {availableYears.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
+        <BrandedSelect
+          label="Year"
+          showLabel
+          className="flex-col items-stretch gap-1.5"
+          value={filters.year}
+          onChange={(val) => onChange({ year: val })}
+          options={[
+            { value: "", label: "All Years" },
+            ...availableYears.map((y) => ({ value: y, label: y })),
+          ]}
+        />
 
-        {/* Runtime Selector */}
-        <div className="flex flex-col gap-1.5 min-w-[130px]">
-          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-            Runtime
-          </label>
-          <select
-            value={filters.runtime}
-            onChange={(e) => onChange({ runtime: e.target.value })}
-            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
-              filters.runtime
-                ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-foreground"
-            }`}
-          >
-            <option value="">Any Length</option>
-            <option value="short">≤ 90 min</option>
-            <option value="medium">90–150 min</option>
-            <option value="long">150+ min</option>
-          </select>
-        </div>
+        <BrandedSelect
+          label="Runtime"
+          showLabel
+          className="flex-col items-stretch gap-1.5"
+          value={filters.runtime}
+          onChange={(val) => onChange({ runtime: val })}
+          options={[
+            { value: "", label: "Any Length" },
+            { value: "short", label: "≤ 90 min" },
+            { value: "medium", label: "90–150 min" },
+            { value: "long", label: "150+ min" },
+          ]}
+        />
 
-        {/* Rating Threshold */}
-        <div className="flex flex-col gap-1.5 min-w-[130px]">
-          <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-            TMDB Rating
-          </label>
-          <select
-            value={filters.minRating}
-            onChange={(e) => onChange({ minRating: e.target.value })}
-            className={`h-10 rounded-xl bg-secondary dark:bg-[#14151F] px-3.5 text-sm outline-none border-0 transition cursor-pointer ${
-              filters.minRating
-                ? "text-[#00D878] font-medium bg-[#00D878]/15"
-                : "text-foreground"
-            }`}
-          >
-            <option value="">Any Score</option>
-            <option value="7" className="bg-[#101118]">
-              7+ ★
-            </option>
-            <option value="8" className="bg-[#101118]">
-              8+ ★
-            </option>
-            <option value="9" className="bg-[#101118]">
-              9+ ★
-            </option>
-          </select>
-        </div>
+        <BrandedSelect
+          label="TMDB Score"
+          showLabel
+          className="flex-col items-stretch gap-1.5"
+          value={filters.minRating}
+          onChange={(val) => onChange({ minRating: val })}
+          options={[
+            { value: "", label: "Any Score" },
+            { value: "7", label: "7+ ★" },
+            { value: "8", label: "8+ ★" },
+            { value: "9", label: "9+ ★" },
+          ]}
+        />
       </div>
     </div>
   );

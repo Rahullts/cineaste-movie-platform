@@ -22,7 +22,9 @@ import {
 import { migrateLocalDataToSupabase } from "@/lib/supabase/migration-service";
 import {
   loadScopedLocalLibrary,
+  loadScopedReminders,
   saveScopedLocalEntity,
+  saveScopedReminder,
   dedupeMovies,
   getWatchlistStorageKey,
   getCollectionsStorageKey,
@@ -55,12 +57,18 @@ export interface LibraryState {
   toggleFavorite: (movie: Movie) => Promise<LibraryMutationResult>;
   updateStatus: (
     tmdbId: number,
-    status: Movie["status"]
+    status: Movie["status"],
+    watchedDate?: string
   ) => Promise<LibraryMutationResult>;
   updateRating: (
     tmdbId: number,
     rating?: number,
-    review?: string
+    review?: string,
+    watchedDate?: string
+  ) => Promise<LibraryMutationResult>;
+  setMovieReminder: (
+    movie: Movie,
+    remindOn: string | null
   ) => Promise<LibraryMutationResult>;
   createCollection: (
     title: string,
@@ -197,7 +205,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const commitMovies = React.useCallback(
     (uid: string | null, next: Movie[], broadcast = true) => {
-      const normalized = dedupeMovies(next);
+      const reminders = loadScopedReminders(uid);
+      const merged = next.map((m) => {
+        const id = getMovieId(m);
+        const rem = reminders[id];
+        return rem ? { ...m, remind_on: rem } : { ...m, remind_on: undefined };
+      });
+      const normalized = dedupeMovies(merged);
       moviesRef.current = normalized;
       setMovies(normalized);
       saveScopedLocalEntity(uid, "movies", normalized);
@@ -986,7 +1000,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const updateStatus = React.useCallback(
     async (
       tmdbId: number,
-      status: Movie["status"]
+      status: Movie["status"],
+      watchedDate?: string
     ): Promise<LibraryMutationResult> => {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
@@ -999,13 +1014,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const previousMovie = { ...existing };
       const nowIso = new Date().toISOString();
 
+      const resolvedWatchedDate =
+        status === "watched"
+          ? watchedDate || existing.watched_date || nowIso.slice(0, 10)
+          : existing.watched_date;
+
       const updatedMovie: Movie = {
         ...existing,
         status,
-        watched_date:
-          status === "watched"
-            ? existing.watched_date || nowIso.slice(0, 10)
-            : undefined,
+        watched_date: resolvedWatchedDate,
         watched_at:
           status === "watched" ? existing.watched_at || nowIso : undefined,
         updated_date: nowIso,
@@ -1088,7 +1105,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     async (
       tmdbId: number,
       rating?: number,
-      review?: string
+      review?: string,
+      watchedDate?: string
     ): Promise<LibraryMutationResult> => {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
@@ -1107,6 +1125,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           ? { rating: rating > 0 ? rating : undefined }
           : {}),
         ...(review !== undefined ? { review } : {}),
+        ...(watchedDate !== undefined
+          ? {
+              watched_date: watchedDate.trim() || undefined,
+              watched_at: watchedDate.trim()
+                ? `${watchedDate.trim()}T12:00:00.000Z`
+                : existing.watched_at,
+            }
+          : {}),
         updated_date: nowIso,
       };
 
@@ -1185,6 +1211,30 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       verifyCloudSession,
       rollbackMovieSnapshot,
     ]
+  );
+
+  const setMovieReminder = React.useCallback(
+    async (movie: Movie, remindOn: string | null): Promise<LibraryMutationResult> => {
+      const uid = activeUserIdRef.current ?? null;
+      const tmdbId = getMovieId(movie);
+      if (!tmdbId) {
+        return { ok: false, error: "Invalid movie identifier." };
+      }
+
+      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      if (remindOn && !existing) {
+        const res = await addToWatchlist({ ...movie, status: "want" });
+        if (!res.ok) return res;
+      }
+
+      saveScopedReminder(uid, tmdbId, remindOn);
+      const nextList = moviesRef.current.map((m) =>
+        getMovieId(m) === tmdbId ? { ...m, remind_on: remindOn || undefined } : m
+      );
+      commitMovies(uid, nextList, true);
+      return { ok: true };
+    },
+    [addToWatchlist, commitMovies]
   );
 
   const rollbackCollectionSnapshot = React.useCallback(
@@ -1915,6 +1965,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       toggleFavorite,
       updateStatus,
       updateRating,
+      setMovieReminder,
       createCollection,
       updateCollection,
       deleteCollection,
@@ -1940,6 +1991,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       toggleFavorite,
       updateStatus,
       updateRating,
+      setMovieReminder,
       createCollection,
       updateCollection,
       deleteCollection,

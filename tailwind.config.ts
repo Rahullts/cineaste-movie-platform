@@ -15,6 +15,7 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         surface: "var(--surface)",
+        elevated: "var(--elevated)",
         card: {
           DEFAULT: "var(--card)",
           foreground: "var(--card-foreground)",

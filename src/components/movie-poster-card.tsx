@@ -3,12 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Star, Film, Eye, Plus, Check } from "lucide-react";
-import {
-  CinematicBookmarkIcon,
-  CinematicHeartIcon,
-  CinematicWatchedCheckIcon,
-} from "@/components/icons/cinematic-icons";
+import { Bookmark, Check, CheckCircle2, Eye, Film, Heart, Plus, Star } from "lucide-react";
 import { useLibrary } from "@/lib/library-store";
 import { formatScore, formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -70,6 +65,7 @@ export function MoviePosterCard({
   const library = useLibrary();
   const [fallbackIdx, setFallbackIdx] = React.useState(0);
   const [hasExhaustedFallbacks, setHasExhaustedFallbacks] = React.useState(false);
+  const [isImageLoaded, setIsImageLoaded] = React.useState(false);
 
   const tmdbId = movie.tmdb_id || movie.id;
   const userMovie = React.useMemo(() => {
@@ -105,7 +101,17 @@ export function MoviePosterCard({
   React.useEffect(() => {
     setFallbackIdx(0);
     setHasExhaustedFallbacks(false);
+    setIsImageLoaded(false);
   }, [movie.poster_path, movie.backdrop_path, tmdbId]);
+
+  const handleImageError = () => {
+    setIsImageLoaded(false);
+    if (fallbackIdx < candidateUrls.length - 1) {
+      setFallbackIdx((prev) => prev + 1);
+    } else {
+      setHasExhaustedFallbacks(true);
+    }
+  };
 
   const candidateUrls = React.useMemo(() => {
     const urls: string[] = [];
@@ -129,14 +135,6 @@ export function MoviePosterCard({
   }, [movie.poster_path, movie.backdrop_path, editorialDashboard]);
 
   const posterUrl = !hasExhaustedFallbacks ? candidateUrls[fallbackIdx] || null : null;
-
-  const handleImageError = () => {
-    if (fallbackIdx < candidateUrls.length - 1) {
-      setFallbackIdx((prev) => prev + 1);
-    } else {
-      setHasExhaustedFallbacks(true);
-    }
-  };
 
   const rawImdb = (movie as any)?.imdb_rating;
   const rawLetterboxd = (movie as any)?.letterboxd_rating;
@@ -223,77 +221,87 @@ export function MoviePosterCard({
         className
       )}
     >
-      {/* 1. Borderless 2:3 Poster Frame (zero ring/outline border) */}
+      {/* 1. Crisp 2:3 Editorial Poster Frame */}
       <div
         className={cn(
-          "relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-[#12131D] shadow-lg shadow-black/50 transition-all duration-300",
-          showActions && "group-hover:shadow-2xl group-hover:shadow-black/85 group-hover:-translate-y-1"
+          "relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#101715] border border-[rgba(233,231,222,0.09)] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-all duration-200",
+          showActions && "group-hover:-translate-y-0.5 group-hover:border-[rgba(233,231,222,0.2)] group-hover:shadow-[0_14px_32px_rgba(0,0,0,0.65)]"
         )}
       >
         {posterUrl ? (
-          <Image
-            src={posterUrl}
-            alt={movie.title || "Movie poster"}
-            fill
-            sizes={
-              variant === "carousel"
-                ? "(max-width: 640px) 146px, (max-width: 1024px) 178px, 198px"
-                : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            }
-            className={cn(
-              "object-cover object-center transition-transform duration-500 ease-out",
-              showActions && "group-hover:scale-[1.03]"
+          <>
+            {!isImageLoaded && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-br from-[#101715] via-[#171F1C] to-[#101715] animate-pulse"
+              />
             )}
-            onError={handleImageError}
-            priority={index < 4}
-            decoding="async"
-          />
+            <Image
+              src={posterUrl}
+              alt={movie.title || "Movie poster"}
+              fill
+              sizes={
+                variant === "carousel"
+                  ? "(max-width: 640px) 150px, (max-width: 1024px) 172px, 184px"
+                  : "(max-width: 640px) 46vw, (max-width: 1024px) 24vw, 185px"
+              }
+              className={cn(
+                "object-cover object-center transition-all duration-300 ease-out",
+                isImageLoaded ? "opacity-100" : "opacity-0",
+                showActions && "group-hover:scale-[1.03]"
+              )}
+              onLoad={() => setIsImageLoaded(true)}
+              onError={handleImageError}
+              priority={index < 4}
+              decoding="async"
+            />
+          </>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-between p-4 text-center bg-gradient-to-b from-[#181926] via-[#12131D] to-[#0A0B10]">
-            <div className="w-9 h-9 rounded-xl bg-white/5 grid place-items-center text-[#00D664]/70 mt-4">
-              <Film className="w-4 h-4 stroke-[1.8]" />
+          <div className="w-full h-full flex flex-col items-center justify-between p-4 text-center bg-gradient-to-b from-[#171F1C] via-[#101715] to-[#090C0D]">
+            <div className="w-8 h-8 rounded-lg bg-white/[0.04] grid place-items-center text-primary/75 mt-3">
+              <Film className="w-4 h-4 stroke-[1.75]" />
             </div>
             <div className="space-y-1 my-auto px-1">
-              <p className="font-heading font-semibold text-xs sm:text-sm text-white line-clamp-3 leading-snug">
+              <p className="font-heading font-semibold text-xs sm:text-[13px] text-[#E9E7DE] line-clamp-3 leading-snug">
                 {movie.title}
               </p>
               {releaseYear && releaseYear !== "--" && (
-                <p className="text-xs font-medium tabular-nums text-[#D0D4E0]">{releaseYear}</p>
+                <p className="text-xs font-medium tabular-nums text-[#A6B2A8]">{releaseYear}</p>
               )}
             </div>
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground/70 mb-2">
-              Cineaste
+            <div className="text-[10px] uppercase tracking-[0.16em] text-[#A6B2A8]/70 mb-1">
+              Archive
             </div>
           </div>
         )}
 
-        {/* Subtle bottom edge contrast scrim on hover */}
+        {/* Restrained Bottom Vignette */}
         <div
           className={cn(
-            "absolute inset-0 pointer-events-none transition-opacity duration-300",
+            "absolute inset-0 pointer-events-none transition-opacity duration-200",
             editorialDashboard
-              ? "bg-gradient-to-t from-black/65 via-transparent to-black/15 opacity-0 group-hover:opacity-100"
-              : "bg-gradient-to-t from-black/65 via-transparent to-black/20 opacity-30 group-hover:opacity-50"
+              ? "bg-gradient-to-t from-[#090C0D]/70 via-transparent to-transparent opacity-0 group-hover:opacity-100"
+              : "bg-gradient-to-t from-[#090C0D]/65 via-transparent to-transparent opacity-25 group-hover:opacity-60"
           )}
         />
 
-        {/* Upper-Left: Supported External Rating Badge & Watched Indicator */}
-        <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 pointer-events-none">
+        {/* Upper-Left: Single Accurate Rating Badge */}
+        <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5 pointer-events-none">
           {strictRatingSource ? (
             imdbScore ? (
               <span
                 data-testid="card-rating-badge"
                 title="Verified IMDb Rating"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-black/75 backdrop-blur-md text-[#FBBF24] shadow-md"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9B949]"
               >
-                <Star className="w-2.5 h-2.5 fill-[#FBBF24] stroke-none" />
+                <Star className="w-2.5 h-2.5 fill-current stroke-none" />
                 <span>IMDb {imdbScore}</span>
               </span>
             ) : letterboxdScore ? (
               <span
                 data-testid="card-rating-badge"
                 title="Verified Letterboxd Rating"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-black/75 backdrop-blur-md text-white shadow-md"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9E7DE]"
               >
                 <span>LB {letterboxdScore}</span>
               </span>
@@ -303,28 +311,26 @@ export function MoviePosterCard({
               <span
                 data-testid="card-rating-badge"
                 title="TMDB Community Score"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-black/75 backdrop-blur-md text-[#FBBF24] shadow-md"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9B949]"
               >
-                <Star className="w-2.5 h-2.5 fill-[#FBBF24] stroke-none" />
-                <span className="text-[10px] text-white/80 uppercase font-medium">TMDB</span>
+                <Star className="w-2.5 h-2.5 fill-current stroke-none" />
                 <span>{tmdbScore}</span>
               </span>
             )
           )}
 
-          {isWatchedMovie && (
+          {isWatchedMovie && !enableWatchedAction && (
             <span
               data-testid="card-watched-badge"
               title="Watched"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold backdrop-blur-md bg-black/75 text-[#00D878] shadow-md"
+              className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#090C0D]/80 backdrop-blur-md text-primary"
             >
-              <CinematicWatchedCheckIcon size={10} className="stroke-[2.6]" />
-              <span className="hidden sm:inline text-[10px] tracking-wide">Watched</span>
+              <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
             </span>
           )}
         </div>
 
-        {/* Separated Dark Borderless Floating Action Circles (matching Image 4) */}
+        {/* Clean Hover/Focus Actions (Max 2 discovery buttons; 3 only in Library context) */}
         {showActions && (
           <div
             onClick={(e) => {
@@ -332,8 +338,8 @@ export function MoviePosterCard({
               e.stopPropagation();
             }}
             className={cn(
-              "hidden md:flex items-center gap-1.5 absolute top-2.5 right-2.5 z-20 transition-all duration-200",
-              activeWatchlist || activeFavorite || (enableWatchedAction && isWatchedMovie)
+              "hidden md:flex items-center gap-1.5 absolute top-2 right-2 z-20 transition-opacity duration-200",
+              activeWatchlist || activeFavorite
                 ? "opacity-100"
                 : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
             )}
@@ -344,15 +350,15 @@ export function MoviePosterCard({
                 data-testid="card-watched-btn"
                 onClick={handleWatchedClick}
                 aria-label={isWatchedMovie ? "Mark as Unwatched" : "Mark as Watched"}
-                title={isWatchedMovie ? "Watched • Click to Unwatch" : "Mark as Watched"}
+                title={isWatchedMovie ? "Watched • Click to move to Watchlist" : "Mark as Watched"}
                 className={cn(
-                  "w-8 h-8 rounded-full grid place-items-center transition-all duration-150 hover:scale-110 active:scale-90 cursor-pointer shadow-lg backdrop-blur-md",
+                  "w-7 h-7 rounded-lg grid place-items-center transition-colors cursor-pointer backdrop-blur-md",
                   isWatchedMovie
-                    ? "bg-[#00D664] text-black"
-                    : "bg-black/75 hover:bg-black/95 text-white"
+                    ? "bg-[#35D18A] text-[#07140E]"
+                    : "bg-[#090C0D]/80 hover:bg-[#171F1C] text-[#E9E7DE]"
                 )}
               >
-                <Eye className="w-4 h-4 stroke-[2]" />
+                <Eye className="w-3.5 h-3.5 stroke-[1.75]" />
               </button>
             )}
 
@@ -363,16 +369,16 @@ export function MoviePosterCard({
               aria-label={activeWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
               title={activeWatchlist ? "In Watchlist • Click to Remove" : "Add to Watchlist"}
               className={cn(
-                "w-8 h-8 rounded-full grid place-items-center transition-all duration-150 hover:scale-110 active:scale-90 cursor-pointer shadow-lg backdrop-blur-md",
+                "w-7 h-7 rounded-lg grid place-items-center transition-colors cursor-pointer backdrop-blur-md",
                 activeWatchlist
-                  ? "bg-[#00D878] text-black"
-                  : "bg-black/75 hover:bg-black/95 text-white"
+                  ? "bg-[#35D18A] text-[#07140E]"
+                  : "bg-[#090C0D]/80 hover:bg-[#171F1C] text-[#E9E7DE]"
               )}
             >
               {activeWatchlist ? (
-                <Check className="w-4 h-4 stroke-[2.5]" />
+                <Check className="w-3.5 h-3.5 stroke-[2.25]" />
               ) : (
-                <Plus className="w-4 h-4 stroke-[2.2]" />
+                <Plus className="w-3.5 h-3.5 stroke-[2]" />
               )}
             </button>
 
@@ -383,51 +389,51 @@ export function MoviePosterCard({
               aria-label={activeFavorite ? "Remove from Favorites" : "Add to Favorites"}
               title={activeFavorite ? "Favorited • Click to Remove" : "Add to Favorites"}
               className={cn(
-                "w-8 h-8 rounded-full grid place-items-center transition-all duration-150 hover:scale-110 active:scale-90 cursor-pointer shadow-lg backdrop-blur-md",
+                "w-7 h-7 rounded-lg grid place-items-center transition-colors cursor-pointer backdrop-blur-md",
                 activeFavorite
                   ? "bg-rose-500 text-white"
-                  : "bg-black/75 hover:bg-black/95 text-white"
+                  : "bg-[#090C0D]/80 hover:bg-[#171F1C] text-[#E9E7DE] hover:text-rose-400"
               )}
             >
-              <CinematicHeartIcon size={14} filled={activeFavorite} />
+              <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", activeFavorite && "fill-current")} />
             </button>
           </div>
         )}
 
         {!editorialDashboard && hasHoverMetadata && (
-          <div className="hidden md:flex absolute inset-x-0 bottom-0 pt-7 pb-2.5 px-2.5 bg-gradient-to-t from-black/90 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none items-center justify-between text-xs font-medium text-white/90">
+          <div className="hidden md:flex absolute inset-x-0 bottom-0 pt-6 pb-2 px-2.5 bg-gradient-to-t from-[#090C0D]/90 via-[#090C0D]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none items-center justify-between text-[11px] font-medium text-[#E9E7DE]/90">
             {genreDisplay && <span className="truncate">{genreDisplay}</span>}
-            {!genreDisplay && runtimeDisplay && <span className="text-white/80">{runtimeDisplay}</span>}
+            {!genreDisplay && runtimeDisplay && <span className="text-[#A6B2A8]">{runtimeDisplay}</span>}
           </div>
         )}
       </div>
 
-      {/* 2. Movie Information Outside Artwork (Crisp contrast & readable years) */}
-      <div className="mt-2.5 px-0.5 space-y-1 cursor-pointer">
-        <h3 className="font-heading text-foreground font-semibold text-sm tracking-[-0.01em] leading-snug transition-colors line-clamp-1 group-hover:text-[#00D664]">
+      {/* 2. Movie Information Outside Artwork */}
+      <div className="mt-2 px-0.5 space-y-0.5 cursor-pointer">
+        <h3 className="font-heading text-foreground font-semibold text-[13px] sm:text-sm tracking-[-0.01em] leading-snug transition-colors line-clamp-1 group-hover:text-primary">
           {movie.title}
         </h3>
 
-        <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-sans font-medium tabular-nums text-foreground/75">
+        <div className="flex items-center justify-between gap-2 text-xs font-sans font-medium tabular-nums text-muted-foreground">
           <span className="shrink-0">{releaseYear || "—"}</span>
 
           <div className="flex items-center gap-1.5 min-w-0 truncate">
             {resolvedPersonalRating !== null && (
               <span
                 title="Your Personal Cineaste Rating"
-                className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#00D664] shrink-0"
+                className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary shrink-0"
               >
-                <Star className="w-3 h-3 fill-[#00D664] stroke-none" />
+                <Star className="w-3 h-3 fill-current stroke-none" />
                 <span>{resolvedPersonalRating.toFixed(1)}</span>
               </span>
             )}
 
             {watchedDate ? (
-              <span className="text-xs text-muted-foreground truncate">
+              <span className="text-[11px] text-muted-foreground truncate">
                 {watchedDate}
               </span>
             ) : subLabel ? (
-              <span className="text-xs text-muted-foreground truncate">{subLabel}</span>
+              <span className="text-[11px] text-muted-foreground truncate">{subLabel}</span>
             ) : null}
           </div>
         </div>
@@ -435,20 +441,20 @@ export function MoviePosterCard({
         {recommendationReason && (
           <p
             title={recommendationReason}
-            className="text-[11px] font-medium text-[#00D878]/90 truncate leading-tight"
+            className="text-[11px] font-medium text-primary/90 truncate leading-tight"
           >
             {recommendationReason}
           </p>
         )}
 
-        {/* Borderless Mobile Touch Action Strip */}
+        {/* Mobile Compact Touch Actions */}
         {showActions && (
           <div
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
             }}
-            className="flex md:hidden items-center justify-between gap-1.5 pt-1.5"
+            className="flex md:hidden items-center justify-between gap-1.5 pt-1"
           >
             {enableWatchedAction && (
               <button
@@ -459,11 +465,11 @@ export function MoviePosterCard({
                 className={cn(
                   "flex-1 h-8 rounded-lg grid place-items-center transition active:scale-95",
                   isWatchedMovie
-                    ? "bg-[#00D664]/20 text-[#00D664]"
+                    ? "bg-primary/20 text-primary"
                     : "bg-secondary text-foreground hover:bg-accent"
                 )}
               >
-                <Eye className="w-3.5 h-3.5 stroke-[1.9]" />
+                <Eye className="w-3.5 h-3.5 stroke-[1.75]" />
               </button>
             )}
 
@@ -475,11 +481,11 @@ export function MoviePosterCard({
               className={cn(
                 "flex-1 h-8 rounded-lg grid place-items-center transition active:scale-95",
                 activeWatchlist
-                  ? "bg-[#00D664]/20 text-[#00D664]"
+                  ? "bg-primary/20 text-primary"
                   : "bg-secondary text-foreground hover:bg-accent"
               )}
             >
-              <CinematicBookmarkIcon size={13} filled={activeWatchlist} />
+              <Bookmark className={cn("w-3.5 h-3.5 stroke-[1.75]", activeWatchlist && "fill-current")} />
             </button>
 
             <button
@@ -494,7 +500,7 @@ export function MoviePosterCard({
                   : "bg-secondary text-foreground hover:bg-accent"
               )}
             >
-              <CinematicHeartIcon size={13} filled={activeFavorite} />
+              <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", activeFavorite && "fill-current")} />
             </button>
           </div>
         )}

@@ -159,11 +159,12 @@ export const TMDB_GENRES = [
  * Cineaste Source of Truth Colors
  */
 export const BRAND_COLORS = {
-  background: "#0A0B0F",
-  surface: "#101118",
-  border: "#1E1F2A",
-  primary: "#00D664",
-  gold: "#FBBF24",
-  foreground: "#F3F4F6",
-  mutedForeground: "#9496A1",
+  background: "#090C0D",
+  surface: "#101715",
+  elevated: "#171F1C",
+  border: "rgba(233, 231, 222, 0.09)",
+  primary: "#35D18A",
+  gold: "#E9B949",
+  foreground: "#E9E7DE",
+  mutedForeground: "#A6B2A8",
 } as const;

@@ -54,16 +54,15 @@ export function TopNav({
   const router = useRouter();
   const pathname = usePathname();
   const isDashboard = pathname === "/" || pathname === "/dashboard";
+  const isDiscoverRoute = pathname.startsWith("/discover");
+  const isJournalRoute = pathname.startsWith("/activity") || pathname === "/timeline" || pathname === "/import";
   const isLibraryRoute =
     pathname.startsWith("/library") ||
     pathname.startsWith("/watchlist") ||
     pathname === "/watched" ||
     pathname === "/favorites" ||
-    pathname === "/collections" ||
-    pathname === "/timeline" ||
-    pathname === "/import" ||
-    pathname.startsWith("/activity");
-  const showHeaderSearch = isDashboard || isLibraryRoute;
+    pathname === "/collections";
+  const showHeaderSearch = !isDiscoverRoute;
   const isFullBleed = isDashboard || pathname.startsWith("/movie/");
   const { theme, resolvedTheme, setTheme } = useTheme();
   const { user, isAdmin, isAuthenticated, signOut, openAuthModal } = useUser();
@@ -199,63 +198,79 @@ export function TopNav({
     .toUpperCase();
 
   const actionButtonIdleClass = useLightHeaderChrome
-    ? "bg-slate-900/[0.06] hover:bg-slate-900/[0.12] text-slate-800 hover:text-slate-950"
-    : "bg-[#151722]/85 hover:bg-[#222536] text-white/90 hover:text-white shadow-sm shadow-black/40";
+    ? "bg-black/[0.05] hover:bg-black/[0.1] text-foreground"
+    : "bg-[#171F1C]/85 hover:bg-[#1E2724] text-[#E9E7DE] border border-[rgba(233,231,222,0.09)]";
+
+  const navItems = [
+    { label: "Discover", href: "/discover", active: isDiscoverRoute },
+    { label: "My Library", href: "/library", active: isLibraryRoute },
+    { label: "Journal", href: "/activity", active: isJournalRoute },
+  ];
 
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 h-16 flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 select-none pointer-events-none transition-all duration-200",
+        "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none pointer-events-none transition-colors duration-200",
         scrolled
           ? isLightMode
-            ? "bg-[#F8F9FA]/90 backdrop-blur-xl shadow-[0_6px_24px_rgba(0,0,0,0.06)]"
-            : "bg-[#0A0B0F]/85 backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
+            ? "bg-[#F6F5F0]/92 backdrop-blur-xl border-b border-border"
+            : "bg-[#090C0D]/92 backdrop-blur-xl border-b border-[rgba(233,231,222,0.09)]"
           : isFullBleed
-            ? "bg-gradient-to-b from-black/70 via-black/35 to-transparent"
-            : "bg-background/80 backdrop-blur-md"
+            ? "bg-gradient-to-b from-[#090C0D]/80 via-[#090C0D]/35 to-transparent"
+            : "bg-background/85 backdrop-blur-md border-b border-border"
       )}
     >
-      {/* 1. Brand Logo Link + Compact Brand Tag */}
-      <div className="flex items-center shrink-0 pointer-events-auto">
+      {/* 1. Brand Logo + Architectural Editorial Navigation */}
+      <div className="flex items-center gap-6 lg:gap-8 shrink-0 pointer-events-auto">
         <Link
           href="/dashboard"
           aria-label="Cineaste Home"
-          className="shrink-0 flex items-center gap-2.5 group cursor-pointer"
+          className="shrink-0 flex items-center gap-2 group cursor-pointer"
         >
           <CineasteLogo
-            size={26}
+            size={24}
             showWordmark={true}
             forceLightWordmark={isFullBleed && !scrolled}
           />
-          <span
-            className={cn(
-              "hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.16em] font-semibold",
-              isFullBleed && !scrolled
-                ? "bg-white/12 text-white/90"
-                : isLightMode
-                  ? "bg-slate-900/[0.06] text-slate-700"
-                  : "bg-white/[0.06] text-[#A1A6B8]"
-            )}
-          >
-            {pathname.startsWith("/discover")
-              ? "Cinema Index"
-              : isLibraryRoute
-                ? "Personal Vault"
-                : pathname.startsWith("/settings")
-                  ? "Console"
-                  : "Film Vault"}
-          </span>
         </Link>
+
+        <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-1.5">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "relative px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap",
+                item.active
+                  ? isFullBleed && !scrolled
+                    ? "text-[#35D18A]"
+                    : "text-primary"
+                  : isFullBleed && !scrolled
+                    ? "text-[#E9E7DE]/75 hover:text-[#E9E7DE] hover:bg-white/[0.06]"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+              )}
+            >
+              <span>{item.label}</span>
+              {item.active && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute inset-x-3 -bottom-[1px] h-[2px] rounded-full",
+                    isFullBleed && !scrolled ? "bg-[#35D18A]" : "bg-primary"
+                  )}
+                />
+              )}
+            </Link>
+          ))}
+        </nav>
       </div>
 
       {/* Center Spacer */}
       <div className="flex-1" />
 
       {/* Right Controls Container */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 relative pointer-events-auto">
-        {/* ================================================================= */}
-        {/* 1. Compact Search Icon Control — Shown ONLY on Dashboard & Library */}
-        {/* ================================================================= */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 relative pointer-events-auto">
+        {/* 1. Compact Search Access — Shown outside Discover (Discover integrates primary command search) */}
         {showHeaderSearch && (
           <div className="relative" ref={searchContainerRef}>
             <button
@@ -265,24 +280,24 @@ export function TopNav({
               aria-expanded={isSearchOpen}
               title="Search films, voice mode, AI mode"
               className={cn(
-                "h-9 w-9 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md",
+                "h-9 w-9 rounded-lg grid place-items-center transition-colors active:scale-95 cursor-pointer backdrop-blur-md",
                 isSearchOpen
-                  ? "bg-[#00D878]/20 text-[#00D878] shadow-[0_0_12px_rgba(0,216,120,0.25)]"
+                  ? "bg-primary/20 text-primary border border-primary/35"
                   : actionButtonIdleClass
               )}
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-4 h-4 stroke-[1.75]" />
             </button>
 
-            {/* Compact Tab-like Search Popover (Borderless Floating Tonal Surface) */}
+            {/* Compact Tab-like Search Popover */}
             {isSearchOpen && (
               <div className="absolute top-12 right-0 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200">
-                <div className="w-[330px] sm:w-[440px] p-2 rounded-2xl bg-popover dark:bg-[#12141F] text-popover-foreground shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl border-0">
+                <div className="w-[330px] sm:w-[440px] p-2 rounded-xl bg-popover text-popover-foreground border border-border shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
                   <form
                     onSubmit={handleSearchSubmit}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-secondary dark:bg-[#1A1D2B] transition-colors border-0 focus-within:bg-accent dark:focus-within:bg-[#202436]"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-background/70 border border-border transition-colors focus-within:border-primary/40"
                   >
-                    <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <Search className="w-4 h-4 text-muted-foreground shrink-0 stroke-[1.75]" />
                     <input
                       type="text"
                       autoFocus
@@ -398,26 +413,23 @@ export function TopNav({
           </div>
         )}
 
-        {/* ================================================================= */}
-        {/* 2. Quick Add Control (Floating circular, dedicated sleek plus icon) */}
-        {/* ================================================================= */}
+        {/* 2. Quick Add Control */}
         <button
           type="button"
           onClick={handleQuickAddClick}
           aria-label="Quick Add Movie"
-          title="Quick Add Movie to Vault (Live TMDB)"
+          title="Quick Add Movie (Cmd/Ctrl+K)"
           className={cn(
-            "h-9 w-9 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md group",
+            "h-9 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium transition-colors active:scale-95 cursor-pointer backdrop-blur-md",
             actionButtonIdleClass,
-            "hover:text-[#00D878]"
+            "hover:text-primary"
           )}
         >
-          <Plus className="w-4 h-4 transition-colors stroke-[2.5]" />
+          <Plus className="w-3.5 h-3.5 stroke-[2] text-primary" />
+          <span className="hidden sm:inline">Quick Add</span>
         </button>
 
-        {/* ================================================================= */}
-        {/* 3. Light/Dark/System Theme Control (Floating circular 3-way toggle) */}
-        {/* ================================================================= */}
+        {/* 3. Light/Dark/System Theme Control */}
         <div className="relative" ref={themeMenuRef}>
           <button
             type="button"
@@ -426,18 +438,18 @@ export function TopNav({
             aria-expanded={isThemeMenuOpen}
             title={`Current theme: ${theme}. Click to change.`}
             className={cn(
-              "h-9 w-9 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md",
+              "h-9 w-9 rounded-lg grid place-items-center transition-colors active:scale-95 cursor-pointer backdrop-blur-md",
               isThemeMenuOpen
-                ? "bg-[#00D878]/20 text-[#00D878] shadow-[0_0_12px_rgba(0,216,120,0.25)]"
+                ? "bg-primary/20 text-primary border border-primary/35"
                 : actionButtonIdleClass
             )}
           >
             {theme === "light" ? (
-              <Sun className="w-4 h-4 text-[#FBBF24] transition-transform hover:rotate-45" />
+              <Sun className="w-4 h-4 text-gold" />
             ) : theme === "dark" ? (
-              <Moon className="w-4 h-4 text-[#00D878] transition-transform hover:-rotate-12" />
+              <Moon className="w-4 h-4 text-primary" />
             ) : (
-              <Laptop className="w-4 h-4 text-[#60A5FA] transition-transform" />
+              <Laptop className="w-4 h-4 text-muted-foreground" />
             )}
           </button>
 
@@ -525,9 +537,9 @@ export function TopNav({
             aria-expanded={isAuthenticated ? isAccountMenuOpen : isGuestLoginDrawerOpen}
             title={isAuthenticated ? user.display_name : "Account"}
             className={cn(
-              "h-9 w-9 rounded-full grid place-items-center overflow-hidden transition active:scale-95 cursor-pointer backdrop-blur-md group",
+              "h-9 w-9 rounded-lg grid place-items-center overflow-hidden transition-colors active:scale-95 cursor-pointer backdrop-blur-md group",
               isAccountMenuOpen || isGuestLoginDrawerOpen
-                ? "bg-[#00D878]/20 text-[#00D878]"
+                ? "bg-primary/20 text-primary border border-primary/35"
                 : actionButtonIdleClass
             )}
           >

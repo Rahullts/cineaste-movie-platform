@@ -6,6 +6,7 @@ export interface TMDBResponse {
   total_pages: number;
   total_results: number;
   results: Movie[];
+  people?: PersonItem[];
   interpretation?: string;
   error?: string;
 }
@@ -47,6 +48,7 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
       page: data.page || 1,
       total_pages: data.total_pages || 1,
       total_results: data.total_results || rawResults.length,
+      people: Array.isArray(data.people) ? data.people : undefined,
       interpretation: data.interpretation,
       results: rawResults.map((item: any) => ({
         id: item.tmdb_id || item.id,

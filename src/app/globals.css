@@ -11,69 +11,83 @@
   --font-cinzel: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-editorial: 'Newsreader', Georgia, 'Times New Roman', serif;
 
-  /* Light Theme (Secondary / System Light) */
-  --background: #F8F9FA;
+  /* Daylight Editorial Archive (Light Theme) */
+  --background: #F6F5F0;
   --surface: #FFFFFF;
+  --elevated: #EDEBE4;
   --card: #FFFFFF;
-  --card-foreground: #111827;
+  --card-foreground: #111614;
   --popover: #FFFFFF;
-  --popover-foreground: #111827;
-  --primary: #00B855;
+  --popover-foreground: #111614;
+  --primary: #14965C;
   --primary-foreground: #FFFFFF;
-  --primary-hover: #009E47;
-  --primary-glow: rgba(0, 184, 85, 0.25);
-  --secondary: #F3F4F6;
-  --secondary-foreground: #1F2937;
-  --secondary-hover: #E5E7EB;
-  --muted: #F3F4F6;
-  --muted-foreground: #6B7280;
-  --accent: #F3F4F6;
-  --accent-foreground: #111827;
-  --gold: #D97706;
-  --border: #E5E7EB;
-  --input: #E5E7EB;
-  --ring: #00B855;
-  --foreground: #111827;
+  --primary-hover: #107E4C;
+  --primary-glow: rgba(20, 150, 92, 0.22);
+  --secondary: #EDEBE4;
+  --secondary-foreground: #161C19;
+  --secondary-hover: #E3E0D6;
+  --muted: #EDEBE4;
+  --muted-foreground: #4E5B54;
+  --accent: #E6E3D9;
+  --accent-foreground: #111614;
+  --gold: #B47409;
+  --border: rgba(17, 22, 20, 0.11);
+  --input: rgba(17, 22, 20, 0.14);
+  --ring: #14965C;
+  --foreground: #111614;
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #111827;
-  --sidebar-muted: #6B7280;
-  --sidebar-border: #E5E7EB;
-  --sidebar-active: #00B855;
-  --sidebar-hover: #F3F4F6;
-  --radius: 0.85rem;
+  --sidebar-foreground: #111614;
+  --sidebar-muted: #4E5B54;
+  --sidebar-border: rgba(17, 22, 20, 0.1);
+  --sidebar-active: #14965C;
+  --sidebar-hover: #EDEBE4;
+  --radius: 0.75rem;
+
+  --color-scrollbar-track: #EDEBE4;
+  --color-scrollbar-thumb: #9AA39C;
 }
 
 .dark {
   color-scheme: dark;
-  /* Dark Cinema Theme (Primary Cineaste Identity - Uniform #0A0B0F Foundation) */
-  --background: #0A0B0F;
-  --surface: #0E0F15;
-  --card: #0E0F15;
-  --card-foreground: #F3F4F6;
-  --popover: #111219;
-  --popover-foreground: #F3F4F6;
-  --primary: #00D878;
-  --primary-foreground: #000000;
-  --primary-hover: #00BF6A;
-  --primary-glow: rgba(0, 216, 120, 0.25);
-  --secondary: #14151E;
-  --secondary-foreground: #F3F4F6;
-  --secondary-hover: #1C1E2B;
-  --muted: #14151E;
-  --muted-foreground: #9496A1;
-  --accent: #1C1E2B;
-  --accent-foreground: #F3F4F6;
-  --gold: #FBBF24;
-  --border: #1E1F2A;
-  --input: #1C1E2B;
-  --ring: #00D878;
-  --foreground: #F3F4F6;
-  --sidebar: #0A0B0F;
-  --sidebar-foreground: #F3F4F6;
-  --sidebar-muted: #9496A1;
-  --sidebar-border: #1E1F2A;
-  --sidebar-active: #00D878;
-  --sidebar-hover: #14151E;
+  /* Obsidian Cinema Archive (Primary Cineaste Identity) */
+  --background: #090C0D;
+  --surface: #101715;
+  --elevated: #171F1C;
+  --card: #101715;
+  --card-foreground: #E9E7DE;
+  --popover: #171F1C;
+  --popover-foreground: #E9E7DE;
+  --primary: #35D18A;
+  --primary-foreground: #07140E;
+  --primary-hover: #2BBF7C;
+  --primary-glow: rgba(53, 209, 138, 0.22);
+  --secondary: #101715;
+  --secondary-foreground: #E9E7DE;
+  --secondary-hover: #171F1C;
+  --muted: #171F1C;
+  --muted-foreground: #A6B2A8;
+  --accent: #171F1C;
+  --accent-foreground: #E9E7DE;
+  --gold: #E9B949;
+  --border: rgba(233, 231, 222, 0.09);
+  --input: rgba(233, 231, 222, 0.12);
+  --ring: #35D18A;
+  --foreground: #E9E7DE;
+  --sidebar: #090C0D;
+  --sidebar-foreground: #E9E7DE;
+  --sidebar-muted: #A6B2A8;
+  --sidebar-border: rgba(233, 231, 222, 0.09);
+  --sidebar-active: #35D18A;
+  --sidebar-hover: #101715;
+
+  --color-scrollbar-track: #090C0D;
+  --color-scrollbar-thumb: #2A3431;
+}
+
+html {
+  accent-color: var(--primary);
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+  scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -81,7 +95,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   line-height: 1.5;
-  overflow-x: hidden;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -92,6 +106,10 @@ h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
 }
 
+p, li {
+  text-wrap: pretty;
+}
+
 dialog:modal {
   overscroll-behavior: contain;
 }
@@ -100,10 +118,152 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-/* Keyboard-only high-contrast focus ring (never shown on mouse click or auto-focused text inputs) */
-:where(a, button, summary, [tabindex]):focus-visible {
-  outline: 2px solid CanvasText;
+/* Keyboard-only high-contrast focus ring */
+:where(a, button, summary, [tabindex], input[type="range"]):focus-visible {
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* Subtle cinema film-grain texture (SVG noise data URI) */
+.cinema-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+}
+
+/* Branded Select Styling with progressive base-select + cross-browser alignment */
+.cineaste-select {
+  min-block-size: 40px;
+  background-color: var(--elevated);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  padding-inline: 0.875rem 2.25rem;
+  padding-block: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.cineaste-select:hover {
+  border-color: rgba(53, 209, 138, 0.35);
+}
+
+@supports (appearance: base-select) {
+  .cineaste-select,
+  .cineaste-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .cineaste-select::picker(select) {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.35rem;
+    box-shadow: 0 20px 56px -12px rgba(0, 0, 0, 0.75);
+    margin-block-start: 0.35rem;
+  }
+
+  .cineaste-select::picker-icon {
+    display: none;
+  }
+
+  .cineaste-select option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--popover-foreground);
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+
+  .cineaste-select option:hover,
+  .cineaste-select option:checked {
+    background-color: var(--elevated);
+    color: var(--primary);
+  }
+
+  .cineaste-select option::checkmark {
+    color: var(--primary);
+  }
+}
+
+/* Deferred user validation feedback (:user-invalid + class fallback) */
+.cineaste-field:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #fb7185;
+}
+
+/* Native accessible range slider (WebKit & Firefox declared separately) */
+input[type="range"].cineaste-range {
+  --slider-track-size: 0.4375rem;
+  --slider-thumb-size: 1.125rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: rgba(233, 231, 222, 0.14);
+  --slider-fill-color: var(--primary);
+  --slider-thumb-color: var(--foreground);
+  --slider-progress: 0%;
+
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 2.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].cineaste-range::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    to right,
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+input[type="range"].cineaste-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 2px solid var(--primary);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 150ms ease;
+}
+
+input[type="range"].cineaste-range:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+input[type="range"].cineaste-range::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+input[type="range"].cineaste-range::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+input[type="range"].cineaste-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--primary);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 
 /* Hide scrollbar for elements with no-scrollbar */
@@ -115,84 +275,35 @@ dialog::backdrop {
   scrollbar-width: none;
 }
 
-/* Custom Film Reel Scrollbars */
-.scrollbar-thin {
-  scrollbar-width: thin;
-  scrollbar-color: #D1D5DB transparent;
-}
-.dark .scrollbar-thin {
-  scrollbar-color: #1E1F2A transparent;
-}
-
-.scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #D1D5DB;
-  border-radius: 9999px;
-}
-.dark .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #1E1F2A;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: #9CA3AF;
-}
-.dark .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: #2D2F3E;
-}
-
-/* Global scrollbar styling synchronized with active Light/Dark theme */
-* {
-  scrollbar-color: #D1D5DB transparent;
-  scrollbar-width: thin;
-}
-.dark * {
-  scrollbar-color: #1E1F2A #08090D;
-}
-
-*::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-.dark *::-webkit-scrollbar-track {
-  background: #08090D;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: #D1D5DB;
-  border-radius: 9999px;
-}
-.dark *::-webkit-scrollbar-thumb {
-  background: #1E1F2A;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: #9CA3AF;
-}
-.dark *::-webkit-scrollbar-thumb:hover {
-  background: #2D2F3E;
-}
-
-p {
-  text-wrap: pretty;
+/* Legacy WebKit scrollbar fallback only when scrollbar-color unsupported */
+@supports not (scrollbar-color: auto) {
+  .scrollbar-thin {
+    scrollbar-width: auto;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar-thumb);
+    border-radius: 9999px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
   .animate-slideUp {
-    animation-duration: 0.01s;
-    transition-duration: 0.01s;
+    animation-name: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cineaste-select,
+  input[type="range"].cineaste-range:focus-visible {
+    outline: 2px solid Highlight;
   }
 }
 

@@ -69,9 +69,14 @@ export function FloatingDock() {
 
   return (
     <nav
-      aria-label="Primary Navigation"
-      style={{ bottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}
-      className="fixed left-1/2 -translate-x-1/2 z-40 select-none animate-fadeIn pointer-events-auto flex items-center gap-3 sm:gap-3.5"
+      aria-label="Mobile Navigation"
+      style={{ bottom: "calc(0.85rem + env(safe-area-inset-bottom, 0px))" }}
+      className={cn(
+        "md:hidden fixed left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 rounded-full backdrop-blur-xl border",
+        isLight
+          ? "bg-white/95 border-black/10 shadow-[0_12px_36px_rgba(0,0,0,0.12)]"
+          : "bg-[#101715]/95 border-[rgba(233,231,222,0.09)] shadow-[0_16px_44px_rgba(0,0,0,0.72)]"
+      )}
     >
       {NAV_BUTTONS.map((item) => {
         const Icon = item.icon;
@@ -84,39 +89,26 @@ export function FloatingDock() {
             aria-label={item.label}
             data-active={isActive ? "true" : "false"}
             className={cn(
-              "group relative h-10 w-10 rounded-full grid place-items-center transition-all duration-200 active:scale-95 cursor-pointer backdrop-blur-xl",
+              "group relative h-11 w-11 rounded-full grid place-items-center transition-colors duration-200 active:scale-95 cursor-pointer",
               isLight
                 ? isActive
-                  ? "bg-white text-[#00B855] shadow-lg shadow-black/15"
-                  : "bg-white/95 hover:bg-white text-slate-700 hover:text-slate-950 shadow-md shadow-black/10"
+                  ? "bg-[#14965C]/12 text-[#14965C]"
+                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                 : isActive
-                  ? "bg-[#151824] text-[#00D664] shadow-xl shadow-black/70"
-                  : "bg-[#131520]/90 hover:bg-[#1E2233] text-white/85 hover:text-white shadow-lg shadow-black/60"
+                  ? "bg-[#171F1C] text-[#35D18A]"
+                  : "text-[#A6B2A8] hover:bg-[#171F1C]/70 hover:text-[#E9E7DE]"
             )}
           >
             <Icon size={18} className="shrink-0 transition-colors" />
 
-            {/* Cineaste Green Active Indicator Dot */}
             {isActive && (
               <span
                 className={cn(
-                  "absolute -bottom-2 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full",
-                  isLight ? "bg-[#00B855]" : "bg-[#00D664]"
+                  "absolute bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full",
+                  isLight ? "bg-[#14965C]" : "bg-[#35D18A]"
                 )}
               />
             )}
-
-            {/* Hover Tooltip */}
-            <span
-              className={cn(
-                "hidden sm:block absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md backdrop-blur-md text-[11px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50",
-                isLight
-                  ? "bg-white/95 text-slate-900 shadow-sm"
-                  : "bg-[#131520]/95 text-white shadow-md"
-              )}
-            >
-              {item.label}
-            </span>
           </Link>
         );
       })}

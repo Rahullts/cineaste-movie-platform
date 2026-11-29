@@ -166,21 +166,22 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
   return (
     <dialog
       ref={dialogRef}
+      {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby="capture-dialog-title"
-      className="fixed inset-0 m-auto w-[94vw] max-w-2xl rounded-3xl bg-[#10121C] text-foreground shadow-[0_32px_96px_-16px_rgba(0,0,0,0.92)] p-0 border-0 backdrop:bg-black/75 backdrop:backdrop-blur-sm overflow-hidden"
+      className="fixed inset-0 m-auto w-[94vw] max-w-2xl rounded-2xl bg-[#101715] text-[#E9E7DE] border border-[rgba(233,231,222,0.12)] shadow-[0_32px_96px_-16px_rgba(0,0,0,0.92)] p-0 backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-sm overflow-hidden"
     >
-      <div className="p-5 sm:p-7 space-y-5 max-h-[88vh] overflow-y-auto">
+      <div className="p-5 sm:p-7 space-y-5 max-h-[88vh] overflow-y-auto overscroll-contain">
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00D878]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#35D18A]">
               <Link2 className="w-4 h-4" />
               <span>Discovery Capture</span>
             </div>
-            <h1 id="capture-dialog-title" className="font-heading text-xl font-bold text-white">
+            <h1 id="capture-dialog-title" className="font-heading text-xl font-bold text-[#E9E7DE]">
               Capture Film Recommendation
             </h1>
-            <p className="text-xs sm:text-[13px] text-[#9496A1]">
+            <p className="text-xs sm:text-[13px] text-[#A6B2A8]">
               Paste a YouTube video, Letterboxd/TMDB link, Instagram reel caption, or friend tip—confirm the match and save without duplicates.
             </p>
           </div>
@@ -188,7 +189,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
             type="button"
             onClick={onClose}
             aria-label="Close capture dialog"
-            className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-[#9496A1] hover:text-white grid place-items-center transition shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 text-[#A6B2A8] hover:text-[#E9E7DE] grid place-items-center transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -196,7 +197,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
 
         {/* Input Form */}
         <form onSubmit={handleAnalyzeSubmit} className="space-y-3">
-          <label htmlFor="capture-input" className="block text-xs font-medium text-[#D1D5DB]">
+          <label htmlFor="capture-input" className="block text-xs font-medium text-[#E9E7DE]">
             Link or movie mention
           </label>
           <div className="flex flex-col sm:flex-row gap-2.5">
@@ -212,12 +213,12 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="flex-1 min-h-[46px] px-4 rounded-2xl bg-[#161926] text-sm text-white placeholder:text-[#707587] outline-none focus:ring-2 focus:ring-[#00D878]/60"
+              className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#090C0D] border border-[rgba(233,231,222,0.12)] text-sm text-[#E9E7DE] placeholder:text-[#A6B2A8]/65 outline-none focus:border-[#35D18A]/60"
             />
             <button
               type="submit"
               disabled={isLoading}
-              className="min-h-[46px] px-5 rounded-2xl bg-[#00D878] hover:bg-[#00B855] disabled:opacity-60 text-black text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition"
+              className="min-h-[44px] px-5 rounded-xl bg-[#35D18A] hover:brightness-110 disabled:opacity-60 text-[#07140E] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition"
             >
               {isLoading ? (
                 <>
@@ -233,7 +234,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#9496A1]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#A6B2A8]">
             <span>Try:</span>
             {[
               "Maharaja 2024 Tamil",
@@ -247,7 +248,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                   setRawInput(sample);
                   void runCapture({ input: sample });
                 }}
-                className="px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.11] text-[#D1D5DB] transition cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 text-[#E9E7DE] transition cursor-pointer"
               >
                 {sample}
               </button>
@@ -259,7 +260,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
         {errorMsg && (
           <div
             role="alert"
-            className="p-3.5 rounded-2xl bg-rose-500/12 text-rose-300 text-xs flex items-center gap-2"
+            className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2"
           >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
@@ -270,7 +271,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
           <div
             role="status"
             aria-live="polite"
-            className="p-3.5 rounded-2xl bg-[#00D878]/15 text-[#00D878] text-xs font-medium flex items-center gap-2"
+            className="p-3.5 rounded-xl bg-[#35D18A]/12 border border-[#35D18A]/30 text-[#35D18A] text-xs font-medium flex items-center gap-2"
           >
             <Check className="w-4 h-4 shrink-0 stroke-[2.5]" />
             <span>{statusNotice}</span>
@@ -281,7 +282,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
         {result && (
           <div className="space-y-4 pt-1">
             {result.platformNote && (
-              <div className="p-3 rounded-2xl bg-white/[0.04] text-xs text-[#B5BAC9]">
+              <div className="p-3 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] text-xs text-[#A6B2A8]">
                 {result.platformNote}
               </div>
             )}
@@ -289,28 +290,28 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
             {/* Refine Title Form (always lets user adjust extraction) */}
             <form onSubmit={handleRefineSearch} className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-3.5 h-3.5 text-[#9496A1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#A6B2A8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   aria-label="Refine matched title"
                   value={refineQuery}
                   onChange={(e) => setRefineQuery(e.target.value)}
                   placeholder="Edit or clarify film title..."
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#161926] text-xs sm:text-sm text-white outline-none focus:ring-1 focus:ring-[#00D878]"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#090C0D] border border-[rgba(233,231,222,0.12)] text-xs sm:text-sm text-[#E9E7DE] outline-none focus:border-[#35D18A]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isLoading}
-                className="h-10 px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-white transition cursor-pointer"
+                className="h-10 px-4 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.12)] hover:border-[#35D18A]/40 text-xs font-semibold text-[#E9E7DE] transition cursor-pointer"
               >
                 Re-match
               </button>
               <span
                 className={cn(
-                  "px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide shrink-0",
+                  "px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide shrink-0",
                   result.confidence === "exact" || result.confidence === "high"
-                    ? "bg-[#00D878]/15 text-[#00D878]"
+                    ? "bg-[#35D18A]/15 text-[#35D18A]"
                     : "bg-amber-400/15 text-amber-300"
                 )}
               >
@@ -326,7 +327,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
 
             {/* Matched Film Candidates */}
             {result.candidates.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#9496A1] rounded-2xl bg-white/[0.03]">
+              <div className="py-8 text-center text-xs text-[#A6B2A8] rounded-xl bg-[#171F1C]/60 border border-[rgba(233,231,222,0.09)]">
                 No TMDB matches found for &ldquo;{result.extractedTitle || rawInput}&rdquo;. Edit the title above and click Re-match.
               </div>
             ) : (
@@ -344,7 +345,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                   return (
                     <div
                       key={mid}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-[#151824] hover:bg-[#191D2C] transition"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/30 transition"
                     >
                       <button
                         type="button"
@@ -354,26 +355,26 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                         }}
                         className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
                       >
-                        <div className="relative w-11 h-16 rounded-lg overflow-hidden bg-[#1D2030] shrink-0">
+                        <div className="relative w-11 h-16 rounded-lg overflow-hidden bg-[#090C0D] shrink-0">
                           {poster ? (
                             <Image src={poster} alt={cand.title} fill sizes="44px" className="object-cover" />
                           ) : (
-                            <div className="w-full h-full grid place-items-center text-[#9496A1]">
+                            <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
                               <Film className="w-4 h-4" />
                             </div>
                           )}
                         </div>
                         <div className="min-w-0 space-y-0.5">
-                          <p className="text-sm font-semibold text-white truncate hover:text-[#00D878] transition-colors">
+                          <p className="text-sm font-semibold text-[#E9E7DE] truncate hover:text-[#35D18A] transition-colors">
                             {cand.title}
                           </p>
-                          <p className="text-xs text-[#9496A1] truncate">
+                          <p className="text-xs text-[#A6B2A8] truncate">
                             {formatYear(cand.release_date)}
                             {(cand as any).original_language
                               ? ` • ${String((cand as any).original_language).toUpperCase()}`
                               : ""}
                             {existing ? (
-                              <span className="text-[#00D878] font-medium">
+                              <span className="text-[#35D18A] font-medium">
                                 {isWatched ? " • Already Watched" : " • Already in Watchlist"}
                               </span>
                             ) : null}
@@ -387,10 +388,10 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                           disabled={isSaving || inWatchlist}
                           onClick={() => void handleSaveFilm(cand, false)}
                           className={cn(
-                            "h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer",
+                            "h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer",
                             inWatchlist
-                              ? "bg-[#00D878]/15 text-[#00D878] cursor-default"
-                              : "bg-[#00D878] hover:bg-[#00B855] text-black"
+                              ? "bg-[#35D18A]/15 text-[#35D18A] cursor-default"
+                              : "bg-[#35D18A] hover:brightness-110 text-[#07140E]"
                           )}
                         >
                           {isSaving ? (
@@ -413,14 +414,14 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                           disabled={isSaving || isWatched}
                           onClick={() => void handleSaveFilm(cand, true)}
                           className={cn(
-                            "h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer",
+                            "h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border border-[rgba(233,231,222,0.12)] transition cursor-pointer",
                             isWatched
-                              ? "bg-white/[0.08] text-[#00D878] cursor-default"
-                              : "bg-white/[0.08] hover:bg-white/[0.15] text-white"
+                              ? "bg-[#101715] text-[#35D18A] border-[#35D18A]/30 cursor-default"
+                              : "bg-[#101715] hover:border-[#35D18A]/40 text-[#E9E7DE]"
                           )}
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>{isWatched ? "Watched" : "Watched"}</span>
+                          <span>Watched</span>
                         </button>
                       </div>
                     </div>
