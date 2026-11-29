@@ -45,6 +45,7 @@ import { CollectionDetailSheet } from "@/components/library/collection-detail-sh
 import { TimelineSection } from "@/components/activity/timeline-section";
 import { ImportSection } from "@/components/activity/import-section";
 import { useLibrary } from "@/lib/library-store";
+import { ProxiedImage } from "@/components/ui/proxied-image";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { formatYear, cn } from "@/lib/utils";
 import type { Collection, Movie } from "@/types";
@@ -257,7 +258,7 @@ function LibraryContent() {
         }
         if (filters.minRating) {
           const threshold = Number(filters.minRating);
-          const score = Number(m.vote_average || 0);
+          const score = Number(m.rating || 0);
           if (score < threshold) return false;
         }
         return true;
@@ -274,17 +275,13 @@ function LibraryContent() {
           return (ya - yb) * dir;
         }
         if (sortBy === "rating") {
-          // Sort strictly by Personal Rating first; fall back to TMDB score when both unrated
+          // Sort strictly by user's Personal Cineaste Rating (unrated always last)
           const ra = typeof a.rating === "number" && a.rating > 0 ? a.rating : -1;
           const rb = typeof b.rating === "number" && b.rating > 0 ? b.rating : -1;
-          if (ra !== rb) {
-            if (ra === -1) return 1;
-            if (rb === -1) return -1;
-            return (ra - rb) * dir;
-          }
-          const va = Number(a.vote_average || 0);
-          const vb = Number(b.vote_average || 0);
-          return (va - vb) * dir;
+          if (ra === -1 && rb === -1) return 0;
+          if (ra === -1) return 1;
+          if (rb === -1) return -1;
+          return (ra - rb) * dir;
         }
         if (sortBy === "runtime") {
           return ((a.runtime || 0) - (b.runtime || 0)) * dir;
@@ -477,7 +474,8 @@ function LibraryContent() {
                   : "Ascending order (click to flip)"
               }
               aria-label="Flip sort order"
-              className="h-9 w-9 rounded-lg bg-elevated border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer"
+              aria-pressed={sortDirection === "asc"}
+              className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-lg bg-elevated border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
             </button>
@@ -485,9 +483,10 @@ function LibraryContent() {
 
           <button
             type="button"
+            aria-expanded={isFiltersOpen}
             onClick={() => setIsFiltersOpen((prev) => !prev)}
             className={cn(
-              "h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+              "min-h-[44px] md:min-h-0 md:h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
               isFiltersOpen || filters.year || filters.runtime || filters.minRating
                 ? "bg-primary/10 border-primary/40 text-primary"
                 : "bg-elevated border-border text-muted-foreground hover:text-foreground"
@@ -497,48 +496,67 @@ function LibraryContent() {
             <span>More Filters</span>
           </button>
 
-          <div className="flex items-center rounded-lg bg-elevated border border-border p-0.5">
+          <div
+            role="group"
+            aria-label="Archive View Mode"
+            className="flex items-center rounded-lg bg-elevated border border-border p-0.5 gap-0.5"
+          >
             <button
               type="button"
               onClick={() => setViewMode("grid")}
               title="Poster Grid"
               aria-label="Poster Grid View"
-              className={cn(
-                "p-1.5 rounded-md transition cursor-pointer",
-                viewMode === "grid"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              aria-pressed={viewMode === "grid"}
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-md grid place-items-center transition cursor-pointer group/vgrid"
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
+              <span
+                className={cn(
+                  "w-8 h-8 md:w-7 md:h-7 rounded-md grid place-items-center transition-colors",
+                  viewMode === "grid"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground group-hover/vgrid:text-foreground"
+                )}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode("list")}
               title="List View"
               aria-label="List View"
-              className={cn(
-                "p-1.5 rounded-md transition cursor-pointer",
-                viewMode === "list"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              aria-pressed={viewMode === "list"}
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-md grid place-items-center transition cursor-pointer group/vlist"
             >
-              <List className="w-3.5 h-3.5" />
+              <span
+                className={cn(
+                  "w-8 h-8 md:w-7 md:h-7 rounded-md grid place-items-center transition-colors",
+                  viewMode === "list"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground group-hover/vlist:text-foreground"
+                )}
+              >
+                <List className="w-3.5 h-3.5" />
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode("compact")}
               title="Compact Index"
               aria-label="Compact Index View"
-              className={cn(
-                "p-1.5 rounded-md transition cursor-pointer",
-                viewMode === "compact"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              aria-pressed={viewMode === "compact"}
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-md grid place-items-center transition cursor-pointer group/vcmp"
             >
-              <AlignJustify className="w-3.5 h-3.5" />
+              <span
+                className={cn(
+                  "w-8 h-8 md:w-7 md:h-7 rounded-md grid place-items-center transition-colors",
+                  viewMode === "compact"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground group-hover/vcmp:text-foreground"
+                )}
+              >
+                <AlignJustify className="w-3.5 h-3.5" />
+              </span>
             </button>
           </div>
         </div>
@@ -697,7 +715,7 @@ function LibraryContent() {
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-              className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition cursor-pointer shrink-0"
+              className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4 stroke-[2.25]" />
               <span>Quick Add</span>
@@ -726,10 +744,11 @@ function LibraryContent() {
                 <button
                   key={tab.key}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => handleTabChange(tab.key)}
                   data-testid={`library-tab-${tab.key}`}
                   className={cn(
-                    "relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer",
+                    "relative min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer",
                     isActive
                       ? "text-primary"
                       : "text-muted-foreground hover:text-foreground"
@@ -768,8 +787,9 @@ function LibraryContent() {
               <div className="rounded-xl bg-card border border-border overflow-hidden">
                 <button
                   type="button"
+                  aria-expanded={showRecentStrip}
                   onClick={() => setShowRecentStrip((prev) => !prev)}
-                  className="w-full px-4 py-2.5 flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-0 px-4 py-2.5 flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-2 font-medium">
                     <span className="text-[11px] uppercase tracking-[0.14em] text-primary">
@@ -799,13 +819,17 @@ function LibraryContent() {
                           className="shrink-0 flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-elevated border border-border hover:border-primary/40 transition-colors cursor-pointer text-left max-w-[220px]"
                         >
                           <div className="w-8 aspect-[2/3] rounded overflow-hidden bg-card shrink-0">
-                            {posterUrl ? (
-                              <img
-                                src={posterUrl}
-                                alt={m.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : null}
+                            <ProxiedImage
+                              src={posterUrl}
+                              alt={m.title}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                              fallback={
+                                <div className="w-full h-full grid place-items-center text-muted-foreground">
+                                  <Film className="w-3 h-3 opacity-50" />
+                                </div>
+                              }
+                            />
                           </div>
                           <div className="min-w-0">
                             <p className="text-xs font-medium text-foreground truncate">

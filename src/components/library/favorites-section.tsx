@@ -16,6 +16,7 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import { getTmdbImageUrl } from "@/lib/image-util";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { BrandedSelect } from "@/components/ui/branded-select";
 import type { Movie } from "@/types";
 
@@ -86,8 +87,8 @@ export function FavoritesSection({
         return a.title.localeCompare(b.title);
       }
       if (sortBy === "rating") {
-        const ratingA = a.rating || Number(a.vote_average) || 0;
-        const ratingB = b.rating || Number(b.vote_average) || 0;
+        const ratingA = Number(a.rating) || 0;
+        const ratingB = Number(b.rating) || 0;
         return ratingB - ratingA;
       }
       if (sortBy === "release") {
@@ -170,12 +171,18 @@ export function FavoritesSection({
           />
 
           {/* View Switcher */}
-          <div className="flex items-center rounded-lg bg-elevated border border-border p-0.5">
+          <div
+            role="group"
+            aria-label="Favorites View Mode"
+            className="flex items-center rounded-lg bg-elevated border border-border p-0.5 gap-0.5"
+          >
             <button
               type="button"
               onClick={() => setViewMode("grid")}
+              aria-label="Favorites Grid View"
+              aria-pressed={viewMode === "grid"}
               title="Grid View"
-              className={`p-1.5 rounded-md transition cursor-pointer ${
+              className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:p-1.5 grid place-items-center rounded-md transition cursor-pointer ${
                 viewMode === "grid"
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -186,8 +193,10 @@ export function FavoritesSection({
             <button
               type="button"
               onClick={() => setViewMode("list")}
+              aria-label="Favorites List View"
+              aria-pressed={viewMode === "list"}
               title="List View"
-              className={`p-1.5 rounded-md transition cursor-pointer ${
+              className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:p-1.5 grid place-items-center rounded-md transition cursor-pointer ${
                 viewMode === "list"
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -291,23 +300,32 @@ export function FavoritesSection({
                     <FolderPlus className="w-3.5 h-3.5" />
                   </button>
 
-                  {movie.rating ? (
-                    <div
-                      title="Your Personal Rating"
-                      className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#090C0D]/85 text-[11px] font-medium text-primary flex items-center gap-1 tabular-nums"
-                    >
-                      <Star className="w-3 h-3 fill-current" />
-                      <span>{movie.rating}/10</span>
-                    </div>
-                  ) : movie.vote_average && Number(movie.vote_average) > 0 ? (
-                    <div
-                      title="TMDB Community Score"
-                      className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#090C0D]/85 text-[11px] font-medium text-amber-300 flex items-center gap-1 tabular-nums"
-                    >
-                      <Star className="w-3 h-3 fill-current" />
-                      <span>{Number(movie.vote_average).toFixed(1)}</span>
-                    </div>
-                  ) : null}
+                  {(() => {
+                    const ext = getVerifiedExternalRatings(movie).primary;
+                    if (movie.rating) {
+                      return (
+                        <div
+                          title="Your Personal Rating"
+                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#090C0D]/85 text-[11px] font-medium text-primary flex items-center gap-1 tabular-nums"
+                        >
+                          <Star className="w-3 h-3 fill-current" />
+                          <span>{movie.rating}/10</span>
+                        </div>
+                      );
+                    }
+                    if (ext) {
+                      return (
+                        <div
+                          title={`Verified ${ext.source} Rating`}
+                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#090C0D]/85 text-[11px] font-medium text-amber-300 flex items-center gap-1 tabular-nums"
+                        >
+                          <Star className="w-3 h-3 fill-current" />
+                          <span>{ext.shortLabel} {ext.formatted}</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
                 </div>
 
                 {/* Metadata Body */}
@@ -366,23 +384,32 @@ export function FavoritesSection({
                   </div>
                 </div>
 
-                {movie.rating ? (
-                  <div
-                    title="Your Personal Rating"
-                    className="px-2.5 py-1 rounded-lg bg-primary/10 text-xs font-medium text-primary flex items-center gap-1 shrink-0 tabular-nums"
-                  >
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    <span>{movie.rating}/10</span>
-                  </div>
-                ) : movie.vote_average ? (
-                  <div
-                    title="TMDB Community Score"
-                    className="px-2.5 py-1 rounded-lg bg-elevated text-xs font-medium text-amber-300 flex items-center gap-1 shrink-0 tabular-nums"
-                  >
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    <span>TMDB {Number(movie.vote_average).toFixed(1)}</span>
-                  </div>
-                ) : null}
+                {(() => {
+                  const ext = getVerifiedExternalRatings(movie).primary;
+                  if (movie.rating) {
+                    return (
+                      <div
+                        title="Your Personal Rating"
+                        className="px-2.5 py-1 rounded-lg bg-primary/10 text-xs font-medium text-primary flex items-center gap-1 shrink-0 tabular-nums"
+                      >
+                        <Star className="w-3.5 h-3.5 fill-current" />
+                        <span>{movie.rating}/10</span>
+                      </div>
+                    );
+                  }
+                  if (ext) {
+                    return (
+                      <div
+                        title={`Verified ${ext.source} Rating`}
+                        className="px-2.5 py-1 rounded-lg bg-elevated text-xs font-medium text-amber-300 flex items-center gap-1 shrink-0 tabular-nums"
+                      >
+                        <Star className="w-3.5 h-3.5 fill-current" />
+                        <span>{ext.shortLabel} {ext.formatted}</span>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button

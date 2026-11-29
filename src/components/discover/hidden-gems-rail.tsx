@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Star, Bookmark, Plus, ChevronLeft, ChevronRight, Gem, ArrowRight } from "lucide-react";
-import { formatScore, formatYear } from "@/lib/utils";
+import { formatYear } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import type { Movie } from "@/types";
@@ -130,15 +131,19 @@ export function HiddenGemsRail({
                     {/* Gradient Depth Vignette */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
 
-                    {/* Discreet Rating Badge (Top-Right) */}
-                    {movie.vote_average !== undefined && movie.vote_average > 0 && (
-                      <div className="absolute top-2.5 right-2.5 z-10">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-black/70 backdrop-blur text-xs font-semibold tabular-nums px-1.5 py-0.5 border border-white/10 text-[#FBBF24]">
-                          <Star className="w-3 h-3 fill-current" />
-                          <span>{formatScore(movie.vote_average)}</span>
-                        </span>
-                      </div>
-                    )}
+                    {/* Discreet Verified External Rating Badge (Top-Right) */}
+                    {(() => {
+                      const ext = getVerifiedExternalRatings(movie).primary;
+                      if (!ext) return null;
+                      return (
+                        <div className="absolute top-2.5 right-2.5 z-10">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-black/70 backdrop-blur text-xs font-semibold tabular-nums px-1.5 py-0.5 border border-white/10 text-[#FBBF24]">
+                            <Star className="w-3 h-3 fill-current" />
+                            <span>{ext.shortLabel} {ext.formatted}</span>
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     {/* Lower Card Information */}
                     <div className="absolute bottom-0 inset-x-0 p-3.5 z-10 flex items-end justify-between gap-2">

@@ -6,8 +6,9 @@ interface CachedImageEntry {
   expiresAt: number;
 }
 
-const IMAGE_CACHE_TTL_MS = 1000 * 60 * 30; // 30 minutes
-const MAX_CACHE_ENTRIES = 200;
+const IMAGE_CACHE_TTL_MS = 1000 * 60 * 60; // 60 minutes
+const MAX_CACHE_ENTRIES = 400;
+const MAX_CACHEABLE_BYTES = 1_500_000; // Keep LRU focused on posters, thumbs & web backdrops
 
 const imageCache = new Map<string, CachedImageEntry>();
 const inflightFetches = new Map<string, Promise<{ bytes: ArrayBuffer; contentType: string } | null>>();
@@ -26,6 +27,7 @@ function getCachedImage(key: string): CachedImageEntry | null {
 }
 
 function setCachedImage(key: string, entry: CachedImageEntry) {
+  if (entry.bytes.byteLength > MAX_CACHEABLE_BYTES) return;
   if (imageCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = imageCache.keys().next().value;
     if (oldestKey) imageCache.delete(oldestKey);
@@ -52,6 +54,70 @@ async function fetchUpstreamImage(url: string, timeoutMs: number) {
     throw new Error("Empty image response");
   }
   return { bytes, contentType };
+}
+
+/**
+ * Fetches directly from TMDB first; only starts fallback upstream requests
+ * if direct rejects early or takes longer than 1.2s, avoiding duplicate traffic
+ * during healthy responses while cutting slow-network stall waits sharply.
+ */
+async function fetchWithHedgedFallback(
+  primarySize: string,
+  fallbackSize: string,
+  cleanPath: string
+): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
+  const directUrl = `https://image.tmdb.org/t/p/${primarySize}${cleanPath}`;
+  const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(`image.tmdb.org/t/p/${primarySize}${cleanPath}`)}`;
+  const altDirectUrl = `https://image.tmdb.org/t/p/${fallbackSize}${cleanPath}`;
+
+  const directPromise = fetchUpstreamImage(directUrl, 4500);
+  try {
+    return await new Promise<{ bytes: ArrayBuffer; contentType: string }>((resolve, reject) => {
+      let settled = false;
+      let fallbackStarted = false;
+
+      const triggerFallback = () => {
+        if (fallbackStarted || settled) return;
+        fallbackStarted = true;
+        Promise.any([
+          fetchUpstreamImage(proxyUrl, 5500),
+          fetchUpstreamImage(altDirectUrl, 4500),
+        ])
+          .then((res) => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(hedgeTimer);
+              resolve(res);
+            }
+          })
+          .catch(() => {
+            directPromise.catch(() => {
+              if (!settled) {
+                settled = true;
+                reject(new Error("All image upstream sources failed"));
+              }
+            });
+          });
+      };
+
+      const hedgeTimer = setTimeout(triggerFallback, 1200);
+
+      directPromise
+        .then((res) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(hedgeTimer);
+            resolve(res);
+          }
+        })
+        .catch(() => {
+          clearTimeout(hedgeTimer);
+          triggerFallback();
+        });
+    });
+  } catch {
+    return null;
+  }
 }
 
 export async function GET(request: NextRequest) {
@@ -114,31 +180,7 @@ export async function GET(request: NextRequest) {
 
     let pending = inflightFetches.get(cacheKey);
     if (!pending) {
-      pending = (async () => {
-        // 1. Direct TMDB first (single upstream connection when reachable)
-        try {
-          return await fetchUpstreamImage(
-            `https://image.tmdb.org/t/p/${primarySize}${cleanPath}`,
-            4000
-          );
-        } catch {}
-
-        // 2. Race direct fallback size & wsrv image proxy only if direct failed
-        try {
-          return await Promise.any([
-            fetchUpstreamImage(
-              `https://wsrv.nl/?url=${encodeURIComponent(`image.tmdb.org/t/p/${primarySize}${cleanPath}`)}`,
-              7000
-            ),
-            fetchUpstreamImage(
-              `https://image.tmdb.org/t/p/${fallbackSize}${cleanPath}`,
-              5000
-            ),
-          ]);
-        } catch {
-          return null;
-        }
-      })().finally(() => {
+      pending = fetchWithHedgedFallback(primarySize, fallbackSize, cleanPath).finally(() => {
         inflightFetches.delete(cacheKey);
       });
       inflightFetches.set(cacheKey, pending);

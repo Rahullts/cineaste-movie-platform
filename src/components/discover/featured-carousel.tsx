@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Star, ArrowRight } from "lucide-react";
-import { formatScore, formatYear } from "@/lib/utils";
+import { formatYear } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import type { Movie } from "@/types";
 
@@ -73,14 +74,18 @@ export function FeaturedCarousel({ movies = [] }: FeaturedCarouselProps) {
         {/* Content Details */}
         <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-7 md:p-8 z-10">
           <div className="flex items-center gap-2 mb-2 text-xs">
-            {current.vote_average !== undefined && current.vote_average > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-1.5 py-0.5 shadow-sm">
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span className="text-white">
-                  {formatScore(current.vote_average)}
+            {(() => {
+              const ext = getVerifiedExternalRatings(current).primary;
+              if (!ext) return null;
+              return (
+                <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-1.5 py-0.5 shadow-sm">
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <span className="text-white">
+                    {ext.shortLabel} {ext.formatted}
+                  </span>
                 </span>
-              </span>
-            )}
+              );
+            })()}
             {current.release_date && (
               <span className="text-white/60">
                 {formatYear(current.release_date)}

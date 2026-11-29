@@ -114,24 +114,50 @@ export function MovieDetailView({
     "watchlist" | "watched" | "favorite" | null
   >(null);
 
+  const personalRatingRef = React.useRef<number>(personalRating);
+  personalRatingRef.current = personalRating;
+  const personalReviewRef = React.useRef<string>(personalReview);
+  personalReviewRef.current = personalReview;
+  const watchedDateRef = React.useRef<string>(watchedDate);
+  watchedDateRef.current = watchedDate;
+
   React.useEffect(() => {
     setPersonalRating(typeof userMovie?.rating === "number" ? userMovie.rating : 0);
+  }, [tmdbId, userMovie?.rating]);
+
+  React.useEffect(() => {
     setPersonalReview(userMovie?.review || "");
+  }, [tmdbId, userMovie?.review]);
+
+  React.useEffect(() => {
     const rawDate = userMovie?.watched_date || userMovie?.watched_at || "";
     setWatchedDate(rawDate ? String(rawDate).slice(0, 10) : "");
+  }, [tmdbId, userMovie?.watched_date, userMovie?.watched_at]);
+
+  React.useEffect(() => {
     setRemindOn(userMovie?.remind_on ? String(userMovie.remind_on).slice(0, 10) : "");
-  }, [
-    tmdbId,
-    userMovie?.rating,
-    userMovie?.review,
-    userMovie?.watched_date,
-    userMovie?.watched_at,
-    userMovie?.remind_on,
-  ]);
+  }, [tmdbId, userMovie?.remind_on]);
 
   const ensureMovieInLibrary = React.useCallback(
     async (defaultStatus: MovieStatus = "want") => {
       if (userMovie || !movie || !tmdbId) return true;
+      if (defaultStatus === "watched") {
+        const res = await library.markWatched(
+          {
+            ...movie,
+            tmdb_id: tmdbId,
+            id: tmdbId,
+            watched_date: watchedDateRef.current || new Date().toISOString().slice(0, 10),
+          },
+          personalRatingRef.current > 0 ? personalRatingRef.current : undefined,
+          personalReviewRef.current.trim() || undefined
+        );
+        if (!res.ok) {
+          setJournalSyncError(res.error || "Unable to save film to your archive.");
+          return false;
+        }
+        return true;
+      }
       const res = await library.addToWatchlist({
         ...movie,
         tmdb_id: tmdbId,
@@ -142,13 +168,20 @@ export function MovieDetailView({
         setJournalSyncError(res.error || "Unable to save film to your archive.");
         return false;
       }
+      if (defaultStatus !== "want") {
+        const statusRes = await library.updateStatus(tmdbId, defaultStatus);
+        if (!statusRes.ok) {
+          setJournalSyncError(statusRes.error || "Unable to save watch status.");
+          return false;
+        }
+      }
       return true;
     },
     [library, movie, tmdbId, userMovie]
   );
 
   const handleToggleWatchlist = async () => {
-    if (!movie || !tmdbId || pendingAction) return;
+    if (!movie || !tmdbId || pendingAction === "watchlist") return;
     setJournalSyncError(null);
     setPendingAction("watchlist");
     try {
@@ -165,12 +198,12 @@ export function MovieDetailView({
         if (!res.ok) setJournalSyncError(res.error || "Could not add to watchlist.");
       }
     } finally {
-      setPendingAction(null);
+      setPendingAction((cur) => (cur === "watchlist" ? null : cur));
     }
   };
 
   const handleToggleWatched = async () => {
-    if (!movie || !tmdbId || pendingAction) return;
+    if (!movie || !tmdbId || pendingAction === "watched") return;
     setJournalSyncError(null);
     setPendingAction("watched");
     try {
@@ -178,7 +211,7 @@ export function MovieDetailView({
         const res = await library.updateStatus(tmdbId, "want");
         if (!res.ok) setJournalSyncError(res.error || "Could not update watch status.");
       } else {
-        const dateStr = watchedDate || new Date().toISOString().slice(0, 10);
+        const dateStr = watchedDateRef.current || new Date().toISOString().slice(0, 10);
         setWatchedDate(dateStr);
         if (userMovie) {
           const res = await library.updateStatus(tmdbId, "watched", dateStr);
@@ -186,26 +219,26 @@ export function MovieDetailView({
         } else {
           const res = await library.markWatched(
             { ...movie, tmdb_id: tmdbId, id: tmdbId, watched_date: dateStr },
-            personalRating > 0 ? personalRating : undefined,
-            personalReview.trim() || undefined
+            personalRatingRef.current > 0 ? personalRatingRef.current : undefined,
+            personalReviewRef.current.trim() || undefined
           );
           if (!res.ok) setJournalSyncError(res.error || "Could not mark film watched.");
         }
       }
     } finally {
-      setPendingAction(null);
+      setPendingAction((cur) => (cur === "watched" ? null : cur));
     }
   };
 
   const handleToggleFavorite = async () => {
-    if (!movie || !tmdbId || pendingAction) return;
+    if (!movie || !tmdbId || pendingAction === "favorite") return;
     setJournalSyncError(null);
     setPendingAction("favorite");
     try {
       const res = await library.toggleFavorite({ ...movie, tmdb_id: tmdbId, id: tmdbId });
       if (!res.ok) setJournalSyncError(res.error || "Could not update favorite status.");
     } finally {
-      setPendingAction(null);
+      setPendingAction((cur) => (cur === "favorite" ? null : cur));
     }
   };
 
@@ -213,11 +246,27 @@ export function MovieDetailView({
     if (!movie || !tmdbId) return;
     setJournalSyncError(null);
     const effectiveDate =
-      status === "watched" ? watchedDate || new Date().toISOString().slice(0, 10) : watchedDate || undefined;
-    if (status === "watched" && !watchedDate) {
+      status === "watched"
+        ? watchedDateRef.current || new Date().toISOString().slice(0, 10)
+        : watchedDateRef.current || undefined;
+    if (status === "watched" && !watchedDateRef.current) {
       setWatchedDate(effectiveDate || "");
     }
     if (!userMovie) {
+      if (status === "watched") {
+        const res = await library.markWatched(
+          {
+            ...movie,
+            tmdb_id: tmdbId,
+            id: tmdbId,
+            watched_date: effectiveDate,
+          },
+          personalRatingRef.current > 0 ? personalRatingRef.current : undefined,
+          personalReviewRef.current.trim() || undefined
+        );
+        if (!res.ok) setJournalSyncError(res.error || "Could not save watch status.");
+        return;
+      }
       const res = await library.addToWatchlist({
         ...movie,
         tmdb_id: tmdbId,
@@ -225,7 +274,14 @@ export function MovieDetailView({
         status,
         watched_date: effectiveDate,
       });
-      if (!res.ok) setJournalSyncError(res.error || "Could not save watch status.");
+      if (!res.ok) {
+        setJournalSyncError(res.error || "Could not save watch status.");
+        return;
+      }
+      if (status !== "want") {
+        const statusRes = await library.updateStatus(tmdbId, status, effectiveDate);
+        if (!statusRes.ok) setJournalSyncError(statusRes.error || "Could not save watch status.");
+      }
       return;
     }
     const res = await library.updateStatus(tmdbId, status, effectiveDate);
@@ -243,21 +299,16 @@ export function MovieDetailView({
           ...movie,
           tmdb_id: tmdbId,
           id: tmdbId,
-          watched_date: watchedDate || new Date().toISOString().slice(0, 10),
+          watched_date: watchedDateRef.current || new Date().toISOString().slice(0, 10),
         },
         score,
-        personalReview.trim() || undefined
+        personalReviewRef.current.trim() || undefined
       );
       if (!res.ok) setJournalSyncError(res.error || "Could not save rating.");
       return;
     }
 
-    const res = await library.updateRating(
-      tmdbId,
-      score,
-      personalReview,
-      watchedDate || undefined
-    );
+    const res = await library.updateRating(tmdbId, score, undefined, undefined);
     if (!res.ok) setJournalSyncError(res.error || "Could not save rating.");
   };
 
@@ -266,7 +317,7 @@ export function MovieDetailView({
     setJournalSyncError(null);
     setPersonalRating(0);
     if (!userMovie) return;
-    const res = await library.updateRating(tmdbId, 0, personalReview, watchedDate || undefined);
+    const res = await library.updateRating(tmdbId, 0, undefined, undefined);
     if (!res.ok) setJournalSyncError(res.error || "Could not clear rating.");
   };
 
@@ -276,12 +327,7 @@ export function MovieDetailView({
     setJournalSyncError(null);
     const ensured = await ensureMovieInLibrary("watched");
     if (!ensured) return;
-    const res = await library.updateRating(
-      tmdbId,
-      personalRating > 0 ? personalRating : undefined,
-      personalReview,
-      nextDate
-    );
+    const res = await library.updateRating(tmdbId, undefined, undefined, nextDate);
     if (!res.ok) setJournalSyncError(res.error || "Could not update screening date.");
   };
 
@@ -296,8 +342,15 @@ export function MovieDetailView({
     if (!res.ok) setJournalSyncError(res.error || "Could not update reminder.");
   };
 
-  const handleSaveReview = async () => {
+  const handleSaveReview = async (overrideWatchedDate?: string) => {
     if (!movie || !tmdbId) return;
+    const latestReview = personalReviewRef.current.trim();
+    const latestRating = personalRatingRef.current;
+    const effectiveDate =
+      overrideWatchedDate !== undefined ? overrideWatchedDate : watchedDateRef.current;
+    if (overrideWatchedDate !== undefined && overrideWatchedDate !== watchedDateRef.current) {
+      setWatchedDate(overrideWatchedDate);
+    }
     setIsSavingReview(true);
     setReviewSaveState("saving");
     setReviewError(null);
@@ -310,10 +363,10 @@ export function MovieDetailView({
             ...movie,
             tmdb_id: tmdbId,
             id: tmdbId,
-            watched_date: watchedDate || new Date().toISOString().slice(0, 10),
+            watched_date: effectiveDate || new Date().toISOString().slice(0, 10),
           },
-          personalRating > 0 ? personalRating : undefined,
-          personalReview.trim()
+          latestRating > 0 ? latestRating : undefined,
+          latestReview
         );
         if (!res.ok) {
           setReviewSaveState("error");
@@ -324,9 +377,9 @@ export function MovieDetailView({
       } else {
         const res = await library.updateRating(
           tmdbId,
-          personalRating > 0 ? personalRating : undefined,
-          personalReview.trim(),
-          watchedDate || undefined
+          latestRating > 0 ? latestRating : undefined,
+          latestReview,
+          effectiveDate || undefined
         );
         if (!res.ok) {
           setReviewSaveState("error");
@@ -348,12 +401,7 @@ export function MovieDetailView({
     }
     setIsSavingReview(true);
     setReviewSaveState("saving");
-    const res = await library.updateRating(
-      tmdbId,
-      personalRating > 0 ? personalRating : undefined,
-      "",
-      watchedDate || undefined
-    );
+    const res = await library.updateRating(tmdbId, undefined, "", undefined);
     setIsSavingReview(false);
     setReviewSaveState(res.ok ? "saved" : "error");
     if (!res.ok) setReviewError(res.error || "Could not clear impressions.");

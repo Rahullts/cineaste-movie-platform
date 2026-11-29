@@ -120,40 +120,48 @@ export function DiscoverFiltersDialog({
           setIsOpen((prev) => !prev);
         }}
         className={cn(
-          "relative transition-colors duration-150 active:scale-95 cursor-pointer",
+          "relative transition-colors duration-150 active:scale-95 cursor-pointer group/filter",
           pill
-            ? "h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium shrink-0"
+            ? "min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center rounded-lg shrink-0"
             : cn(
                 "grid place-items-center",
                 compact
-                  ? "w-8 h-8 rounded-lg text-xs"
+                  ? "w-11 h-11 sm:w-8 sm:h-8 rounded-lg text-xs"
                   : "w-11 h-11 rounded-lg"
-              ),
-          isOpen || appliedCount > 0
-            ? "bg-primary text-primary-foreground font-semibold"
-            : pill
-              ? isLight
-                ? "bg-secondary hover:bg-accent text-foreground"
-                : "bg-[#171F1C] hover:bg-[#1E2724] text-[#E9E7DE]"
-              : "bg-secondary text-foreground hover:bg-accent"
+              )
         )}
         aria-label="Filters"
         aria-expanded={isOpen}
         title={appliedCount > 0 ? `${appliedCount} filters active` : "Open filters"}
       >
-        <Filter className="w-3.5 h-3.5 stroke-[1.75]" />
-        {pill && <span className="hidden sm:inline">Filters</span>}
-        {appliedCount > 0 && (
-          <span
-            className={cn(
-              pill
-                ? "px-1.5 py-0.2 rounded-full bg-black/20 text-current font-semibold text-[10px] tabular-nums"
-                : "absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px] rounded-full bg-primary text-primary-foreground font-semibold grid place-items-center"
-            )}
-          >
-            {appliedCount}
-          </span>
-        )}
+        <span
+          className={cn(
+            pill
+              ? "h-8 px-2.5 sm:px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+              : "w-full h-full rounded-lg grid place-items-center relative transition-colors",
+            isOpen || appliedCount > 0
+              ? "bg-primary text-primary-foreground font-semibold"
+              : pill
+                ? isLight
+                  ? "bg-secondary group-hover/filter:bg-accent text-foreground"
+                  : "bg-[#171F1C] group-hover/filter:bg-[#1E2724] text-[#E9E7DE]"
+                : "bg-secondary text-foreground group-hover/filter:bg-accent"
+          )}
+        >
+          <Filter className="w-3.5 h-3.5 stroke-[1.75]" />
+          {pill && <span className="hidden sm:inline">Filters</span>}
+          {appliedCount > 0 && (
+            <span
+              className={cn(
+                pill
+                  ? "px-1.5 py-0.2 rounded-full bg-black/20 text-current font-semibold text-[10px] tabular-nums"
+                  : "absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px] rounded-full bg-primary text-primary-foreground font-semibold grid place-items-center"
+              )}
+            >
+              {appliedCount}
+            </span>
+          )}
+        </span>
       </button>
 
       {/* Solid Elevated Flyout Menu */}

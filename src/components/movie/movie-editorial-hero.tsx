@@ -16,7 +16,9 @@ import {
   Star,
 } from "lucide-react";
 import { getTmdbImageUrl } from "@/lib/image-util";
-import { formatRuntime, formatScore, formatYear, cn } from "@/lib/utils";
+import { ProxiedImage } from "@/components/ui/proxied-image";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { formatRuntime, formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
 
 interface MovieEditorialHeroProps {
@@ -72,8 +74,7 @@ export function MovieEditorialHero({
     ? getTmdbImageUrl(movie.poster_path, "w500")
     : null;
 
-  const imdbScore = Number(movie?.imdb_rating || 0);
-  const tmdbScore = Number(movie?.vote_average || 0);
+  const { imdb: imdbScore, letterboxd: letterboxdScore } = getVerifiedExternalRatings(movie);
   const hasTrailer = Boolean(movie?.trailer_key);
 
   return (
@@ -84,9 +85,10 @@ export function MovieEditorialHero({
       {/* Atmospheric Backdrop with Seamless Bottom Dissolve */}
       <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none">
         {backdropUrl && (
-          <img
+          <ProxiedImage
             src={backdropUrl}
             alt=""
+            loading="eager"
             className="w-full h-full object-cover object-[center_22%] opacity-25 dark:opacity-35 scale-[1.03]"
           />
         )}
@@ -101,7 +103,7 @@ export function MovieEditorialHero({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-card/85 backdrop-blur-md border border-border text-xs font-medium text-foreground hover:border-primary/40 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-3 rounded-lg bg-card/85 backdrop-blur-md border border-border text-xs font-medium text-foreground hover:border-primary/40 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
@@ -110,7 +112,7 @@ export function MovieEditorialHero({
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-card/85 backdrop-blur-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-3 rounded-lg bg-card/85 backdrop-blur-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{shareFeedback || "Share"}</span>
@@ -121,17 +123,18 @@ export function MovieEditorialHero({
         <div className="flex flex-col md:flex-row gap-6 md:gap-9 lg:gap-11 items-start md:items-end">
           {/* Refined Poster Plate */}
           <div className="w-40 sm:w-48 md:w-56 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-elevated border border-[rgba(233,231,222,0.14)] shadow-[0_20px_56px_rgba(0,0,0,0.6)]">
-            {posterUrl ? (
-              <img
-                src={posterUrl}
-                alt={movie.title}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full grid place-items-center text-muted-foreground">
-                <Film className="w-8 h-8 opacity-40" />
-              </div>
-            )}
+            <ProxiedImage
+              src={posterUrl}
+              alt={movie.title}
+              loading="eager"
+              fetchPriority="high"
+              className="w-full h-full object-cover"
+              fallback={
+                <div className="w-full h-full grid place-items-center text-muted-foreground">
+                  <Film className="w-8 h-8 opacity-40" />
+                </div>
+              }
+            />
           </div>
 
           {/* Title, Attribution, Separated Scores & Rectangular Actions */}
@@ -215,8 +218,8 @@ export function MovieEditorialHero({
               </p>
             )}
 
-            {/* Strictly Separated Scores (Personal vs IMDb vs TMDB) */}
-            {(personalRating > 0 || imdbScore > 0 || tmdbScore > 0) && (
+            {/* Strictly Separated Scores (Personal vs Verified IMDb / Letterboxd) */}
+            {(personalRating > 0 || imdbScore !== null || letterboxdScore !== null) && (
               <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                 {personalRating > 0 && (
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-xs tabular-nums">
@@ -230,30 +233,25 @@ export function MovieEditorialHero({
                   </div>
                 )}
 
-                {imdbScore > 0 && (
+                {imdbScore !== null && (
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card border border-border text-xs tabular-nums">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
                       IMDb
                     </span>
                     <strong className="text-foreground font-semibold text-sm">
-                      {formatScore(imdbScore)}
+                      {imdbScore.toFixed(1)}
                     </strong>
                   </div>
                 )}
 
-                {tmdbScore > 0 && (
+                {letterboxdScore !== null && (
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card border border-border text-xs tabular-nums">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      TMDB
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                      Letterboxd
                     </span>
                     <strong className="text-foreground font-semibold text-sm">
-                      {formatScore(tmdbScore)}
+                      {letterboxdScore.toFixed(1)}
                     </strong>
-                    {movie.vote_count > 0 && (
-                      <span className="text-[11px] text-muted-foreground">
-                        ({Number(movie.vote_count).toLocaleString()})
-                      </span>
-                    )}
                   </div>
                 )}
               </div>
@@ -265,9 +263,10 @@ export function MovieEditorialHero({
                 type="button"
                 disabled={pendingAction === "watchlist"}
                 onClick={onToggleWatchlist}
+                aria-pressed={isInWatchlist}
                 data-testid="detail-watchlist-btn"
                 className={cn(
-                  "h-10 px-4 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-75",
+                  "min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-4 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-75",
                   isInWatchlist
                     ? "bg-primary text-primary-foreground"
                     : "bg-foreground text-background hover:opacity-90"
@@ -293,9 +292,10 @@ export function MovieEditorialHero({
                 type="button"
                 disabled={pendingAction === "watched"}
                 onClick={onToggleWatched}
+                aria-pressed={isWatched}
                 data-testid="detail-watched-btn"
                 className={cn(
-                  "h-10 px-3.5 rounded-lg border text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-75",
+                  "min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-3.5 rounded-lg border text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-75",
                   isWatched
                     ? "bg-primary/15 border-primary/40 text-primary"
                     : "bg-card border-border text-foreground hover:border-primary/40"
@@ -319,10 +319,11 @@ export function MovieEditorialHero({
                 type="button"
                 disabled={pendingAction === "favorite"}
                 onClick={onToggleFavorite}
+                data-testid="detail-favorite-btn"
                 aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
                 aria-pressed={isFavorite}
                 className={cn(
-                  "h-10 px-3 rounded-lg border text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-75",
+                  "min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 h-11 sm:h-10 px-3 rounded-lg border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-75",
                   isFavorite
                     ? "bg-rose-500/15 border-rose-500/40 text-rose-400"
                     : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
@@ -343,7 +344,7 @@ export function MovieEditorialHero({
               <button
                 type="button"
                 onClick={onOpenCollection}
-                className="h-10 px-3.5 rounded-lg bg-card border border-border text-xs sm:text-sm font-medium text-foreground hover:border-primary/40 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-3.5 rounded-lg bg-card border border-border text-xs sm:text-sm font-medium text-foreground hover:border-primary/40 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <FolderPlus className="w-4 h-4 stroke-[1.75]" />
                 <span>Collection</span>
@@ -354,7 +355,7 @@ export function MovieEditorialHero({
                 onClick={onOpenTrailer}
                 data-testid="detail-trailer-btn"
                 className={cn(
-                  "h-10 px-3.5 rounded-lg border text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                  "min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-3.5 rounded-lg border text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
                   hasTrailer
                     ? "bg-card border-border text-foreground hover:border-primary/40"
                     : "bg-card/60 border-border text-muted-foreground hover:text-foreground"

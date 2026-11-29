@@ -15,7 +15,7 @@ export default function LicensingPage() {
         {
           heading: "2. Ratings & External Scores",
           body: [
-            "User personal ratings belong strictly to the user. Any displayed TMDB community scores or external ratings are sourced only when available and labeled according to their respective data source.",
+            "User personal ratings belong strictly to the user. External ratings (such as IMDb or Letterboxd scores) are displayed only when genuine source data is available and labeled according to their respective data source.",
           ],
         },
         {

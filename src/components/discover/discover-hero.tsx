@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Star, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { formatScore, formatYear } from "@/lib/utils";
+import { formatYear } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import type { Movie } from "@/types";
 
@@ -115,16 +116,20 @@ export function DiscoverHero({
 
             {/* Movie Information Aligned Neatly to Lower-Left */}
             <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 md:p-10 z-10 flex flex-col justify-end gap-3 max-w-3xl">
-              {/* Rating & Release Year */}
+              {/* Verified External Rating & Release Year */}
               <div className="flex items-center gap-2.5 text-xs">
-                {current.vote_average !== undefined && current.vote_average > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-2 py-0.5 shadow-sm">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    <span className="text-white font-semibold">
-                      {formatScore(current.vote_average)}
+                {(() => {
+                  const ext = getVerifiedExternalRatings(current).primary;
+                  if (!ext) return null;
+                  return (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-2 py-0.5 shadow-sm">
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span className="text-white font-semibold">
+                        {ext.shortLabel} {ext.formatted}
+                      </span>
                     </span>
-                  </span>
-                )}
+                  );
+                })()}
                 {current.release_date && (
                   <span className="text-white/80 font-medium">
                     {formatYear(current.release_date)}

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { tmdbFetch } from "@/lib/tmdb-service";
 import { getTmdbImageUrl } from "@/lib/image-util";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import type { Movie, Collection } from "@/types";
 
 interface CollectionDetailSheetProps {
@@ -372,15 +373,31 @@ export function CollectionDetailSheet({
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
 
-                      {/* Score Badge */}
-                      {movie.vote_average && Number(movie.vote_average) > 0 && (
-                        <div
-                          title="TMDB Community Score"
-                          className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#FBBF24]"
-                        >
-                          ★ TMDB {Number(movie.vote_average).toFixed(1)}
-                        </div>
-                      )}
+                      {/* Distinct Personal or Verified External Score Badge */}
+                      {(() => {
+                        const ext = getVerifiedExternalRatings(movie).primary;
+                        if (movie.rating) {
+                          return (
+                            <div
+                              title="Your Personal Cineaste Rating"
+                              className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#00D878]"
+                            >
+                              ★ {movie.rating}/10
+                            </div>
+                          );
+                        }
+                        if (ext) {
+                          return (
+                            <div
+                              title={`Verified ${ext.source} Rating`}
+                              className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#FBBF24]"
+                            >
+                              ★ {ext.shortLabel} {ext.formatted}
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()}
                     </div>
 
                     {/* Metadata Footer */}

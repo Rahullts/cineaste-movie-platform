@@ -26,7 +26,7 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "updated", label: "Recently updated" },
   { value: "title", label: "Title (A-Z)" },
   { value: "year", label: "Release year" },
-  { value: "rating", label: "TMDB rating" },
+  { value: "rating", label: "Your rating" },
   { value: "runtime", label: "Runtime" },
 ];
 

@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
+import { ProxiedImage } from "@/components/ui/proxied-image";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { useUser } from "@/lib/user-context";
 import { formatRuntime, cn } from "@/lib/utils";
@@ -282,8 +283,9 @@ export function MovieDossierDetails({
           {isLongOverview && (
             <button
               type="button"
+              aria-expanded={isOverviewExpanded}
               onClick={onToggleOverview}
-              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+              className="min-h-[36px] sm:min-h-0 -my-1.5 sm:my-0 py-1.5 sm:py-0 text-xs font-medium text-primary hover:underline cursor-pointer inline-flex items-center"
             >
               {isOverviewExpanded ? "Show less" : "Read full synopsis"}
             </button>
@@ -362,11 +364,14 @@ export function MovieDossierDetails({
                           className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-elevated border border-border text-xs text-foreground"
                         >
                           {logoUrl && (
-                            <img
-                              src={logoUrl}
-                              alt={p.provider_name}
-                              className="w-5 h-5 rounded object-cover"
-                            />
+                            <span className="w-5 h-5 rounded overflow-hidden shrink-0">
+                              <ProxiedImage
+                                src={logoUrl}
+                                alt={p.provider_name}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                            </span>
                           )}
                           <span className="font-medium truncate max-w-[120px]">
                             {p.provider_name}
@@ -437,7 +442,7 @@ export function MovieDossierDetails({
                   type="button"
                   data-testid="view-all-cast-btn"
                   onClick={() => setIsCastModalOpen(true)}
-                  className="h-8 px-3 rounded-lg bg-card border border-border hover:border-primary/40 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 sm:h-8 px-3 rounded-lg bg-card border border-border hover:border-primary/40 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Users className="w-3.5 h-3.5 text-primary" />
                   <span>View All Cast &amp; Crew</span>
@@ -460,18 +465,17 @@ export function MovieDossierDetails({
                 const cardInner = (
                   <div className="shrink-0 w-[132px] sm:w-[146px] group space-y-2">
                     <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-elevated border border-border group-hover:border-primary/40 transition-colors">
-                      {profileUrl ? (
-                        <img
-                          src={profileUrl}
-                          alt={actor.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full grid place-items-center text-muted-foreground">
-                          <User className="w-6 h-6 opacity-40" />
-                        </div>
-                      )}
+                      <ProxiedImage
+                        src={profileUrl}
+                        alt={actor.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
+                        fallback={
+                          <div className="w-full h-full grid place-items-center text-muted-foreground">
+                            <User className="w-6 h-6 opacity-40" />
+                          </div>
+                        }
+                      />
                       <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#090C0D]/80 text-[10px] font-medium text-[#E9E7DE] tabular-nums">
                         {billing}
                       </span>
@@ -593,19 +597,25 @@ export function MovieDossierDetails({
               type="button"
               onClick={() => castDialogRef.current?.close()}
               aria-label="Close credits modal"
-              className="w-9 h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] border border-[rgba(233,231,222,0.09)] grid place-items-center cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] border border-[rgba(233,231,222,0.09)] grid place-items-center cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Modal Tab Strip */}
-          <div className="px-5 pt-2 border-b border-[rgba(233,231,222,0.09)] flex items-center gap-2 bg-[#101715]">
+          <div
+            role="tablist"
+            aria-label="Credits Section"
+            className="px-5 pt-2 border-b border-[rgba(233,231,222,0.09)] flex items-center gap-2 bg-[#101715]"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={modalTab === "cast"}
               onClick={() => setModalTab("cast")}
               className={cn(
-                "px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer",
+                "min-h-[44px] sm:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer",
                 modalTab === "cast"
                   ? "border-[#35D18A] text-[#35D18A]"
                   : "border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
@@ -615,9 +625,11 @@ export function MovieDossierDetails({
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={modalTab === "crew"}
               onClick={() => setModalTab("crew")}
               className={cn(
-                "px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer",
+                "min-h-[44px] sm:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer",
                 modalTab === "crew"
                   ? "border-[#35D18A] text-[#35D18A]"
                   : "border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
@@ -638,13 +650,17 @@ export function MovieDossierDetails({
                   const rowContent = (
                     <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 transition-colors">
                       <div className="w-11 h-14 rounded-lg overflow-hidden bg-[#090C0D] shrink-0">
-                        {img ? (
-                          <img src={img} alt={actor.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
-                            <User className="w-4 h-4 opacity-50" />
-                          </div>
-                        )}
+                        <ProxiedImage
+                          src={img}
+                          alt={actor.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top"
+                          fallback={
+                            <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
+                              <User className="w-4 h-4 opacity-50" />
+                            </div>
+                          }
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-[#E9E7DE] truncate">

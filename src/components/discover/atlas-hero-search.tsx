@@ -11,6 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { DiscoverFiltersDialog } from "@/components/discover/discover-filters-dialog";
+import { ProxiedImage } from "@/components/ui/proxied-image";
 import type { DiscoverFilterState } from "@/lib/constants/discover-filters";
 import { formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -137,7 +138,7 @@ export function AtlasHeroSearch({
           className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/60 dark:from-[#090C0D]/95 dark:via-[#101715]/88 dark:to-[#101715]/75 pointer-events-none"
         />
 
-        <div className="relative z-10 p-5 sm:p-7 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
+        <div className="relative z-10 p-4 sm:p-7 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
           {/* Left Editorial Headline + Single Command Search */}
           <div className="flex-1 min-w-0 max-w-2xl space-y-4">
             <div className="space-y-1.5">
@@ -154,10 +155,10 @@ export function AtlasHeroSearch({
 
             {/* Single Unified Command Search Control */}
             <div className="space-y-2.5">
-              <div className="w-full flex items-center gap-1.5 min-h-[46px] px-3 py-1 rounded-xl bg-background/90 dark:bg-[#090C0D]/90 border border-border focus-within:border-primary/50 transition-colors shadow-sm">
+              <div className="w-full flex items-center gap-0.5 sm:gap-1.5 min-h-[50px] sm:min-h-[46px] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-xl bg-background/90 dark:bg-[#090C0D]/90 border border-border focus-within:border-primary/50 transition-colors shadow-sm">
                 <form
                   onSubmit={onSearchSubmit}
-                  className="flex-1 min-w-0 flex items-center gap-2"
+                  className="flex-1 min-w-0 flex items-center gap-1 sm:gap-2"
                 >
                   {isAiMode ? (
                     <SlidersHorizontal className="w-4 h-4 text-primary shrink-0 stroke-[1.75]" />
@@ -190,7 +191,7 @@ export function AtlasHeroSearch({
                         onClearVoice();
                       }}
                       aria-label="Clear search"
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="min-w-[40px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:p-1.5 rounded-lg text-muted-foreground hover:text-foreground grid place-items-center cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5 stroke-[1.75]" />
                     </button>
@@ -202,30 +203,39 @@ export function AtlasHeroSearch({
                     aria-pressed={isAiMode}
                     onClick={onToggleAiMode}
                     title={isAiMode ? "AI Mood active" : "Enable AI Mood search"}
-                    className={cn(
-                      "h-8 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
-                      isAiMode
-                        ? "bg-primary text-primary-foreground font-semibold"
-                        : "bg-elevated hover:bg-accent text-muted-foreground hover:text-foreground"
-                    )}
+                    className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center rounded-lg cursor-pointer shrink-0 group/ai"
                   >
-                    <SlidersHorizontal className="w-3.5 h-3.5 stroke-[1.75]" />
-                    <span className="hidden sm:inline">AI Mood</span>
+                    <span
+                      className={cn(
+                        "h-8 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors",
+                        isAiMode
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "bg-elevated group-hover/ai:bg-accent text-muted-foreground group-hover/ai:text-foreground"
+                      )}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5 stroke-[1.75]" />
+                      <span className="hidden sm:inline">AI Mood</span>
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={onToggleVoice}
                     aria-label={isListeningVoice ? "Stop voice search" : "Voice search"}
+                    aria-pressed={isListeningVoice}
                     title={isListeningVoice ? "Stop voice listening" : "Voice search"}
-                    className={cn(
-                      "w-8 h-8 rounded-lg grid place-items-center transition-colors cursor-pointer shrink-0",
-                      isListeningVoice
-                        ? "bg-rose-500 text-white animate-pulse"
-                        : "text-muted-foreground hover:text-foreground hover:bg-elevated"
-                    )}
+                    className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-lg cursor-pointer shrink-0 group/mic"
                   >
-                    <Mic className="w-4 h-4 stroke-[1.75]" />
+                    <span
+                      className={cn(
+                        "w-8 h-8 rounded-lg grid place-items-center transition-colors",
+                        isListeningVoice
+                          ? "bg-rose-500 text-white animate-pulse"
+                          : "text-muted-foreground group-hover/mic:text-foreground group-hover/mic:bg-elevated"
+                      )}
+                    >
+                      <Mic className="w-4 h-4 stroke-[1.75]" />
+                    </span>
                   </button>
                 </form>
 
@@ -238,7 +248,7 @@ export function AtlasHeroSearch({
               </div>
 
               {/* Compact Quick Suggestions + Persisted Recent Searches */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-y-1.5 text-xs text-muted-foreground">
                 {recentSearches.length > 0 && (
                   <>
                     <span className="mr-0.5 text-foreground/80">Recent:</span>
@@ -247,9 +257,11 @@ export function AtlasHeroSearch({
                         key={`recent-${recent}`}
                         type="button"
                         onClick={() => onQuickQuery(recent, false)}
-                        className="px-2.5 py-1 rounded-md bg-primary/10 border border-primary/25 hover:border-primary/50 text-xs text-primary transition-colors cursor-pointer"
+                        className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-md cursor-pointer group/chip"
                       >
-                        {recent}
+                        <span className="px-2.5 py-1.5 sm:py-1 rounded-md bg-primary/10 border border-primary/25 group-hover/chip:border-primary/50 text-xs text-primary transition-colors">
+                          {recent}
+                        </span>
                       </button>
                     ))}
                     {onClearRecentSearches && (
@@ -257,7 +269,7 @@ export function AtlasHeroSearch({
                         type="button"
                         onClick={onClearRecentSearches}
                         aria-label="Clear recent searches"
-                        className="px-1.5 py-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer mr-1"
+                        className="min-h-[40px] sm:min-h-0 px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer mr-1 inline-flex items-center"
                       >
                         Clear
                       </button>
@@ -270,9 +282,11 @@ export function AtlasHeroSearch({
                     key={hint.label}
                     type="button"
                     onClick={() => onQuickQuery(hint.query, hint.ai)}
-                    className="px-2.5 py-1 rounded-md bg-background/70 dark:bg-[#171F1C]/80 hover:bg-accent border border-border text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-md cursor-pointer group/hint"
                   >
-                    {hint.label}
+                    <span className="px-2.5 py-1.5 sm:py-1 rounded-md bg-background/70 dark:bg-[#171F1C]/80 group-hover/hint:bg-accent border border-border text-xs text-muted-foreground group-hover/hint:text-foreground transition-colors">
+                      {hint.label}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -328,9 +342,10 @@ export function AtlasHeroSearch({
                       idx === 2 && "-translate-y-1.5"
                     )}
                   >
-                    <img
+                    <ProxiedImage
                       src={`/api/image?path=${encodeURIComponent(m.poster_path || "")}&w=342`}
                       alt={m.title}
+                      loading="eager"
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#090C0D]/90 via-transparent to-transparent opacity-80" />
@@ -374,9 +389,10 @@ export function AtlasHeroSearch({
               <button
                 key={cat.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onSelectCategory(cat.id)}
                 className={cn(
-                  "relative inline-flex items-center gap-1.5 px-3 py-2 rounded-t-lg text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0",
+                  "relative inline-flex items-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-t-lg text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0",
                   active
                     ? "text-primary bg-primary/[0.07]"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"

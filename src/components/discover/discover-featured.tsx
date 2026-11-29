@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Star, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { formatScore, formatYear } from "@/lib/utils";
+import { formatYear } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import type { Movie } from "@/types";
@@ -121,14 +122,18 @@ export function DiscoverFeatured({
               <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-7 md:p-8 z-20 flex flex-col justify-end gap-2.5 max-w-2xl">
                 {/* Essential Metadata: Rating, Release Year, Genre */}
                 <div className="flex items-center flex-wrap gap-2 text-xs">
-                  {movie.vote_average !== undefined && movie.vote_average > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-2 py-0.5 border border-[#FBBF24]/20 shadow-sm">
-                      <Star className="w-3.5 h-3.5 fill-current" />
-                      <span className="text-[#F3F4F6] font-semibold">
-                        {formatScore(movie.vote_average)}
+                  {(() => {
+                    const ext = getVerifiedExternalRatings(movie).primary;
+                    if (!ext) return null;
+                    return (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-2 py-0.5 border border-[#FBBF24]/20 shadow-sm">
+                        <Star className="w-3.5 h-3.5 fill-current" />
+                        <span className="text-[#F3F4F6] font-semibold">
+                          {ext.shortLabel} {ext.formatted}
+                        </span>
                       </span>
-                    </span>
-                  )}
+                    );
+                  })()}
                   {movie.release_date && (
                     <span className="text-[#F3F4F6]/90 font-medium px-1">
                       {formatYear(movie.release_date)}

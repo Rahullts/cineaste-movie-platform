@@ -12,7 +12,8 @@ import {
   Compass,
   Heart,
 } from "lucide-react";
-import { formatScore, formatYear, cn } from "@/lib/utils";
+import { formatYear, cn } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { tmdbFetch } from "@/lib/tmdb-service";
 import type { Movie } from "@/types";
 
@@ -170,7 +171,7 @@ export function WatchNextHero({
     activeMovie?.overview ||
     "Jerry Lundegaard is a small-town Minnesota car salesman deeply in debt and willing to do almost anything to get out. Police chief Marge Gunderson discovers a string of violent crimes as Jerry's schemes spiral out of control.";
   const releaseYear = formatYear(enriched?.release_date || activeMovie?.release_date) || "1996";
-  const tmdbScore = enriched?.vote_average || activeMovie?.vote_average || 7.8;
+  const externalRating = getVerifiedExternalRatings(enriched ?? activeMovie).primary;
 
   const handleToggleWatchlistClick = () => {
     if (onRemoveFromWatchlist && activeMovie.tmdb_id) {
@@ -249,18 +250,21 @@ export function WatchNextHero({
             {activeMovie.title}
           </h2>
 
-          {/* Metadata Row: ★ 7.8 TMDB 1996 1h 38m Crime Drama Thriller */}
+          {/* Metadata Row */}
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-semibold text-white/90">
-            <div className="flex items-center gap-1 text-[#F59E0B]">
-              <Star className="w-3.5 h-3.5 fill-[#F59E0B] stroke-[#F59E0B]" />
-              <span className="font-bold text-white tabular-nums">
-                {formatScore(tmdbScore)}
-              </span>
-            </div>
-
-            <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-white/10 text-[#A78BFA] border border-white/10">
-              TMDB
-            </span>
+            {externalRating && (
+              <>
+                <div className="flex items-center gap-1 text-[#F59E0B]">
+                  <Star className="w-3.5 h-3.5 fill-[#F59E0B] stroke-[#F59E0B]" />
+                  <span className="font-bold text-white tabular-nums">
+                    {externalRating.formatted}
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-white/10 text-[#E9E7DE] border border-white/10">
+                  {externalRating.source}
+                </span>
+              </>
+            )}
 
             {releaseYear && <span className="text-white/80">{releaseYear}</span>}
 

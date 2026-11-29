@@ -21,6 +21,8 @@ import { getTmdbImageUrl } from "@/lib/image-util";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { useLibrary } from "@/lib/library-store";
 import { CineasteLogo } from "@/components/ui/cineaste-logo";
+import { ProxiedImage } from "@/components/ui/proxied-image";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import type { Movie } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -399,24 +401,24 @@ function MovieCommandDockContent({
     >
       <div className="w-full max-h-[82vh] sm:max-h-[465px] flex flex-col rounded-t-2xl sm:rounded-xl bg-[#101715] border border-[rgba(233,231,222,0.12)] text-[#E9E7DE] shadow-[0_24px_72px_rgba(0,0,0,0.85)] overflow-hidden">
         {/* Minimal Command Dock Header */}
-        <div className="px-4 py-2.5 flex items-center justify-between gap-3 border-b border-[rgba(233,231,222,0.09)] bg-[#101715] shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3 border-b border-[rgba(233,231,222,0.09)] bg-[#101715] shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <CineasteLogo size={16} themeMode="dark" />
             <h1
               id="quick-add-title"
-              className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#A6B2A8] truncate"
+              className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.06em] sm:tracking-[0.16em] text-[#A6B2A8] whitespace-nowrap"
             >
               Quick Add to Watchlist
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onSwitchToCapture}
-              className="h-7 px-2.5 rounded-lg bg-[#35D18A]/12 hover:bg-[#35D18A]/20 border border-[#35D18A]/25 text-[11px] font-medium text-[#35D18A] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[38px] sm:min-h-0 h-9 sm:h-7 px-2 sm:px-2.5 rounded-lg bg-[#35D18A]/12 hover:bg-[#35D18A]/20 border border-[#35D18A]/25 text-[10.5px] sm:text-[11px] font-medium text-[#35D18A] inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Link2 className="w-3 h-3" />
+              <Link2 className="w-3 h-3 shrink-0" />
               <span>Capture Link</span>
             </button>
 
@@ -424,10 +426,10 @@ function MovieCommandDockContent({
               type="button"
               onClick={onClose}
               aria-label="Close quick add"
-              className="h-7 px-2 rounded-lg text-[11px] text-[#A6B2A8] hover:text-[#E9E7DE] hover:bg-[#171F1C] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="min-h-[38px] min-w-[40px] sm:min-h-0 sm:min-w-0 h-9 sm:h-7 px-1.5 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] text-[#A6B2A8] hover:text-[#E9E7DE] hover:bg-[#171F1C] inline-flex items-center justify-center gap-0.5 sm:gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
               <span>ESC</span>
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
         </div>
@@ -611,17 +613,17 @@ function MovieCommandDockContent({
                       className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
                     >
                       <div className="w-8 h-12 rounded overflow-hidden bg-[#090C0D] border border-[rgba(233,231,222,0.09)] shrink-0">
-                        {posterUrl ? (
-                          <img
-                            src={posterUrl}
-                            alt={film.title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
-                            <Film className="w-3.5 h-3.5" />
-                          </div>
-                        )}
+                        <ProxiedImage
+                          src={posterUrl}
+                          alt={film.title}
+                          loading="eager"
+                          className="w-full h-full object-cover"
+                          fallback={
+                            <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
+                              <Film className="w-3.5 h-3.5" />
+                            </div>
+                          }
+                        />
                       </div>
 
                       <div className="min-w-0 flex-1">
@@ -630,15 +632,16 @@ function MovieCommandDockContent({
                           <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-70 shrink-0 transition-opacity" />
                         </p>
                         <p className="text-xs text-[#A6B2A8] truncate mt-0.5 tabular-nums">
-                          {[
-                            year,
-                            genreText,
-                            film.vote_average && Number(film.vote_average) > 0
-                              ? `TMDB ${Number(film.vote_average).toFixed(1)}`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" • ") || "Feature Film"}
+                          {(() => {
+                            const ext = getVerifiedExternalRatings(film).primary;
+                            return [
+                              year,
+                              genreText,
+                              ext ? `${ext.shortLabel} ${ext.formatted}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" • ") || "Feature Film";
+                          })()}
                         </p>
                       </div>
                     </button>

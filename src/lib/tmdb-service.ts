@@ -60,6 +60,12 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
         release_date: item.release_date || item.first_air_date || "",
         vote_average: item.vote_average ?? 0,
         vote_count: item.vote_count ?? 0,
+        ...(typeof item.imdb_rating === "number" && item.imdb_rating > 0
+          ? { imdb_rating: item.imdb_rating }
+          : {}),
+        ...(typeof item.letterboxd_rating === "number" && item.letterboxd_rating > 0
+          ? { letterboxd_rating: item.letterboxd_rating }
+          : {}),
         genre_ids: item.genre_ids || [],
         runtime: item.runtime || null,
       })),

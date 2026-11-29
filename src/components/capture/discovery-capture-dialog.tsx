@@ -189,7 +189,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
             type="button"
             onClick={onClose}
             aria-label="Close capture dialog"
-            className="w-9 h-9 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 text-[#A6B2A8] hover:text-[#E9E7DE] grid place-items-center transition-colors shrink-0 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 text-[#A6B2A8] hover:text-[#E9E7DE] grid place-items-center transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -248,7 +248,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                   setRawInput(sample);
                   void runCapture({ input: sample });
                 }}
-                className="px-2.5 py-1 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 text-[#E9E7DE] transition cursor-pointer"
+                className="min-h-[36px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 text-[#E9E7DE] transition cursor-pointer inline-flex items-center"
               >
                 {sample}
               </button>
@@ -357,7 +357,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                       >
                         <div className="relative w-11 h-16 rounded-lg overflow-hidden bg-[#090C0D] shrink-0">
                           {poster ? (
-                            <Image src={poster} alt={cand.title} fill sizes="44px" className="object-cover" />
+                            <Image src={poster} alt={cand.title} fill sizes="44px" loading="eager" className="object-cover" />
                           ) : (
                             <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
                               <Film className="w-4 h-4" />
@@ -386,9 +386,10 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                         <button
                           type="button"
                           disabled={isSaving || inWatchlist}
+                          aria-pressed={inWatchlist}
                           onClick={() => void handleSaveFilm(cand, false)}
                           className={cn(
-                            "h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer",
+                            "min-h-[44px] sm:min-h-0 h-10 sm:h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer",
                             inWatchlist
                               ? "bg-[#35D18A]/15 text-[#35D18A] cursor-default"
                               : "bg-[#35D18A] hover:brightness-110 text-[#07140E]"
@@ -412,9 +413,10 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                         <button
                           type="button"
                           disabled={isSaving || isWatched}
+                          aria-pressed={isWatched}
                           onClick={() => void handleSaveFilm(cand, true)}
                           className={cn(
-                            "h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border border-[rgba(233,231,222,0.12)] transition cursor-pointer",
+                            "min-h-[44px] sm:min-h-0 h-10 sm:h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border border-[rgba(233,231,222,0.12)] transition cursor-pointer",
                             isWatched
                               ? "bg-[#101715] text-[#35D18A] border-[#35D18A]/30 cursor-default"
                               : "bg-[#101715] hover:border-[#35D18A]/40 text-[#E9E7DE]"

@@ -10,7 +10,8 @@ import {
   Film,
   CheckCircle2,
 } from "lucide-react";
-import { formatScore, formatYear, formatRuntime } from "@/lib/utils";
+import { formatYear, formatRuntime } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import {
   VaultMark,
@@ -144,35 +145,35 @@ export function WatchlistListView({
               </div>
             </div>
 
-            {/* Distinct Personal Cineaste Rating vs Accurately Labeled External / TMDB Score */}
+            {/* Distinct Personal Cineaste Rating vs Verified External Rating (IMDb / Letterboxd only) */}
             <div className="shrink-0 flex items-center gap-3">
-              {movie.rating ? (
-                <div
-                  title="Your Personal Cineaste Rating"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs sm:text-sm font-semibold tabular-nums"
-                >
-                  <Star className="w-3.5 h-3.5 fill-current" />
-                  <span>{movie.rating}/10</span>
-                </div>
-              ) : (movie.imdb_rating || 0) > 0 ? (
-                <div
-                  title="IMDb Rating"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated border border-border text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
-                >
-                  <Star className="w-3.5 h-3.5 fill-current" />
-                  <span className="text-[11px] text-muted-foreground">IMDb</span>
-                  <span>{formatScore(movie.imdb_rating)}</span>
-                </div>
-              ) : (movie.vote_average || 0) > 0 ? (
-                <div
-                  title="TMDB Community Score"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated border border-border text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
-                >
-                  <Star className="w-3.5 h-3.5 fill-current" />
-                  <span className="text-[11px] text-muted-foreground">TMDB</span>
-                  <span>{formatScore(movie.vote_average)}</span>
-                </div>
-              ) : null}
+              {(() => {
+                const ext = getVerifiedExternalRatings(movie).primary;
+                if (movie.rating) {
+                  return (
+                    <div
+                      title="Your Personal Cineaste Rating"
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs sm:text-sm font-semibold tabular-nums"
+                    >
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span>{movie.rating}/10</span>
+                    </div>
+                  );
+                }
+                if (ext) {
+                  return (
+                    <div
+                      title={`Verified ${ext.source} Rating`}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated border border-border text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
+                    >
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span className="text-[11px] text-muted-foreground">{ext.shortLabel}</span>
+                      <span>{ext.formatted}</span>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
 
               {/* Unified Status Pill */}
               <span
@@ -189,8 +190,10 @@ export function WatchlistListView({
                 <button
                   type="button"
                   onClick={() => onToggleFavorite(movie)}
+                  aria-label={movie.is_favorite ? `Remove ${movie.title} from Favorites` : `Add ${movie.title} to Favorites`}
+                  aria-pressed={Boolean(movie.is_favorite)}
                   title={movie.is_favorite ? "Remove from favorites" : "Mark as favorite"}
-                  className={`w-8 h-8 rounded-lg grid place-items-center transition cursor-pointer ${
+                  className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg grid place-items-center transition cursor-pointer ${
                     movie.is_favorite
                       ? "text-rose-400 bg-rose-500/15"
                       : "text-muted-foreground hover:text-rose-400 hover:bg-elevated"
@@ -207,8 +210,10 @@ export function WatchlistListView({
               <button
                 type="button"
                 onClick={() => onToggleWatched(movie)}
+                aria-label={movie.status === "watched" ? `Mark ${movie.title} as Unwatched` : `Mark ${movie.title} as Watched`}
+                aria-pressed={movie.status === "watched"}
                 title={movie.status === "watched" ? "Mark as unwatched" : "Mark as watched"}
-                className={`w-8 h-8 rounded-lg grid place-items-center transition cursor-pointer ${
+                className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg grid place-items-center transition cursor-pointer ${
                   movie.status === "watched"
                     ? "text-primary bg-primary/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-elevated"
@@ -220,8 +225,9 @@ export function WatchlistListView({
               <button
                 type="button"
                 onClick={() => onOpenDetail(movie)}
+                aria-label={`View details for ${movie.title}`}
                 title="View Details"
-                className="w-8 h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-foreground hover:bg-elevated transition cursor-pointer"
+                className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-foreground hover:bg-elevated transition cursor-pointer"
               >
                 <Info className="w-4 h-4" />
               </button>
@@ -229,8 +235,9 @@ export function WatchlistListView({
               <button
                 type="button"
                 onClick={() => onRemove(mId)}
+                aria-label={`Remove ${movie.title}`}
                 title="Remove film"
-                className="w-8 h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
+                className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

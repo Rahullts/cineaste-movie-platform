@@ -183,6 +183,8 @@ export default function PersonDetailClient({ id }: { id: string }) {
             <img
               src={portraitUrl}
               alt={person.name}
+              loading="eager"
+              fetchPriority="high"
               onError={() => {
                 if (portraitIdx < portraitCandidates.length - 1) {
                   setPortraitIdx((i) => i + 1);
@@ -313,9 +315,10 @@ export default function PersonDetailClient({ id }: { id: string }) {
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={roleFilter === tab.id}
                   onClick={() => setRoleFilter(tab.id)}
                   className={cn(
-                    "px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer",
+                    "min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer",
                     roleFilter === tab.id
                       ? "bg-[#00D878] text-black"
                       : "text-muted-foreground hover:text-foreground"

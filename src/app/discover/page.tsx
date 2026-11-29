@@ -1032,6 +1032,7 @@ function DiscoverContent() {
                 title={`Because You Watched ${personalizedAnchor.title}`}
                 subtitle="Titles sharing emotional register, craft, or thematic DNA."
                 movies={personalizedRecs}
+                prioritize
                 onOpenDetail={handleOpenDetail}
                 onToggleWatchlist={handleToggleWatchlist}
                 onToggleFavorite={(m) => library.toggleFavorite(m)}
@@ -1047,6 +1048,7 @@ function DiscoverContent() {
               subtitle="The titles audiences and critics are revisiting this week."
               movies={trendingMovies.length > 6 ? trendingMovies.slice(3) : trendingMovies}
               isLoading={isLoadingSections}
+              prioritize={!personalizedAnchor || personalizedRecs.length === 0}
               onOpenDetail={handleOpenDetail}
               onToggleWatchlist={handleToggleWatchlist}
               onToggleFavorite={(m) => library.toggleFavorite(m)}

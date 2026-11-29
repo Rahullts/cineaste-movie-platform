@@ -3,7 +3,8 @@
 import * as React from "react";
 import Image from "next/image";
 import { Star, Play, Plus, Check, Info } from "lucide-react";
-import { formatScore, formatYear } from "@/lib/utils";
+import { formatYear } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import type { Movie } from "@/types";
 
 interface DashboardHeroProps {
@@ -227,21 +228,30 @@ export function DashboardHero({
             {current.stylizedTitle || current.title}
           </h1>
 
-          {/* Metadata Row: ⭐ 7.4  •  2026  •  MOVIE */}
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-[#D1D5DB]">
-            <div className="flex items-center gap-1.5">
-              <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F59E0B] fill-[#F59E0B]" />
-              <span className="font-semibold text-white tabular-nums">
-                {formatScore(current.vote_average)}
-              </span>
-            </div>
-            <span className="text-[#6B7280]">•</span>
-            <span className="text-white font-medium">{formatYear(current.release_date)}</span>
-            <span className="text-[#6B7280]">•</span>
-            <span className="text-[11px] sm:text-xs font-mono font-bold tracking-widest text-[#9CA3AF] uppercase">
-              {current.format}
-            </span>
-          </div>
+          {/* Metadata Row */}
+          {(() => {
+            const ext = getVerifiedExternalRatings(current as any).primary;
+            return (
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-[#D1D5DB]">
+                {ext && (
+                  <>
+                    <div className="flex items-center gap-1.5">
+                      <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F59E0B] fill-[#F59E0B]" />
+                      <span className="font-semibold text-white tabular-nums">
+                        {ext.shortLabel} {ext.formatted}
+                      </span>
+                    </div>
+                    <span className="text-[#6B7280]">•</span>
+                  </>
+                )}
+                <span className="text-white font-medium">{formatYear(current.release_date)}</span>
+                <span className="text-[#6B7280]">•</span>
+                <span className="text-[11px] sm:text-xs font-mono font-bold tracking-widest text-[#9CA3AF] uppercase">
+                  {current.format}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Synopsis / Description */}
           <p className="text-xs sm:text-sm md:text-[15px] text-[#D1D5DB] leading-relaxed max-w-xl line-clamp-3 font-normal drop-shadow-sm">

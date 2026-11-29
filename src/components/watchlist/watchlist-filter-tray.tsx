@@ -30,7 +30,7 @@ interface WatchlistFilterTrayProps {
 
 /**
  * Cineaste Personal Film Archive — Collapsible Filter Tray
- * Compact dropdown selectors for Genre, Release Year, Runtime, TMDB Rating, and Favorites.
+ * Compact dropdown selectors for Genre, Release Year, Runtime, Your Rating, and Favorites.
  */
 export function WatchlistFilterTray({
   isOpen,
@@ -101,13 +101,13 @@ export function WatchlistFilterTray({
         />
 
         <BrandedSelect
-          label="TMDB Score"
+          label="Your Rating"
           showLabel
           className="flex-col items-stretch gap-1.5"
           value={filters.minRating}
           onChange={(val) => onChange({ minRating: val })}
           options={[
-            { value: "", label: "Any Score" },
+            { value: "", label: "Any Rating" },
             { value: "7", label: "7+ ★" },
             { value: "8", label: "8+ ★" },
             { value: "9", label: "9+ ★" },

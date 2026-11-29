@@ -239,6 +239,7 @@ export function TopNav({
             <Link
               key={item.href}
               href={item.href}
+              aria-current={item.active ? "page" : undefined}
               className={cn(
                 "relative px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap",
                 item.active

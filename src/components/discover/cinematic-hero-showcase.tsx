@@ -15,7 +15,8 @@ import {
   Calendar,
   Film,
 } from "lucide-react";
-import { formatScore, formatYear } from "@/lib/utils";
+import { formatYear } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import type { Movie } from "@/types";
@@ -311,20 +312,27 @@ export function CinematicHeroShowcase({
               </Link>
 
               {/* Metadata Row */}
-              <div className="flex items-center flex-wrap gap-2 text-xs sm:text-sm text-[#9496A1] font-medium pt-0.5">
-                {current.vote_average !== undefined && current.vote_average > 0 && (
-                  <span className="inline-flex items-center gap-1 font-bold text-white">
-                    <Star className="w-3.5 h-3.5 fill-[#FBBF24] text-[#FBBF24]" />
-                    <span>{formatScore(current.vote_average)}</span>
-                  </span>
-                )}
-                <span>|</span>
-                <span className="text-white/90">
-                  {formatYear(current.release_date)}
-                </span>
-                <span>|</span>
-                <span className="text-[#9496A1] truncate">{genreNames}</span>
-              </div>
+              {(() => {
+                const ext = getVerifiedExternalRatings(current).primary;
+                return (
+                  <div className="flex items-center flex-wrap gap-2 text-xs sm:text-sm text-[#9496A1] font-medium pt-0.5">
+                    {ext && (
+                      <>
+                        <span className="inline-flex items-center gap-1 font-bold text-white">
+                          <Star className="w-3.5 h-3.5 fill-[#FBBF24] text-[#FBBF24]" />
+                          <span>{ext.shortLabel} {ext.formatted}</span>
+                        </span>
+                        <span>|</span>
+                      </>
+                    )}
+                    <span className="text-white/90">
+                      {formatYear(current.release_date)}
+                    </span>
+                    <span>|</span>
+                    <span className="text-[#9496A1] truncate">{genreNames}</span>
+                  </div>
+                );
+              })()}
 
               {/* Synopsis */}
               {current.overview && (

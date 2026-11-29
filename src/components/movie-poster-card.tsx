@@ -5,7 +5,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Bookmark, Check, CheckCircle2, Eye, Film, Heart, Plus, Star } from "lucide-react";
 import { useLibrary } from "@/lib/library-store";
-import { formatScore, formatYear, cn } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
 
 export interface MoviePosterCardProps {
@@ -26,6 +27,8 @@ export interface MoviePosterCardProps {
   strictRatingSource?: boolean;
   /** Show Watched / Rate trigger inside poster quick actions */
   enableWatchedAction?: boolean;
+  /** Explicitly elevate fetchpriority for visible above-the-fold LCP cards only */
+  prioritize?: boolean;
   onOpenDetail?: (movie: Movie) => void;
   onToggleWatchlist?: (movie: Movie) => void;
   onToggleWatched?: (movie: Movie) => void;
@@ -53,8 +56,9 @@ export function MoviePosterCard({
   isWatched,
   showActions = true,
   editorialDashboard = false,
-  strictRatingSource = false,
+  strictRatingSource: _strictRatingSource = true,
   enableWatchedAction = false,
+  prioritize = false,
   onOpenDetail,
   onToggleWatchlist,
   onToggleWatched,
@@ -63,6 +67,7 @@ export function MoviePosterCard({
 }: MoviePosterCardProps) {
   const router = useRouter();
   const library = useLibrary();
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
   const [fallbackIdx, setFallbackIdx] = React.useState(0);
   const [hasExhaustedFallbacks, setHasExhaustedFallbacks] = React.useState(false);
   const [isImageLoaded, setIsImageLoaded] = React.useState(false);
@@ -136,13 +141,16 @@ export function MoviePosterCard({
 
   const posterUrl = !hasExhaustedFallbacks ? candidateUrls[fallbackIdx] || null : null;
 
-  const rawImdb = (movie as any)?.imdb_rating;
-  const rawLetterboxd = (movie as any)?.letterboxd_rating;
-  const imdbScore = typeof rawImdb === "number" && rawImdb > 0 ? formatScore(rawImdb) : null;
+  React.useEffect(() => {
+    if (posterUrl && imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setIsImageLoaded(true);
+    }
+  }, [posterUrl]);
+
+  const { primary: verifiedExternalRating } = getVerifiedExternalRatings(movie);
+  const imdbScore = verifiedExternalRating?.source === "IMDb" ? verifiedExternalRating.formatted : null;
   const letterboxdScore =
-    typeof rawLetterboxd === "number" && rawLetterboxd > 0 ? formatScore(rawLetterboxd) : null;
-  const tmdbScore =
-    !strictRatingSource && movie.vote_average ? formatScore(movie.vote_average) : null;
+    verifiedExternalRating?.source === "Letterboxd" ? verifiedExternalRating.formatted : null;
 
   const releaseYear = formatYear(movie.release_date);
 
@@ -237,6 +245,7 @@ export function MoviePosterCard({
               />
             )}
             <Image
+              ref={imgRef}
               src={posterUrl}
               alt={movie.title || "Movie poster"}
               fill
@@ -252,7 +261,8 @@ export function MoviePosterCard({
               )}
               onLoad={() => setIsImageLoaded(true)}
               onError={handleImageError}
-              priority={index < 4}
+              priority={prioritize && index < 2}
+              loading={prioritize && index < 2 ? "eager" : "lazy"}
               decoding="async"
             />
           </>
@@ -285,39 +295,26 @@ export function MoviePosterCard({
           )}
         />
 
-        {/* Upper-Left: Single Accurate Rating Badge */}
+        {/* Upper-Left: Verified External Rating Badge (IMDb / Letterboxd only; hidden when unavailable) */}
         <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5 pointer-events-none">
-          {strictRatingSource ? (
-            imdbScore ? (
-              <span
-                data-testid="card-rating-badge"
-                title="Verified IMDb Rating"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9B949]"
-              >
-                <Star className="w-2.5 h-2.5 fill-current stroke-none" />
-                <span>IMDb {imdbScore}</span>
-              </span>
-            ) : letterboxdScore ? (
-              <span
-                data-testid="card-rating-badge"
-                title="Verified Letterboxd Rating"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9E7DE]"
-              >
-                <span>LB {letterboxdScore}</span>
-              </span>
-            ) : null
-          ) : (
-            tmdbScore && (
-              <span
-                data-testid="card-rating-badge"
-                title="TMDB Community Score"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9B949]"
-              >
-                <Star className="w-2.5 h-2.5 fill-current stroke-none" />
-                <span>{tmdbScore}</span>
-              </span>
-            )
-          )}
+          {imdbScore ? (
+            <span
+              data-testid="card-rating-badge"
+              title="Verified IMDb Rating"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9B949]"
+            >
+              <Star className="w-2.5 h-2.5 fill-current stroke-none" />
+              <span>IMDb {imdbScore}</span>
+            </span>
+          ) : letterboxdScore ? (
+            <span
+              data-testid="card-rating-badge"
+              title="Verified Letterboxd Rating"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium tabular-nums bg-[#090C0D]/80 backdrop-blur-md text-[#E9E7DE]"
+            >
+              <span>LB {letterboxdScore}</span>
+            </span>
+          ) : null}
 
           {isWatchedMovie && !enableWatchedAction && (
             <span
@@ -349,6 +346,7 @@ export function MoviePosterCard({
                 type="button"
                 data-testid="card-watched-btn"
                 onClick={handleWatchedClick}
+                aria-pressed={isWatchedMovie}
                 aria-label={isWatchedMovie ? "Mark as Unwatched" : "Mark as Watched"}
                 title={isWatchedMovie ? "Watched • Click to move to Watchlist" : "Mark as Watched"}
                 className={cn(
@@ -366,6 +364,7 @@ export function MoviePosterCard({
               type="button"
               data-testid="card-watchlist-btn"
               onClick={handleWatchlistClick}
+              aria-pressed={activeWatchlist}
               aria-label={activeWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
               title={activeWatchlist ? "In Watchlist • Click to Remove" : "Add to Watchlist"}
               className={cn(
@@ -386,6 +385,7 @@ export function MoviePosterCard({
               type="button"
               data-testid="card-favorite-btn"
               onClick={handleFavoriteClick}
+              aria-pressed={activeFavorite}
               aria-label={activeFavorite ? "Remove from Favorites" : "Add to Favorites"}
               title={activeFavorite ? "Favorited • Click to Remove" : "Add to Favorites"}
               className={cn(
@@ -447,29 +447,34 @@ export function MoviePosterCard({
           </p>
         )}
 
-        {/* Mobile Compact Touch Actions */}
+        {/* Mobile Compact Touch Actions (44px+ tap area wrapping compact 32px pill) */}
         {showActions && (
           <div
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
             }}
-            className="flex md:hidden items-center justify-between gap-1.5 pt-1"
+            className="flex md:hidden items-center justify-between gap-1.5 pt-0.5"
           >
             {enableWatchedAction && (
               <button
                 type="button"
                 data-testid="card-mobile-watched-btn"
                 onClick={handleWatchedClick}
+                aria-pressed={isWatchedMovie}
                 aria-label={isWatchedMovie ? "Mark as Unwatched" : "Mark as Watched"}
-                className={cn(
-                  "flex-1 h-8 rounded-lg grid place-items-center transition active:scale-95",
-                  isWatchedMovie
-                    ? "bg-primary/20 text-primary"
-                    : "bg-secondary text-foreground hover:bg-accent"
-                )}
+                className="flex-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition group/mw"
               >
-                <Eye className="w-3.5 h-3.5 stroke-[1.75]" />
+                <span
+                  className={cn(
+                    "w-full h-8 rounded-lg grid place-items-center transition-colors",
+                    isWatchedMovie
+                      ? "bg-primary/20 text-primary"
+                      : "bg-secondary text-foreground group-hover/mw:bg-accent"
+                  )}
+                >
+                  <Eye className="w-3.5 h-3.5 stroke-[1.75]" />
+                </span>
               </button>
             )}
 
@@ -477,30 +482,40 @@ export function MoviePosterCard({
               type="button"
               data-testid="card-mobile-watchlist-btn"
               onClick={handleWatchlistClick}
+              aria-pressed={activeWatchlist}
               aria-label={activeWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-              className={cn(
-                "flex-1 h-8 rounded-lg grid place-items-center transition active:scale-95",
-                activeWatchlist
-                  ? "bg-primary/20 text-primary"
-                  : "bg-secondary text-foreground hover:bg-accent"
-              )}
+              className="flex-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition group/mwl"
             >
-              <Bookmark className={cn("w-3.5 h-3.5 stroke-[1.75]", activeWatchlist && "fill-current")} />
+              <span
+                className={cn(
+                  "w-full h-8 rounded-lg grid place-items-center transition-colors",
+                  activeWatchlist
+                    ? "bg-primary/20 text-primary"
+                    : "bg-secondary text-foreground group-hover/mwl:bg-accent"
+                )}
+              >
+                <Bookmark className={cn("w-3.5 h-3.5 stroke-[1.75]", activeWatchlist && "fill-current")} />
+              </span>
             </button>
 
             <button
               type="button"
               data-testid="card-mobile-favorite-btn"
               onClick={handleFavoriteClick}
+              aria-pressed={activeFavorite}
               aria-label={activeFavorite ? "Remove from Favorites" : "Add to Favorites"}
-              className={cn(
-                "flex-1 h-8 rounded-lg grid place-items-center transition active:scale-95",
-                activeFavorite
-                  ? "bg-rose-500/20 text-rose-400"
-                  : "bg-secondary text-foreground hover:bg-accent"
-              )}
+              className="flex-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition group/mfv"
             >
-              <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", activeFavorite && "fill-current")} />
+              <span
+                className={cn(
+                  "w-full h-8 rounded-lg grid place-items-center transition-colors",
+                  activeFavorite
+                    ? "bg-rose-500/20 text-rose-400"
+                    : "bg-secondary text-foreground group-hover/mfv:bg-accent"
+                )}
+              >
+                <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", activeFavorite && "fill-current")} />
+              </span>
             </button>
           </div>
         )}

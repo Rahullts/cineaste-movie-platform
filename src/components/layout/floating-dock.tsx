@@ -87,6 +87,7 @@ export function FloatingDock() {
             key={item.label}
             href={item.to}
             aria-label={item.label}
+            aria-current={isActive ? "page" : undefined}
             data-active={isActive ? "true" : "false"}
             className={cn(
               "group relative h-11 w-11 rounded-full grid place-items-center transition-colors duration-200 active:scale-95 cursor-pointer",

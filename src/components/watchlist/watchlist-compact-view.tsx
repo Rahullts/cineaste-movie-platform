@@ -3,7 +3,8 @@
 import * as React from "react";
 import Image from "next/image";
 import { Trash2, Film, Star, Heart } from "lucide-react";
-import { formatYear, formatScore } from "@/lib/utils";
+import { formatYear } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import type { Movie } from "@/types";
 
@@ -83,34 +84,34 @@ export function WatchlistCompactView({
               {formatYear(movie.release_date)}
             </span>
 
-            {/* Distinct Personal Cineaste Rating vs Supported External / TMDB Score */}
-            {movie.rating ? (
-              <span
-                title="Your Personal Cineaste Rating"
-                className="text-sm text-[#00D878] font-mono font-bold shrink-0 hidden sm:inline-flex items-center gap-1"
-              >
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span>{movie.rating}/10</span>
-              </span>
-            ) : (movie.imdb_rating || 0) > 0 ? (
-              <span
-                title="IMDb Rating"
-                className="text-sm text-[#FBBF24] font-mono shrink-0 hidden sm:inline-flex items-center gap-1"
-              >
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span className="text-xs text-muted-foreground">IMDb</span>
-                <span>{formatScore(movie.imdb_rating)}</span>
-              </span>
-            ) : (movie.vote_average || 0) > 0 ? (
-              <span
-                title="TMDB Community Score"
-                className="text-sm text-[#FBBF24] font-mono shrink-0 hidden sm:inline-flex items-center gap-1"
-              >
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span className="text-xs text-muted-foreground">TMDB</span>
-                <span>{formatScore(movie.vote_average)}</span>
-              </span>
-            ) : null}
+            {/* Distinct Personal Cineaste Rating vs Verified External Rating (IMDb / Letterboxd only) */}
+            {(() => {
+              const ext = getVerifiedExternalRatings(movie).primary;
+              if (movie.rating) {
+                return (
+                  <span
+                    title="Your Personal Cineaste Rating"
+                    className="text-sm text-[#00D878] font-mono font-bold shrink-0 hidden sm:inline-flex items-center gap-1"
+                  >
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    <span>{movie.rating}/10</span>
+                  </span>
+                );
+              }
+              if (ext) {
+                return (
+                  <span
+                    title={`Verified ${ext.source} Rating`}
+                    className="text-sm text-[#FBBF24] font-mono shrink-0 hidden sm:inline-flex items-center gap-1"
+                  >
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    <span className="text-xs text-muted-foreground">{ext.shortLabel}</span>
+                    <span>{ext.formatted}</span>
+                  </span>
+                );
+              }
+              return null;
+            })()}
 
             {/* Unified Status Pill */}
             <span
@@ -124,8 +125,10 @@ export function WatchlistCompactView({
               <button
                 type="button"
                 onClick={() => onToggleFavorite(movie)}
+                aria-label={movie.is_favorite ? `Remove ${movie.title} from favorites` : `Mark ${movie.title} as favorite`}
+                aria-pressed={Boolean(movie.is_favorite)}
                 title={movie.is_favorite ? "Remove from favorites" : "Mark as favorite"}
-                className={`w-7 h-7 grid place-items-center rounded-lg transition shrink-0 cursor-pointer ${
+                className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 grid place-items-center rounded-lg transition shrink-0 cursor-pointer ${
                   movie.is_favorite
                     ? "text-rose-400 bg-rose-500/15"
                     : "text-muted-foreground hover:text-rose-400 hover:bg-elevated"
@@ -143,8 +146,9 @@ export function WatchlistCompactView({
             <button
               type="button"
               onClick={() => onRemove(mId)}
+              aria-label={`Remove ${movie.title}`}
               title="Remove film"
-              className="w-7 h-7 grid place-items-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition shrink-0 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 grid place-items-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition shrink-0 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

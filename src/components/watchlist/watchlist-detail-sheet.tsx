@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   Share2,
 } from "lucide-react";
-import { formatScore, formatYear, formatRuntime } from "@/lib/utils";
+import { formatYear, formatRuntime } from "@/lib/utils";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { StarRating } from "@/components/dashboard/star-rating";
 import { tmdbFetch } from "@/lib/tmdb-service";
@@ -180,13 +181,17 @@ export function WatchlistDetailSheet({
                 <div className="flex items-center gap-3 text-xs text-[#9496A1] mt-1">
                   <span>{formatYear(movie.release_date)}</span>
                   {movie.runtime ? <span>• {formatRuntime(movie.runtime)}</span> : null}
-                  {(movie.vote_average || 0) > 0 && (
-                    <span title="TMDB Community Score" className="flex items-center gap-1 text-[#FBBF24]">
-                      <Star className="w-3 h-3 fill-current" />
-                      <span className="text-[11px] text-white/75">TMDB</span>
-                      {formatScore(movie.vote_average)}
-                    </span>
-                  )}
+                  {(() => {
+                    const ext = getVerifiedExternalRatings(movie).primary;
+                    if (!ext) return null;
+                    return (
+                      <span title={`Verified ${ext.source} Rating`} className="flex items-center gap-1 text-[#FBBF24]">
+                        <Star className="w-3 h-3 fill-current" />
+                        <span className="text-[11px] text-white/75">{ext.shortLabel}</span>
+                        {ext.formatted}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

@@ -31,7 +31,7 @@ interface MovieFilmJournalProps {
   onReminderChange: (remindOn: string | null) => void;
   personalReview: string;
   onReviewChange: (value: string) => void;
-  onSaveReview: () => void;
+  onSaveReview: (overrideWatchedDate?: string) => void;
   onClearReview: () => void;
   isSavingReview: boolean;
   reviewSaveState: "idle" | "saving" | "saved" | "error";
@@ -89,13 +89,29 @@ export function MovieFilmJournal({
   savedTimestamp,
 }: MovieFilmJournalProps) {
   const [dragValue, setDragValue] = React.useState<number | null>(null);
+  const [draftDate, setDraftDate] = React.useState<string>(watchedDate);
+  const [draftRemindOn, setDraftRemindOn] = React.useState<string>(remindOn);
   const [screeningDateError, setScreeningDateError] = React.useState<string | null>(null);
   const [reminderDateError, setReminderDateError] = React.useState<string | null>(null);
+  const [blockedSaveMsg, setBlockedSaveMsg] = React.useState<string | null>(null);
+  const screeningInputRef = React.useRef<HTMLInputElement | null>(null);
+  const reminderInputRef = React.useRef<HTMLInputElement | null>(null);
   const sliderCommitTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastCommittedRef = React.useRef<number>(personalRating);
   const sliderValue = dragValue ?? personalRating;
   const todayIso = getTodayIsoLocal();
   const formattedUpdated = formatJournalTimestamp(savedTimestamp);
+
+  React.useEffect(() => {
+    setDraftDate(watchedDate);
+    setScreeningDateError(null);
+    setBlockedSaveMsg(null);
+  }, [watchedDate]);
+
+  React.useEffect(() => {
+    setDraftRemindOn(remindOn);
+    setReminderDateError(null);
+  }, [remindOn]);
 
   React.useEffect(() => {
     lastCommittedRef.current = personalRating;
@@ -193,7 +209,7 @@ export function MovieFilmJournal({
                     aria-pressed={active}
                     onClick={() => onStatusChange(opt.value)}
                     className={cn(
-                      "px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-center",
+                      "min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-center",
                       active
                         ? "bg-primary text-primary-foreground font-semibold"
                         : "text-muted-foreground hover:text-foreground hover:bg-card"
@@ -234,7 +250,7 @@ export function MovieFilmJournal({
                       lastCommittedRef.current = 0;
                       onClearRating();
                     }}
-                    className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 -my-2 sm:my-0 px-2 sm:px-1 text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     Reset
@@ -268,8 +284,8 @@ export function MovieFilmJournal({
             />
 
             {/* Quick 5-Star Visual Indicator */}
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <div className="flex items-center gap-1" aria-label="Quick 5-star shortcuts">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-0.5 sm:gap-1" aria-label="Quick 5-star shortcuts">
                 {[2, 4, 6, 8, 10].map((val, idx) => {
                   const filled = sliderValue >= val;
                   const halfFilled = !filled && sliderValue >= val - 1;
@@ -281,8 +297,9 @@ export function MovieFilmJournal({
                         setDragValue(val);
                         flushSliderCommit(val);
                       }}
+                      aria-label={`Rate ${val} out of 10 (${idx + 1} stars)`}
                       title={`Rate ${val} / 10 (${idx + 1} stars)`}
-                      className="p-0.5 rounded hover:bg-elevated cursor-pointer transition-colors"
+                      className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] grid place-items-center rounded-md hover:bg-elevated cursor-pointer transition-colors"
                     >
                       <Star
                         className={cn(
@@ -302,7 +319,7 @@ export function MovieFilmJournal({
             </div>
           </div>
 
-          {/* Screening Date + Persistent Reminder (with deferred validation) */}
+          {/* Screening Date + Persistent Reminder (with buffered validation & recovery) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border">
             <div className="space-y-1.5">
               <label
@@ -313,15 +330,18 @@ export function MovieFilmJournal({
                 <span>Screening Date</span>
               </label>
               <input
+                ref={screeningInputRef}
                 id="journal-screening-date"
                 data-testid="journal-screening-date"
                 type="date"
                 max={todayIso}
-                value={watchedDate}
+                value={draftDate}
                 aria-invalid={screeningDateError ? "true" : "false"}
                 aria-describedby={screeningDateError ? "screening-date-error" : undefined}
                 onChange={(e) => {
                   const val = e.target.value;
+                  setDraftDate(val);
+                  setBlockedSaveMsg(null);
                   if (val && val > todayIso) {
                     setScreeningDateError(`Choose today (${todayIso}) or an earlier screening date.`);
                     return;
@@ -338,7 +358,7 @@ export function MovieFilmJournal({
                   }
                 }}
                 className={cn(
-                  "cineaste-field w-full h-9 px-2.5 rounded-lg bg-elevated border text-xs text-foreground outline-none tabular-nums transition-colors",
+                  "cineaste-field w-full min-h-[44px] sm:min-h-0 sm:h-9 px-2.5 rounded-lg bg-elevated border text-xs text-foreground outline-none tabular-nums transition-colors",
                   screeningDateError
                     ? "border-rose-400 focus:border-rose-400"
                     : "border-border focus:border-primary/50"
@@ -371,14 +391,18 @@ export function MovieFilmJournal({
                   aria-pressed={hasReminder}
                   onClick={() => {
                     setReminderDateError(null);
+                    setBlockedSaveMsg(null);
                     if (hasReminder) {
+                      setDraftRemindOn("");
                       onReminderChange(null);
                     } else {
-                      onReminderChange(getDefaultTomorrowIso());
+                      const nextDef = getDefaultTomorrowIso();
+                      setDraftRemindOn(nextDef);
+                      onReminderChange(nextDef);
                     }
                   }}
                   className={cn(
-                    "h-9 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
+                    "min-h-[44px] sm:min-h-0 sm:h-9 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
                     hasReminder
                       ? "bg-primary/15 border-primary/40 text-primary"
                       : "bg-elevated border-border text-muted-foreground hover:text-foreground"
@@ -389,15 +413,18 @@ export function MovieFilmJournal({
                 </button>
                 {hasReminder && (
                   <input
+                    ref={reminderInputRef}
                     id="journal-reminder-date"
                     data-testid="journal-reminder-date"
                     type="date"
                     min={todayIso}
-                    value={remindOn}
+                    value={draftRemindOn}
                     aria-invalid={reminderDateError ? "true" : "false"}
                     aria-describedby={reminderDateError ? "reminder-date-error" : undefined}
                     onChange={(e) => {
                       const val = e.target.value;
+                      setDraftRemindOn(val);
+                      setBlockedSaveMsg(null);
                       if (val && val < todayIso) {
                         setReminderDateError(`Choose today (${todayIso}) or an upcoming date.`);
                         return;
@@ -406,7 +433,7 @@ export function MovieFilmJournal({
                       onReminderChange(val || null);
                     }}
                     className={cn(
-                      "cineaste-field flex-1 min-w-0 h-9 px-2 rounded-lg bg-elevated border text-xs text-foreground outline-none tabular-nums transition-colors",
+                      "cineaste-field flex-1 min-w-0 min-h-[44px] sm:min-h-0 sm:h-9 px-2 rounded-lg bg-elevated border text-xs text-foreground outline-none tabular-nums transition-colors",
                       reminderDateError
                         ? "border-rose-400 focus:border-rose-400"
                         : "border-border focus:border-primary/50"
@@ -461,13 +488,18 @@ export function MovieFilmJournal({
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="min-h-[20px] text-xs" role="status" aria-live="polite">
-              {reviewSaveState === "error" && reviewError ? (
+              {blockedSaveMsg ? (
+                <span className="text-rose-400 inline-flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{blockedSaveMsg}</span>
+                </span>
+              ) : reviewSaveState === "error" && reviewError ? (
                 <span className="text-rose-400 inline-flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{reviewError}</span>
                   <button
                     type="button"
-                    onClick={onSaveReview}
+                    onClick={() => onSaveReview(draftDate)}
                     className="underline font-medium hover:text-rose-300 cursor-pointer"
                   >
                     Retry
@@ -499,7 +531,7 @@ export function MovieFilmJournal({
                   type="button"
                   onClick={onClearReview}
                   disabled={isSavingReview}
-                  className="h-9 px-3 rounded-lg border border-border text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg border border-border text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Clear
                 </button>
@@ -507,9 +539,28 @@ export function MovieFilmJournal({
               <button
                 type="button"
                 data-testid="journal-save-btn"
-                onClick={onSaveReview}
+                onClick={() => {
+                  const latestScreening = screeningInputRef.current?.value ?? draftDate;
+                  if (screeningDateError || (latestScreening && latestScreening > todayIso)) {
+                    const msg = `Choose today (${todayIso}) or an earlier screening date.`;
+                    setScreeningDateError(msg);
+                    setBlockedSaveMsg("Fix the invalid screening date before saving.");
+                    screeningInputRef.current?.focus();
+                    return;
+                  }
+                  const latestReminder = reminderInputRef.current?.value ?? draftRemindOn;
+                  if (reminderDateError || (latestReminder && latestReminder < todayIso)) {
+                    const msg = `Choose today (${todayIso}) or an upcoming date.`;
+                    setReminderDateError(msg);
+                    setBlockedSaveMsg("Fix the invalid reminder date before saving.");
+                    reminderInputRef.current?.focus();
+                    return;
+                  }
+                  setBlockedSaveMsg(null);
+                  onSaveReview(latestScreening);
+                }}
                 disabled={isSavingReview}
-                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 sm:h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
               >
                 {isSavingReview ? "Saving..." : "Save Impressions"}
               </button>
