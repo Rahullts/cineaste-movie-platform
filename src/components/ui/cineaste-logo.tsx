@@ -38,15 +38,15 @@ export function CineasteLogo({
   const accentFill =
     variant === "monochrome"
       ? "currentColor"
-      : "var(--primary, #E84E27)";
+      : "var(--primary, #00D664)";
 
   const frameClass =
     variant === "emerald"
       ? "text-primary"
       : forceLightWordmark || themeMode === "dark"
-        ? "text-[#FAF2E8]"
+        ? "text-[#F3F4F6]"
         : themeMode === "light"
-          ? "text-[#1D1410]"
+          ? "text-[#111827]"
           : "text-foreground";
 
   const iconMark =
@@ -67,12 +67,12 @@ export function CineasteLogo({
           width="30"
           height="30"
           rx="9"
-          fill={themeMode === "light" ? "#FFF9F2" : "#221A18"}
+          fill={themeMode === "light" ? "#F6F7FB" : "#101118"}
         />
         {/* Outer Cinema Frame Gate */}
         <path
           d="M8.5 7H23.5V11H11.5V21H23.5V25H8.5L6.5 23V9L8.5 7Z"
-          fill={themeMode === "light" ? "#1D1410" : "#FAF2E8"}
+          fill={themeMode === "light" ? "#111827" : "#F3F4F6"}
         />
         {/* Inner Aperture Focal Bar */}
         <path d="M14.5 13.75H25.5V16.9L23.9 18.25H14.5V13.75Z" fill={accentFill} />

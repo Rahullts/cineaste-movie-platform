@@ -36,12 +36,12 @@ import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { UserSettings } from "@/types";
 
 const ACCENT_COLORS: { id: string; name: string; hex: string }[] = [
-  { id: "coral", name: "Sunlit Coral", hex: "#E84E27" },
-  { id: "crimson", name: "Velvet Crimson", hex: "#E12D4B" },
-  { id: "amber", name: "Marigold Gold", hex: "#D97706" },
-  { id: "emerald", name: "Luminous Mint", hex: "#0D9F66" },
+  { id: "emerald", name: "Cineaste Emerald", hex: "#00D664" },
   { id: "sky", name: "Cerulean Sky", hex: "#0284C7" },
   { id: "violet", name: "Iris Violet", hex: "#7C3AED" },
+  { id: "amber", name: "Marigold Gold", hex: "#D97706" },
+  { id: "coral", name: "Sunlit Coral", hex: "#E84E27" },
+  { id: "crimson", name: "Velvet Crimson", hex: "#E12D4B" },
   { id: "rose", name: "Flamingo Rose", hex: "#DB2777" },
 ];
 
@@ -393,34 +393,34 @@ function SettingsContent() {
                   <div className="space-y-1">
                     <h3 className="text-base sm:text-lg font-bold text-foreground">Color Theme</h3>
                     <p className="text-sm text-muted-foreground">
-                      Choose warm sunlit cream by default, cozy dusk screening, or synchronize with your OS.
+                      Choose deep cinematic dark mode by default, crisp daylight contrast, or synchronize with your OS.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {[
                       {
-                        id: "light" as Theme,
-                        label: "Sunlit Cream",
-                        icon: Sun,
-                        desc: "Warm sunlit ivory & coral aesthetic for bright effortless viewing",
-                        bgClass: "bg-[#FFF6EC] text-[#1D1410]",
-                        previewBar: "bg-[#E84E27]/25",
+                        id: "dark" as Theme,
+                        label: "Dark Obsidian",
+                        icon: Moon,
+                        desc: "Deep cinematic dark & Cineaste emerald for theatrical immersion",
+                        bgClass: "bg-[#0A0B0F] text-[#F3F4F6] border border-[#1E1F2A]",
+                        previewBar: "bg-[#00D664]/35",
                       },
                       {
-                        id: "dark" as Theme,
-                        label: "Warm Dusk",
-                        icon: Moon,
-                        desc: "Rich warm cinema espresso tones for evening screenings",
-                        bgClass: "bg-[#1A1311] text-[#FBF3EB]",
-                        previewBar: "bg-white/15",
+                        id: "light" as Theme,
+                        label: "Daylight Light",
+                        icon: Sun,
+                        desc: "Crisp neutral gallery surface with high contrast readability",
+                        bgClass: "bg-[#F6F7FB] text-[#111827] border border-[#E2E5EE]",
+                        previewBar: "bg-[#00D664]/30",
                       },
                       {
                         id: "system" as Theme,
                         label: "System Auto",
                         icon: Laptop,
                         desc: "Automatically follows your OS system preferences",
-                        bgClass: "bg-gradient-to-r from-[#FFF6EC] via-[#F2B59F] to-[#1A1311] text-white",
+                        bgClass: "bg-gradient-to-r from-[#0A0B0F] via-[#101118] to-[#F6F7FB] text-white border border-[#1E1F2A]",
                         previewBar: "bg-primary/40",
                       },
                     ].map((t) => {
@@ -480,7 +480,7 @@ function SettingsContent() {
                       </p>
                     </div>
                     <span className="text-sm font-mono font-bold text-primary bg-primary/15 px-3 py-1 rounded-full self-start sm:self-auto">
-                      {ACCENT_COLORS.find((c) => c.id === user.settings.accent)?.name || "Sunlit Coral"}
+                      {ACCENT_COLORS.find((c) => c.id === user.settings.accent)?.name || "Cineaste Emerald"}
                     </span>
                   </div>
 

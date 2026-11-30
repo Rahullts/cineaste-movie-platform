@@ -38,8 +38,8 @@ function formatAuthErrorMessage(code: string | null, description: string | null)
 const LEGACY_USER_STORAGE_KEY = "cineaste:user_profile:v1";
 
 const DEFAULT_SETTINGS: UserSettings = {
-  theme: "light",
-  accent: "coral",
+  theme: "dark",
+  accent: "emerald",
   density: "comfortable",
   autoplay_trailers: true,
   rating_system: "stars5",
@@ -74,16 +74,19 @@ const GUEST_USER: UserProfile = {
   settings: DEFAULT_SETTINGS,
 };
 
-const ACCENT_MAP: Record<string, { primary: string; hover: string; glow: string }> = {
-  coral: { primary: "#E84E27", hover: "#D4411C", glow: "rgba(232, 78, 39, 0.28)" },
-  crimson: { primary: "#E12D4B", hover: "#C81E3A", glow: "rgba(225, 45, 75, 0.26)" },
-  amber: { primary: "#D97706", hover: "#B45309", glow: "rgba(217, 119, 6, 0.25)" },
-  emerald: { primary: "#0D9F66", hover: "#098755", glow: "rgba(13, 159, 102, 0.26)" },
-  sky: { primary: "#0284C7", hover: "#0369A1", glow: "rgba(2, 132, 199, 0.26)" },
-  violet: { primary: "#7C3AED", hover: "#6D28D9", glow: "rgba(124, 58, 237, 0.26)" },
-  rose: { primary: "#DB2777", hover: "#BE185D", glow: "rgba(219, 39, 119, 0.26)" },
-  indigo: { primary: "#4F46E5", hover: "#4338CA", glow: "rgba(79, 70, 229, 0.25)" },
-  cyan: { primary: "#0891B2", hover: "#0E7490", glow: "rgba(8, 145, 178, 0.25)" },
+const ACCENT_MAP: Record<
+  string,
+  { primary: string; hover: string; glow: string; fg: string }
+> = {
+  emerald: { primary: "#00D664", hover: "#00BE58", glow: "rgba(0, 214, 100, 0.28)", fg: "#050806" },
+  sky: { primary: "#0284C7", hover: "#0369A1", glow: "rgba(2, 132, 199, 0.26)", fg: "#FFFFFF" },
+  violet: { primary: "#7C3AED", hover: "#6D28D9", glow: "rgba(124, 58, 237, 0.26)", fg: "#FFFFFF" },
+  amber: { primary: "#D97706", hover: "#B45309", glow: "rgba(217, 119, 6, 0.25)", fg: "#FFFFFF" },
+  coral: { primary: "#E84E27", hover: "#D4411C", glow: "rgba(232, 78, 39, 0.28)", fg: "#FFFFFF" },
+  crimson: { primary: "#E12D4B", hover: "#C81E3A", glow: "rgba(225, 45, 75, 0.26)", fg: "#FFFFFF" },
+  rose: { primary: "#DB2777", hover: "#BE185D", glow: "rgba(219, 39, 119, 0.26)", fg: "#FFFFFF" },
+  indigo: { primary: "#4F46E5", hover: "#4338CA", glow: "rgba(79, 70, 229, 0.25)", fg: "#FFFFFF" },
+  cyan: { primary: "#0891B2", hover: "#0E7490", glow: "rgba(8, 145, 178, 0.25)", fg: "#FFFFFF" },
 };
 
 export const CINEASTE_PLANS: Record<
@@ -312,8 +315,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           member_since: profile?.member_since || "Member",
           subscription,
           settings: {
-            theme: (prefs?.theme as any) || "light",
-            accent: prefs?.accent_color || "coral",
+            theme: (prefs?.theme as any) || "dark",
+            accent: prefs?.accent_color || "emerald",
             density: (prefs?.interface_density as any) || "comfortable",
             autoplay_trailers: prefs?.autoplay_trailers ?? true,
             rating_system: (prefs?.rating_system as any) || "stars5",
@@ -331,6 +334,13 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
         setUser(syncedUser);
         setAuthError(null);
+        if (prefs?.theme && ["dark", "light", "system"].includes(prefs.theme)) {
+          window.dispatchEvent(
+            new CustomEvent("cineaste:apply-user-theme", {
+              detail: { theme: prefs.theme },
+            })
+          );
+        }
 
         // Run idempotent local data migration
         migrateLocalDataToSupabase(supabase, uid)
@@ -448,9 +458,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   // Synchronize CSS custom properties and accessibility attributes with active user settings
   React.useEffect(() => {
     if (typeof window === "undefined" || !user?.settings) return;
-    const accentName = user.settings?.accent || "coral";
-    const accent = ACCENT_MAP[accentName] || ACCENT_MAP.coral;
+    const accentName = user.settings?.accent || "emerald";
+    const accent = ACCENT_MAP[accentName] || ACCENT_MAP.emerald;
     document.documentElement.style.setProperty("--primary", accent.primary);
+    document.documentElement.style.setProperty("--primary-foreground", accent.fg);
     document.documentElement.style.setProperty("--ring", accent.primary);
     document.documentElement.style.setProperty("--primary-hover", accent.hover);
     document.documentElement.style.setProperty("--primary-glow", accent.glow);

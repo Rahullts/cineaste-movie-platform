@@ -171,10 +171,10 @@ export function DiscoverFiltersDialog({
           data-testid="discover-filters-popover"
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "absolute top-full mt-3 right-0 w-[340px] max-w-[calc(100vw-1.5rem)] max-h-[75vh] overflow-y-auto no-scrollbar rounded-3xl border-0 p-4 z-[80] origin-top-right shadow-[0_24px_64px_rgba(110,52,24,0.28)] animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200",
+            "absolute top-full mt-3 right-0 w-[340px] max-w-[calc(100vw-1.5rem)] max-h-[75vh] overflow-y-auto no-scrollbar rounded-3xl border border-border p-4 z-[80] origin-top-right shadow-[0_24px_64px_rgba(0,0,0,0.72)] animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200",
             isLight
               ? "bg-white text-foreground"
-              : "bg-[#221A18] text-foreground"
+              : "bg-[#101118] text-foreground"
           )}
         >
           {/* Header */}

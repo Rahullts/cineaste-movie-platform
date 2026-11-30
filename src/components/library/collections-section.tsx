@@ -170,7 +170,7 @@ export function CollectionsSection({
               .filter((p): p is string => Boolean(p))
               .slice(0, 4);
 
-            const accentColor = collection.color || "#E84E27";
+            const accentColor = collection.color || "#00D664";
 
             return (
               <div

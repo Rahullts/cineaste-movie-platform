@@ -478,7 +478,7 @@ export function MovieDossierDetails({
                             </div>
                           }
                         />
-                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#221A18]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
+                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#101118]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
                           {billing}
                         </span>
                       </div>

@@ -20,13 +20,13 @@ interface NavButtonItem {
 }
 
 /**
- * Cineaste Floating Navigation — Borderless Warm Sunlit Circular Cinema Dock
- * Note: Journal is intentionally omitted; core destinations are Home, Discover, Library, Settings.
+ * Cineaste Floating Navigation — Icon-Only Circular Cinema Dock
+ * Exact four destinations: Dashboard, Discover, My Library, Settings.
  */
 const NAV_BUTTONS: NavButtonItem[] = [
   {
     to: "/dashboard",
-    label: "Home",
+    label: "Dashboard",
     icon: CinematicDashboardIcon,
     matcher: (p) => p === "/dashboard" || p === "/",
   },
@@ -38,7 +38,7 @@ const NAV_BUTTONS: NavButtonItem[] = [
   },
   {
     to: "/library",
-    label: "Library",
+    label: "My Library",
     icon: CinematicLibraryIcon,
     matcher: (p) =>
       p.startsWith("/library") ||
@@ -69,10 +69,10 @@ export function FloatingDock() {
       aria-label="Mobile Navigation"
       style={{ bottom: "calc(0.85rem + env(safe-area-inset-bottom, 0px))" }}
       className={cn(
-        "md:hidden fixed left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 rounded-full backdrop-blur-2xl border-0",
+        "md:hidden fixed left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 rounded-full backdrop-blur-2xl",
         isLight
-          ? "bg-white/90 shadow-[0_14px_38px_-6px_rgba(110,52,24,0.18)]"
-          : "bg-[#221A18]/90 shadow-[0_16px_44px_rgba(0,0,0,0.68)]"
+          ? "bg-white/90 border border-[#E2E5EE] shadow-[0_14px_38px_-6px_rgba(10,11,15,0.16)]"
+          : "bg-[#101118]/90 border border-[#1E1F2A] shadow-[0_16px_44px_rgba(0,0,0,0.75)]"
       )}
     >
       {NAV_BUTTONS.map((item) => {

@@ -22,6 +22,7 @@ import {
   CinematicDashboardIcon,
   CinematicDiscoverIcon,
   CinematicLibraryIcon,
+  CinematicSettingsIcon,
   CinematicSearchEmblem,
   CinematicVoiceWaveIcon,
   CinematicAiMoodIcon,
@@ -41,8 +42,8 @@ export interface TopNavProps {
 
 /**
  * Cineaste Global Header
- * Icon-only borderless editorial navigation: Home (Dashboard), Discover, My Library
- * Note: Journal is omitted; Search appears exclusively on Dashboard & My Library routes.
+ * Icon-only floating navigation: Dashboard, Discover, My Library, Settings.
+ * Search appears exclusively on Dashboard & My Library routes.
  */
 export function TopNav({
   onOpenMobileMenu,
@@ -59,6 +60,11 @@ export function TopNav({
     pathname === "/watched" ||
     pathname === "/favorites" ||
     pathname === "/collections";
+  const isSettingsRoute =
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/billing") ||
+    pathname.startsWith("/admin");
   const showHeaderSearch = isDashboard || isLibraryRoute;
   const { theme, resolvedTheme, setTheme } = useTheme();
   const { user, isAdmin, isAuthenticated, signOut, openAuthModal } = useUser();
@@ -193,23 +199,24 @@ export function TopNav({
     .toUpperCase();
 
   const glassCapsuleClass = isLightMode
-    ? "bg-white/85 backdrop-blur-xl shadow-[0_8px_28px_-6px_rgba(110,52,24,0.14)]"
-    : "bg-[#221A18]/85 backdrop-blur-xl shadow-[0_10px_30px_-6px_rgba(0,0,0,0.45)]";
+    ? "bg-white/90 backdrop-blur-xl border border-[#E2E5EE] shadow-[0_8px_28px_-6px_rgba(10,11,15,0.12)]"
+    : "bg-[#101118]/90 backdrop-blur-xl border border-[#1E1F2A] shadow-[0_12px_32px_-6px_rgba(0,0,0,0.65)]";
 
   const iconBtnIdleClass = isLightMode
     ? "text-foreground/75 hover:text-foreground hover:bg-secondary/90"
     : "text-foreground/80 hover:text-foreground hover:bg-white/10";
 
   const navItems = [
-    { label: "Home", href: "/dashboard", active: isDashboard, icon: CinematicDashboardIcon },
+    { label: "Dashboard", href: "/dashboard", active: isDashboard, icon: CinematicDashboardIcon },
     { label: "Discover", href: "/discover", active: isDiscoverRoute, icon: CinematicDiscoverIcon },
     { label: "My Library", href: "/library", active: isLibraryRoute, icon: CinematicLibraryIcon },
+    { label: "Settings", href: "/settings", active: isSettingsRoute, icon: CinematicSettingsIcon },
   ];
 
   const renderFloatingTag = (label: string) => (
     <span
       role="tooltip"
-      className="pointer-events-none absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-popover text-popover-foreground text-[11px] font-semibold tracking-tight whitespace-nowrap shadow-[0_10px_24px_-6px_rgba(110,52,24,0.22)] opacity-0 translate-y-1 group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-focus-visible/nav:opacity-100 group-focus-visible/nav:translate-y-0 transition-all duration-150 z-50"
+      className="pointer-events-none absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-popover text-popover-foreground border border-border text-[11px] font-semibold tracking-tight whitespace-nowrap shadow-[0_10px_24px_-6px_rgba(0,0,0,0.45)] opacity-0 translate-y-1 group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-focus-visible/nav:opacity-100 group-focus-visible/nav:translate-y-0 transition-all duration-150 z-50"
     >
       {label}
     </span>
@@ -221,8 +228,8 @@ export function TopNav({
         "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none pointer-events-none transition-all duration-200",
         scrolled &&
           (isLightMode
-            ? "bg-[#FFF9F2]/85 backdrop-blur-xl shadow-[0_6px_24px_-8px_rgba(110,52,24,0.1)]"
-            : "bg-[#171211]/85 backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]")
+            ? "bg-[#F6F7FB]/85 backdrop-blur-xl shadow-[0_6px_24px_-8px_rgba(10,11,15,0.1)]"
+            : "bg-[#0A0B0F]/85 backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(0,0,0,0.55)]")
       )}
     >
       {/* 1. Brand Emblem + Icon-Only Borderless Navigation */}
@@ -300,7 +307,7 @@ export function TopNav({
             {/* Compact Tab-like Search Popover */}
             {isSearchOpen && (
               <div className="absolute top-12 right-0 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200">
-                <div className="w-[330px] sm:w-[440px] p-2.5 rounded-2xl bg-popover text-popover-foreground shadow-[0_24px_64px_-12px_rgba(110,52,24,0.28)] backdrop-blur-2xl">
+                <div className="w-[330px] sm:w-[440px] p-2.5 rounded-2xl bg-popover text-popover-foreground border border-border shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] backdrop-blur-2xl">
                   <form
                     onSubmit={handleSearchSubmit}
                     className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-elevated transition-colors"
@@ -458,9 +465,9 @@ export function TopNav({
             {!isThemeMenuOpen && renderFloatingTag("Theme")}
           </button>
 
-          {/* Theme 3-way dropdown menu (Borderless Floating Tonal Surface) */}
+          {/* Theme 3-way dropdown menu */}
           {isThemeMenuOpen && (
-            <div className="absolute right-0 mt-2.5 w-36 rounded-2xl border-0 bg-popover text-popover-foreground backdrop-blur-2xl shadow-[0_24px_64px_-12px_rgba(110,52,24,0.28)] p-1.5 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
+            <div className="absolute right-0 mt-2.5 w-36 rounded-2xl border border-border bg-popover text-popover-foreground backdrop-blur-2xl shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] p-1.5 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -476,7 +483,7 @@ export function TopNav({
               >
                 <div className="flex items-center gap-2">
                   <Sun className="w-3.5 h-3.5 text-primary" />
-                  <span>Sunlit</span>
+                  <span>Light</span>
                 </div>
                 {theme === "light" && <Check className="w-3.5 h-3.5" />}
               </button>
@@ -496,7 +503,7 @@ export function TopNav({
               >
                 <div className="flex items-center gap-2">
                   <Moon className="w-3.5 h-3.5 text-primary" />
-                  <span>Dusk</span>
+                  <span>Dark</span>
                 </div>
                 {theme === "dark" && <Check className="w-3.5 h-3.5" />}
               </button>
@@ -559,7 +566,7 @@ export function TopNav({
 
           {/* Account Popover Menu (Authenticated Users) */}
           {isAuthenticated && isAccountMenuOpen && (
-            <div className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-popover border-0 shadow-[0_24px_64px_-12px_rgba(110,52,24,0.28)] p-2 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
+            <div className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-popover border border-border shadow-[0_24px_64px_-12px_rgba(0,0,0,0.75)] p-2 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
               <div className="px-3 py-2.5 rounded-xl bg-secondary mb-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-heading font-semibold text-sm text-foreground truncate">
@@ -636,7 +643,7 @@ export function TopNav({
               role="region"
               aria-label="Account Access"
               data-testid="guest-account-panel"
-              className="absolute right-0 mt-2.5 w-72 rounded-2xl bg-popover shadow-[0_24px_64px_-12px_rgba(110,52,24,0.28)] p-4 z-50 flex flex-col gap-3.5 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 border-0"
+              className="absolute right-0 mt-2.5 w-72 rounded-2xl bg-popover shadow-[0_24px_64px_-12px_rgba(0,0,0,0.75)] p-4 z-50 flex flex-col gap-3.5 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 border border-border"
             >
               <div className="flex items-center justify-between gap-3">
                 <CineasteLogo size={24} showWordmark={true} />

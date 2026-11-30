@@ -10,32 +10,48 @@ interface ThemeContextType {
   setTheme: (theme: Theme) => void;
 }
 
-const THEME_STORAGE_KEY = "cineaste:theme:v2";
+const THEME_STORAGE_KEY = "cineaste:theme:v3";
 
 const ThemeContext = React.createContext<ThemeContextType>({
-  theme: "light",
-  resolvedTheme: "light",
+  theme: "dark",
+  resolvedTheme: "dark",
   setTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = React.useState<Theme>("light");
-  const [resolvedTheme, setResolvedTheme] = React.useState<"dark" | "light">("light");
+  const [theme, setThemeState] = React.useState<Theme>("dark");
+  const [resolvedTheme, setResolvedTheme] = React.useState<"dark" | "light">("dark");
   const [mounted, setMounted] = React.useState(false);
 
-  // Initialize theme from localStorage on mount (Sunlit Cream Light is the default)
+  // Initialize theme from localStorage on mount (Deep Cinematic Dark is the default)
   React.useEffect(() => {
     try {
       const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
       if (stored && ["dark", "light", "system"].includes(stored)) {
         setThemeState(stored);
       } else {
-        setThemeState("light");
+        setThemeState("dark");
       }
     } catch {
-      setThemeState("light");
+      setThemeState("dark");
     }
     setMounted(true);
+  }, []);
+
+  // Sync theme when authenticated cloud preferences explicitly apply a saved mode
+  React.useEffect(() => {
+    const handleApplyUserTheme = (e: Event) => {
+      const custom = e as CustomEvent<{ theme?: Theme }>;
+      const next = custom?.detail?.theme;
+      if (next && ["dark", "light", "system"].includes(next)) {
+        setThemeState(next);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch {}
+      }
+    };
+    window.addEventListener("cineaste:apply-user-theme", handleApplyUserTheme);
+    return () => window.removeEventListener("cineaste:apply-user-theme", handleApplyUserTheme);
   }, []);
 
   // Update DOM and resolved theme whenever theme changes
@@ -45,7 +61,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
     const applyTheme = () => {
-      let isDark = false;
+      let isDark = true;
       if (theme === "system") {
         isDark = mediaQuery.matches;
       } else {
@@ -56,8 +72,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
       if (isDark) {
         document.documentElement.classList.add("dark");
+        document.documentElement.style.colorScheme = "dark";
       } else {
         document.documentElement.classList.remove("dark");
+        document.documentElement.style.colorScheme = "light";
       }
     };
 

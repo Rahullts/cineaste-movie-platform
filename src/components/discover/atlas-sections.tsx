@@ -118,7 +118,7 @@ export function TheCurrentConversation({
         <TiltCard3D maxTilt={6} hoverScale={1.015} className="lg:col-span-7">
           <article
             onClick={() => onOpenDetail(lead)}
-            className="group relative h-full min-h-[300px] sm:min-h-[340px] rounded-[28px] overflow-hidden bg-elevated border-0 shadow-[0_20px_48px_-12px_rgba(110,52,24,0.24)] cursor-pointer flex flex-col justify-between p-6 sm:p-7 select-none"
+            className="group relative h-full min-h-[300px] sm:min-h-[340px] rounded-[28px] overflow-hidden bg-elevated border border-border/60 shadow-[0_20px_48px_-12px_rgba(0,0,0,0.55)] cursor-pointer flex flex-col justify-between p-6 sm:p-7 select-none"
           >
             {(lead.backdrop_path || lead.poster_path) && (
               <ProxiedImage
@@ -134,7 +134,7 @@ export function TheCurrentConversation({
             <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-transparent to-transparent pointer-events-none" />
 
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-[#221A18]/90 text-[11px] font-semibold text-foreground border-0 backdrop-blur-md shadow-sm">
+              <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-[#101118]/90 text-[11px] font-semibold text-foreground border-0 backdrop-blur-md shadow-sm">
                 Lead Dispatch
               </span>
               <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -150,7 +150,7 @@ export function TheCurrentConversation({
                       "w-8 h-8 rounded-full grid place-items-center backdrop-blur-md transition-colors shadow-sm",
                       leadFav
                         ? "bg-rose-500 text-white"
-                        : "bg-white/90 dark:bg-[#221A18]/90 group-hover/leadfav:bg-rose-500 group-hover/leadfav:text-white text-foreground"
+                        : "bg-white/90 dark:bg-[#101118]/90 group-hover/leadfav:bg-rose-500 group-hover/leadfav:text-white text-foreground"
                     )}
                   >
                     <Heart className={cn("w-4 h-4 stroke-[1.75]", leadFav && "fill-current")} />
@@ -175,7 +175,7 @@ export function TheCurrentConversation({
                       <span>{leadExt ? `• ${leadYear}` : leadYear}</span>
                     )}
                     {leadGenres.length > 0 && (
-                      <span className="text-orange-300 font-medium">
+                      <span className="text-primary font-medium">
                         {leadExt || (leadYear && leadYear !== "--") ? "• " : ""}
                         {leadGenres.join(" / ")}
                       </span>
@@ -184,7 +184,7 @@ export function TheCurrentConversation({
                 );
               })()}
 
-              <h3 className="font-heading font-bold text-2xl sm:text-[28px] tracking-tight text-white leading-tight group-hover:text-orange-200 transition-colors">
+              <h3 className="font-heading font-bold text-2xl sm:text-[28px] tracking-tight text-white leading-tight group-hover:text-primary transition-colors">
                 {lead.title}
               </h3>
 
@@ -212,7 +212,7 @@ export function TheCurrentConversation({
                 <button
                   type="button"
                   onClick={() => onOpenDetail(lead)}
-                  className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-4 rounded-full bg-white/90 dark:bg-[#221A18]/90 hover:bg-white text-foreground border-0 text-xs font-medium transition-colors cursor-pointer backdrop-blur-md shadow-sm"
+                  className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-4 rounded-full bg-white/90 dark:bg-[#101118]/90 hover:bg-white dark:hover:bg-[#161822] text-foreground border-0 text-xs font-medium transition-colors cursor-pointer backdrop-blur-md shadow-sm"
                 >
                   Open Dossier
                 </button>
@@ -718,7 +718,7 @@ export function CriticallyAcclaimedLedger({
             <TiltCard3D maxTilt={6} hoverScale={1.015} className="lg:col-span-4">
               <article
                 onClick={() => onOpenDetail(feature)}
-                className="group relative h-full min-h-[290px] rounded-[28px] overflow-hidden bg-elevated border-0 shadow-[0_20px_48px_-12px_rgba(110,52,24,0.22)] cursor-pointer flex flex-col justify-between p-5 select-none"
+                className="group relative h-full min-h-[290px] rounded-[28px] overflow-hidden bg-elevated border border-border/60 shadow-[0_20px_48px_-12px_rgba(0,0,0,0.55)] cursor-pointer flex flex-col justify-between p-5 select-none"
               >
                 {(feature.backdrop_path || feature.poster_path) && (
                   <ProxiedImage
@@ -732,7 +732,7 @@ export function CriticallyAcclaimedLedger({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none" />
 
                 <div className="relative z-10 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-[#221A18]/90 text-xs font-semibold text-primary border-0 shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-[#101118]/90 text-xs font-semibold text-primary border-0 shadow-sm">
                     <Award className="w-3.5 h-3.5" />
                     <span>01 • Essential Canon</span>
                   </span>
@@ -749,7 +749,7 @@ export function CriticallyAcclaimedLedger({
                           "w-8 h-8 rounded-full grid place-items-center backdrop-blur-md transition-colors shadow-sm",
                           watchlistMap[feature.tmdb_id || feature.id]
                             ? "bg-primary text-primary-foreground"
-                            : "bg-white/90 dark:bg-[#221A18]/90 text-foreground"
+                            : "bg-white/90 dark:bg-[#101118]/90 text-foreground"
                         )}
                       >
                         {watchlistMap[feature.tmdb_id || feature.id] ? (
@@ -779,7 +779,7 @@ export function CriticallyAcclaimedLedger({
                       </div>
                     );
                   })()}
-                  <h3 className="font-heading font-bold text-xl text-white group-hover:text-orange-200 transition-colors">
+                  <h3 className="font-heading font-bold text-xl text-white group-hover:text-primary transition-colors">
                     {feature.title}
                   </h3>
                   {feature.overview && (

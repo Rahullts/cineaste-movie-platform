@@ -123,7 +123,7 @@ export function MovieEditorialHero({
         <div className="flex flex-col md:flex-row gap-6 md:gap-9 lg:gap-11 items-start md:items-end">
           {/* 3D Sculpted Arch Poster Plate */}
           <TiltCard3D maxTilt={10} hoverScale={1.03} className="w-40 sm:w-48 md:w-56 shrink-0">
-            <div className="w-full aspect-[3/4] cinema-arch-frame overflow-hidden bg-elevated border-0 shadow-[0_24px_56px_-12px_rgba(110,52,24,0.38)]">
+            <div className="w-full aspect-[3/4] cinema-arch-frame overflow-hidden bg-elevated border border-border/50 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.65)]">
               <ProxiedImage
                 src={posterUrl}
                 alt={movie.title}

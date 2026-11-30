@@ -164,7 +164,7 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-18 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link href="/" className="shrink-0 focus:outline-none">
-              <CineasteLogo size={26} showWordmark={true} />
+              <CineasteLogo size={26} showWordmark={true} forceLightWordmark={true} />
             </Link>
             <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/[0.06] text-[11px] font-medium text-[#9CA3AF]">
               Your Second Brain for Movies

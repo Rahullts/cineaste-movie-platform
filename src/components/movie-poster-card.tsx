@@ -334,7 +334,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-rating-badge"
                 title="Verified IMDb Rating"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/90 dark:bg-[#221A18]/90 backdrop-blur-md text-amber-600 dark:text-amber-300 shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/90 dark:bg-[#101118]/90 backdrop-blur-md text-amber-600 dark:text-amber-300 shadow-sm"
               >
                 <Star className="w-2.5 h-2.5 fill-current stroke-none" />
                 <span>IMDb {imdbScore}</span>
@@ -343,7 +343,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-rating-badge"
                 title="Verified Letterboxd Rating"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/90 dark:bg-[#221A18]/90 backdrop-blur-md text-foreground shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/90 dark:bg-[#101118]/90 backdrop-blur-md text-foreground shadow-sm"
               >
                 <span>LB {letterboxdScore}</span>
               </span>
@@ -353,7 +353,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-watched-badge"
                 title="Watched"
-                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/90 dark:bg-[#221A18]/90 backdrop-blur-md text-primary shadow-sm"
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/90 dark:bg-[#101118]/90 backdrop-blur-md text-primary shadow-sm"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
               </span>
@@ -387,7 +387,7 @@ export function MoviePosterCard({
                     "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
                     isWatchedMovie
                       ? "bg-primary text-primary-foreground"
-                      : "bg-white/90 dark:bg-[#221A18]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                      : "bg-white/90 dark:bg-[#101118]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
                   )}
                 >
                   <Eye className="w-3.5 h-3.5 stroke-[1.85]" />
@@ -405,7 +405,7 @@ export function MoviePosterCard({
                   "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
                   activeWatchlist
                     ? "bg-primary text-primary-foreground"
-                    : "bg-white/90 dark:bg-[#221A18]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                    : "bg-white/90 dark:bg-[#101118]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
                 )}
               >
                 {activeWatchlist ? (
@@ -426,7 +426,7 @@ export function MoviePosterCard({
                   "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
                   activeFavorite
                     ? "bg-rose-500 text-white"
-                    : "bg-white/90 dark:bg-[#221A18]/90 hover:bg-rose-500 hover:text-white text-foreground"
+                    : "bg-white/90 dark:bg-[#101118]/90 hover:bg-rose-500 hover:text-white text-foreground"
                 )}
               >
                 <Heart className={cn("w-3.5 h-3.5 stroke-[1.85]", activeFavorite && "fill-current")} />

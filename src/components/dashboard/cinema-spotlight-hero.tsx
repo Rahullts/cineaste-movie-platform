@@ -268,8 +268,8 @@ export function CinemaSpotlightHero({
         className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "radial-gradient(ellipse 68% 85% at 14% 72%, rgba(255, 249, 242, 0.92) 0%, rgba(255, 249, 242, 0.68) 44%, rgba(255, 249, 242, 0.14) 76%, transparent 94%)"
-            : "radial-gradient(ellipse 68% 85% at 14% 72%, rgba(23, 18, 17, 0.9) 0%, rgba(23, 18, 17, 0.62) 45%, rgba(23, 18, 17, 0.16) 76%, transparent 94%)",
+            ? "radial-gradient(ellipse 68% 85% at 14% 72%, rgba(246, 247, 251, 0.94) 0%, rgba(246, 247, 251, 0.72) 44%, rgba(246, 247, 251, 0.16) 76%, transparent 94%)"
+            : "radial-gradient(ellipse 68% 85% at 14% 72%, rgba(10, 11, 15, 0.92) 0%, rgba(10, 11, 15, 0.66) 45%, rgba(10, 11, 15, 0.18) 76%, transparent 94%)",
         }}
       />
       <div
@@ -277,8 +277,8 @@ export function CinemaSpotlightHero({
         className="lg:hidden absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "linear-gradient(180deg, rgba(255, 249, 242, 0.08) 0%, rgba(255, 249, 242, 0.56) 36%, rgba(255, 249, 242, 0.88) 64%, rgba(255, 249, 242, 0.96) 100%)"
-            : "linear-gradient(180deg, rgba(23, 18, 17, 0.14) 0%, rgba(23, 18, 17, 0.58) 38%, rgba(23, 18, 17, 0.88) 66%, rgba(23, 18, 17, 0.96) 100%)",
+            ? "linear-gradient(180deg, rgba(246, 247, 251, 0.08) 0%, rgba(246, 247, 251, 0.56) 36%, rgba(246, 247, 251, 0.88) 64%, rgba(246, 247, 251, 0.96) 100%)"
+            : "linear-gradient(180deg, rgba(10, 11, 15, 0.14) 0%, rgba(10, 11, 15, 0.62) 38%, rgba(10, 11, 15, 0.9) 66%, rgba(10, 11, 15, 0.98) 100%)",
         }}
       />
       <div

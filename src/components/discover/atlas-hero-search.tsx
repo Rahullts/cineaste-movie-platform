@@ -119,8 +119,8 @@ export function AtlasHeroSearch({
 
   return (
     <section aria-label="The Cinema Atlas Opening" className="space-y-5">
-      {/* Borderless Warm Sunlit Gradient Hero Stage */}
-      <div className="relative rounded-[32px] bg-gradient-to-br from-[#FFF4EA] via-[#FFF9F2] to-[#FCE5D4] dark:from-[#261B18] dark:via-[#1C1412] dark:to-[#2C1D19] shadow-[0_24px_60px_-14px_rgba(110,52,24,0.14)] overflow-hidden">
+      {/* Deep Cinematic Dark Stage (borderless tonal depth matching #0A0B0F / #101118) */}
+      <div className="relative rounded-[32px] bg-gradient-to-br from-[#FFFFFF] via-[#F6F7FB] to-[#EAEEF6] dark:from-[#101118] dark:via-[#0A0B0F] dark:to-[#131722] border-0 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.45)] overflow-hidden">
         {(backdropMovie?.backdrop_path || backdropMovie?.poster_path) && (
           <img
             src={`/api/image?path=${encodeURIComponent(
@@ -128,12 +128,12 @@ export function AtlasHeroSearch({
             )}&w=1280`}
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] dark:opacity-[0.2] scale-105 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] dark:opacity-[0.22] scale-105 pointer-events-none select-none"
           />
         )}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#FFF9F2]/90 via-[#FFF9F2]/75 to-transparent dark:from-[#171211]/90 dark:via-[#171211]/75 pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-r from-[#F6F7FB]/92 via-[#F6F7FB]/75 to-transparent dark:from-[#0A0B0F]/90 dark:via-[#0A0B0F]/75 pointer-events-none"
         />
 
         <div className="relative z-10 p-5 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12">
@@ -153,7 +153,7 @@ export function AtlasHeroSearch({
 
             {/* Borderless Floating Unified Search Bar */}
             <div className="space-y-3">
-              <div className="w-full flex items-center gap-1 sm:gap-2 min-h-[52px] sm:min-h-[50px] px-3 sm:px-4 py-1 rounded-full bg-white/95 dark:bg-[#2A201D]/95 border-0 shadow-[0_14px_34px_-8px_rgba(110,52,24,0.16)] focus-within:shadow-[0_18px_42px_-8px_rgba(232,78,39,0.26)] transition-shadow">
+              <div className="w-full flex items-center gap-1 sm:gap-2 min-h-[52px] sm:min-h-[50px] px-3 sm:px-4 py-1 rounded-full bg-white/95 dark:bg-[#101118]/95 border-0 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.35)] focus-within:shadow-[0_18px_42px_-8px_var(--primary-glow)] transition-shadow">
                 <form
                   onSubmit={onSearchSubmit}
                   className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2.5"

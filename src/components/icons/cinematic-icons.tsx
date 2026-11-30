@@ -154,11 +154,11 @@ export function CinematicFilterPrismIcon({ className, size = 18, ...props }: Ico
       {...props}
     >
       <path d="M4.5 6.5h15" />
-      <circle cx="9" cy="6.5" r="2" fill="var(--surface, #FFF9F2)" />
+      <circle cx="9" cy="6.5" r="2" fill="var(--surface, #101118)" />
       <path d="M4.5 12h15" />
-      <circle cx="15" cy="12" r="2" fill="var(--surface, #FFF9F2)" />
+      <circle cx="15" cy="12" r="2" fill="var(--surface, #101118)" />
       <path d="M4.5 17.5h15" />
-      <circle cx="10.5" cy="17.5" r="2" fill="var(--surface, #FFF9F2)" />
+      <circle cx="10.5" cy="17.5" r="2" fill="var(--surface, #101118)" />
     </svg>
   );
 }
@@ -232,9 +232,9 @@ export function CinematicSettingsIcon({ className, size = 20, ...props }: IconPr
       <line x1="3" y1="6" x2="21" y2="6" />
       <line x1="3" y1="12" x2="21" y2="12" />
       <line x1="3" y1="18" x2="21" y2="18" />
-      <circle cx="8" cy="6" r="2.2" fill="var(--surface, #FFF9F2)" stroke="currentColor" strokeWidth="1.85" />
-      <circle cx="16" cy="12" r="2.2" fill="var(--surface, #FFF9F2)" stroke="currentColor" strokeWidth="1.85" />
-      <circle cx="10" cy="18" r="2.2" fill="var(--surface, #FFF9F2)" stroke="currentColor" strokeWidth="1.85" />
+      <circle cx="8" cy="6" r="2.2" fill="var(--surface, #101118)" stroke="currentColor" strokeWidth="1.85" />
+      <circle cx="16" cy="12" r="2.2" fill="var(--surface, #101118)" stroke="currentColor" strokeWidth="1.85" />
+      <circle cx="10" cy="18" r="2.2" fill="var(--surface, #101118)" stroke="currentColor" strokeWidth="1.85" />
     </svg>
   );
 }
