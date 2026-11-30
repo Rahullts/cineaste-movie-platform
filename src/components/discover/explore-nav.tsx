@@ -84,7 +84,7 @@ export function ExploreNav() {
               onClick={() => handleScrollTo(item.id)}
               className={`relative px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full text-xs font-medium transition-all duration-200 inline-flex items-center gap-1.5 shrink-0 select-none ${
                 isActive
-                  ? "text-[#00D878] bg-[#00D878]/12 shadow-sm font-semibold"
+                  ? "text-[#00D878] bg-[#00D878]/15 shadow-sm font-semibold"
                   : "text-[#9496A1] hover:text-[#F3F4F6] hover:bg-white/5"
               }`}
             >

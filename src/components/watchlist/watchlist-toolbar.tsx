@@ -126,7 +126,7 @@ export function WatchlistToolbar({
             onClick={onToggleFilters}
             className={`h-10 px-3.5 rounded-xl border-0 text-xs sm:text-sm inline-flex items-center gap-1.5 transition select-none ${
               isFiltersOpen || hasActiveFilters
-                ? "bg-[#00D878]/18 text-[#00D878] font-semibold"
+                ? "bg-[#00D878]/20 text-[#00D878] font-semibold"
                 : "bg-[#14151F] hover:bg-[#1B1D2C] text-[#9496A1] hover:text-white"
             }`}
           >

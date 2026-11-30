@@ -127,7 +127,7 @@ function AddToCollectionDialogContent({
         {/* Top Bar */}
         <div className="px-6 pt-5 pb-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#00D878]/12 text-[#00D878] grid place-items-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#00D878]/15 text-[#00D878] grid place-items-center shrink-0">
               <Bookmark className="w-4 h-4" />
             </div>
             <h2

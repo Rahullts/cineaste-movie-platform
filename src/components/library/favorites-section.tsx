@@ -107,25 +107,25 @@ export function FavoritesSection({
 
   return (
     <div className="space-y-6">
-      {/* Command & Filter Bar */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      {/* Command & Filter Bar (Borderless Warm Ivory) */}
+      <div className="p-3.5 sm:p-4 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Left: Summary & Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-elevated border border-border shrink-0">
-            <Heart className="w-4 h-4 text-rose-400 fill-rose-400" />
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-elevated border-0 shrink-0">
+            <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
             <span className="text-xs sm:text-sm font-medium text-foreground tabular-nums">
               {favoriteMovies.length} {favoriteMovies.length === 1 ? "Favorite" : "Favorites"}
             </span>
           </div>
 
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
             <input
               type="text"
               placeholder="Search favorites by title or director..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-elevated border border-border focus:border-primary/50 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors"
+              className="w-full h-10 pl-9 pr-3 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
             />
           </div>
         </div>
@@ -170,11 +170,11 @@ export function FavoritesSection({
             ]}
           />
 
-          {/* View Switcher */}
+          {/* Borderless View Switcher */}
           <div
             role="group"
             aria-label="Favorites View Mode"
-            className="flex items-center rounded-lg bg-elevated border border-border p-0.5 gap-0.5"
+            className="flex items-center rounded-full bg-elevated border-0 p-1 gap-0.5"
           >
             <button
               type="button"
@@ -182,9 +182,9 @@ export function FavoritesSection({
               aria-label="Favorites Grid View"
               aria-pressed={viewMode === "grid"}
               title="Grid View"
-              className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:p-1.5 grid place-items-center rounded-md transition cursor-pointer ${
+              className={`min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:p-1.5 grid place-items-center rounded-full transition cursor-pointer ${
                 viewMode === "grid"
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >

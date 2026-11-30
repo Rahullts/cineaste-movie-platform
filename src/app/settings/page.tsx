@@ -36,12 +36,13 @@ import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { UserSettings } from "@/types";
 
 const ACCENT_COLORS: { id: string; name: string; hex: string }[] = [
-  { id: "emerald", name: "Cineaste Emerald", hex: "#00D878" },
-  { id: "crimson", name: "Crimson", hex: "#FF4D5A" },
-  { id: "indigo", name: "Indigo", hex: "#6C9EFF" },
-  { id: "amber", name: "Amber Gold", hex: "#FBBF24" },
-  { id: "cyan", name: "Cyan", hex: "#22D3EE" },
-  { id: "violet", name: "Violet", hex: "#A78BFA" },
+  { id: "coral", name: "Sunlit Coral", hex: "#E84E27" },
+  { id: "crimson", name: "Velvet Crimson", hex: "#E12D4B" },
+  { id: "amber", name: "Marigold Gold", hex: "#D97706" },
+  { id: "emerald", name: "Luminous Mint", hex: "#0D9F66" },
+  { id: "sky", name: "Cerulean Sky", hex: "#0284C7" },
+  { id: "violet", name: "Iris Violet", hex: "#7C3AED" },
+  { id: "rose", name: "Flamingo Rose", hex: "#DB2777" },
 ];
 
 const REGIONS = [
@@ -232,8 +233,8 @@ function SettingsContent() {
       <div className="w-full max-w-[1920px] mx-auto px-2 sm:px-4 lg:px-6 py-6 sm:py-8 space-y-10 select-none pb-32">
         {/* Floating Toast Notification */}
         {toastMessage && (
-          <div className="fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#1A1C24] text-white text-xs font-semibold shadow-2xl shadow-black animate-in fade-in slide-in-from-top-2">
-            <CheckCircle2 className="w-4 h-4 text-[#00D878] shrink-0" />
+          <div className="fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-popover text-popover-foreground text-xs font-semibold shadow-2xl animate-in fade-in slide-in-from-top-2">
+            <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
@@ -242,11 +243,11 @@ function SettingsContent() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <Settings className="w-7 h-7 text-[#00D878] shrink-0" />
+              <Settings className="w-7 h-7 text-primary shrink-0" />
               <h1 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-foreground">
                 Settings
               </h1>
-              <span className="text-xs sm:text-sm px-3 py-0.5 rounded-full bg-[#00D878]/12 text-[#00D878] font-bold font-mono">
+              <span className="text-xs sm:text-sm px-3 py-0.5 rounded-full bg-primary/15 text-primary font-bold font-mono">
                 Vault Console
               </span>
             </div>
@@ -258,14 +259,14 @@ function SettingsContent() {
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href="/profile"
-              className="h-10 px-4 rounded-xl bg-card dark:bg-white/[0.05] hover:bg-secondary dark:hover:bg-white/[0.1] text-sm font-semibold text-foreground hover:text-[#00D878] transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
+              className="h-10 px-4 rounded-xl bg-card hover:bg-secondary text-sm font-semibold text-foreground hover:text-primary transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
             >
-              <UserCheck className="w-4 h-4 text-muted-foreground group-hover:text-[#00D878] transition-colors" />
+              <UserCheck className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
               <span>View Profile</span>
             </Link>
             <Link
               href="/billing"
-              className="h-10 px-4 rounded-xl bg-[#00D878]/15 text-sm font-bold text-[#00D878] hover:bg-[#00D878] hover:text-black transition inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-[#00D878]/10"
+              className="h-10 px-4 rounded-xl bg-primary/15 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground transition inline-flex items-center gap-2 cursor-pointer shadow-sm"
             >
               <CreditCard className="w-4 h-4 stroke-[2.5]" />
               <span>{user.subscription.plan.toUpperCase()} Plan</span>
@@ -286,8 +287,8 @@ function SettingsContent() {
                 className={cn(
                   "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer shrink-0",
                   isActive
-                    ? "bg-[#00D878] text-black shadow-md shadow-[#00D878]/20 font-bold"
-                    : "bg-card dark:bg-white/[0.04] text-muted-foreground hover:text-foreground hover:bg-secondary dark:hover:bg-white/[0.08]"
+                    ? "bg-primary text-primary-foreground shadow-md font-bold"
+                    : "bg-card text-muted-foreground hover:text-foreground hover:bg-secondary"
                 )}
               >
                 <Icon className="w-4 h-4" />
@@ -317,17 +318,17 @@ function SettingsContent() {
                       className={cn(
                         "w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-left transition-all cursor-pointer group relative",
                         isActive
-                          ? "bg-[#00D878]/12 text-[#00D878] font-bold"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 dark:hover:bg-white/[0.04] font-medium"
+                          ? "bg-primary/15 text-primary font-bold"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 font-medium"
                       )}
                     >
                       {isActive && (
-                        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-[#00D878]" />
+                        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-primary" />
                       )}
                       <Icon
                         className={cn(
                           "w-4 h-4 shrink-0 transition-transform group-hover:scale-110",
-                          isActive ? "text-[#00D878]" : "text-muted-foreground group-hover:text-foreground"
+                          isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
                       <div className="flex-1 min-w-0">
@@ -345,12 +346,12 @@ function SettingsContent() {
             </div>
 
             {/* Cloud Sync Status Indicator Card (Borderless) */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-2 text-sm">
+            <div className="p-4 sm:p-5 rounded-2xl bg-card cinema-surface-soft space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
                     "w-2.5 h-2.5 rounded-full",
-                    isAuthenticated ? "bg-[#00D878] animate-pulse" : "bg-amber-400"
+                    isAuthenticated ? "bg-primary animate-pulse" : "bg-amber-500"
                   )}
                 />
                 <span className="font-bold text-foreground text-xs sm:text-sm uppercase tracking-wider">
@@ -369,7 +370,7 @@ function SettingsContent() {
           <div id="settings-workspace" className="flex-1 min-w-0 w-full space-y-8">
             {/* Section Header (No bottom divider line) */}
             <div className="pb-2 space-y-1">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-mono text-[#00D878] uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-mono text-primary uppercase tracking-wider">
                 <span>Settings</span>
                 <span>/</span>
                 <span className="text-foreground font-bold">{currentTabConfig.label}</span>
@@ -392,35 +393,35 @@ function SettingsContent() {
                   <div className="space-y-1">
                     <h3 className="text-base sm:text-lg font-bold text-foreground">Color Theme</h3>
                     <p className="text-sm text-muted-foreground">
-                      Choose dark obsidian for movie night, daylight light for daytime, or synchronize with your OS.
+                      Choose warm sunlit cream by default, cozy dusk screening, or synchronize with your OS.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {[
                       {
-                        id: "dark" as Theme,
-                        label: "Dark Obsidian",
-                        icon: Moon,
-                        desc: "Deep OLED blacks for authentic cinematic viewing",
-                        bgClass: "bg-[#0A0B10] text-white",
-                        previewBar: "bg-white/10",
+                        id: "light" as Theme,
+                        label: "Sunlit Cream",
+                        icon: Sun,
+                        desc: "Warm sunlit ivory & coral aesthetic for bright effortless viewing",
+                        bgClass: "bg-[#FFF6EC] text-[#1D1410]",
+                        previewBar: "bg-[#E84E27]/25",
                       },
                       {
-                        id: "light" as Theme,
-                        label: "Daylight Light",
-                        icon: Sun,
-                        desc: "High clarity daylight contrast for productivity",
-                        bgClass: "bg-[#F3F4F6] text-black",
-                        previewBar: "bg-black/10",
+                        id: "dark" as Theme,
+                        label: "Warm Dusk",
+                        icon: Moon,
+                        desc: "Rich warm cinema espresso tones for evening screenings",
+                        bgClass: "bg-[#1A1311] text-[#FBF3EB]",
+                        previewBar: "bg-white/15",
                       },
                       {
                         id: "system" as Theme,
                         label: "System Auto",
                         icon: Laptop,
                         desc: "Automatically follows your OS system preferences",
-                        bgClass: "bg-gradient-to-r from-[#0A0B10] to-[#F3F4F6] text-white",
-                        previewBar: "bg-[#00D878]/30",
+                        bgClass: "bg-gradient-to-r from-[#FFF6EC] via-[#F2B59F] to-[#1A1311] text-white",
+                        previewBar: "bg-primary/40",
                       },
                     ].map((t) => {
                       const Icon = t.icon;
@@ -433,8 +434,8 @@ function SettingsContent() {
                           className={cn(
                             "relative p-4 sm:p-5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between gap-4 group",
                             active
-                              ? "bg-card dark:bg-white/[0.08] shadow-lg ring-2 ring-[#00D878]/35"
-                              : "bg-card/80 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06] shadow-sm dark:shadow-none"
+                              ? "bg-card shadow-lg ring-2 ring-primary/45"
+                              : "bg-card/85 hover:bg-secondary cinema-surface-soft"
                           )}
                         >
                           {/* Miniature Theme Preview Box */}
@@ -446,7 +447,7 @@ function SettingsContent() {
                           >
                             <div className="flex items-center justify-between">
                               <Icon className="w-4 h-4 shrink-0" />
-                              <span className="w-2 h-2 rounded-full bg-[#00D878]" />
+                              <span className="w-2.5 h-2.5 rounded-full bg-primary" />
                             </div>
                             <div className="space-y-1.5">
                               <div className={cn("h-1.5 w-3/4 rounded-full", t.previewBar)} />
@@ -457,7 +458,7 @@ function SettingsContent() {
                           <div>
                             <div className="flex items-center justify-between">
                               <span className="text-base font-bold text-foreground">{t.label}</span>
-                              {active && <Check className="w-4 h-4 text-[#00D878] stroke-[3]" />}
+                              {active && <Check className="w-4 h-4 text-primary stroke-[3]" />}
                             </div>
                             <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                               {t.desc}
@@ -470,20 +471,20 @@ function SettingsContent() {
                 </div>
 
                 {/* Accent Color Selection Card (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-card cinema-surface-soft space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <h3 className="text-base sm:text-lg font-bold text-foreground">Signature Accent Color</h3>
+                      <h3 className="text-base sm:text-lg font-bold text-foreground">Signature Accent Palette</h3>
                       <p className="text-sm text-muted-foreground">
-                        Customizes buttons, active badges, rating highlights, and focus indicators.
+                        7 bright luminous hues for controls, active states, rating badges, and focus rings.
                       </p>
                     </div>
-                    <span className="text-sm font-mono font-bold text-[#00D878] bg-[#00D878]/10 px-3 py-1 rounded-lg self-start sm:self-auto">
-                      {ACCENT_COLORS.find((c) => c.id === user.settings.accent)?.name || "Cineaste Emerald"}
+                    <span className="text-sm font-mono font-bold text-primary bg-primary/15 px-3 py-1 rounded-full self-start sm:self-auto">
+                      {ACCENT_COLORS.find((c) => c.id === user.settings.accent)?.name || "Sunlit Coral"}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
                     {ACCENT_COLORS.map((col) => {
                       const isSelected = user.settings.accent === col.id;
                       return (
@@ -492,17 +493,17 @@ function SettingsContent() {
                           type="button"
                           onClick={() => handleSettingChange("accent", col.id)}
                           className={cn(
-                            "flex items-center gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer group",
+                            "flex items-center gap-3 p-3.5 rounded-2xl text-left transition-all cursor-pointer group",
                             isSelected
-                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
-                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
+                              ? "bg-secondary shadow-md"
+                              : "bg-secondary/50 hover:bg-secondary"
                           )}
                         >
                           <span
-                            className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center shadow-md transition-transform group-hover:scale-110"
+                            className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center shadow-md transition-transform group-hover:scale-110"
                             style={{ backgroundColor: col.hex }}
                           >
-                            {isSelected && <Check className="w-3.5 h-3.5 text-black stroke-[3]" />}
+                            {isSelected && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
                           </span>
                           <div className="min-w-0">
                             <span className="text-sm font-bold text-foreground block truncate">

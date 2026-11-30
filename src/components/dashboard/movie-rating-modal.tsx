@@ -176,7 +176,7 @@ export function MovieRatingModal({
             <button
               type="button"
               onClick={() => onUnmarkWatched(movie)}
-              className="w-full h-10 rounded-full bg-rose-500/12 hover:bg-rose-500/20 text-rose-400 font-medium text-xs transition cursor-pointer"
+              className="w-full h-10 rounded-full bg-rose-500/15 hover:bg-rose-500/20 text-rose-400 font-medium text-xs transition cursor-pointer"
             >
               Remove from Watched
             </button>

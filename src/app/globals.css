@@ -4,6 +4,8 @@
 
 :root {
   color-scheme: light;
+  --in-oklab: ;
+  --in-oklch: ;
   /* Fonts */
   --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-sora: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -11,77 +13,92 @@
   --font-cinzel: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-editorial: 'Newsreader', Georgia, 'Times New Roman', serif;
 
-  /* Daylight Editorial Archive (Light Theme) */
-  --background: #F6F5F0;
+  /* Sunlit Coral-Orange & Warm Cream Archive (Default Aesthetic) */
+  --background: #FFF9F2;
   --surface: #FFFFFF;
-  --elevated: #EDEBE4;
+  --elevated: #FAF0E4;
   --card: #FFFFFF;
-  --card-foreground: #111614;
+  --card-foreground: #1D1410;
   --popover: #FFFFFF;
-  --popover-foreground: #111614;
-  --primary: #14965C;
+  --popover-foreground: #1D1410;
+  --primary: #E84E27;
   --primary-foreground: #FFFFFF;
-  --primary-hover: #107E4C;
-  --primary-glow: rgba(20, 150, 92, 0.22);
-  --secondary: #EDEBE4;
-  --secondary-foreground: #161C19;
-  --secondary-hover: #E3E0D6;
-  --muted: #EDEBE4;
-  --muted-foreground: #4E5B54;
-  --accent: #E6E3D9;
-  --accent-foreground: #111614;
-  --gold: #B47409;
-  --border: rgba(17, 22, 20, 0.11);
-  --input: rgba(17, 22, 20, 0.14);
-  --ring: #14965C;
-  --foreground: #111614;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #111614;
-  --sidebar-muted: #4E5B54;
-  --sidebar-border: rgba(17, 22, 20, 0.1);
-  --sidebar-active: #14965C;
-  --sidebar-hover: #EDEBE4;
-  --radius: 0.75rem;
+  --primary-hover: #D4411C;
+  --primary-glow: rgba(232, 78, 39, 0.24);
+  --secondary: #F8EDE1;
+  --secondary-foreground: #261A14;
+  --secondary-hover: #F2DFCC;
+  --muted: #F5E7D7;
+  --muted-foreground: #665047;
+  --accent: #F9E5D5;
+  --accent-foreground: #1D1410;
+  --gold: #C97A00;
+  --border: rgba(120, 68, 42, 0.08);
+  --input: rgba(120, 68, 42, 0.12);
+  --ring: #E84E27;
+  --foreground: #1D1410;
+  --sidebar: #FFFDF9;
+  --sidebar-foreground: #1D1410;
+  --sidebar-muted: #665047;
+  --sidebar-border: rgba(120, 68, 42, 0.07);
+  --sidebar-active: #E84E27;
+  --sidebar-hover: #FAF0E4;
+  --radius: 1rem;
 
-  --color-scrollbar-track: #EDEBE4;
-  --color-scrollbar-thumb: #9AA39C;
+  --cinema-shadow-sm: 0 4px 16px -4px rgba(110, 52, 24, 0.08), 0 2px 6px -1px rgba(110, 52, 24, 0.04);
+  --cinema-shadow-md: 0 14px 34px -8px rgba(110, 52, 24, 0.13), 0 4px 12px -2px rgba(110, 52, 24, 0.06);
+  --cinema-shadow-3d: 0 24px 52px -12px rgba(110, 52, 24, 0.22), 0 10px 22px -6px rgba(232, 78, 39, 0.15);
+
+  --color-scrollbar-track: #F5E7D7;
+  --color-scrollbar-thumb: #D1B8A5;
 }
 
 .dark {
   color-scheme: dark;
-  /* Obsidian Cinema Archive (Primary Cineaste Identity) */
-  --background: #090C0D;
-  --surface: #101715;
-  --elevated: #171F1C;
-  --card: #101715;
-  --card-foreground: #E9E7DE;
-  --popover: #171F1C;
-  --popover-foreground: #E9E7DE;
-  --primary: #35D18A;
-  --primary-foreground: #07140E;
-  --primary-hover: #2BBF7C;
-  --primary-glow: rgba(53, 209, 138, 0.22);
-  --secondary: #101715;
-  --secondary-foreground: #E9E7DE;
-  --secondary-hover: #171F1C;
-  --muted: #171F1C;
-  --muted-foreground: #A6B2A8;
-  --accent: #171F1C;
-  --accent-foreground: #E9E7DE;
-  --gold: #E9B949;
-  --border: rgba(233, 231, 222, 0.09);
-  --input: rgba(233, 231, 222, 0.12);
-  --ring: #35D18A;
-  --foreground: #E9E7DE;
-  --sidebar: #090C0D;
-  --sidebar-foreground: #E9E7DE;
-  --sidebar-muted: #A6B2A8;
-  --sidebar-border: rgba(233, 231, 222, 0.09);
-  --sidebar-active: #35D18A;
-  --sidebar-hover: #101715;
+  /* Warm Dusk Twilight Mode (Optional Night Screening Mode) */
+  --background: #171211;
+  --surface: #221A18;
+  --elevated: #2D221F;
+  --card: #221A18;
+  --card-foreground: #FBF3EB;
+  --popover: #271E1C;
+  --popover-foreground: #FBF3EB;
+  --primary: #FF6D45;
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #F5572C;
+  --primary-glow: rgba(255, 109, 69, 0.28);
+  --secondary: #2A201D;
+  --secondary-foreground: #FBF3EB;
+  --secondary-hover: #362925;
+  --muted: #2D221F;
+  --muted-foreground: #C8B5AA;
+  --accent: #362925;
+  --accent-foreground: #FBF3EB;
+  --gold: #FBBF24;
+  --border: rgba(251, 243, 235, 0.08);
+  --input: rgba(251, 243, 235, 0.12);
+  --ring: #FF6D45;
+  --foreground: #FBF3EB;
+  --sidebar: #1B1513;
+  --sidebar-foreground: #FBF3EB;
+  --sidebar-muted: #C8B5AA;
+  --sidebar-border: rgba(251, 243, 235, 0.08);
+  --sidebar-active: #FF6D45;
+  --sidebar-hover: #2A201D;
 
-  --color-scrollbar-track: #090C0D;
-  --color-scrollbar-thumb: #2A3431;
+  --cinema-shadow-sm: 0 6px 18px -4px rgba(0, 0, 0, 0.35), 0 2px 6px -1px rgba(0, 0, 0, 0.2);
+  --cinema-shadow-md: 0 16px 38px -8px rgba(0, 0, 0, 0.48), 0 6px 14px -4px rgba(0, 0, 0, 0.28);
+  --cinema-shadow-3d: 0 26px 56px -12px rgba(0, 0, 0, 0.65), 0 10px 24px -6px rgba(255, 109, 69, 0.2);
+
+  --color-scrollbar-track: #171211;
+  --color-scrollbar-thumb: #4B3B36;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+    --in-oklch: in oklch;
+  }
 }
 
 html {
@@ -129,25 +146,27 @@ dialog::backdrop {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
 }
 
-/* Branded Select Styling with progressive base-select + cross-browser alignment */
+/* Branded Select Styling with borderless tonal depth + progressive base-select */
 .cineaste-select {
   min-block-size: 40px;
   background-color: var(--elevated);
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 0.65rem;
+  border: 0;
+  border-radius: 0.9rem;
   font-size: 0.8125rem;
   line-height: 1.25;
-  padding-inline: 0.875rem 2.25rem;
+  padding-inline: 0.95rem 2.25rem;
   padding-block: 0.5rem;
   display: inline-flex;
   align-items: center;
   cursor: pointer;
-  transition: background-color 180ms ease, border-color 180ms ease;
+  box-shadow: var(--cinema-shadow-sm);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .cineaste-select:hover {
-  border-color: rgba(53, 209, 138, 0.35);
+  background-color: var(--secondary-hover);
+  box-shadow: var(--cinema-shadow-md);
 }
 
 @supports (appearance: base-select) {
@@ -159,11 +178,11 @@ dialog::backdrop {
   .cineaste-select::picker(select) {
     background-color: var(--popover);
     color: var(--popover-foreground);
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    padding: 0.35rem;
-    box-shadow: 0 20px 56px -12px rgba(0, 0, 0, 0.75);
-    margin-block-start: 0.35rem;
+    border: 0;
+    border-radius: 1rem;
+    padding: 0.4rem;
+    box-shadow: var(--cinema-shadow-3d);
+    margin-block-start: 0.4rem;
   }
 
   .cineaste-select::picker-icon {
@@ -310,4 +329,52 @@ input[type="range"].cineaste-range::-moz-range-thumb {
 /* Safe area padding for mobile navigation */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 1rem);
+}
+
+/* 3D GPU Depth & Borderless Sculptural Elevation */
+.cinema-3d-stage {
+  perspective: 1100px;
+}
+
+.cinema-3d-tilt {
+  transform-style: preserve-3d;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.cinema-surface-soft {
+  background-color: var(--surface);
+  box-shadow: var(--cinema-shadow-sm);
+}
+
+.cinema-surface-float {
+  background-color: var(--surface);
+  box-shadow: var(--cinema-shadow-md);
+}
+
+.cinema-shape-disc-shadow {
+  filter: drop-shadow(0 16px 28px rgba(110, 52, 24, 0.22));
+}
+
+.dark .cinema-shape-disc-shadow {
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.52));
+}
+
+/* Sculptural Editorial Frame Shapes (Arch & Collector Squircle) */
+.cinema-arch-frame {
+  border-radius: 9999px 9999px 26px 26px;
+}
+
+.cinema-notched-frame {
+  border-radius: 26px 8px 26px 26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-3d-tilt {
+    transform: none !important;
+    transition: box-shadow 180ms ease;
+  }
 }

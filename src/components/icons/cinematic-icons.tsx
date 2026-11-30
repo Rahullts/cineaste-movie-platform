@@ -8,8 +8,8 @@ export interface IconProps extends React.SVGProps<SVGSVGElement> {
 }
 
 /**
- * 1. Cinematic Clapperboard / Home Symbol (Dashboard)
- * Distinctive slanted clapper stick with chevron scene stripes + film slate base.
+ * 1. Fresh Home / Sanctuary Cinema Portal Icon (Dashboard)
+ * Sculptural arched cinema facade with warm inner hearth frame.
  */
 export function CinematicDashboardIcon({ className, size = 20, ...props }: IconProps) {
   return (
@@ -19,26 +19,22 @@ export function CinematicDashboardIcon({ className, size = 20, ...props }: IconP
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.85"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
       {...props}
     >
-      {/* Lower slate container */}
-      <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4z" />
-      {/* Upper angled clapper stick */}
-      <path d="M4 11V7.5a1.5 1.5 0 0 1 1.2-1.47l12-2.4a1.5 1.5 0 0 1 1.77 1.2L20 11H4z" />
-      {/* Diagonal scene stripes on clapper */}
-      <path d="m8.5 5.5 1.8 5.5" />
-      <path d="m13.2 4.5 1.8 5.5" />
+      <path d="M3.5 10.2 12 3.2l8.5 7v9.3a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2v-9.3z" />
+      <path d="M9.5 21.7V14a2.5 2.5 0 0 1 5 0v7.7" />
+      <circle cx="12" cy="8.7" r="1.15" fill="currentColor" stroke="none" />
     </svg>
   );
 }
 
 /**
- * 2. Cinematic Lens / Camera Iris Aperture (Discover)
- * Precision 6-blade camera iris diaphragm symbol.
+ * 2. Fresh Discover / Star-Compass Portal Icon (Discover)
+ * Faceted 4-point cinema star nestled inside a celestial orbital ring.
  */
 export function CinematicDiscoverIcon({ className, size = 20, ...props }: IconProps) {
   return (
@@ -48,28 +44,22 @@ export function CinematicDiscoverIcon({ className, size = 20, ...props }: IconPr
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.85"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
       {...props}
     >
-      {/* Outer lens barrel */}
-      <circle cx="12" cy="12" r="9.5" />
-      {/* 6 precision aperture iris blades */}
-      <path d="m14.3 2.8-4.2 6.6" />
-      <path d="m20.7 7.5-7.3 2.3" />
-      <path d="m21.1 15.6-5.9 4.7" />
-      <path d="m9.7 21.2 4.2-6.6" />
-      <path d="m3.3 16.5 7.3-2.3" />
-      <path d="m2.9 8.4 5.9-4.7" />
+      <circle cx="12" cy="12" r="9.25" strokeDasharray="36 6" />
+      <path d="M12 6.2 13.75 10.25 17.8 12l-4.05 1.75L12 17.8l-1.75-4.05L6.2 12l4.05-1.75Z" />
+      <circle cx="18.2" cy="5.8" r="1.25" fill="currentColor" stroke="none" />
     </svg>
   );
 }
 
 /**
- * 3. Cinematic Film-Strip Bookmark (My Library / Watchlist)
- * Custom ribbon bookmark with twin film sprocket perforations.
+ * 3. Fresh Archive / Layered Collector Deck Icon (My Library)
+ * Dimensional layered film cards with arched collector notch.
  */
 export function CinematicLibraryIcon({ className, size = 20, ...props }: IconProps) {
   return (
@@ -79,28 +69,151 @@ export function CinematicLibraryIcon({ className, size = 20, ...props }: IconPro
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.85"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
       {...props}
     >
-      {/* Bookmark contour with cinematic tail notch */}
-      <path d="M5 3.5A1.5 1.5 0 0 1 6.5 2h11A1.5 1.5 0 0 1 19 3.5V22l-7-3.8L5 22V3.5z" />
-      {/* Film sprocket perforations */}
-      <circle cx="9" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="9" cy="10.5" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="10.5" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="9" cy="14.5" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="14.5" r="0.9" fill="currentColor" stroke="none" />
+      <rect x="4" y="6.5" width="13.5" height="14.5" rx="3" />
+      <path d="M8 3.5h9a3 3 0 0 1 3 3v11" />
+      <path d="M8.2 11.2h5.1" />
+      <path d="M8.2 14.8h3.4" />
+      <circle cx="14.4" cy="15.2" r="1.15" fill="currentColor" stroke="none" />
     </svg>
   );
 }
 
 /**
- * 4. Cinematic Console / Adjustment Console (Settings)
- * Precision triple-slider audio/color-grading console.
+ * 4. Fresh Cinema Lens / Command Spark Search Emblem
+ * Replaces the standard plain magnifying glass with a bespoke optical viewfinder + starflare.
+ */
+export function CinematicSearchEmblem({ className, size = 18, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M10.8 4.2a6.6 6.6 0 1 0 6.6 6.6" />
+      <path d="M15.8 15.8 20.5 20.5" strokeWidth="2.2" />
+      <path d="M10.8 7.6v6.4M7.6 10.8h6.4" strokeWidth="1.5" opacity="0.55" />
+      <path d="M17.8 3.2 18.6 5.4 20.8 6.2 18.6 7 17.8 9.2 17 7 14.8 6.2 17 5.4Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/**
+ * 5. Fresh Acoustic Voice Wave Emblem (Voice Search)
+ */
+export function CinematicVoiceWaveIcon({ className, size = 18, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M5 10v4" />
+      <path d="M8.5 7v10" />
+      <path d="M12 4.5v15" />
+      <path d="M15.5 7v10" />
+      <path d="M19 10v4" />
+    </svg>
+  );
+}
+
+/**
+ * 6. Fresh Sculpted Prism / Filter Sifter Icon
+ */
+export function CinematicFilterPrismIcon({ className, size = 18, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M4.5 6.5h15" />
+      <circle cx="9" cy="6.5" r="2" fill="var(--surface, #FFF9F2)" />
+      <path d="M4.5 12h15" />
+      <circle cx="15" cy="12" r="2" fill="var(--surface, #FFF9F2)" />
+      <path d="M4.5 17.5h15" />
+      <circle cx="10.5" cy="17.5" r="2" fill="var(--surface, #FFF9F2)" />
+    </svg>
+  );
+}
+
+/**
+ * 6b. Fresh AI Mood Celestial Sparkle-Wave Icon
+ * Distinct from Filters sliders so mobile search bars stay crystal clear.
+ */
+export function CinematicAiMoodIcon({ className, size = 18, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M12 3.2 14 9l5.8 2L14 13l-2 5.8L10 13l-5.8-2L10 9Z" />
+      <circle cx="18.2" cy="5.8" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="5.8" cy="18.2" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/**
+ * 7. Fresh Quick-Add Slate Spark Icon
+ */
+export function CinematicQuickAddIcon({ className, size = 18, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5.5" />
+      <path d="M12 8v8" />
+      <path d="M8 12h8" />
+    </svg>
+  );
+}
+
+/**
+ * 8. Cinematic Console / Adjustment Console (Settings)
  */
 export function CinematicSettingsIcon({ className, size = 20, ...props }: IconProps) {
   return (
@@ -110,25 +223,24 @@ export function CinematicSettingsIcon({ className, size = 20, ...props }: IconPr
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.85"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
       {...props}
     >
-      {/* Horizontal tracks with precision slider grips */}
       <line x1="3" y1="6" x2="21" y2="6" />
       <line x1="3" y1="12" x2="21" y2="12" />
       <line x1="3" y1="18" x2="21" y2="18" />
-      <circle cx="8" cy="6" r="2.2" fill="var(--surface, #0E0F15)" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="16" cy="12" r="2.2" fill="var(--surface, #0E0F15)" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="10" cy="18" r="2.2" fill="var(--surface, #0E0F15)" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="8" cy="6" r="2.2" fill="var(--surface, #FFF9F2)" stroke="currentColor" strokeWidth="1.85" />
+      <circle cx="16" cy="12" r="2.2" fill="var(--surface, #FFF9F2)" stroke="currentColor" strokeWidth="1.85" />
+      <circle cx="10" cy="18" r="2.2" fill="var(--surface, #FFF9F2)" stroke="currentColor" strokeWidth="1.85" />
     </svg>
   );
 }
 
 /**
- * 5. Cinematic Bookmark Icon (Watchlist Action)
+ * 9. Cinematic Bookmark Icon (Watchlist Action)
  */
 export function CinematicBookmarkIcon({
   className,
@@ -155,7 +267,7 @@ export function CinematicBookmarkIcon({
 }
 
 /**
- * 6. Cinematic Heart Icon (Favorite Action)
+ * 10. Cinematic Heart Icon (Favorite Action)
  */
 export function CinematicHeartIcon({
   className,
@@ -182,7 +294,7 @@ export function CinematicHeartIcon({
 }
 
 /**
- * 7. Cinematic Watched Check Icon (Completion Indicator)
+ * 11. Cinematic Watched Check Icon (Completion Indicator)
  */
 export function CinematicWatchedCheckIcon({
   className,

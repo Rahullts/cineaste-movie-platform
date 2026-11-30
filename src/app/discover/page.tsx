@@ -719,7 +719,7 @@ function DiscoverContent() {
         {/* VIEW 1: Search Results (Films + Matching Actors/Directors) */}
         {showSearchView && (
           <section aria-label="Search Results" className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
               <div className="space-y-1">
                 <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
                   {isAiMode ? "AI Mood Query" : "Atlas Search"}
@@ -734,7 +734,7 @@ function DiscoverContent() {
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card cinema-surface-soft border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Atlas</span>
@@ -742,15 +742,15 @@ function DiscoverContent() {
             </div>
 
             {searchError && (
-              <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-rose-300">
+              <div className="rounded-2xl bg-rose-500/10 border-0 p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-rose-600 dark:text-rose-300">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{searchError}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => executeSearch(searchQuery, isAiMode)}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-rose-500/20 text-xs font-medium text-rose-200 hover:bg-rose-500/30 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-rose-500/20 text-xs font-medium text-rose-600 dark:text-rose-200 hover:bg-rose-500/25 cursor-pointer shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Retry
@@ -775,7 +775,7 @@ function DiscoverContent() {
                       <Link
                         key={person.id}
                         href={`/person/${person.id}`}
-                        className="shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors min-w-[200px]"
+                        className="shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-full bg-card cinema-surface-soft border-0 hover:bg-secondary transition-colors min-w-[200px]"
                       >
                         <div className="w-11 h-11 rounded-full overflow-hidden bg-elevated shrink-0">
                           {img ? (
@@ -808,11 +808,11 @@ function DiscoverContent() {
             {isSearching ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
                 {Array.from({ length: 12 }).map((_, idx) => (
-                  <div key={idx} className="aspect-[2/3] rounded-xl bg-card border border-border animate-pulse" />
+                  <div key={idx} className="aspect-[4/5] rounded-[26px] bg-elevated animate-pulse" />
                 ))}
               </div>
             ) : searchResults.length === 0 ? (
-              <div className="rounded-2xl bg-card border border-border p-10 text-center space-y-3">
+              <div className="rounded-[28px] bg-card cinema-surface-soft border-0 p-10 text-center space-y-3">
                 <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
                 <div className="space-y-1">
                   <h3 className="font-heading text-base font-semibold text-foreground">
@@ -825,7 +825,7 @@ function DiscoverContent() {
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
+                  className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
                 >
                   Clear Search
                 </button>
@@ -839,6 +839,7 @@ function DiscoverContent() {
                       key={id}
                       movie={movie}
                       variant="grid"
+                      shape="squircle"
                       index={idx}
                       isWatchlist={Boolean(watchlistMap[id])}
                       isFavorite={Boolean(libraryMap[id]?.is_favorite)}
@@ -856,7 +857,7 @@ function DiscoverContent() {
         {/* VIEW 2: Active Discover Filters */}
         {showFiltersView && (
           <section aria-label="Filtered Films" className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
               <div className="space-y-1">
                 <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
                   Filtered Selection
@@ -868,7 +869,7 @@ function DiscoverContent() {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card cinema-surface-soft border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset Filters
@@ -876,7 +877,7 @@ function DiscoverContent() {
             </div>
 
             {filterError && (
-              <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-xs text-rose-300 flex items-center justify-between">
+              <div className="rounded-2xl bg-rose-500/10 border-0 p-4 text-xs text-rose-600 dark:text-rose-300 flex items-center justify-between">
                 <span>{filterError}</span>
                 <button
                   type="button"
@@ -891,11 +892,11 @@ function DiscoverContent() {
             {isLoadingFilters ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
                 {Array.from({ length: 12 }).map((_, idx) => (
-                  <div key={idx} className="aspect-[2/3] rounded-xl bg-card border border-border animate-pulse" />
+                  <div key={idx} className="aspect-[4/5] rounded-[26px] bg-elevated animate-pulse" />
                 ))}
               </div>
             ) : filteredMovies.length === 0 ? (
-              <div className="rounded-2xl bg-card border border-border p-10 text-center space-y-3">
+              <div className="rounded-[28px] bg-card cinema-surface-soft border-0 p-10 text-center space-y-3">
                 <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
                 <p className="text-sm text-muted-foreground">
                   No films matched those combined filters. Try widening the year or rating floor.
@@ -903,7 +904,7 @@ function DiscoverContent() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
+                  className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
                 >
                   Reset Filters
                 </button>
@@ -917,6 +918,7 @@ function DiscoverContent() {
                       key={id}
                       movie={movie}
                       variant="grid"
+                      shape="squircle"
                       index={idx}
                       isWatchlist={Boolean(watchlistMap[id])}
                       isFavorite={Boolean(libraryMap[id]?.is_favorite)}
@@ -934,7 +936,7 @@ function DiscoverContent() {
         {/* VIEW 3: Single Category Shelf */}
         {showCategoryView && (
           <section aria-label={activeCategoryDef.label} className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
               <div className="space-y-1">
                 <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
                   Atlas Curation
@@ -949,7 +951,7 @@ function DiscoverContent() {
               <button
                 type="button"
                 onClick={() => handleSelectCategory("all")}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card cinema-surface-soft border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All Index</span>
@@ -957,7 +959,7 @@ function DiscoverContent() {
             </div>
 
             {categoryError && (
-              <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-xs text-rose-300 flex items-center justify-between">
+              <div className="rounded-2xl bg-rose-500/10 border-0 p-4 text-xs text-rose-600 dark:text-rose-300 flex items-center justify-between">
                 <span>{categoryError}</span>
                 <button
                   type="button"
@@ -972,7 +974,7 @@ function DiscoverContent() {
             {isLoadingCategory ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
                 {Array.from({ length: 12 }).map((_, idx) => (
-                  <div key={idx} className="aspect-[2/3] rounded-xl bg-card border border-border animate-pulse" />
+                  <div key={idx} className="aspect-[4/5] rounded-[26px] bg-elevated animate-pulse" />
                 ))}
               </div>
             ) : (
@@ -984,6 +986,7 @@ function DiscoverContent() {
                       key={id}
                       movie={movie}
                       variant="grid"
+                      shape="arch"
                       index={idx}
                       isWatchlist={Boolean(watchlistMap[id])}
                       isFavorite={Boolean(libraryMap[id]?.is_favorite)}
@@ -1000,9 +1003,9 @@ function DiscoverContent() {
 
         {/* DEFAULT DISCOVER ATLAS */}
         {!showSearchView && !showFiltersView && !showCategoryView && (
-          <div className="space-y-11">
+          <div className="space-y-12">
             {sectionsError && (
-              <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-200">
+              <div className="rounded-2xl bg-amber-500/10 border-0 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-700 dark:text-amber-200">
                 <span>{sectionsError}</span>
                 <button
                   type="button"
@@ -1032,6 +1035,7 @@ function DiscoverContent() {
                 title={`Because You Watched ${personalizedAnchor.title}`}
                 subtitle="Titles sharing emotional register, craft, or thematic DNA."
                 movies={personalizedRecs}
+                shape="arch"
                 prioritize
                 onOpenDetail={handleOpenDetail}
                 onToggleWatchlist={handleToggleWatchlist}
@@ -1041,12 +1045,13 @@ function DiscoverContent() {
               />
             )}
 
-            {/* 3. Trending Across Cinema */}
+            {/* 3. Trending Across Cinema — Sculptural 3D Circular Discs */}
             <AtlasPosterRail
               kicker="Global Pulse"
               title="Trending Across Cinema"
               subtitle="The titles audiences and critics are revisiting this week."
               movies={trendingMovies.length > 6 ? trendingMovies.slice(3) : trendingMovies}
+              shape="circle"
               isLoading={isLoadingSections}
               prioritize={!personalizedAnchor || personalizedRecs.length === 0}
               onOpenDetail={handleOpenDetail}
@@ -1094,12 +1099,13 @@ function DiscoverContent() {
               libraryMap={libraryMap}
             />
 
-            {/* 7. Beyond Your Usual Genres (Dynamic Contrast Strip) */}
+            {/* 7. Beyond Your Usual Genres (Notched Collector Plates) */}
             <AtlasPosterRail
               kicker="Contrast Lens"
               title="Beyond Your Usual Genres"
               subtitle={beyondConfig.subtitle}
               movies={beyondMovies}
+              shape="notched"
               isLoading={isLoadingSections}
               onOpenDetail={handleOpenDetail}
               onToggleWatchlist={handleToggleWatchlist}
@@ -1108,11 +1114,12 @@ function DiscoverContent() {
               libraryMap={libraryMap}
             />
 
-            {/* 8. Genre Pair */}
+            {/* 8. Genre Pair (Squircle Collector Cards) */}
             <AtlasPosterRail
               kicker="Speculative & Mythic"
               title="Sci-Fi & Visionary Worlds"
               movies={sciFiMovies}
+              shape="squircle"
               isLoading={isLoadingSections}
               onSeeAll={() => handleSelectCategory("sci_fi")}
               onOpenDetail={handleOpenDetail}
@@ -1126,6 +1133,7 @@ function DiscoverContent() {
               kicker="High Velocity"
               title="The Adrenaline Rush"
               movies={adrenalineMovies}
+              shape="arch"
               isLoading={isLoadingSections}
               onSeeAll={() => handleSelectCategory("adrenaline")}
               onOpenDetail={handleOpenDetail}

@@ -18,7 +18,7 @@ interface WatchlistCompactViewProps {
 const STATUS_SHORT: Record<string, { label: string; cls: string }> = {
   want: { label: "In Watchlist", cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300" },
   watching: { label: "In Watchlist", cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300" },
-  watched: { label: "Watched", cls: "bg-[#00D878]/15 text-[#00A859] dark:text-[#00D878]" },
+  watched: { label: "Watched", cls: "bg-primary/15 text-primary" },
   dropped: { label: "Dropped", cls: "bg-red-500/15 text-red-500 dark:text-red-300" },
 };
 
@@ -35,7 +35,7 @@ export function WatchlistCompactView({
   const [failedImages, setFailedImages] = React.useState<Record<number, boolean>>({});
 
   return (
-    <div className="rounded-2xl bg-card dark:bg-[#101118]/90 border-0 backdrop-blur-sm overflow-hidden shadow-lg space-y-1 p-1.5">
+    <div className="rounded-[26px] bg-card cinema-surface-soft border-0 overflow-hidden space-y-1 p-2">
       {items.map((movie) => {
         const mId = movie.tmdb_id || movie.id;
         const status = STATUS_SHORT[movie.status || "want"] || STATUS_SHORT.want;

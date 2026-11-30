@@ -360,8 +360,8 @@ function DashboardContent() {
 
       {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS */}
       <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-24 sm:pb-32 pt-4 sm:pt-6 space-y-9 sm:space-y-12 select-none relative z-20">
-        {/* Compact Action Bar: Discovery Capture & Taste Setup */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#10121C]/90 px-4 sm:px-5 py-3 shadow-lg">
+        {/* Compact Borderless Action Bar: Discovery Capture & Taste Setup */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-secondary/85 via-card to-secondary/75 px-5 sm:px-6 py-3.5 cinema-surface-soft">
           <div className="min-w-0">
             <p className="text-xs sm:text-[13px] font-medium text-foreground">
               {library.movies.length === 0 && !onboardingDone
@@ -374,7 +374,7 @@ function DashboardContent() {
               type="button"
               data-testid="dashboard-capture-btn"
               onClick={() => setIsCaptureOpen(true)}
-              className="h-9 px-3.5 rounded-full bg-[#00D878]/15 hover:bg-[#00D878] text-[#00D878] hover:text-black text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="h-9 px-4 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shadow-sm"
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>Capture Film Link</span>
@@ -384,9 +384,9 @@ function DashboardContent() {
               type="button"
               data-testid="dashboard-onboarding-btn"
               onClick={() => setIsOnboardingOpen(true)}
-              className="h-9 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="h-9 px-4 rounded-full bg-elevated hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#00D878]" />
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
               <span>{onboardingDone ? "Tune Taste Profile" : "Personalize Feed"}</span>
             </button>
           </div>
@@ -477,7 +477,7 @@ function DashboardContent() {
 
 export default function DashboardPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-[#0A0B0F]" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-background" />}>
       <DashboardContent />
     </React.Suspense>
   );

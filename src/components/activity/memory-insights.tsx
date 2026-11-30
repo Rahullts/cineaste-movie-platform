@@ -287,7 +287,7 @@ export function MemoryInsights({
               {analytics.topGenres.map(([name, count]) => (
                 <span
                   key={name}
-                  className="px-2.5 py-1 rounded-full bg-[#00D878]/12 text-[#00D878] text-xs font-medium"
+                  className="px-2.5 py-1 rounded-full bg-[#00D878]/15 text-[#00D878] text-xs font-medium"
                 >
                   {name} ({count})
                 </span>

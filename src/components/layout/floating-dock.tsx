@@ -20,13 +20,13 @@ interface NavButtonItem {
 }
 
 /**
- * Cineaste Floating Navigation — Dark Borderless Circular Cinema Dock
- * Uses cohesive custom cinema line-icons matching the header aesthetic.
+ * Cineaste Floating Navigation — Borderless Warm Sunlit Circular Cinema Dock
+ * Note: Journal is intentionally omitted; core destinations are Home, Discover, Library, Settings.
  */
 const NAV_BUTTONS: NavButtonItem[] = [
   {
     to: "/dashboard",
-    label: "Dashboard",
+    label: "Home",
     icon: CinematicDashboardIcon,
     matcher: (p) => p === "/dashboard" || p === "/",
   },
@@ -38,17 +38,14 @@ const NAV_BUTTONS: NavButtonItem[] = [
   },
   {
     to: "/library",
-    label: "My Library",
+    label: "Library",
     icon: CinematicLibraryIcon,
     matcher: (p) =>
       p.startsWith("/library") ||
       p.startsWith("/watchlist") ||
       p === "/watched" ||
       p === "/favorites" ||
-      p === "/collections" ||
-      p === "/timeline" ||
-      p === "/import" ||
-      p.startsWith("/activity"),
+      p === "/collections",
   },
   {
     to: "/settings",
@@ -72,10 +69,10 @@ export function FloatingDock() {
       aria-label="Mobile Navigation"
       style={{ bottom: "calc(0.85rem + env(safe-area-inset-bottom, 0px))" }}
       className={cn(
-        "md:hidden fixed left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 rounded-full backdrop-blur-xl border",
+        "md:hidden fixed left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 rounded-full backdrop-blur-2xl border-0",
         isLight
-          ? "bg-white/95 border-black/10 shadow-[0_12px_36px_rgba(0,0,0,0.12)]"
-          : "bg-[#101715]/95 border-[rgba(233,231,222,0.09)] shadow-[0_16px_44px_rgba(0,0,0,0.72)]"
+          ? "bg-white/90 shadow-[0_14px_38px_-6px_rgba(110,52,24,0.18)]"
+          : "bg-[#221A18]/90 shadow-[0_16px_44px_rgba(0,0,0,0.68)]"
       )}
     >
       {NAV_BUTTONS.map((item) => {
@@ -90,25 +87,18 @@ export function FloatingDock() {
             aria-current={isActive ? "page" : undefined}
             data-active={isActive ? "true" : "false"}
             className={cn(
-              "group relative h-11 w-11 rounded-full grid place-items-center transition-colors duration-200 active:scale-95 cursor-pointer",
-              isLight
-                ? isActive
-                  ? "bg-[#14965C]/12 text-[#14965C]"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
-                : isActive
-                  ? "bg-[#171F1C] text-[#35D18A]"
-                  : "text-[#A6B2A8] hover:bg-[#171F1C]/70 hover:text-[#E9E7DE]"
+              "group relative h-11 w-11 rounded-full grid place-items-center transition-all duration-200 active:scale-95 cursor-pointer",
+              isActive
+                ? "bg-primary/15 text-primary shadow-sm"
+                : isLight
+                  ? "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  : "text-muted-foreground hover:bg-white/10 hover:text-foreground"
             )}
           >
-            <Icon size={18} className="shrink-0 transition-colors" />
+            <Icon size={19} className="shrink-0 transition-transform group-hover:scale-110" />
 
             {isActive && (
-              <span
-                className={cn(
-                  "absolute bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full",
-                  isLight ? "bg-[#14965C]" : "bg-[#35D18A]"
-                )}
-              />
+              <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary" />
             )}
           </Link>
         );

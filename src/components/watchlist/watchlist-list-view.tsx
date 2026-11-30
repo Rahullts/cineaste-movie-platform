@@ -44,7 +44,7 @@ const STATUS_BADGES: Record<
   },
   watched: {
     label: "Watched",
-    cls: "bg-[#00D878]/15 text-[#00A859] dark:text-[#00D878]",
+    cls: "bg-primary/15 text-primary",
     icon: CompletionFrameMark,
   },
   dropped: {
@@ -68,7 +68,7 @@ export function WatchlistListView({
   const [failedImages, setFailedImages] = React.useState<Record<number, boolean>>({});
 
   return (
-    <div className="rounded-2xl bg-card dark:bg-[#101118]/90 border-0 backdrop-blur-sm overflow-hidden shadow-lg space-y-1 p-1.5">
+    <div className="rounded-[26px] bg-card cinema-surface-soft border-0 overflow-hidden space-y-1 p-2">
       {items.map((movie) => {
         const mId = movie.tmdb_id || movie.id;
         const status = STATUS_BADGES[movie.status || "want"] || STATUS_BADGES.want;

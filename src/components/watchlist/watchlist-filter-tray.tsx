@@ -44,8 +44,8 @@ export function WatchlistFilterTray({
   if (!isOpen) return null;
 
   return (
-    <div className="rounded-xl bg-card border border-border p-4 sm:p-5 space-y-4">
-      <div className="flex items-center justify-between text-xs text-muted-foreground pb-1 border-b border-border">
+    <div className="rounded-[24px] bg-card cinema-surface-soft border-0 p-4 sm:p-5 space-y-4">
+      <div className="flex items-center justify-between text-xs text-muted-foreground pb-1">
         <span className="uppercase tracking-[0.14em] font-semibold text-foreground">
           Archive Filters
         </span>

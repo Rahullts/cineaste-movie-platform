@@ -76,11 +76,11 @@ export function CollectionsSection({
 
   return (
     <div className="space-y-6">
-      {/* Command & Filter Bar */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      {/* Command & Filter Bar (Borderless Warm Ivory) */}
+      <div className="p-3.5 sm:p-4 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Left: Summary & Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-elevated border border-border shrink-0">
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-elevated border-0 shrink-0">
             <FolderHeart className="w-4 h-4 text-primary" />
             <span className="text-xs sm:text-sm font-medium text-foreground tabular-nums">
               {collections.length} {collections.length === 1 ? "Collection" : "Collections"}
@@ -88,13 +88,13 @@ export function CollectionsSection({
           </div>
 
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
             <input
               type="text"
               placeholder="Search collections..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-elevated border border-border focus:border-primary/50 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors"
+              className="w-full h-10 pl-9 pr-3 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
             />
           </div>
         </div>
@@ -115,7 +115,7 @@ export function CollectionsSection({
           <button
             type="button"
             onClick={onOpenCreate}
-            className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:brightness-110 transition select-none cursor-pointer"
+            className="h-9 px-4 rounded-full bg-primary text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:brightness-110 transition select-none cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4 stroke-[2.25]" />
             <span>Create Collection</span>
@@ -125,8 +125,8 @@ export function CollectionsSection({
 
       {/* Collections Grid or Empty State */}
       {processedCollections.length === 0 ? (
-        <div className="py-16 text-center rounded-2xl bg-card border border-border p-8 space-y-4">
-          <span className="w-14 h-14 rounded-2xl bg-primary/10 grid place-items-center text-primary mx-auto">
+        <div className="py-16 text-center rounded-[30px] bg-card cinema-surface-soft border-0 p-8 space-y-4">
+          <span className="w-14 h-14 rounded-full bg-primary/15 grid place-items-center text-primary mx-auto">
             <Layers className="w-7 h-7" />
           </span>
           <div className="space-y-1.5 max-w-md mx-auto">
@@ -144,7 +144,7 @@ export function CollectionsSection({
               <button
                 type="button"
                 onClick={onOpenCreate}
-                className="px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center gap-2 hover:brightness-110 transition cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center gap-2 hover:brightness-110 transition cursor-pointer shadow-sm"
               >
                 <Plus className="w-4 h-4 stroke-[2.25]" />
                 <span>Create Collection</span>
@@ -170,12 +170,12 @@ export function CollectionsSection({
               .filter((p): p is string => Boolean(p))
               .slice(0, 4);
 
-            const accentColor = collection.color || "#35D18A";
+            const accentColor = collection.color || "#E84E27";
 
             return (
               <div
                 key={collection.id}
-                className="group relative rounded-xl bg-card border border-border hover:border-primary/35 transition-all duration-200 overflow-hidden flex flex-col"
+                className="group relative rounded-[26px] bg-card cinema-surface-soft border-0 hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col"
               >
                 {/* Accent Color Header Stripe */}
                 <div

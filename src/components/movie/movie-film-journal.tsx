@@ -187,7 +187,7 @@ export function MovieFilmJournal({
         </div>
       )}
 
-      <div className="rounded-2xl bg-card border border-border p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7">
+      <div className="rounded-[28px] bg-card cinema-surface-soft border-0 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7">
         {/* Left Column: Watch Status, 0.5-Step Rating Slider, Screening Date & Reminder */}
         <div className="lg:col-span-5 space-y-6">
           {/* 4-Segment Watch Status */}
@@ -198,7 +198,7 @@ export function MovieFilmJournal({
             <div
               role="group"
               aria-label="Watch Status"
-              className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5 p-1 rounded-xl bg-elevated border border-border"
+              className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-elevated border-0"
             >
               {STATUS_OPTIONS.map((opt) => {
                 const active = currentStatus === opt.value;
@@ -209,9 +209,9 @@ export function MovieFilmJournal({
                     aria-pressed={active}
                     onClick={() => onStatusChange(opt.value)}
                     className={cn(
-                      "min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-center",
+                      "min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-center",
                       active
-                        ? "bg-primary text-primary-foreground font-semibold"
+                        ? "bg-primary text-primary-foreground font-semibold shadow-sm"
                         : "text-muted-foreground hover:text-foreground hover:bg-card"
                     )}
                   >
@@ -223,7 +223,7 @@ export function MovieFilmJournal({
           </div>
 
           {/* Continuous 0–10 Rating Slider + 5-Star Calibration */}
-          <div className="space-y-3 pt-1 border-t border-border">
+          <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="journal-rating-slider"
@@ -320,7 +320,7 @@ export function MovieFilmJournal({
           </div>
 
           {/* Screening Date + Persistent Reminder (with buffered validation & recovery) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div className="space-y-1.5">
               <label
                 htmlFor="journal-screening-date"
@@ -358,17 +358,17 @@ export function MovieFilmJournal({
                   }
                 }}
                 className={cn(
-                  "cineaste-field w-full min-h-[44px] sm:min-h-0 sm:h-9 px-2.5 rounded-lg bg-elevated border text-xs text-foreground outline-none tabular-nums transition-colors",
+                  "cineaste-field w-full min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-xl bg-elevated border-0 text-xs text-foreground outline-none tabular-nums transition-all",
                   screeningDateError
-                    ? "border-rose-400 focus:border-rose-400"
-                    : "border-border focus:border-primary/50"
+                    ? "ring-2 ring-rose-400"
+                    : "focus:ring-2 focus:ring-primary/35"
                 )}
               />
               {screeningDateError && (
                 <p
                   id="screening-date-error"
                   role="alert"
-                  className="text-[11px] text-rose-400 flex items-start gap-1 leading-snug"
+                  className="text-[11px] text-rose-500 flex items-start gap-1 leading-snug"
                 >
                   <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <span>{screeningDateError}</span>
@@ -402,10 +402,10 @@ export function MovieFilmJournal({
                     }
                   }}
                   className={cn(
-                    "min-h-[44px] sm:min-h-0 sm:h-9 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
+                    "min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-full border-0 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
                     hasReminder
-                      ? "bg-primary/15 border-primary/40 text-primary"
-                      : "bg-elevated border-border text-muted-foreground hover:text-foreground"
+                      ? "bg-primary/15 text-primary font-semibold"
+                      : "bg-elevated text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {hasReminder ? <Check className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
@@ -433,10 +433,10 @@ export function MovieFilmJournal({
                       onReminderChange(val || null);
                     }}
                     className={cn(
-                      "cineaste-field flex-1 min-w-0 min-h-[44px] sm:min-h-0 sm:h-9 px-2 rounded-lg bg-elevated border text-xs text-foreground outline-none tabular-nums transition-colors",
+                      "cineaste-field flex-1 min-w-0 min-h-[44px] sm:min-h-0 sm:h-9 px-2.5 rounded-xl bg-elevated border-0 text-xs text-foreground outline-none tabular-nums transition-all",
                       reminderDateError
-                        ? "border-rose-400 focus:border-rose-400"
-                        : "border-border focus:border-primary/50"
+                        ? "ring-2 ring-rose-400"
+                        : "focus:ring-2 focus:ring-primary/35"
                     )}
                   />
                 )}
@@ -482,25 +482,25 @@ export function MovieFilmJournal({
               value={personalReview}
               onChange={(e) => onReviewChange(e.target.value)}
               placeholder="Write private screening thoughts, cinematography notes, emotional resonance, or scenes worth revisiting..."
-              className="w-full flex-1 min-h-[140px] rounded-xl bg-elevated border border-border focus:border-primary/50 p-3.5 font-editorial text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/70 outline-none resize-y transition-colors"
+              className="w-full flex-1 min-h-[140px] rounded-2xl bg-elevated border-0 focus:ring-2 focus:ring-primary/35 p-4 font-editorial text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/75 outline-none resize-y transition-all"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="min-h-[20px] text-xs" role="status" aria-live="polite">
               {blockedSaveMsg ? (
-                <span className="text-rose-400 inline-flex items-center gap-2">
+                <span className="text-rose-500 inline-flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{blockedSaveMsg}</span>
                 </span>
               ) : reviewSaveState === "error" && reviewError ? (
-                <span className="text-rose-400 inline-flex items-center gap-2">
+                <span className="text-rose-500 inline-flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{reviewError}</span>
                   <button
                     type="button"
                     onClick={() => onSaveReview(draftDate)}
-                    className="underline font-medium hover:text-rose-300 cursor-pointer"
+                    className="underline font-medium hover:text-rose-400 cursor-pointer"
                   >
                     Retry
                   </button>
@@ -531,7 +531,7 @@ export function MovieFilmJournal({
                   type="button"
                   onClick={onClearReview}
                   disabled={isSavingReview}
-                  className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg border border-border text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-0 sm:h-9 px-3.5 rounded-full border-0 bg-elevated text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Clear
                 </button>
@@ -560,7 +560,7 @@ export function MovieFilmJournal({
                   onSaveReview(latestScreening);
                 }}
                 disabled={isSavingReview}
-                className="min-h-[44px] sm:min-h-0 sm:h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 sm:h-9 px-5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 transition disabled:opacity-50 cursor-pointer shadow-sm"
               >
                 {isSavingReview ? "Saving..." : "Save Impressions"}
               </button>

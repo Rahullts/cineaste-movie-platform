@@ -167,20 +167,23 @@ export function useVoiceSearch({
           const code = event?.error;
 
           if (code === "aborted") {
+            setVoiceStatusText(null);
             return;
           }
           if (code === "not-allowed" || code === "service-not-allowed") {
             setVoiceError(
-              "Microphone permission denied. Allow mic access in your browser address bar and try again."
+              "Microphone permission blocked. Allow mic access in your browser address bar and try again."
             );
           } else if (code === "audio-capture") {
-            setVoiceError("No working microphone detected on this device.");
+            setVoiceError("No active microphone detected on this device.");
+          } else if (code === "no-speech") {
+            setVoiceError("No speech heard — tap the voice wave icon and speak near your mic.");
           } else if (code === "network") {
             setVoiceError(
-              "Speech service unreachable in this browser. Check your connection or try Chrome/Edge."
+              "Voice recognition service unavailable here — try Chrome/Edge or type your query directly."
             );
           } else {
-            setVoiceError("Did not hear speech clearly. Tap the mic and speak right away.");
+            setVoiceError("Could not capture speech clearly. Tap the voice wave and speak right away.");
           }
         };
 
@@ -202,6 +205,8 @@ export function useVoiceSearch({
           }
         };
 
+        setIsListening(true);
+        setVoiceStatusText("Listening... speak a film title or mood");
         // Must execute synchronously within the click handler to preserve user activation
         recognition.start();
       } catch {

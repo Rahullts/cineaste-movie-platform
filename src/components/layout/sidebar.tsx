@@ -227,7 +227,7 @@ export function Sidebar({
                       "relative flex items-center gap-3 rounded-2xl h-10 text-[13px] font-medium transition-all duration-200 group",
                       collapsed ? "justify-center w-10 mx-auto" : "px-3.5",
                       isActive
-                        ? "bg-primary/12 text-foreground border border-primary/40 shadow-[0_0_20px_-5px_rgba(0,214,100,0.3)] font-semibold"
+                        ? "bg-primary/15 text-foreground border border-primary/40 shadow-[0_0_20px_-5px_rgba(0,214,100,0.3)] font-semibold"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent"
                     )}
                   >

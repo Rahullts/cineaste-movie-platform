@@ -49,7 +49,7 @@ export function RecentlyAddedSection({
       <div className="flex items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <Bookmark className="w-[18px] h-[18px] text-[#00D664] shrink-0" strokeWidth={1.9} />
+            <Bookmark className="w-[18px] h-[18px] text-primary shrink-0" strokeWidth={1.9} />
             <h2 className="font-heading text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-[-0.015em] leading-snug text-foreground">
               Recently Added
             </h2>
@@ -61,7 +61,7 @@ export function RecentlyAddedSection({
 
         <Link
           href="/library?tab=watchlist"
-          className="text-[13px] text-foreground/80 hover:text-[#00D664] font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
+          className="text-[13px] text-foreground/80 hover:text-primary font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
         >
           <span>View All Films</span>
           <ArrowRight className="w-3.5 h-3.5 stroke-[1.9] group-hover:translate-x-0.5 transition-transform" />
@@ -75,6 +75,7 @@ export function RecentlyAddedSection({
             key={movie.tmdb_id || movie.id}
             movie={movie}
             variant="carousel"
+            shape="arch"
             index={idx}
             subLabel={movie.status === "watching" ? "Watching" : "Watchlist"}
             editorialDashboard={true}

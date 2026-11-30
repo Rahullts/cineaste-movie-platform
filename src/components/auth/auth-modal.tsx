@@ -307,7 +307,7 @@ export function AuthModal({
       <div className="flex flex-col md:flex-row min-h-[500px]">
         {/* Left Editorial Film Stage */}
         <div className="hidden md:flex md:w-[44%] relative flex-col justify-between p-8 bg-gradient-to-br from-[#131826] via-[#0B0D14] to-[#07080D] overflow-hidden">
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#00D878]/12 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#00D878]/15 blur-3xl pointer-events-none" />
           <div className="absolute -top-20 right-0 w-48 h-48 rounded-full bg-[#00D878]/8 blur-3xl pointer-events-none" />
 
           <div className="relative z-10">
@@ -384,7 +384,7 @@ export function AuthModal({
             {formErrorMsg && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-rose-500/12 text-rose-300 text-xs flex items-start gap-2.5"
+                className="p-3 rounded-xl bg-rose-500/15 text-rose-300 text-xs flex items-start gap-2.5"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
                 <span className="leading-relaxed">{formErrorMsg}</span>
@@ -394,7 +394,7 @@ export function AuthModal({
             {successMsg && (
               <div
                 role="status"
-                className="p-3 rounded-xl bg-[#00D878]/12 text-[#4ADE80] text-xs flex items-start gap-2.5"
+                className="p-3 rounded-xl bg-[#00D878]/15 text-[#4ADE80] text-xs flex items-start gap-2.5"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#00D878]" />
                 <span className="leading-relaxed">{successMsg}</span>

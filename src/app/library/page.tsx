@@ -21,14 +21,17 @@ import {
   LayoutGrid,
   List,
   Plus,
-  Search,
-  SlidersHorizontal,
   Upload,
   X,
 } from "lucide-react";
+import {
+  CinematicSearchEmblem,
+  CinematicFilterPrismIcon,
+} from "@/components/icons/cinematic-icons";
 import { AppShell } from "@/components/layout/app-shell";
 import { BrandedSelect } from "@/components/ui/branded-select";
-import { MoviePosterCard } from "@/components/movie-poster-card";
+import { MoviePosterCard, type MovieCardShape } from "@/components/movie-poster-card";
+import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import {
   WatchlistFilterTray,
   INITIAL_FILTER_STATE,
@@ -395,24 +398,27 @@ function LibraryContent() {
     options?: { allowStatusFilter?: boolean }
   ) => (
     <div className="space-y-3">
-      <div className="p-3 sm:p-3.5 rounded-xl bg-card border border-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Left: Scoped Archive Search & Quick Filters */}
+      <div className="p-3 sm:p-4 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* Left: Scoped Borderless Archive Search & Quick Filters */}
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <CinematicSearchEmblem
+              size={15}
+              className="text-primary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Filter archive by title, director, notes..."
-              className="w-full h-9 pl-8 pr-7 rounded-lg bg-elevated border border-border focus:border-primary/50 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors"
+              className="w-full h-10 pl-9 pr-8 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm("")}
                 aria-label="Clear filter search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -447,7 +453,7 @@ function LibraryContent() {
           )}
         </div>
 
-        {/* Right: Sort + Direction + Filter Tray + View Switcher */}
+        {/* Right: Sort + Direction + Filter Tray + View Switcher (Borderless Pills) */}
         <div className="flex flex-wrap items-center gap-2 justify-between lg:justify-end shrink-0">
           <div className="flex items-center gap-1.5">
             <BrandedSelect
@@ -475,7 +481,7 @@ function LibraryContent() {
               }
               aria-label="Flip sort order"
               aria-pressed={sortDirection === "asc"}
-              className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-lg bg-elevated border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-full bg-elevated border-0 hover:bg-accent text-muted-foreground hover:text-primary grid place-items-center transition-colors cursor-pointer"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
             </button>
@@ -486,20 +492,20 @@ function LibraryContent() {
             aria-expanded={isFiltersOpen}
             onClick={() => setIsFiltersOpen((prev) => !prev)}
             className={cn(
-              "min-h-[44px] md:min-h-0 md:h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+              "min-h-[44px] md:min-h-0 md:h-9 px-3.5 rounded-full border-0 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
               isFiltersOpen || filters.year || filters.runtime || filters.minRating
-                ? "bg-primary/10 border-primary/40 text-primary"
-                : "bg-elevated border-border text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                : "bg-elevated text-muted-foreground hover:text-foreground hover:bg-accent"
             )}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <CinematicFilterPrismIcon size={14} />
             <span>More Filters</span>
           </button>
 
           <div
             role="group"
             aria-label="Archive View Mode"
-            className="flex items-center rounded-lg bg-elevated border border-border p-0.5 gap-0.5"
+            className="flex items-center rounded-full bg-elevated border-0 p-1 gap-0.5"
           >
             <button
               type="button"
@@ -507,13 +513,13 @@ function LibraryContent() {
               title="Poster Grid"
               aria-label="Poster Grid View"
               aria-pressed={viewMode === "grid"}
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-md grid place-items-center transition cursor-pointer group/vgrid"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-full grid place-items-center transition cursor-pointer group/vgrid"
             >
               <span
                 className={cn(
-                  "w-8 h-8 md:w-7 md:h-7 rounded-md grid place-items-center transition-colors",
+                  "w-8 h-8 md:w-7 md:h-7 rounded-full grid place-items-center transition-colors",
                   viewMode === "grid"
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground group-hover/vgrid:text-foreground"
                 )}
               >
@@ -526,13 +532,13 @@ function LibraryContent() {
               title="List View"
               aria-label="List View"
               aria-pressed={viewMode === "list"}
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-md grid place-items-center transition cursor-pointer group/vlist"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-full grid place-items-center transition cursor-pointer group/vlist"
             >
               <span
                 className={cn(
-                  "w-8 h-8 md:w-7 md:h-7 rounded-md grid place-items-center transition-colors",
+                  "w-8 h-8 md:w-7 md:h-7 rounded-full grid place-items-center transition-colors",
                   viewMode === "list"
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground group-hover/vlist:text-foreground"
                 )}
               >
@@ -545,13 +551,13 @@ function LibraryContent() {
               title="Compact Index"
               aria-label="Compact Index View"
               aria-pressed={viewMode === "compact"}
-              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-md grid place-items-center transition cursor-pointer group/vcmp"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-full grid place-items-center transition cursor-pointer group/vcmp"
             >
               <span
                 className={cn(
-                  "w-8 h-8 md:w-7 md:h-7 rounded-md grid place-items-center transition-colors",
+                  "w-8 h-8 md:w-7 md:h-7 rounded-full grid place-items-center transition-colors",
                   viewMode === "compact"
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground group-hover/vcmp:text-foreground"
                 )}
               >
@@ -585,7 +591,7 @@ function LibraryContent() {
     </div>
   );
 
-  const renderPosterGrid = (items: Movie[]) => (
+  const renderPosterGrid = (items: Movie[], shape: MovieCardShape = "squircle") => (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5">
       {items.map((movie, idx) => {
         const mId = movie.tmdb_id || movie.id;
@@ -594,6 +600,7 @@ function LibraryContent() {
             key={mId}
             movie={movie}
             variant="grid"
+            shape={shape}
             index={idx}
             isWatchlist={(movie.status || "want") === "want" || movie.status === "watching"}
             isWatched={movie.status === "watched"}
@@ -614,7 +621,7 @@ function LibraryContent() {
   const renderEmptyArchive = (kind: "watchlist" | "watched" | "all", isFiltered: boolean) => {
     if (isFiltered) {
       return (
-        <div className="py-14 px-6 rounded-2xl bg-card border border-border text-center space-y-3">
+        <div className="py-14 px-6 rounded-[30px] bg-card cinema-surface-soft border-0 text-center space-y-3">
           <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
           <div className="space-y-1">
             <h3 className="font-heading text-base font-semibold text-foreground">
@@ -627,7 +634,7 @@ function LibraryContent() {
           <button
             type="button"
             onClick={handleResetFilters}
-            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
+            className="h-9 px-5 rounded-full bg-primary text-primary-foreground text-xs font-semibold cursor-pointer shadow-sm"
           >
             Reset Filters
           </button>
@@ -643,8 +650,8 @@ function LibraryContent() {
           : "Queue films to screen next from Discover or Quick Add, and track every impression.";
 
     return (
-      <div className="py-16 px-6 rounded-2xl bg-card border border-border text-center space-y-4">
-        <span className="w-12 h-12 rounded-xl bg-primary/10 text-primary grid place-items-center mx-auto">
+      <div className="py-16 px-6 rounded-[30px] bg-card cinema-surface-soft border-0 text-center space-y-4">
+        <span className="w-12 h-12 rounded-full bg-primary/15 text-primary grid place-items-center mx-auto">
           <Bookmark className="w-6 h-6 stroke-[1.75]" />
         </span>
         <div className="space-y-1.5 max-w-md mx-auto">
@@ -656,7 +663,7 @@ function LibraryContent() {
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           <Link
             href="/discover"
-            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition"
+            className="h-9 px-5 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition shadow-sm"
           >
             <Compass className="w-4 h-4" />
             <span>Explore Discover</span>
@@ -664,7 +671,7 @@ function LibraryContent() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-            className="h-9 px-4 rounded-lg bg-elevated border border-border hover:border-primary/40 text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+            className="h-9 px-5 rounded-full bg-elevated hover:bg-accent text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Quick Add Film</span>
@@ -677,10 +684,10 @@ function LibraryContent() {
   return (
     <AppShell>
       <div className="space-y-6 pb-12">
-        {/* Editorial Archive Header */}
-        <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-5">
+        {/* Editorial Archive Header (Borderless Warm Sunlit) */}
+        <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
               Your Film Archive
             </p>
             <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -693,20 +700,20 @@ function LibraryContent() {
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             {/* Compact Real Stats */}
-            <div className="flex items-center gap-4 text-xs text-muted-foreground tabular-nums pr-1">
-              <span>
+            <div className="flex items-center flex-wrap gap-3 text-xs text-muted-foreground tabular-nums">
+              <span className="px-3 py-1 rounded-full bg-secondary/75">
                 <strong className="text-foreground font-semibold">{watchlistMovies.length}</strong>{" "}
                 Watchlist
               </span>
-              <span>
+              <span className="px-3 py-1 rounded-full bg-secondary/75">
                 <strong className="text-foreground font-semibold">{watchedMovies.length}</strong>{" "}
                 Watched
               </span>
-              <span>
+              <span className="px-3 py-1 rounded-full bg-secondary/75">
                 <strong className="text-foreground font-semibold">{favoriteMovies.length}</strong>{" "}
                 Favorites
               </span>
-              <span>
+              <span className="px-3 py-1 rounded-full bg-secondary/75">
                 <strong className="text-foreground font-semibold">{library.collections.length}</strong>{" "}
                 Collections
               </span>
@@ -715,7 +722,7 @@ function LibraryContent() {
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-              className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition cursor-pointer shrink-0"
+              className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition cursor-pointer shrink-0 shadow-sm"
             >
               <Plus className="w-4 h-4 stroke-[2.25]" />
               <span>Quick Add</span>
@@ -726,16 +733,16 @@ function LibraryContent() {
         {library.syncError && (
           <div
             role="alert"
-            className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 flex items-center gap-2.5 text-xs text-rose-300"
+            className="rounded-2xl bg-rose-500/10 border-0 px-4 py-3 flex items-center gap-2.5 text-xs text-rose-600 dark:text-rose-300"
           >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{library.syncError}</span>
           </div>
         )}
 
-        {/* Underline Archive Tabs */}
-        <nav aria-label="Library Sections" className="border-b border-border overflow-x-auto no-scrollbar">
-          <div className="flex items-center gap-1 min-w-max">
+        {/* Borderless Floating Pill Archive Tabs */}
+        <nav aria-label="Library Sections" className="overflow-x-auto no-scrollbar py-1">
+          <div className="flex items-center gap-2 min-w-max">
             {LIBRARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
@@ -748,10 +755,10 @@ function LibraryContent() {
                   onClick={() => handleTabChange(tab.key)}
                   data-testid={`library-tab-${tab.key}`}
                   className={cn(
-                    "relative min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer",
+                    "relative min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer",
                     isActive
-                      ? "text-primary"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-primary text-primary-foreground shadow-sm font-semibold"
+                      : "bg-secondary/75 hover:bg-secondary text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -759,20 +766,14 @@ function LibraryContent() {
                   {count !== null && (
                     <span
                       className={cn(
-                        "text-[11px] px-1.5 py-0.5 rounded tabular-nums",
+                        "text-[11px] px-1.5 py-0.5 rounded-full tabular-nums",
                         isActive
-                          ? "bg-primary/15 text-primary"
-                          : "bg-elevated text-muted-foreground"
+                          ? "bg-white/20 text-primary-foreground"
+                          : "bg-card text-muted-foreground"
                       )}
                     >
                       {count}
                     </span>
-                  )}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-2 bottom-0 h-[2px] bg-primary rounded-full"
-                    />
                   )}
                 </button>
               );
@@ -780,19 +781,19 @@ function LibraryContent() {
           </div>
         </nav>
 
-        {/* TAB 1: WATCHLIST (Full-width compact poster grid + collapsible single-row Recently Added strip) */}
+        {/* TAB 1: WATCHLIST */}
         {activeTab === "watchlist" && (
           <section className="space-y-5">
             {watchlistMovies.length > 0 && recentlyAddedMovies.length > 0 && (
-              <div className="rounded-xl bg-card border border-border overflow-hidden">
+              <div className="rounded-[24px] bg-gradient-to-r from-secondary/80 via-card to-secondary/60 cinema-surface-soft border-0 overflow-hidden">
                 <button
                   type="button"
                   aria-expanded={showRecentStrip}
                   onClick={() => setShowRecentStrip((prev) => !prev)}
-                  className="w-full min-h-[44px] sm:min-h-0 px-4 py-2.5 flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-0 px-5 py-3 flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-2 font-medium">
-                    <span className="text-[11px] uppercase tracking-[0.14em] text-primary">
+                  <span className="inline-flex items-center gap-2.5 font-medium">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
                       Recent Activity
                     </span>
                     <span>
@@ -807,39 +808,40 @@ function LibraryContent() {
                 </button>
 
                 {showRecentStrip && (
-                  <div className="px-4 pb-3.5 pt-1 flex gap-3 overflow-x-auto no-scrollbar border-t border-border">
+                  <div className="px-5 pb-4 pt-1 flex gap-3 overflow-x-auto no-scrollbar">
                     {recentlyAddedMovies.map((m) => {
                       const id = m.tmdb_id || m.id;
                       const posterUrl = getTmdbImageUrl(m.poster_path, "w185");
                       return (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => handleOpenMovieDetail(m)}
-                          className="shrink-0 flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-elevated border border-border hover:border-primary/40 transition-colors cursor-pointer text-left max-w-[220px]"
-                        >
-                          <div className="w-8 aspect-[2/3] rounded overflow-hidden bg-card shrink-0">
-                            <ProxiedImage
-                              src={posterUrl}
-                              alt={m.title}
-                              loading="lazy"
-                              className="w-full h-full object-cover"
-                              fallback={
-                                <div className="w-full h-full grid place-items-center text-muted-foreground">
-                                  <Film className="w-3 h-3 opacity-50" />
-                                </div>
-                              }
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-foreground truncate">
-                              {m.title}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground tabular-nums">
-                              {formatYear(m.release_date) || "Film"}
-                            </p>
-                          </div>
-                        </button>
+                        <TiltCard3D key={id} maxTilt={7} hoverScale={1.03} className="shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenMovieDetail(m)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-card shadow-sm border-0 hover:bg-secondary transition-colors cursor-pointer text-left max-w-[220px]"
+                          >
+                            <div className="w-9 aspect-[3/4] cinema-arch-frame overflow-hidden bg-elevated shrink-0">
+                              <ProxiedImage
+                                src={posterUrl}
+                                alt={m.title}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                                fallback={
+                                  <div className="w-full h-full grid place-items-center text-muted-foreground">
+                                    <Film className="w-3 h-3 opacity-50" />
+                                  </div>
+                                }
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-foreground truncate">
+                                {m.title}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground tabular-nums">
+                                {formatYear(m.release_date) || "Film"}
+                              </p>
+                            </div>
+                          </button>
+                        </TiltCard3D>
                       );
                     })}
                   </div>
@@ -853,7 +855,7 @@ function LibraryContent() {
             {processedWatchlistMovies.length === 0 ? (
               renderEmptyArchive("watchlist", watchlistMovies.length > 0 && hasActiveFilters)
             ) : viewMode === "grid" ? (
-              renderPosterGrid(processedWatchlistMovies)
+              renderPosterGrid(processedWatchlistMovies, "arch")
             ) : viewMode === "list" ? (
               <WatchlistListView
                 items={processedWatchlistMovies}
@@ -882,7 +884,7 @@ function LibraryContent() {
             {processedWatchedMovies.length === 0 ? (
               renderEmptyArchive("watched", watchedMovies.length > 0 && hasActiveFilters)
             ) : viewMode === "grid" ? (
-              renderPosterGrid(processedWatchedMovies)
+              renderPosterGrid(processedWatchedMovies, "notched")
             ) : viewMode === "list" ? (
               <WatchlistListView
                 items={processedWatchedMovies}

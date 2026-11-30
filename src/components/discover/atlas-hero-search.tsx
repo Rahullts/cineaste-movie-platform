@@ -2,16 +2,19 @@
 
 import * as React from "react";
 import {
-  Search,
-  Mic,
   X,
-  SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
   AlertCircle,
 } from "lucide-react";
+import {
+  CinematicSearchEmblem,
+  CinematicVoiceWaveIcon,
+  CinematicAiMoodIcon,
+} from "@/components/icons/cinematic-icons";
 import { DiscoverFiltersDialog } from "@/components/discover/discover-filters-dialog";
 import { ProxiedImage } from "@/components/ui/proxied-image";
+import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import type { DiscoverFilterState } from "@/lib/constants/discover-filters";
 import { formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -108,7 +111,6 @@ export function AtlasHeroSearch({
     });
   };
 
-  // Three staggered real TMDB poster plates for the archival opening artwork
   const collageMovies = React.useMemo(
     () => artworkPool.filter((m) => Boolean(m.poster_path)).slice(0, 3),
     [artworkPool]
@@ -116,9 +118,9 @@ export function AtlasHeroSearch({
   const backdropMovie = collageMovies[0] || artworkPool[0];
 
   return (
-    <section aria-label="The Cinema Atlas Opening" className="space-y-4">
-      <div className="relative rounded-2xl bg-card border border-border overflow-hidden">
-        {/* Subtle real backdrop ambient light under editorial band */}
+    <section aria-label="The Cinema Atlas Opening" className="space-y-5">
+      {/* Borderless Warm Sunlit Gradient Hero Stage */}
+      <div className="relative rounded-[32px] bg-gradient-to-br from-[#FFF4EA] via-[#FFF9F2] to-[#FCE5D4] dark:from-[#261B18] dark:via-[#1C1412] dark:to-[#2C1D19] shadow-[0_24px_60px_-14px_rgba(110,52,24,0.14)] overflow-hidden">
         {(backdropMovie?.backdrop_path || backdropMovie?.poster_path) && (
           <img
             src={`/api/image?path=${encodeURIComponent(
@@ -126,26 +128,22 @@ export function AtlasHeroSearch({
             )}&w=1280`}
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.18] dark:opacity-[0.22] scale-105 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] dark:opacity-[0.2] scale-105 pointer-events-none select-none"
           />
         )}
         <div
           aria-hidden="true"
-          className="cinema-grain absolute inset-0 opacity-[0.03] pointer-events-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/60 dark:from-[#090C0D]/95 dark:via-[#101715]/88 dark:to-[#101715]/75 pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-r from-[#FFF9F2]/90 via-[#FFF9F2]/75 to-transparent dark:from-[#171211]/90 dark:via-[#171211]/75 pointer-events-none"
         />
 
-        <div className="relative z-10 p-4 sm:p-7 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
-          {/* Left Editorial Headline + Single Command Search */}
+        <div className="relative z-10 p-5 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12">
+          {/* Left Headline + Borderless Floating Search Bar */}
           <div className="flex-1 min-w-0 max-w-2xl space-y-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium tracking-[0.16em] uppercase text-primary">
+              <p className="text-xs font-semibold tracking-[0.18em] uppercase text-primary">
                 The Cinema Atlas
               </p>
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-[-0.025em] text-foreground leading-[1.08]">
+              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-[-0.025em] text-foreground leading-[1.06]">
                 BEYOND THE FRAME
               </h1>
               <p className="text-sm sm:text-[15px] text-muted-foreground max-w-xl leading-relaxed">
@@ -153,18 +151,20 @@ export function AtlasHeroSearch({
               </p>
             </div>
 
-            {/* Single Unified Command Search Control */}
-            <div className="space-y-2.5">
-              <div className="w-full flex items-center gap-0.5 sm:gap-1.5 min-h-[50px] sm:min-h-[46px] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-xl bg-background/90 dark:bg-[#090C0D]/90 border border-border focus-within:border-primary/50 transition-colors shadow-sm">
+            {/* Borderless Floating Unified Search Bar */}
+            <div className="space-y-3">
+              <div className="w-full flex items-center gap-1 sm:gap-2 min-h-[52px] sm:min-h-[50px] px-3 sm:px-4 py-1 rounded-full bg-white/95 dark:bg-[#2A201D]/95 border-0 shadow-[0_14px_34px_-8px_rgba(110,52,24,0.16)] focus-within:shadow-[0_18px_42px_-8px_rgba(232,78,39,0.26)] transition-shadow">
                 <form
                   onSubmit={onSearchSubmit}
-                  className="flex-1 min-w-0 flex items-center gap-1 sm:gap-2"
+                  className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2.5"
                 >
-                  {isAiMode ? (
-                    <SlidersHorizontal className="w-4 h-4 text-primary shrink-0 stroke-[1.75]" />
-                  ) : (
-                    <Search className="w-4 h-4 text-muted-foreground shrink-0 stroke-[1.75]" />
-                  )}
+                  <CinematicSearchEmblem
+                    size={18}
+                    className={cn(
+                      "shrink-0 transition-colors",
+                      isAiMode ? "text-primary" : "text-primary/80"
+                    )}
+                  />
 
                   <input
                     ref={searchInputRef}
@@ -191,7 +191,7 @@ export function AtlasHeroSearch({
                         onClearVoice();
                       }}
                       aria-label="Clear search"
-                      className="min-w-[40px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:p-1.5 rounded-lg text-muted-foreground hover:text-foreground grid place-items-center cursor-pointer"
+                      className="min-w-[40px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:p-1.5 rounded-full text-muted-foreground hover:text-foreground grid place-items-center cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5 stroke-[1.75]" />
                     </button>
@@ -203,17 +203,17 @@ export function AtlasHeroSearch({
                     aria-pressed={isAiMode}
                     onClick={onToggleAiMode}
                     title={isAiMode ? "AI Mood active" : "Enable AI Mood search"}
-                    className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center rounded-lg cursor-pointer shrink-0 group/ai"
+                    className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center rounded-full cursor-pointer shrink-0 group/ai"
                   >
                     <span
                       className={cn(
-                        "h-8 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors",
+                        "h-8 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-all",
                         isAiMode
-                          ? "bg-primary text-primary-foreground font-semibold"
-                          : "bg-elevated group-hover/ai:bg-accent text-muted-foreground group-hover/ai:text-foreground"
+                          ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                          : "bg-secondary group-hover/ai:bg-accent text-muted-foreground group-hover/ai:text-foreground"
                       )}
                     >
-                      <SlidersHorizontal className="w-3.5 h-3.5 stroke-[1.75]" />
+                      <CinematicAiMoodIcon size={15} />
                       <span className="hidden sm:inline">AI Mood</span>
                     </span>
                   </button>
@@ -224,17 +224,17 @@ export function AtlasHeroSearch({
                     aria-label={isListeningVoice ? "Stop voice search" : "Voice search"}
                     aria-pressed={isListeningVoice}
                     title={isListeningVoice ? "Stop voice listening" : "Voice search"}
-                    className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-lg cursor-pointer shrink-0 group/mic"
+                    className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-full cursor-pointer shrink-0 group/mic"
                   >
                     <span
                       className={cn(
-                        "w-8 h-8 rounded-lg grid place-items-center transition-colors",
+                        "w-8 h-8 rounded-full grid place-items-center transition-all",
                         isListeningVoice
-                          ? "bg-rose-500 text-white animate-pulse"
-                          : "text-muted-foreground group-hover/mic:text-foreground group-hover/mic:bg-elevated"
+                          ? "bg-rose-500 text-white animate-pulse shadow-md"
+                          : "text-muted-foreground group-hover/mic:text-primary group-hover/mic:bg-secondary"
                       )}
                     >
-                      <Mic className="w-4 h-4 stroke-[1.75]" />
+                      <CinematicVoiceWaveIcon size={17} />
                     </span>
                   </button>
                 </form>
@@ -247,19 +247,19 @@ export function AtlasHeroSearch({
                 />
               </div>
 
-              {/* Compact Quick Suggestions + Persisted Recent Searches */}
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-y-1.5 text-xs text-muted-foreground">
+              {/* Compact Quick Suggestions + Persisted Recent Searches (Zero Borders) */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs text-muted-foreground">
                 {recentSearches.length > 0 && (
                   <>
-                    <span className="mr-0.5 text-foreground/80">Recent:</span>
+                    <span className="mr-0.5 text-foreground/80 font-medium">Recent:</span>
                     {recentSearches.slice(0, 3).map((recent) => (
                       <button
                         key={`recent-${recent}`}
                         type="button"
                         onClick={() => onQuickQuery(recent, false)}
-                        className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-md cursor-pointer group/chip"
+                        className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-full cursor-pointer group/chip"
                       >
-                        <span className="px-2.5 py-1.5 sm:py-1 rounded-md bg-primary/10 border border-primary/25 group-hover/chip:border-primary/50 text-xs text-primary transition-colors">
+                        <span className="px-3 py-1 rounded-full bg-primary/15 group-hover/chip:bg-primary group-hover/chip:text-primary-foreground text-xs text-primary font-medium transition-colors shadow-sm">
                           {recent}
                         </span>
                       </button>
@@ -276,15 +276,15 @@ export function AtlasHeroSearch({
                     )}
                   </>
                 )}
-                <span className="mr-0.5">Index prompts:</span>
+                <span className="mr-0.5 font-medium">Index prompts:</span>
                 {SEARCH_HINTS.map((hint) => (
                   <button
                     key={hint.label}
                     type="button"
                     onClick={() => onQuickQuery(hint.query, hint.ai)}
-                    className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-md cursor-pointer group/hint"
+                    className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-full cursor-pointer group/hint"
                   >
-                    <span className="px-2.5 py-1.5 sm:py-1 rounded-md bg-background/70 dark:bg-[#171F1C]/80 group-hover/hint:bg-accent border border-border text-xs text-muted-foreground group-hover/hint:text-foreground transition-colors">
+                    <span className="px-3 py-1 rounded-full bg-white/85 dark:bg-white/10 group-hover/hint:bg-primary group-hover/hint:text-primary-foreground text-xs text-foreground/85 font-medium transition-all shadow-sm">
                       {hint.label}
                     </span>
                   </button>
@@ -295,10 +295,10 @@ export function AtlasHeroSearch({
                 <div
                   role="status"
                   className={cn(
-                    "flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs border",
+                    "flex items-center justify-between gap-2 px-3.5 py-2 rounded-full text-xs border-0 shadow-sm",
                     voiceError
-                      ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
-                      : "bg-primary/10 border-primary/30 text-primary"
+                      ? "bg-rose-500/15 text-rose-600 dark:text-rose-300"
+                      : "bg-primary/15 text-primary font-medium"
                   )}
                 >
                   <span className="inline-flex items-center gap-2 min-w-0">
@@ -322,37 +322,48 @@ export function AtlasHeroSearch({
             </div>
           </div>
 
-          {/* Right Archival Poster Triptych Composition (Real TMDB Artwork) */}
+          {/* Right 3D Sculptural Mixed-Shape Triptych (Circle + Arch + Notched Collector Plate) */}
           {collageMovies.length >= 3 && (
             <div
               aria-label="Featured Atlas Stills"
-              className="hidden md:flex items-center justify-end gap-3 shrink-0"
+              className="hidden md:flex items-center justify-end gap-4 shrink-0 py-2"
             >
               {collageMovies.map((m, idx) => {
                 const yr = formatYear(m.release_date);
+                const plateShapeClass =
+                  idx === 0
+                    ? "w-[104px] xl:w-[116px] aspect-square rounded-full -translate-y-2 -rotate-3 cinema-shape-disc-shadow"
+                    : idx === 1
+                      ? "w-[122px] xl:w-[138px] aspect-[3/4] cinema-arch-frame translate-y-2 z-10 shadow-[0_24px_48px_-12px_rgba(232,78,39,0.28)]"
+                      : "w-[108px] xl:w-[120px] aspect-[4/5] cinema-notched-frame -translate-y-1 rotate-3 shadow-[0_18px_38px_-10px_rgba(110,52,24,0.22)]";
                 return (
-                  <button
-                    key={m.tmdb_id || m.id}
-                    type="button"
-                    onClick={() => onOpenMovie(m)}
-                    title={`${m.title}${yr ? ` (${yr})` : ""}`}
-                    className={cn(
-                      "group relative w-[106px] xl:w-[122px] aspect-[2/3] rounded-xl overflow-hidden bg-[#171F1C] border border-[rgba(233,231,222,0.14)] shadow-[0_14px_34px_rgba(0,0,0,0.5)] transition-transform duration-200 hover:-translate-y-1 cursor-pointer text-left",
-                      idx === 1 && "translate-y-3",
-                      idx === 2 && "-translate-y-1.5"
-                    )}
-                  >
-                    <ProxiedImage
-                      src={`/api/image?path=${encodeURIComponent(m.poster_path || "")}&w=342`}
-                      alt={m.title}
-                      loading="eager"
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#090C0D]/90 via-transparent to-transparent opacity-80" />
-                    <span className="absolute bottom-2 left-2 right-2 text-[11px] font-medium text-[#E9E7DE] truncate">
-                      {m.title}
-                    </span>
-                  </button>
+                  <TiltCard3D key={m.tmdb_id || m.id} maxTilt={11} hoverScale={1.06}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenMovie(m)}
+                      title={`${m.title}${yr ? ` (${yr})` : ""}`}
+                      className={cn(
+                        "group relative overflow-hidden bg-elevated border-0 cursor-pointer text-left block",
+                        plateShapeClass
+                      )}
+                    >
+                      <ProxiedImage
+                        src={`/api/image?path=${encodeURIComponent(m.poster_path || "")}&w=342`}
+                        alt={m.title}
+                        loading="eager"
+                        className="w-full h-full object-cover object-[center_22%] transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-80" />
+                      <span
+                        className={cn(
+                          "absolute bottom-2.5 left-2.5 right-2.5 text-[11px] font-medium text-white truncate",
+                          idx === 0 && "text-center px-2"
+                        )}
+                      >
+                        {m.title}
+                      </span>
+                    </button>
+                  </TiltCard3D>
                 );
               })}
             </div>
@@ -360,14 +371,14 @@ export function AtlasHeroSearch({
         </div>
       </div>
 
-      {/* Category Selector Rail — Clean Architectural Underline Pills */}
+      {/* Category Selector Rail — Borderless Floating Pill Track */}
       <div className="relative flex items-center">
         {catCanScrollLeft && (
           <button
             type="button"
             onClick={() => scrollCategories("left")}
             aria-label="Scroll categories left"
-            className="hidden sm:grid place-items-center absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-lg bg-elevated border border-border text-foreground hover:text-primary transition-colors cursor-pointer"
+            className="hidden sm:grid place-items-center absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-card shadow-md text-foreground hover:text-primary transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -377,9 +388,9 @@ export function AtlasHeroSearch({
           onScroll={updateCategoryScrollButtons}
           aria-label="Atlas Categories"
           className={cn(
-            "flex items-center gap-1 overflow-x-auto no-scrollbar py-1 scroll-smooth border-b border-border w-full",
-            catCanScrollLeft && "sm:pl-9",
-            catCanScrollRight && "pr-9"
+            "flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 scroll-smooth w-full",
+            catCanScrollLeft && "sm:pl-10",
+            catCanScrollRight && "pr-10"
           )}
         >
           {categories.map((cat) => {
@@ -392,20 +403,14 @@ export function AtlasHeroSearch({
                 aria-pressed={active}
                 onClick={() => onSelectCategory(cat.id)}
                 className={cn(
-                  "relative inline-flex items-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-t-lg text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0",
+                  "relative inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
                   active
-                    ? "text-primary bg-primary/[0.07]"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    ? "bg-primary text-primary-foreground shadow-sm font-semibold"
+                    : "bg-secondary/75 hover:bg-secondary text-muted-foreground hover:text-foreground"
                 )}
               >
                 <CatIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>{cat.label}</span>
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-2 bottom-0 h-[2px] bg-primary rounded-full"
-                  />
-                )}
               </button>
             );
           })}
@@ -415,7 +420,7 @@ export function AtlasHeroSearch({
             type="button"
             onClick={() => scrollCategories("right")}
             aria-label="Scroll categories right"
-            className="grid place-items-center absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-lg bg-elevated border border-border text-foreground hover:text-primary transition-colors cursor-pointer"
+            className="grid place-items-center absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-card shadow-md text-foreground hover:text-primary transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>

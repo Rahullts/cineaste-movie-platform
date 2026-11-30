@@ -10,30 +10,30 @@ interface ThemeContextType {
   setTheme: (theme: Theme) => void;
 }
 
-const THEME_STORAGE_KEY = "cineaste:theme";
+const THEME_STORAGE_KEY = "cineaste:theme:v2";
 
 const ThemeContext = React.createContext<ThemeContextType>({
-  theme: "dark",
-  resolvedTheme: "dark",
+  theme: "light",
+  resolvedTheme: "light",
   setTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = React.useState<Theme>("dark");
-  const [resolvedTheme, setResolvedTheme] = React.useState<"dark" | "light">("dark");
+  const [theme, setThemeState] = React.useState<Theme>("light");
+  const [resolvedTheme, setResolvedTheme] = React.useState<"dark" | "light">("light");
   const [mounted, setMounted] = React.useState(false);
 
-  // Initialize theme from localStorage on mount
+  // Initialize theme from localStorage on mount (Sunlit Cream Light is the default)
   React.useEffect(() => {
     try {
       const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
       if (stored && ["dark", "light", "system"].includes(stored)) {
         setThemeState(stored);
       } else {
-        setThemeState("dark");
+        setThemeState("light");
       }
     } catch {
-      setThemeState("dark");
+      setThemeState("light");
     }
     setMounted(true);
   }, []);

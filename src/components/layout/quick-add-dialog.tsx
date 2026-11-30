@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  Search,
   X,
   Plus,
   Check,
@@ -15,6 +14,7 @@ import {
   ArrowUpRight,
   Link2,
 } from "lucide-react";
+import { CinematicSearchEmblem } from "@/components/icons/cinematic-icons";
 import { DiscoveryCaptureDialog } from "@/components/capture/discovery-capture-dialog";
 import { tmdbFetch } from "@/lib/tmdb-service";
 import { getTmdbImageUrl } from "@/lib/image-util";
@@ -393,20 +393,20 @@ function MovieCommandDockContent({
         pressedOutsideRef.current = false;
       }}
       className={cn(
-        "fixed p-0 border-0 bg-transparent text-foreground overflow-visible backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-sm",
+        "fixed p-0 border-0 bg-transparent text-foreground overflow-visible backdrop:bg-black/45 backdrop:backdrop-blur-md",
         "max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:m-0 max-sm:w-full max-sm:max-w-full max-sm:max-h-[82vh]",
         "sm:inset-0 sm:m-auto sm:w-[min(92vw,600px)] sm:max-h-[465px]",
         "open:flex open:flex-col animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-top-2 duration-150"
       )}
     >
-      <div className="w-full max-h-[82vh] sm:max-h-[465px] flex flex-col rounded-t-2xl sm:rounded-xl bg-[#101715] border border-[rgba(233,231,222,0.12)] text-[#E9E7DE] shadow-[0_24px_72px_rgba(0,0,0,0.85)] overflow-hidden">
+      <div className="w-full max-h-[82vh] sm:max-h-[465px] flex flex-col rounded-t-3xl sm:rounded-[28px] bg-popover border-0 text-popover-foreground shadow-[0_28px_80px_-14px_rgba(110,52,24,0.32)] overflow-hidden">
         {/* Minimal Command Dock Header */}
-        <div className="px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3 border-b border-[rgba(233,231,222,0.09)] bg-[#101715] shrink-0">
+        <div className="px-2.5 sm:px-5 py-2 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-3 bg-popover shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <CineasteLogo size={16} themeMode="dark" />
+            <CineasteLogo size={15} />
             <h1
               id="quick-add-title"
-              className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.06em] sm:tracking-[0.16em] text-[#A6B2A8] whitespace-nowrap"
+              className="text-[9.5px] sm:text-[11px] font-semibold uppercase tracking-[0.04em] sm:tracking-[0.16em] text-muted-foreground whitespace-nowrap"
             >
               Quick Add to Watchlist
             </h1>
@@ -416,7 +416,7 @@ function MovieCommandDockContent({
             <button
               type="button"
               onClick={onSwitchToCapture}
-              className="min-h-[38px] sm:min-h-0 h-9 sm:h-7 px-2 sm:px-2.5 rounded-lg bg-[#35D18A]/12 hover:bg-[#35D18A]/20 border border-[#35D18A]/25 text-[10.5px] sm:text-[11px] font-medium text-[#35D18A] inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] sm:min-h-0 h-9 sm:h-7 px-2 sm:px-3 rounded-full bg-primary/15 hover:bg-primary hover:text-primary-foreground border-0 text-[10px] sm:text-[11px] font-semibold text-primary inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Link2 className="w-3 h-3 shrink-0" />
               <span>Capture Link</span>
@@ -426,7 +426,7 @@ function MovieCommandDockContent({
               type="button"
               onClick={onClose}
               aria-label="Close quick add"
-              className="min-h-[38px] min-w-[40px] sm:min-h-0 sm:min-w-0 h-9 sm:h-7 px-1.5 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] text-[#A6B2A8] hover:text-[#E9E7DE] hover:bg-[#171F1C] inline-flex items-center justify-center gap-0.5 sm:gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 h-9 sm:h-7 px-1.5 sm:px-2 rounded-full text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex items-center justify-center gap-0.5 sm:gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
               <span>ESC</span>
               <X className="w-3.5 h-3.5 shrink-0" />
@@ -434,13 +434,13 @@ function MovieCommandDockContent({
           </div>
         </div>
 
-        {/* Focused Search Field */}
-        <div className="px-4 py-3 border-b border-[rgba(233,231,222,0.09)] bg-[#090C0D]/55 shrink-0">
+        {/* Focused Borderless Search Field */}
+        <div className="px-4 py-3 bg-elevated/75 shrink-0">
           <div className="flex items-center gap-2.5">
             {isSearching ? (
-              <Loader2 className="w-4 h-4 text-[#35D18A] animate-spin shrink-0" />
+              <Loader2 className="w-4 h-4 text-primary animate-spin shrink-0" />
             ) : (
-              <Search className="w-4 h-4 text-[#A6B2A8] shrink-0" />
+              <CinematicSearchEmblem size={16} className="text-primary shrink-0" />
             )}
 
             <input
@@ -452,7 +452,7 @@ function MovieCommandDockContent({
               onKeyDown={handleInputKeyDown}
               aria-label="Search films to add"
               placeholder="Type a film title, director, or release year..."
-              className="flex-1 min-w-0 bg-transparent text-sm text-[#E9E7DE] placeholder:text-[#A6B2A8]/70 outline-none border-0"
+              className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none border-0"
             />
 
             {query && (
@@ -463,7 +463,7 @@ function MovieCommandDockContent({
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="px-2 py-0.5 rounded text-[11px] font-medium text-[#A6B2A8] hover:text-[#E9E7DE] hover:bg-[#171F1C] transition-colors cursor-pointer shrink-0"
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer shrink-0"
               >
                 Clear
               </button>
@@ -472,8 +472,8 @@ function MovieCommandDockContent({
 
           {/* Idle Recent Search Chips */}
           {!trimmedQuery && recentQueries.length > 0 && (
-            <div className="flex items-center flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-[rgba(233,231,222,0.07)]">
-              <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-[#A6B2A8] mr-1">
+            <div className="flex items-center flex-wrap gap-1.5 mt-2.5 pt-2">
+              <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground mr-1">
                 <Clock className="w-3 h-3" />
                 Recent
               </span>
@@ -485,7 +485,7 @@ function MovieCommandDockContent({
                     setQuery(term);
                     inputRef.current?.focus();
                   }}
-                  className="px-2 py-0.5 rounded-md bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 hover:text-[#35D18A] text-[11px] text-[#A6B2A8] transition-colors cursor-pointer"
+                  className="px-2.5 py-0.5 rounded-full bg-card shadow-sm border-0 hover:bg-primary hover:text-primary-foreground text-[11px] text-muted-foreground transition-colors cursor-pointer"
                 >
                   {term}
                 </button>
@@ -494,16 +494,16 @@ function MovieCommandDockContent({
           )}
         </div>
 
-        {/* Vertical Index Results Area — compact rows */}
+        {/* Vertical Index Results Area — Borderless */}
         <div
           ref={listRef}
           role="listbox"
           aria-label={trimmedQuery ? "Search results" : "Suggested films"}
-          className="flex-1 overflow-y-auto divide-y divide-[rgba(233,231,222,0.07)]"
+          className="flex-1 overflow-y-auto space-y-0.5 p-1.5"
         >
           {searchError ? (
             <div className="px-5 py-10 text-center space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs text-rose-400">
+              <div className="inline-flex items-center gap-2 text-xs text-rose-500">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{searchError}</span>
               </div>
@@ -511,7 +511,7 @@ function MovieCommandDockContent({
                 <button
                   type="button"
                   onClick={() => setSearchAttempt((c) => c + 1)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.12)] hover:border-[#35D18A]/50 text-xs font-medium text-[#E9E7DE] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-secondary hover:bg-accent border-0 text-xs font-medium text-foreground transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Retry Search</span>
@@ -525,20 +525,20 @@ function MovieCommandDockContent({
                   key={idx}
                   className="h-12 flex items-center gap-3 animate-pulse"
                 >
-                  <div className="w-8 h-11 rounded bg-[#171F1C] shrink-0" />
+                  <div className="w-8 h-11 rounded-lg bg-elevated shrink-0" />
                   <div className="flex-1 space-y-1.5">
-                    <div className="h-3.5 w-2/5 rounded bg-[#171F1C]" />
-                    <div className="h-2.5 w-1/4 rounded bg-[#171F1C]" />
+                    <div className="h-3.5 w-2/5 rounded bg-elevated" />
+                    <div className="h-2.5 w-1/4 rounded bg-elevated" />
                   </div>
                 </div>
               ))}
             </div>
           ) : trimmedQuery && results.length === 0 ? (
             <div className="px-5 py-10 text-center space-y-1">
-              <p className="text-sm font-medium text-[#E9E7DE]">
+              <p className="text-sm font-medium text-foreground">
                 No matching films found for &ldquo;{trimmedQuery}&rdquo;
               </p>
-              <p className="text-xs text-[#A6B2A8]">
+              <p className="text-xs text-muted-foreground">
                 Check spelling or paste a supported film link with Capture Link above.
               </p>
             </div>
@@ -549,21 +549,21 @@ function MovieCommandDockContent({
                   key={idx}
                   className="h-12 flex items-center gap-3 animate-pulse"
                 >
-                  <div className="w-8 h-11 rounded bg-[#171F1C] shrink-0" />
+                  <div className="w-8 h-11 rounded-lg bg-elevated shrink-0" />
                   <div className="flex-1 space-y-1.5">
-                    <div className="h-3.5 w-2/5 rounded bg-[#171F1C]" />
-                    <div className="h-2.5 w-1/4 rounded bg-[#171F1C]" />
+                    <div className="h-3.5 w-2/5 rounded bg-elevated" />
+                    <div className="h-2.5 w-1/4 rounded bg-elevated" />
                   </div>
                 </div>
               ))}
             </div>
           ) : visibleMovies.length === 0 ? (
-            <div className="px-5 py-10 text-center text-xs text-[#A6B2A8]">
+            <div className="px-5 py-10 text-center text-xs text-muted-foreground">
               Type any film title above to save it directly to your Watchlist.
             </div>
           ) : (
             <div>
-              <div className="px-4 py-1.5 bg-[#090C0D]/55 text-[10px] uppercase tracking-[0.14em] text-[#A6B2A8]">
+              <div className="px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                 {trimmedQuery
                   ? `${results.length} matching ${results.length === 1 ? "title" : "titles"}`
                   : "Trending This Week — Quick Log"}
@@ -573,7 +573,6 @@ function MovieCommandDockContent({
                 const entry = getLibraryEntry(filmId);
                 const isSaving = savingId === filmId;
                 const isWatched = entry?.status === "watched";
-                // Never render confirmed Added/Saved while the async DB write is still awaiting
                 const isAdded =
                   !isSaving &&
                   Boolean(
@@ -595,31 +594,31 @@ function MovieCommandDockContent({
                     aria-selected={isActive}
                     onMouseEnter={() => setActiveIndex(idx)}
                     className={cn(
-                      "relative flex items-center justify-between gap-3 px-4 py-2.5 min-h-[56px] transition-colors",
-                      isActive ? "bg-[#171F1C]" : "hover:bg-[#171F1C]/65"
+                      "relative flex items-center justify-between gap-3 px-3 py-2 min-h-[56px] rounded-2xl transition-colors",
+                      isActive ? "bg-elevated" : "hover:bg-elevated/60"
                     )}
                   >
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 inset-y-1.5 w-[2px] bg-[#35D18A]"
+                        className="absolute left-1 inset-y-2 w-[3px] rounded-full bg-primary"
                       />
                     )}
 
-                    {/* Left: Small Poster + Title + Metadata */}
+                    {/* Left: Small Arch Poster + Title + Metadata */}
                     <button
                       type="button"
                       onClick={() => handleOpenDetail(film)}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group pl-1"
                     >
-                      <div className="w-8 h-12 rounded overflow-hidden bg-[#090C0D] border border-[rgba(233,231,222,0.09)] shrink-0">
+                      <div className="w-8 h-11 cinema-notched-frame overflow-hidden bg-elevated shrink-0 shadow-sm">
                         <ProxiedImage
                           src={posterUrl}
                           alt={film.title}
                           loading="eager"
                           className="w-full h-full object-cover"
                           fallback={
-                            <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
+                            <div className="w-full h-full grid place-items-center text-muted-foreground">
                               <Film className="w-3.5 h-3.5" />
                             </div>
                           }
@@ -627,11 +626,11 @@ function MovieCommandDockContent({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-[#E9E7DE] group-hover:text-[#35D18A] transition-colors truncate flex items-center gap-1.5">
+                        <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate flex items-center gap-1.5">
                           <span className="truncate">{film.title}</span>
                           <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-70 shrink-0 transition-opacity" />
                         </p>
-                        <p className="text-xs text-[#A6B2A8] truncate mt-0.5 tabular-nums">
+                        <p className="text-xs text-muted-foreground truncate mt-0.5 tabular-nums">
                           {(() => {
                             const ext = getVerifiedExternalRatings(film).primary;
                             return [
@@ -646,17 +645,17 @@ function MovieCommandDockContent({
                       </div>
                     </button>
 
-                    {/* Right: Single Action Control (Respecting pending async mutation) */}
+                    {/* Right: Single Borderless Action Pill */}
                     <div className="shrink-0">
                       {isSaving ? (
-                        <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#171F1C] border border-[rgba(233,231,222,0.12)] text-xs font-medium text-[#A6B2A8]">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#35D18A]" />
+                        <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-secondary text-xs font-medium text-muted-foreground">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
                           <span>Saving...</span>
                         </span>
                       ) : isAdded ? (
                         <span
                           aria-label={`${film.title} is ${isWatched ? "Watched" : "Added"}`}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#35D18A]/12 border border-[#35D18A]/25 text-[#35D18A] text-xs font-semibold"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-primary/15 text-primary text-xs font-semibold"
                         >
                           <Check className="w-3.5 h-3.5 stroke-[2.25]" />
                           <span>{isWatched ? "Watched" : "Saved"}</span>
@@ -666,10 +665,10 @@ function MovieCommandDockContent({
                           type="button"
                           onClick={() => void handleAddFilm(film)}
                           className={cn(
-                            "h-8 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                            "h-8 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer",
                             isActive
-                              ? "bg-[#35D18A] text-[#07140E] hover:brightness-110"
-                              : "bg-[#171F1C] border border-[rgba(233,231,222,0.12)] text-[#E9E7DE] hover:border-[#35D18A]/50 hover:text-[#35D18A]"
+                              ? "bg-primary text-primary-foreground hover:brightness-110 shadow-sm"
+                              : "bg-secondary text-foreground hover:bg-primary hover:text-primary-foreground"
                           )}
                         >
                           <Plus className="w-3.5 h-3.5 stroke-[2.25]" />
@@ -685,15 +684,15 @@ function MovieCommandDockContent({
         </div>
 
         {/* Keyboard-Navigation Status & Hint Footer */}
-        <div className="px-4 py-2 border-t border-[rgba(233,231,222,0.09)] bg-[#090C0D]/80 flex items-center justify-between gap-3 text-[11px] text-[#A6B2A8] shrink-0">
+        <div className="px-4 py-2.5 bg-elevated/75 flex items-center justify-between gap-3 text-[11px] text-muted-foreground shrink-0">
           {actionStatus ? (
             <span
               role="status"
               className={cn(
                 "inline-flex items-center gap-1.5 font-medium truncate",
                 actionStatus.type === "error"
-                  ? "text-rose-400"
-                  : "text-[#35D18A]"
+                  ? "text-rose-500"
+                  : "text-primary"
               )}
             >
               {actionStatus.type === "error" ? (

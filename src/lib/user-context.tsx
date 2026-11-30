@@ -38,8 +38,8 @@ function formatAuthErrorMessage(code: string | null, description: string | null)
 const LEGACY_USER_STORAGE_KEY = "cineaste:user_profile:v1";
 
 const DEFAULT_SETTINGS: UserSettings = {
-  theme: "dark",
-  accent: "emerald",
+  theme: "light",
+  accent: "coral",
   density: "comfortable",
   autoplay_trailers: true,
   rating_system: "stars5",
@@ -75,12 +75,15 @@ const GUEST_USER: UserProfile = {
 };
 
 const ACCENT_MAP: Record<string, { primary: string; hover: string; glow: string }> = {
-  emerald: { primary: "#00D664", hover: "#00B855", glow: "rgba(0, 214, 100, 0.25)" },
-  crimson: { primary: "#FF4D5A", hover: "#E03644", glow: "rgba(255, 77, 90, 0.25)" },
-  indigo: { primary: "#6C9EFF", hover: "#4F85ED", glow: "rgba(108, 158, 255, 0.25)" },
-  amber: { primary: "#FBBF24", hover: "#D97706", glow: "rgba(251, 191, 36, 0.25)" },
-  cyan: { primary: "#22D3EE", hover: "#06B6D4", glow: "rgba(34, 211, 238, 0.25)" },
-  violet: { primary: "#A78BFA", hover: "#8B5CF6", glow: "rgba(167, 139, 250, 0.25)" },
+  coral: { primary: "#E84E27", hover: "#D4411C", glow: "rgba(232, 78, 39, 0.28)" },
+  crimson: { primary: "#E12D4B", hover: "#C81E3A", glow: "rgba(225, 45, 75, 0.26)" },
+  amber: { primary: "#D97706", hover: "#B45309", glow: "rgba(217, 119, 6, 0.25)" },
+  emerald: { primary: "#0D9F66", hover: "#098755", glow: "rgba(13, 159, 102, 0.26)" },
+  sky: { primary: "#0284C7", hover: "#0369A1", glow: "rgba(2, 132, 199, 0.26)" },
+  violet: { primary: "#7C3AED", hover: "#6D28D9", glow: "rgba(124, 58, 237, 0.26)" },
+  rose: { primary: "#DB2777", hover: "#BE185D", glow: "rgba(219, 39, 119, 0.26)" },
+  indigo: { primary: "#4F46E5", hover: "#4338CA", glow: "rgba(79, 70, 229, 0.25)" },
+  cyan: { primary: "#0891B2", hover: "#0E7490", glow: "rgba(8, 145, 178, 0.25)" },
 };
 
 export const CINEASTE_PLANS: Record<
@@ -309,8 +312,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           member_since: profile?.member_since || "Member",
           subscription,
           settings: {
-            theme: (prefs?.theme as any) || "dark",
-            accent: prefs?.accent_color || "emerald",
+            theme: (prefs?.theme as any) || "light",
+            accent: prefs?.accent_color || "coral",
             density: (prefs?.interface_density as any) || "comfortable",
             autoplay_trailers: prefs?.autoplay_trailers ?? true,
             rating_system: (prefs?.rating_system as any) || "stars5",
@@ -445,8 +448,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   // Synchronize CSS custom properties and accessibility attributes with active user settings
   React.useEffect(() => {
     if (typeof window === "undefined" || !user?.settings) return;
-    const accentName = user.settings?.accent || "emerald";
-    const accent = ACCENT_MAP[accentName] || ACCENT_MAP.emerald;
+    const accentName = user.settings?.accent || "coral";
+    const accent = ACCENT_MAP[accentName] || ACCENT_MAP.coral;
     document.documentElement.style.setProperty("--primary", accent.primary);
     document.documentElement.style.setProperty("--ring", accent.primary);
     document.documentElement.style.setProperty("--primary-hover", accent.hover);

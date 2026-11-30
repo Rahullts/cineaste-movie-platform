@@ -161,7 +161,7 @@ export function CollectionDetailSheet({
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 title="Delete Collection"
-                className="p-2 rounded-xl text-[#9496A1] hover:text-red-400 hover:bg-red-500/12 transition cursor-pointer"
+                className="p-2 rounded-xl text-[#9496A1] hover:text-red-400 hover:bg-red-500/15 transition cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

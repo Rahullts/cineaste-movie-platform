@@ -255,7 +255,7 @@ export function WatchlistDetailSheet({
                 onClick={() => onToggleFavorite(movie)}
                 className={`flex-1 h-11 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
                   movie.is_favorite
-                    ? "bg-rose-500/18 text-rose-400"
+                    ? "bg-rose-500/20 text-rose-400"
                     : "bg-[#161824] text-[#9496A1] hover:text-rose-400 hover:bg-[#1D2030]"
                 }`}
               >
@@ -366,7 +366,7 @@ export function WatchlistDetailSheet({
               <button
                 type="button"
                 onClick={() => onRemove(movie.tmdb_id || movie.id)}
-                className="w-full h-10 rounded-xl bg-red-500/12 hover:bg-red-500/20 text-red-400 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+                className="w-full h-10 rounded-xl bg-red-500/15 hover:bg-red-500/20 text-red-400 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Remove from Personal Archive</span>

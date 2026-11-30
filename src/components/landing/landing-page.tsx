@@ -214,7 +214,7 @@ export function LandingPage() {
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
             <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00D878]/12 text-[#00D878] text-xs font-semibold tracking-wide">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00D878]/15 text-[#00D878] text-xs font-semibold tracking-wide">
                 <Clapperboard className="w-3.5 h-3.5" />
                 <span>Personal Cinema Memory &amp; Discovery</span>
               </div>
@@ -408,7 +408,7 @@ export function LandingPage() {
                       <span className="text-xs font-mono font-bold text-[#00D878]">
                         STEP {item.step}
                       </span>
-                      <div className="w-9 h-9 rounded-xl bg-[#00D878]/12 grid place-items-center text-[#00D878]">
+                      <div className="w-9 h-9 rounded-xl bg-[#00D878]/15 grid place-items-center text-[#00D878]">
                         <Icon className="w-4 h-4" />
                       </div>
                     </div>
@@ -459,7 +459,7 @@ export function LandingPage() {
                     key={feat.title}
                     className="rounded-2xl bg-[#11131E] p-6 space-y-3 shadow-lg"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#00D878]/12 grid place-items-center text-[#00D878]">
+                    <div className="w-10 h-10 rounded-xl bg-[#00D878]/15 grid place-items-center text-[#00D878]">
                       <Icon className="w-5 h-5" />
                     </div>
                     <h3 className="font-heading text-lg font-semibold text-white">

@@ -12,9 +12,10 @@ import {
   Plus,
   Star,
 } from "lucide-react";
-import { MoviePosterCard } from "@/components/movie-poster-card";
+import { MoviePosterCard, type MovieCardShape } from "@/components/movie-poster-card";
 import { PosterCarousel } from "@/components/dashboard/poster-carousel";
 import { ProxiedImage } from "@/components/ui/proxied-image";
+import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatYear, cn } from "@/lib/utils";
@@ -112,111 +113,113 @@ export function TheCurrentConversation({
         subtitle="Titles sparking global festival talk, theatrical buzz, and critical debate."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Lead Feature Plate (7 cols) */}
-        <article
-          onClick={() => onOpenDetail(lead)}
-          className="lg:col-span-7 group relative min-h-[300px] sm:min-h-[340px] rounded-xl overflow-hidden bg-[#101715] border border-border cursor-pointer flex flex-col justify-between p-5 sm:p-6 select-none"
-        >
-          {(lead.backdrop_path || lead.poster_path) && (
-            <ProxiedImage
-              src={`/api/image?path=${encodeURIComponent(lead.backdrop_path || lead.poster_path || "")}&w=1280`}
-              alt={lead.title}
-              loading="eager"
-              fetchPriority="high"
-              wrapperClassName="!absolute inset-0"
-              className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03] brightness-[0.8]"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090C0D] via-[#090C0D]/60 to-[#090C0D]/20 pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#090C0D]/80 via-transparent to-transparent pointer-events-none" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Lead Feature Plate (7 cols) with 3D Tilt */}
+        <TiltCard3D maxTilt={6} hoverScale={1.015} className="lg:col-span-7">
+          <article
+            onClick={() => onOpenDetail(lead)}
+            className="group relative h-full min-h-[300px] sm:min-h-[340px] rounded-[28px] overflow-hidden bg-elevated border-0 shadow-[0_20px_48px_-12px_rgba(110,52,24,0.24)] cursor-pointer flex flex-col justify-between p-6 sm:p-7 select-none"
+          >
+            {(lead.backdrop_path || lead.poster_path) && (
+              <ProxiedImage
+                src={`/api/image?path=${encodeURIComponent(lead.backdrop_path || lead.poster_path || "")}&w=1280`}
+                alt={lead.title}
+                loading="eager"
+                fetchPriority="high"
+                wrapperClassName="!absolute inset-0"
+                className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03] brightness-[0.95]"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-transparent to-transparent pointer-events-none" />
 
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="px-2.5 py-1 rounded-md bg-[#090C0D]/80 text-[11px] font-medium text-[#E9E7DE] border border-[rgba(233,231,222,0.12)] backdrop-blur-md">
-              Lead Dispatch
-            </span>
-            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                aria-pressed={leadFav}
-                onClick={() => onToggleFavorite(lead)}
-                aria-label={leadFav ? "Remove from Favorites" : "Add to Favorites"}
-                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-lg cursor-pointer group/leadfav"
-              >
-                <span
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-[#221A18]/90 text-[11px] font-semibold text-foreground border-0 backdrop-blur-md shadow-sm">
+                Lead Dispatch
+              </span>
+              <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  aria-pressed={leadFav}
+                  onClick={() => onToggleFavorite(lead)}
+                  aria-label={leadFav ? "Remove from Favorites" : "Add to Favorites"}
+                  className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-full cursor-pointer group/leadfav"
+                >
+                  <span
+                    className={cn(
+                      "w-8 h-8 rounded-full grid place-items-center backdrop-blur-md transition-colors shadow-sm",
+                      leadFav
+                        ? "bg-rose-500 text-white"
+                        : "bg-white/90 dark:bg-[#221A18]/90 group-hover/leadfav:bg-rose-500 group-hover/leadfav:text-white text-foreground"
+                    )}
+                  >
+                    <Heart className={cn("w-4 h-4 stroke-[1.75]", leadFav && "fill-current")} />
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="relative z-10 space-y-2.5 pt-12">
+              {(() => {
+                const leadExt = getVerifiedExternalRatings(lead).primary;
+                const leadYear = formatYear(lead.release_date);
+                return (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-white/85 tabular-nums">
+                    {leadExt && (
+                      <span className="inline-flex items-center gap-1 text-amber-300 font-medium">
+                        <Star className="w-3.5 h-3.5 fill-current" />
+                        <span>{leadExt.shortLabel} {leadExt.formatted}</span>
+                      </span>
+                    )}
+                    {leadYear && leadYear !== "--" && (
+                      <span>{leadExt ? `• ${leadYear}` : leadYear}</span>
+                    )}
+                    {leadGenres.length > 0 && (
+                      <span className="text-orange-300 font-medium">
+                        {leadExt || (leadYear && leadYear !== "--") ? "• " : ""}
+                        {leadGenres.join(" / ")}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <h3 className="font-heading font-bold text-2xl sm:text-[28px] tracking-tight text-white leading-tight group-hover:text-orange-200 transition-colors">
+                {lead.title}
+              </h3>
+
+              {lead.overview && (
+                <p className="text-xs sm:text-[13px] text-white/80 line-clamp-2 leading-relaxed max-w-xl">
+                  {lead.overview}
+                </p>
+              )}
+
+              <div className="pt-1 flex items-center gap-2.5" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  aria-pressed={leadSaved}
+                  onClick={() => onToggleWatchlist(lead)}
                   className={cn(
-                    "w-8 h-8 rounded-lg grid place-items-center backdrop-blur-md transition-colors",
-                    leadFav
-                      ? "bg-rose-500 text-white"
-                      : "bg-[#090C0D]/80 group-hover/leadfav:bg-[#171F1C] text-[#E9E7DE]"
+                    "min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-md",
+                    leadSaved
+                      ? "bg-white text-primary"
+                      : "bg-primary hover:brightness-110 text-primary-foreground"
                   )}
                 >
-                  <Heart className={cn("w-4 h-4 stroke-[1.75]", leadFav && "fill-current")} />
-                </span>
-              </button>
+                  {leadSaved ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : <Plus className="w-3.5 h-3.5 stroke-[2]" />}
+                  <span>{leadSaved ? "In Watchlist" : "Add to Watchlist"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenDetail(lead)}
+                  className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-4 rounded-full bg-white/90 dark:bg-[#221A18]/90 hover:bg-white text-foreground border-0 text-xs font-medium transition-colors cursor-pointer backdrop-blur-md shadow-sm"
+                >
+                  Open Dossier
+                </button>
+              </div>
             </div>
-          </div>
-
-          <div className="relative z-10 space-y-2.5 pt-12">
-            {(() => {
-              const leadExt = getVerifiedExternalRatings(lead).primary;
-              const leadYear = formatYear(lead.release_date);
-              return (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#E9E7DE]/80 tabular-nums">
-                  {leadExt && (
-                    <span className="inline-flex items-center gap-1 text-[#E9B949] font-medium">
-                      <Star className="w-3.5 h-3.5 fill-current" />
-                      <span>{leadExt.shortLabel} {leadExt.formatted}</span>
-                    </span>
-                  )}
-                  {leadYear && leadYear !== "--" && (
-                    <span>{leadExt ? `• ${leadYear}` : leadYear}</span>
-                  )}
-                  {leadGenres.length > 0 && (
-                    <span className="text-[#35D18A]">
-                      {leadExt || (leadYear && leadYear !== "--") ? "• " : ""}
-                      {leadGenres.join(" / ")}
-                    </span>
-                  )}
-                </div>
-              );
-            })()}
-
-            <h3 className="font-heading font-bold text-2xl sm:text-[28px] tracking-tight text-[#E9E7DE] leading-tight group-hover:text-[#35D18A] transition-colors">
-              {lead.title}
-            </h3>
-
-            {lead.overview && (
-              <p className="text-xs sm:text-[13px] text-[#A6B2A8] line-clamp-2 leading-relaxed max-w-xl">
-                {lead.overview}
-              </p>
-            )}
-
-            <div className="pt-1 flex items-center gap-2.5" onClick={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                aria-pressed={leadSaved}
-                onClick={() => onToggleWatchlist(lead)}
-                className={cn(
-                  "min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-                  leadSaved
-                    ? "bg-[#35D18A]/20 text-[#35D18A] border border-[#35D18A]/35"
-                    : "bg-[#35D18A] hover:bg-[#2BBF7C] text-[#07140E]"
-                )}
-              >
-                {leadSaved ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : <Plus className="w-3.5 h-3.5 stroke-[2]" />}
-                <span>{leadSaved ? "In Watchlist" : "Add to Watchlist"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenDetail(lead)}
-                className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 px-3.5 rounded-lg bg-[#171F1C]/90 hover:bg-[#1E2724] border border-[rgba(233,231,222,0.12)] text-[#E9E7DE] text-xs font-medium transition-colors cursor-pointer"
-              >
-                Open Dossier
-              </button>
-            </div>
-          </div>
-        </article>
+          </article>
+        </TiltCard3D>
 
         {/* Companion Plates (5 cols) */}
         <div className="lg:col-span-5 flex flex-col gap-4">
@@ -228,92 +231,93 @@ export function TheCurrentConversation({
             const genres = resolveGenres(movie, 2);
 
             return (
-              <article
-                key={id}
-                onClick={() => onOpenDetail(movie)}
-                className="group flex-1 flex items-stretch gap-3.5 p-3.5 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
-              >
-                <div className="w-20 sm:w-24 aspect-[2/3] rounded-lg overflow-hidden bg-elevated shrink-0">
-                  <ProxiedImage
-                    src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=342` : null}
-                    alt={movie.title}
-                    loading="eager"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    fallback={
-                      <div className="w-full h-full grid place-items-center text-muted-foreground">
-                        <Film className="w-5 h-5" />
-                      </div>
-                    }
-                  />
-                </div>
-
-                <div className="flex-1 min-w-0 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    {(() => {
-                      const ext = getVerifiedExternalRatings(movie).primary;
-                      return (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                          {year && <span>{year}</span>}
-                          {ext && (
-                            <span className="inline-flex items-center gap-1 text-gold font-medium">
-                              <Star className="w-3 h-3 fill-current" />
-                              <span>{ext.shortLabel} {ext.formatted}</span>
-                            </span>
-                          )}
-                          {genres[0] && <span className="truncate">• {genres[0]}</span>}
+              <TiltCard3D key={id} maxTilt={7} hoverScale={1.02} className="flex-1">
+                <article
+                  onClick={() => onOpenDetail(movie)}
+                  className="group h-full flex items-stretch gap-3.5 p-3.5 rounded-[24px] bg-card cinema-surface-soft border-0 transition-shadow cursor-pointer"
+                >
+                  <div className="w-20 sm:w-24 aspect-[3/4] cinema-notched-frame overflow-hidden bg-elevated shrink-0">
+                    <ProxiedImage
+                      src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=342` : null}
+                      alt={movie.title}
+                      loading="eager"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      fallback={
+                        <div className="w-full h-full grid place-items-center text-muted-foreground">
+                          <Film className="w-5 h-5" />
                         </div>
-                      );
-                    })()}
-                    <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                      {movie.title}
-                    </h3>
-                    {movie.overview && (
-                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                        {movie.overview}
-                      </p>
-                    )}
+                      }
+                    />
                   </div>
 
-                  <div className="pt-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      aria-pressed={isSaved}
-                      onClick={() => onToggleWatchlist(movie)}
-                      className="min-h-[44px] sm:min-h-0 inline-flex items-center rounded-md cursor-pointer group/cmpwl"
-                    >
-                      <span
-                        className={cn(
-                          "h-8 sm:h-7 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors",
-                          isSaved
-                            ? "bg-primary/15 text-primary"
-                            : "bg-elevated text-muted-foreground group-hover/cmpwl:text-foreground"
-                        )}
+                  <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div className="space-y-1">
+                      {(() => {
+                        const ext = getVerifiedExternalRatings(movie).primary;
+                        return (
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                            {year && <span>{year}</span>}
+                            {ext && (
+                              <span className="inline-flex items-center gap-1 text-gold font-medium">
+                                <Star className="w-3 h-3 fill-current" />
+                                <span>{ext.shortLabel} {ext.formatted}</span>
+                              </span>
+                            )}
+                            {genres[0] && <span className="truncate">• {genres[0]}</span>}
+                          </div>
+                        );
+                      })()}
+                      <h3 className="font-heading text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                        {movie.title}
+                      </h3>
+                      {movie.overview && (
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                          {movie.overview}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        aria-pressed={isSaved}
+                        onClick={() => onToggleWatchlist(movie)}
+                        className="min-h-[44px] sm:min-h-0 inline-flex items-center rounded-full cursor-pointer group/cmpwl"
                       >
-                        {isSaved ? <Check className="w-3 h-3 stroke-[2]" /> : <Bookmark className="w-3 h-3 stroke-[1.75]" />}
-                        <span>{isSaved ? "Saved" : "Watchlist"}</span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={isFav}
-                      onClick={() => onToggleFavorite(movie)}
-                      aria-label={isFav ? "Remove Favorite" : "Add Favorite"}
-                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-md cursor-pointer group/cmpfav"
-                    >
-                      <span
-                        className={cn(
-                          "h-8 w-8 sm:h-7 sm:w-7 rounded-md grid place-items-center transition-colors",
-                          isFav
-                            ? "bg-rose-500 text-white"
-                            : "bg-elevated text-muted-foreground group-hover/cmpfav:text-rose-400"
-                        )}
+                        <span
+                          className={cn(
+                            "h-8 sm:h-7 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1 transition-colors",
+                            isSaved
+                              ? "bg-primary/15 text-primary font-semibold"
+                              : "bg-secondary text-muted-foreground group-hover/cmpwl:text-foreground"
+                          )}
+                        >
+                          {isSaved ? <Check className="w-3 h-3 stroke-[2]" /> : <Bookmark className="w-3 h-3 stroke-[1.75]" />}
+                          <span>{isSaved ? "Saved" : "Watchlist"}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={isFav}
+                        onClick={() => onToggleFavorite(movie)}
+                        aria-label={isFav ? "Remove Favorite" : "Add Favorite"}
+                        className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-full cursor-pointer group/cmpfav"
                       >
-                        <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", isFav && "fill-current")} />
-                      </span>
-                    </button>
+                        <span
+                          className={cn(
+                            "h-8 w-8 sm:h-7 sm:w-7 rounded-full grid place-items-center transition-colors",
+                            isFav
+                              ? "bg-rose-500 text-white"
+                              : "bg-secondary text-muted-foreground group-hover/cmpfav:text-rose-500"
+                          )}
+                        >
+                          <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", isFav && "fill-current")} />
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              </TiltCard3D>
             );
           })}
         </div>
@@ -330,6 +334,7 @@ export function AtlasPosterRail({
   title,
   subtitle,
   movies,
+  shape = "squircle",
   isLoading,
   prioritize = false,
   onSeeAll,
@@ -344,6 +349,7 @@ export function AtlasPosterRail({
   title: string;
   subtitle?: string;
   movies: Movie[];
+  shape?: MovieCardShape;
   isLoading?: boolean;
   prioritize?: boolean;
   onSeeAll?: () => void;
@@ -371,7 +377,10 @@ export function AtlasPosterRail({
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="shrink-0 w-36 sm:w-44 aspect-[2/3] rounded-xl bg-card border border-border animate-pulse"
+              className={cn(
+                "shrink-0 w-36 sm:w-44 bg-elevated animate-pulse",
+                shape === "circle" ? "aspect-square rounded-full" : "aspect-[4/5] rounded-[26px]"
+              )}
             />
           ))}
         </div>
@@ -382,6 +391,7 @@ export function AtlasPosterRail({
               key={movie.tmdb_id || movie.id}
               movie={movie}
               variant="carousel"
+              shape={shape}
               index={idx}
               prioritize={prioritize}
               isWatchlist={Boolean(watchlistMap[movie.tmdb_id || movie.id])}
@@ -437,7 +447,7 @@ export function IndianCinemaShowcase({
   return (
     <section
       aria-label="Indian Cinema Spotlight"
-      className="rounded-2xl bg-card border border-border p-5 sm:p-6 space-y-4"
+      className="rounded-[30px] bg-gradient-to-br from-secondary/80 via-card to-secondary/60 cinema-surface-soft border-0 p-5 sm:p-7 space-y-5"
     >
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <AtlasSectionHeader
@@ -455,14 +465,14 @@ export function IndianCinemaShowcase({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelectLang(reg.code)}
-                className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-lg cursor-pointer group/reg"
+                className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-full cursor-pointer group/reg"
               >
                 <span
                   className={cn(
-                    "px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium transition-colors",
+                    "px-3 py-1 rounded-full text-xs font-medium transition-colors",
                     active
-                      ? "bg-primary text-primary-foreground font-semibold"
-                      : "bg-elevated text-muted-foreground group-hover/reg:text-foreground"
+                      ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                      : "bg-card text-muted-foreground group-hover/reg:text-foreground shadow-sm"
                   )}
                 >
                   {reg.label}
@@ -473,7 +483,7 @@ export function IndianCinemaShowcase({
           <button
             type="button"
             onClick={onSeeAll}
-            className="min-h-[40px] sm:min-h-0 ml-1 px-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
+            className="min-h-[40px] sm:min-h-0 ml-1 px-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
           >
             <span>All</span>
             <ArrowRight className="w-3 h-3" />
@@ -484,7 +494,7 @@ export function IndianCinemaShowcase({
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="aspect-[2/3] rounded-xl bg-elevated animate-pulse" />
+            <div key={i} className="aspect-[4/5] rounded-[26px] bg-elevated animate-pulse" />
           ))}
         </div>
       ) : movies.length === 0 ? (
@@ -498,6 +508,7 @@ export function IndianCinemaShowcase({
               key={movie.tmdb_id || movie.id}
               movie={movie}
               variant="grid"
+              shape="arch"
               index={idx}
               isWatchlist={Boolean(watchlistMap[movie.tmdb_id || movie.id])}
               isFavorite={Boolean(libraryMap[movie.tmdb_id || movie.id]?.is_favorite)}
@@ -548,13 +559,13 @@ export function HiddenGemsIndex({
       />
 
       {isLoading && items.length === 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-32 rounded-xl bg-card border border-border animate-pulse" />
+            <div key={i} className="h-32 rounded-[24px] bg-card cinema-surface-soft animate-pulse" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {items.map((movie) => {
             const id = movie.tmdb_id || movie.id;
             const isSaved = Boolean(watchlistMap[id]);
@@ -563,90 +574,91 @@ export function HiddenGemsIndex({
             const genres = resolveGenres(movie, 2);
 
             return (
-              <article
-                key={id}
-                onClick={() => onOpenDetail(movie)}
-                className="group flex items-stretch gap-3.5 p-3 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
-              >
-                <div className="w-20 aspect-[2/3] rounded-lg overflow-hidden bg-elevated shrink-0">
-                  <ProxiedImage
-                    src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=342` : null}
-                    alt={movie.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    fallback={
-                      <div className="w-full h-full grid place-items-center text-muted-foreground">
-                        <Film className="w-5 h-5" />
-                      </div>
-                    }
-                  />
-                </div>
-
-                <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                  <div className="space-y-1">
-                    {(() => {
-                      const ext = getVerifiedExternalRatings(movie).primary;
-                      return (
-                        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-                          <span className="truncate">{[year, genres.join(" / ")].filter(Boolean).join(" • ")}</span>
-                          {ext && (
-                            <span className="text-gold font-medium shrink-0">
-                              {ext.shortLabel} {ext.formatted}
-                            </span>
-                          )}
+              <TiltCard3D key={id} maxTilt={7} hoverScale={1.02}>
+                <article
+                  onClick={() => onOpenDetail(movie)}
+                  className="group h-full flex items-stretch gap-3.5 p-3.5 rounded-[24px] bg-card cinema-surface-soft border-0 transition-shadow cursor-pointer"
+                >
+                  <div className="w-20 aspect-[3/4] cinema-arch-frame overflow-hidden bg-elevated shrink-0">
+                    <ProxiedImage
+                      src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=342` : null}
+                      alt={movie.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      fallback={
+                        <div className="w-full h-full grid place-items-center text-muted-foreground">
+                          <Film className="w-5 h-5" />
                         </div>
-                      );
-                    })()}
-                    <h3 className="font-heading text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                      {movie.title}
-                    </h3>
-                    {movie.overview && (
-                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                        {movie.overview}
-                      </p>
-                    )}
+                      }
+                    />
                   </div>
 
-                  <div className="pt-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      aria-pressed={isSaved}
-                      onClick={() => onToggleWatchlist(movie)}
-                      className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-md cursor-pointer group/hgwl"
-                    >
-                      <span
-                        className={cn(
-                          "h-8 sm:h-7 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors",
-                          isSaved
-                            ? "bg-primary/15 text-primary"
-                            : "bg-elevated text-muted-foreground group-hover/hgwl:text-foreground"
-                        )}
+                  <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                    <div className="space-y-1">
+                      {(() => {
+                        const ext = getVerifiedExternalRatings(movie).primary;
+                        return (
+                          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                            <span className="truncate">{[year, genres.join(" / ")].filter(Boolean).join(" • ")}</span>
+                            {ext && (
+                              <span className="text-gold font-medium shrink-0">
+                                {ext.shortLabel} {ext.formatted}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
+                      <h3 className="font-heading text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                        {movie.title}
+                      </h3>
+                      {movie.overview && (
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                          {movie.overview}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-2 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        aria-pressed={isSaved}
+                        onClick={() => onToggleWatchlist(movie)}
+                        className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-full cursor-pointer group/hgwl"
                       >
-                        {isSaved ? <Check className="w-3 h-3 stroke-[2]" /> : <Bookmark className="w-3 h-3 stroke-[1.75]" />}
-                        <span>{isSaved ? "Saved" : "Watchlist"}</span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={isFav}
-                      onClick={() => onToggleFavorite(movie)}
-                      aria-label={isFav ? "Remove Favorite" : "Add Favorite"}
-                      className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-md cursor-pointer group/hgfav"
-                    >
-                      <span
-                        className={cn(
-                          "h-8 w-8 sm:h-7 sm:w-7 rounded-md grid place-items-center transition-colors",
-                          isFav
-                            ? "bg-rose-500 text-white"
-                            : "bg-elevated text-muted-foreground group-hover/hgfav:text-rose-400"
-                        )}
+                        <span
+                          className={cn(
+                            "h-8 sm:h-7 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1 transition-colors",
+                            isSaved
+                              ? "bg-primary/15 text-primary font-semibold"
+                              : "bg-secondary text-muted-foreground group-hover/hgwl:text-foreground"
+                          )}
+                        >
+                          {isSaved ? <Check className="w-3 h-3 stroke-[2]" /> : <Bookmark className="w-3 h-3 stroke-[1.75]" />}
+                          <span>{isSaved ? "Saved" : "Watchlist"}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={isFav}
+                        onClick={() => onToggleFavorite(movie)}
+                        aria-label={isFav ? "Remove Favorite" : "Add Favorite"}
+                        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-full cursor-pointer group/hgfav"
                       >
-                        <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", isFav && "fill-current")} />
-                      </span>
-                    </button>
+                        <span
+                          className={cn(
+                            "h-8 w-8 sm:h-7 sm:w-7 rounded-full grid place-items-center transition-colors",
+                            isFav
+                              ? "bg-rose-500 text-white"
+                              : "bg-secondary text-muted-foreground group-hover/hgfav:text-rose-500"
+                          )}
+                        >
+                          <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", isFav && "fill-current")} />
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              </TiltCard3D>
             );
           })}
         </div>
@@ -693,92 +705,94 @@ export function CriticallyAcclaimedLedger({
 
       {isLoading && movies.length === 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-4 h-72 rounded-xl bg-card border border-border animate-pulse" />
-          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="lg:col-span-4 h-72 rounded-[28px] bg-card cinema-surface-soft animate-pulse" />
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-24 rounded-xl bg-card border border-border animate-pulse" />
+              <div key={i} className="h-24 rounded-[22px] bg-card cinema-surface-soft animate-pulse" />
             ))}
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {feature && (
-            <article
-              onClick={() => onOpenDetail(feature)}
-              className="lg:col-span-4 group relative min-h-[290px] rounded-xl overflow-hidden bg-[#101715] border border-border cursor-pointer flex flex-col justify-between p-5 select-none"
-            >
-              {(feature.backdrop_path || feature.poster_path) && (
-                <ProxiedImage
-                  src={`/api/image?path=${encodeURIComponent(feature.backdrop_path || feature.poster_path || "")}&w=780`}
-                  alt={feature.title}
-                  loading="lazy"
-                  wrapperClassName="!absolute inset-0"
-                  className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03] brightness-[0.8]"
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#090C0D] via-[#090C0D]/60 to-transparent pointer-events-none" />
-
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#090C0D]/80 text-xs font-medium text-[#E9B949] border border-[rgba(233,231,222,0.12)]">
-                  <Award className="w-3.5 h-3.5" />
-                  <span>01 • Essential Canon</span>
-                </span>
-                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    aria-pressed={Boolean(watchlistMap[feature.tmdb_id || feature.id])}
-                    onClick={() => onToggleWatchlist(feature)}
-                    aria-label={watchlistMap[feature.tmdb_id || feature.id] ? "In Watchlist" : "Add to Watchlist"}
-                    className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-md cursor-pointer"
-                  >
-                    <span
-                      className={cn(
-                        "w-8 h-8 sm:w-7 sm:h-7 rounded-md grid place-items-center backdrop-blur-md transition-colors",
-                        watchlistMap[feature.tmdb_id || feature.id]
-                          ? "bg-[#35D18A] text-[#07140E]"
-                          : "bg-[#090C0D]/80 text-[#E9E7DE]"
-                      )}
-                    >
-                      {watchlistMap[feature.tmdb_id || feature.id] ? (
-                        <Check className="w-3.5 h-3.5 stroke-[2]" />
-                      ) : (
-                        <Plus className="w-3.5 h-3.5 stroke-[2]" />
-                      )}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="relative z-10 space-y-1.5 pt-16">
-                {(() => {
-                  const ext = getVerifiedExternalRatings(feature).primary;
-                  const featYear = formatYear(feature.release_date);
-                  return (
-                    <div className="flex items-center gap-2 text-xs text-[#E9E7DE]/80 tabular-nums">
-                      {ext && (
-                        <span className="text-[#E9B949] font-medium">
-                          {ext.shortLabel} {ext.formatted}
-                        </span>
-                      )}
-                      {featYear && featYear !== "--" && (
-                        <span>{ext ? `• ${featYear}` : featYear}</span>
-                      )}
-                    </div>
-                  );
-                })()}
-                <h3 className="font-heading font-bold text-xl text-[#E9E7DE] group-hover:text-[#35D18A] transition-colors">
-                  {feature.title}
-                </h3>
-                {feature.overview && (
-                  <p className="text-xs text-[#A6B2A8] line-clamp-2 leading-relaxed">
-                    {feature.overview}
-                  </p>
+            <TiltCard3D maxTilt={6} hoverScale={1.015} className="lg:col-span-4">
+              <article
+                onClick={() => onOpenDetail(feature)}
+                className="group relative h-full min-h-[290px] rounded-[28px] overflow-hidden bg-elevated border-0 shadow-[0_20px_48px_-12px_rgba(110,52,24,0.22)] cursor-pointer flex flex-col justify-between p-5 select-none"
+              >
+                {(feature.backdrop_path || feature.poster_path) && (
+                  <ProxiedImage
+                    src={`/api/image?path=${encodeURIComponent(feature.backdrop_path || feature.poster_path || "")}&w=780`}
+                    alt={feature.title}
+                    loading="lazy"
+                    wrapperClassName="!absolute inset-0"
+                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03] brightness-[0.95]"
+                  />
                 )}
-              </div>
-            </article>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none" />
+
+                <div className="relative z-10 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-[#221A18]/90 text-xs font-semibold text-primary border-0 shadow-sm">
+                    <Award className="w-3.5 h-3.5" />
+                    <span>01 • Essential Canon</span>
+                  </span>
+                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      aria-pressed={Boolean(watchlistMap[feature.tmdb_id || feature.id])}
+                      onClick={() => onToggleWatchlist(feature)}
+                      aria-label={watchlistMap[feature.tmdb_id || feature.id] ? "In Watchlist" : "Add to Watchlist"}
+                      className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-full cursor-pointer"
+                    >
+                      <span
+                        className={cn(
+                          "w-8 h-8 rounded-full grid place-items-center backdrop-blur-md transition-colors shadow-sm",
+                          watchlistMap[feature.tmdb_id || feature.id]
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-white/90 dark:bg-[#221A18]/90 text-foreground"
+                        )}
+                      >
+                        {watchlistMap[feature.tmdb_id || feature.id] ? (
+                          <Check className="w-3.5 h-3.5 stroke-[2]" />
+                        ) : (
+                          <Plus className="w-3.5 h-3.5 stroke-[2]" />
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="relative z-10 space-y-1.5 pt-16">
+                  {(() => {
+                    const ext = getVerifiedExternalRatings(feature).primary;
+                    const featYear = formatYear(feature.release_date);
+                    return (
+                      <div className="flex items-center gap-2 text-xs text-white/85 tabular-nums">
+                        {ext && (
+                          <span className="text-amber-300 font-medium">
+                            {ext.shortLabel} {ext.formatted}
+                          </span>
+                        )}
+                        {featYear && featYear !== "--" && (
+                          <span>{ext ? `• ${featYear}` : featYear}</span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  <h3 className="font-heading font-bold text-xl text-white group-hover:text-orange-200 transition-colors">
+                    {feature.title}
+                  </h3>
+                  {feature.overview && (
+                    <p className="text-xs text-white/80 line-clamp-2 leading-relaxed">
+                      {feature.overview}
+                    </p>
+                  )}
+                </div>
+              </article>
+            </TiltCard3D>
           )}
 
-          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {entries.map((movie, idx) => {
               const id = movie.tmdb_id || movie.id;
               const isSaved = Boolean(watchlistMap[id]);
@@ -787,89 +801,90 @@ export function CriticallyAcclaimedLedger({
               const genres = resolveGenres(movie, 2);
 
               return (
-                <div
-                  key={id}
-                  onClick={() => onOpenDetail(movie)}
-                  className="group flex items-center justify-between gap-3 p-2.5 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-12 h-[72px] rounded-md overflow-hidden bg-elevated shrink-0">
-                      <ProxiedImage
-                        src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=185` : null}
-                        alt={movie.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                        fallback={
-                          <div className="w-full h-full grid place-items-center text-muted-foreground">
-                            <Film className="w-4 h-4" />
-                          </div>
-                        }
-                      />
-                    </div>
+                <TiltCard3D key={id} maxTilt={6} hoverScale={1.015}>
+                  <div
+                    onClick={() => onOpenDetail(movie)}
+                    className="group h-full flex items-center justify-between gap-3 p-3 rounded-[22px] bg-card cinema-surface-soft border-0 transition-shadow cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-14 h-[72px] cinema-notched-frame overflow-hidden bg-elevated shrink-0">
+                        <ProxiedImage
+                          src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=185` : null}
+                          alt={movie.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                          fallback={
+                            <div className="w-full h-full grid place-items-center text-muted-foreground">
+                              <Film className="w-4 h-4" />
+                            </div>
+                          }
+                        />
+                      </div>
 
-                    <div className="min-w-0 space-y-1 flex-1">
-                      {(() => {
-                        const ext = getVerifiedExternalRatings(movie).primary;
-                        return (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-                            <span className="text-primary font-semibold">0{idx + 2}</span>
-                            {year && <span>• {year}</span>}
-                            {ext && (
-                              <span className="text-gold">• {ext.shortLabel} {ext.formatted}</span>
-                            )}
-                          </div>
-                        );
-                      })()}
-                      <p className="font-heading text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                        {movie.title}
-                      </p>
-                      {genres.length > 0 && (
-                        <p className="text-xs text-muted-foreground truncate">
-                          {genres.join(" • ")}
+                      <div className="min-w-0 space-y-1 flex-1">
+                        {(() => {
+                          const ext = getVerifiedExternalRatings(movie).primary;
+                          return (
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                              <span className="text-primary font-semibold">0{idx + 2}</span>
+                              {year && <span>• {year}</span>}
+                              {ext && (
+                                <span className="text-gold">• {ext.shortLabel} {ext.formatted}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        <p className="font-heading text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                          {movie.title}
                         </p>
-                      )}
+                        {genres.length > 0 && (
+                          <p className="text-xs text-muted-foreground truncate">
+                            {genres.join(" • ")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        aria-pressed={isSaved}
+                        onClick={() => onToggleWatchlist(movie)}
+                        aria-label={isSaved ? "Remove from Watchlist" : "Add to Watchlist"}
+                        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-full cursor-pointer group/acwl"
+                      >
+                        <span
+                          className={cn(
+                            "w-8 h-8 rounded-full grid place-items-center transition-colors",
+                            isSaved
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-secondary text-muted-foreground group-hover/acwl:text-foreground"
+                          )}
+                        >
+                          {isSaved ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : <Plus className="w-3.5 h-3.5 stroke-[1.75]" />}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={isFav}
+                        onClick={() => onToggleFavorite(movie)}
+                        aria-label={isFav ? "Remove Favorite" : "Add Favorite"}
+                        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-full cursor-pointer group/acfav"
+                      >
+                        <span
+                          className={cn(
+                            "w-8 h-8 rounded-full grid place-items-center transition-colors",
+                            isFav
+                              ? "bg-rose-500 text-white"
+                              : "bg-secondary text-muted-foreground group-hover/acfav:text-rose-500"
+                          )}
+                        >
+                          <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", isFav && "fill-current")} />
+                        </span>
+                      </button>
                     </div>
                   </div>
-
-                  <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      aria-pressed={isSaved}
-                      onClick={() => onToggleWatchlist(movie)}
-                      aria-label={isSaved ? "Remove from Watchlist" : "Add to Watchlist"}
-                      className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-lg cursor-pointer group/acwl"
-                    >
-                      <span
-                        className={cn(
-                          "w-8 h-8 rounded-lg grid place-items-center transition-colors",
-                          isSaved
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-elevated text-muted-foreground group-hover/acwl:text-foreground"
-                        )}
-                      >
-                        {isSaved ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : <Plus className="w-3.5 h-3.5 stroke-[1.75]" />}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={isFav}
-                      onClick={() => onToggleFavorite(movie)}
-                      aria-label={isFav ? "Remove Favorite" : "Add Favorite"}
-                      className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 grid place-items-center rounded-lg cursor-pointer group/acfav"
-                    >
-                      <span
-                        className={cn(
-                          "w-8 h-8 rounded-lg grid place-items-center transition-colors",
-                          isFav
-                            ? "bg-rose-500 text-white"
-                            : "bg-elevated text-muted-foreground group-hover/acfav:text-rose-400"
-                        )}
-                      >
-                        <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", isFav && "fill-current")} />
-                      </span>
-                    </button>
-                  </div>
-                </div>
+                </TiltCard3D>
               );
             })}
           </div>
@@ -903,7 +918,7 @@ export function ComingSoonStrip({
         subtitle="Forthcoming premieres and upcoming theatrical releases."
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {movies.slice(0, 8).map((movie) => {
           const id = movie.tmdb_id || movie.id;
           const isSaved = Boolean(watchlistMap[id]);
@@ -916,24 +931,24 @@ export function ComingSoonStrip({
             : "Upcoming";
 
           return (
-            <article
-              key={id}
-              onClick={() => onOpenDetail(movie)}
-              className="group flex items-center gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors cursor-pointer"
-            >
-              <div className="w-14 aspect-[2/3] rounded-lg overflow-hidden bg-elevated shrink-0">
-                <ProxiedImage
-                  src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=185` : null}
-                  alt={movie.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                  fallback={
-                    <div className="w-full h-full grid place-items-center text-muted-foreground">
-                      <Film className="w-4 h-4" />
-                    </div>
-                  }
-                />
-              </div>
+            <TiltCard3D key={id} maxTilt={7} hoverScale={1.02}>
+              <article
+                onClick={() => onOpenDetail(movie)}
+                className="group h-full flex items-center gap-3.5 p-3.5 rounded-[24px] bg-card cinema-surface-soft border-0 transition-shadow cursor-pointer"
+              >
+                <div className="w-16 h-16 rounded-full overflow-hidden bg-elevated shrink-0 cinema-shape-disc-shadow">
+                  <ProxiedImage
+                    src={movie.poster_path ? `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=185` : null}
+                    alt={movie.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-[center_20%]"
+                    fallback={
+                      <div className="w-full h-full grid place-items-center text-muted-foreground">
+                        <Film className="w-4 h-4" />
+                      </div>
+                    }
+                  />
+                </div>
 
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="inline-flex items-center gap-1 text-[11px] font-medium text-primary tabular-nums">
@@ -959,6 +974,7 @@ export function ComingSoonStrip({
                 </div>
               </div>
             </article>
+            </TiltCard3D>
           );
         })}
       </div>

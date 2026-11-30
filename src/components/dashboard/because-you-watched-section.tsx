@@ -206,13 +206,13 @@ export function BecauseYouWatchedSection({
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <Sparkles className="w-[18px] h-[18px] text-[#00D664] shrink-0" strokeWidth={1.9} />
+            <Sparkles className="w-[18px] h-[18px] text-primary shrink-0" strokeWidth={1.9} />
             <h2 className="font-heading text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-[-0.015em] leading-snug text-foreground flex items-baseline gap-2 min-w-0">
               <span>
                 {referenceMovie ? `Because You Watched` : "Picked For Your Taste"}
               </span>
               {referenceMovie && (
-                <span className="text-[#00D664] truncate max-w-[200px] sm:max-w-xs md:max-w-md font-medium">
+                <span className="text-primary truncate max-w-[200px] sm:max-w-xs md:max-w-md font-medium">
                   &bull; {referenceMovie.title}
                 </span>
               )}
@@ -228,7 +228,7 @@ export function BecauseYouWatchedSection({
               {taste.topGenres.slice(0, 3).map((g) => (
                 <span
                   key={g.id}
-                  className="px-2 py-0.5 rounded-full bg-[#00D878]/10 text-[#00D878] text-[11px] font-medium"
+                  className="px-2.5 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-medium"
                 >
                   {g.name}
                 </span>
@@ -239,7 +239,7 @@ export function BecauseYouWatchedSection({
                 .map((l) => (
                   <span
                     key={l.code}
-                    className="px-2 py-0.5 rounded-full bg-white/[0.06] text-foreground/80 text-[11px]"
+                    className="px-2.5 py-0.5 rounded-full bg-secondary text-foreground/85 text-[11px]"
                   >
                     {l.label} Cinema
                   </span>
@@ -247,7 +247,7 @@ export function BecauseYouWatchedSection({
               {taste.topDirectors.slice(0, 1).map((d) => (
                 <span
                   key={d.name}
-                  className="px-2 py-0.5 rounded-full bg-white/[0.06] text-foreground/80 text-[11px]"
+                  className="px-2.5 py-0.5 rounded-full bg-secondary text-foreground/85 text-[11px]"
                 >
                   Dir. {d.name}
                 </span>
@@ -258,7 +258,7 @@ export function BecauseYouWatchedSection({
 
         <Link
           href="/discover"
-          className="text-[13px] text-foreground/80 hover:text-[#00D664] font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
+          className="text-[13px] text-foreground/80 hover:text-primary font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
         >
           <span>Explore Discover</span>
           <Compass className="w-3.5 h-3.5 stroke-[1.9] group-hover:rotate-45 transition-transform" />
@@ -270,11 +270,11 @@ export function BecauseYouWatchedSection({
           {Array.from({ length: 7 }).map((_, i) => (
             <div
               key={i}
-              className="w-[144px] sm:w-[164px] md:w-[176px] lg:w-[184px] xl:w-[196px] shrink-0 space-y-2.5 animate-pulse"
+              className="w-[152px] sm:w-[172px] md:w-[186px] lg:w-[194px] shrink-0 space-y-2.5 animate-pulse"
             >
-              <div className="w-full aspect-[2/3] rounded-2xl bg-white/5 border border-white/5" />
-              <div className="h-3.5 w-4/5 rounded bg-white/5" />
-              <div className="h-2.5 w-1/2 rounded bg-white/5" />
+              <div className="w-full aspect-square rounded-full bg-elevated" />
+              <div className="h-3.5 w-4/5 mx-auto rounded bg-elevated" />
+              <div className="h-2.5 w-1/2 mx-auto rounded bg-elevated" />
             </div>
           ))}
           <span className="sr-only">
@@ -288,6 +288,7 @@ export function BecauseYouWatchedSection({
               key={movie.tmdb_id || movie.id}
               movie={movie}
               variant="carousel"
+              shape="circle"
               index={idx}
               editorialDashboard={true}
               strictRatingSource={true}

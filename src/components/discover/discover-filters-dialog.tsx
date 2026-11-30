@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Filter, X } from "lucide-react";
+import { X } from "lucide-react";
+import { CinematicFilterPrismIcon } from "@/components/icons/cinematic-icons";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme-context";
 import {
@@ -137,18 +138,16 @@ export function DiscoverFiltersDialog({
         <span
           className={cn(
             pill
-              ? "h-8 px-2.5 sm:px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
-              : "w-full h-full rounded-lg grid place-items-center relative transition-colors",
+              ? "h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+              : "w-full h-full rounded-full grid place-items-center relative transition-colors",
             isOpen || appliedCount > 0
-              ? "bg-primary text-primary-foreground font-semibold"
+              ? "bg-primary text-primary-foreground font-semibold shadow-sm"
               : pill
-                ? isLight
-                  ? "bg-secondary group-hover/filter:bg-accent text-foreground"
-                  : "bg-[#171F1C] group-hover/filter:bg-[#1E2724] text-[#E9E7DE]"
+                ? "bg-secondary group-hover/filter:bg-accent text-foreground"
                 : "bg-secondary text-foreground group-hover/filter:bg-accent"
           )}
         >
-          <Filter className="w-3.5 h-3.5 stroke-[1.75]" />
+          <CinematicFilterPrismIcon size={14} />
           {pill && <span className="hidden sm:inline">Filters</span>}
           {appliedCount > 0 && (
             <span
@@ -172,10 +171,10 @@ export function DiscoverFiltersDialog({
           data-testid="discover-filters-popover"
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "absolute top-full mt-3 right-0 w-[340px] max-w-[calc(100vw-1.5rem)] max-h-[75vh] overflow-y-auto no-scrollbar rounded-xl border border-border p-4 z-[80] origin-top-right shadow-[0_24px_64px_rgba(0,0,0,0.75)] animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200",
+            "absolute top-full mt-3 right-0 w-[340px] max-w-[calc(100vw-1.5rem)] max-h-[75vh] overflow-y-auto no-scrollbar rounded-3xl border-0 p-4 z-[80] origin-top-right shadow-[0_24px_64px_rgba(110,52,24,0.28)] animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200",
             isLight
               ? "bg-white text-foreground"
-              : "bg-[#101715] text-[#E9E7DE]"
+              : "bg-[#221A18] text-foreground"
           )}
         >
           {/* Header */}

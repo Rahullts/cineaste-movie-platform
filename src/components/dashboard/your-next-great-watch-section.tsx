@@ -164,7 +164,7 @@ export function YourNextGreatWatchSection({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <Clapperboard className="w-[18px] h-[18px] text-[#00D664] shrink-0" strokeWidth={1.9} />
+            <Clapperboard className="w-[18px] h-[18px] text-primary shrink-0" strokeWidth={1.9} />
             <h2 className="font-heading text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-[-0.015em] leading-snug text-foreground">
               Your Next Great Watch
             </h2>
@@ -176,14 +176,14 @@ export function YourNextGreatWatchSection({
 
         <Link
           href={activeConfig.viewAllHref}
-          className="text-[13px] text-foreground/80 hover:text-[#00D664] font-semibold transition inline-flex items-center gap-1.5 group self-start sm:self-auto shrink-0"
+          className="text-[13px] text-foreground/80 hover:text-primary font-semibold transition inline-flex items-center gap-1.5 group self-start sm:self-auto shrink-0"
         >
           <span>View Catalog</span>
           <ArrowRight className="w-3.5 h-3.5 stroke-[1.9] group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </div>
 
-      {/* Category Switcher Tabs (Wrapped on tablet/desktop, scrollable with cue on narrow mobile) */}
+      {/* Category Switcher Tabs (Borderless Warm Tonal Pills) */}
       <div className="relative">
         <div
           ref={tabsRef}
@@ -201,12 +201,12 @@ export function YourNextGreatWatchSection({
                 className={cn(
                   "h-9 px-4 rounded-full text-xs tracking-[-0.01em] inline-flex items-center gap-2 transition shrink-0 cursor-pointer whitespace-nowrap",
                   isActive
-                    ? "bg-[#00D664]/18 text-[#00D664] font-semibold"
-                    : "bg-secondary hover:bg-accent dark:bg-[#141722] dark:hover:bg-[#1C2030] text-muted-foreground hover:text-foreground font-medium"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                    : "bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground font-medium"
                 )}
               >
                 <Icon
-                  className={cn("w-3.5 h-3.5", isActive ? "text-[#00D664]" : "text-muted-foreground")}
+                  className={cn("w-3.5 h-3.5", isActive ? "text-primary-foreground" : "text-muted-foreground")}
                   strokeWidth={1.85}
                 />
                 <span>{cat.label}</span>
@@ -228,17 +228,17 @@ export function YourNextGreatWatchSection({
         )}
       </div>
 
-      {/* Poster Carousel or Matched Skeletons */}
+      {/* Sculptural 3D Carousel or Matched Skeletons */}
       {isLoading && activeMovies.length === 0 ? (
         <div className="flex items-start gap-3 sm:gap-4 lg:gap-5 overflow-hidden py-1">
           {Array.from({ length: 7 }).map((_, i) => (
             <div
               key={i}
-              className="w-[144px] sm:w-[164px] md:w-[176px] lg:w-[184px] xl:w-[196px] shrink-0 space-y-2.5 animate-pulse"
+              className="w-[150px] sm:w-[170px] md:w-[182px] lg:w-[190px] xl:w-[202px] shrink-0 space-y-2.5 animate-pulse"
             >
-              <div className="w-full aspect-[2/3] rounded-2xl bg-white/5" />
-              <div className="h-3.5 w-4/5 rounded bg-white/5" />
-              <div className="h-2.5 w-1/2 rounded bg-white/5" />
+              <div className={cn("w-full bg-elevated", activeCategory === "trending" ? "aspect-square rounded-full" : "aspect-[4/5] rounded-[26px]")} />
+              <div className="h-3.5 w-4/5 rounded bg-elevated" />
+              <div className="h-2.5 w-1/2 rounded bg-elevated" />
             </div>
           ))}
         </div>
@@ -249,6 +249,15 @@ export function YourNextGreatWatchSection({
               key={movie.tmdb_id || movie.id}
               movie={movie}
               variant="carousel"
+              shape={
+                activeCategory === "trending"
+                  ? "circle"
+                  : activeCategory === "acclaimed"
+                    ? "arch"
+                    : activeCategory === "gems"
+                      ? "notched"
+                      : "squircle"
+              }
               index={idx}
               editorialDashboard={true}
               strictRatingSource={true}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
 import { ProxiedImage } from "@/components/ui/proxied-image";
+import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { useUser } from "@/lib/user-context";
 import { formatRuntime, cn } from "@/lib/utils";
@@ -293,13 +294,13 @@ export function MovieDossierDetails({
         </section>
       )}
 
-      {/* 2. Structured Production Information (Strict Zero-Noise Policy) */}
+      {/* 2. Structured Production Information (Borderless Editorial Ledger) */}
       {productionFacts.length > 0 && (
         <section aria-label="Production Information" className="space-y-3">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
             Production Dossier
           </p>
-          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 py-5 border-y border-border">
+          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 p-5 sm:p-6 rounded-[26px] bg-card cinema-surface-soft border-0">
             {productionFacts.map((fact) => (
               <div key={fact.label} className="space-y-1">
                 <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
@@ -331,7 +332,7 @@ export function MovieDossierDetails({
         </div>
 
         {!hasProviders ? (
-          <div className="rounded-xl bg-card border border-border p-5 flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
+          <div className="rounded-[24px] bg-card cinema-surface-soft border-0 p-5 flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
             <Tv className="w-4 h-4 shrink-0 text-primary" />
             <span>
               No streaming, rental, or purchase listings are currently reported for {regionCode}.
@@ -348,7 +349,7 @@ export function MovieDossierDetails({
               .map((row) => (
                 <div
                   key={row.label}
-                  className="rounded-xl bg-card border border-border p-4 space-y-2.5"
+                  className="rounded-[24px] bg-card cinema-surface-soft border-0 p-4 sm:p-5 space-y-2.5"
                 >
                   <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                     {row.label}
@@ -361,10 +362,10 @@ export function MovieDossierDetails({
                       return (
                         <div
                           key={p.provider_id || p.provider_name}
-                          className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-elevated border border-border text-xs text-foreground"
+                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-elevated border-0 text-xs text-foreground"
                         >
                           {logoUrl && (
-                            <span className="w-5 h-5 rounded overflow-hidden shrink-0">
+                            <span className="w-5 h-5 rounded-full overflow-hidden shrink-0">
                               <ProxiedImage
                                 src={logoUrl}
                                 alt={p.provider_name}
@@ -390,14 +391,14 @@ export function MovieDossierDetails({
       {isLoadingDetails && topCast.length === 0 && groupedCrew.length === 0 && (
         <section aria-label="Loading Cast and Crew" className="space-y-4">
           <div className="space-y-1">
-            <div className="h-3 w-16 rounded bg-card animate-pulse" />
-            <div className="h-6 w-32 rounded bg-card animate-pulse" />
+            <div className="h-3 w-16 rounded bg-elevated animate-pulse" />
+            <div className="h-6 w-32 rounded bg-elevated animate-pulse" />
           </div>
           <div className="flex gap-3.5 overflow-hidden">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div key={idx} className="shrink-0 w-[132px] sm:w-[146px] space-y-2">
-                <div className="aspect-[3/4] rounded-xl bg-card border border-border animate-pulse" />
-                <div className="h-3.5 w-24 rounded bg-card animate-pulse" />
+                <div className="aspect-square rounded-full bg-elevated animate-pulse" />
+                <div className="h-3.5 w-24 mx-auto rounded bg-elevated animate-pulse" />
               </div>
             ))}
           </div>
@@ -417,12 +418,12 @@ export function MovieDossierDetails({
 
             <div className="flex items-center gap-2">
               {topCast.length > 4 && (
-                <div className="hidden sm:flex items-center gap-1">
+                <div className="hidden sm:flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => scrollCast("left")}
                     aria-label="Scroll cast left"
-                    className="w-8 h-8 rounded-lg bg-card border border-border text-muted-foreground hover:text-foreground grid place-items-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-card cinema-surface-soft border-0 text-muted-foreground hover:text-primary grid place-items-center cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -430,7 +431,7 @@ export function MovieDossierDetails({
                     type="button"
                     onClick={() => scrollCast("right")}
                     aria-label="Scroll cast right"
-                    className="w-8 h-8 rounded-lg bg-card border border-border text-muted-foreground hover:text-foreground grid place-items-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-card cinema-surface-soft border-0 text-muted-foreground hover:text-primary grid place-items-center cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -442,7 +443,7 @@ export function MovieDossierDetails({
                   type="button"
                   data-testid="view-all-cast-btn"
                   onClick={() => setIsCastModalOpen(true)}
-                  className="min-h-[44px] sm:min-h-0 sm:h-8 px-3 rounded-lg bg-card border border-border hover:border-primary/40 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 sm:h-8 px-3.5 rounded-full bg-card cinema-surface-soft border-0 hover:bg-secondary text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Users className="w-3.5 h-3.5 text-primary" />
                   <span>View All Cast &amp; Crew</span>
@@ -454,7 +455,7 @@ export function MovieDossierDetails({
           {topCast.length > 0 && (
             <div
               ref={castScrollRef}
-              className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1 scroll-smooth"
+              className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 scroll-smooth"
             >
               {topCast.map((actor, idx) => {
                 const profileUrl = actor.profile_path
@@ -463,34 +464,36 @@ export function MovieDossierDetails({
                 const billing = String(idx + 1).padStart(2, "0");
 
                 const cardInner = (
-                  <div className="shrink-0 w-[132px] sm:w-[146px] group space-y-2">
-                    <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-elevated border border-border group-hover:border-primary/40 transition-colors">
-                      <ProxiedImage
-                        src={profileUrl}
-                        alt={actor.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
-                        fallback={
-                          <div className="w-full h-full grid place-items-center text-muted-foreground">
-                            <User className="w-6 h-6 opacity-40" />
-                          </div>
-                        }
-                      />
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#090C0D]/80 text-[10px] font-medium text-[#E9E7DE] tabular-nums">
-                        {billing}
-                      </span>
-                    </div>
-                    <div className="space-y-0.5 px-0.5">
-                      <p className="text-xs sm:text-[13px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                        {actor.name}
-                      </p>
-                      {actor.character && (
-                        <p className="text-[11px] text-muted-foreground truncate">
-                          {actor.character}
+                  <TiltCard3D maxTilt={9} hoverScale={1.04} className="shrink-0 w-[132px] sm:w-[146px]">
+                    <div className="group space-y-2.5 text-center">
+                      <div className="relative aspect-square rounded-full overflow-hidden bg-elevated border-0 cinema-shape-disc-shadow">
+                        <ProxiedImage
+                          src={profileUrl}
+                          alt={actor.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top group-hover:scale-[1.05] transition-transform duration-300"
+                          fallback={
+                            <div className="w-full h-full grid place-items-center text-muted-foreground">
+                              <User className="w-6 h-6 opacity-40" />
+                            </div>
+                          }
+                        />
+                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#221A18]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
+                          {billing}
+                        </span>
+                      </div>
+                      <div className="space-y-0.5 px-1">
+                        <p className="text-xs sm:text-[13px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                          {actor.name}
                         </p>
-                      )}
+                        {actor.character && (
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {actor.character}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </TiltCard3D>
                 );
 
                 return actor.id ? (
@@ -504,9 +507,9 @@ export function MovieDossierDetails({
             </div>
           )}
 
-          {/* Grouped Crew Directory */}
+          {/* Grouped Crew Directory (Borderless Pill Directory) */}
           {groupedCrew.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4 pt-4 border-t border-border">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4 p-5 rounded-[24px] bg-card cinema-surface-soft">
               {groupedCrew.map((group) => (
                 <div key={group.role} className="space-y-1">
                   <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground block">
