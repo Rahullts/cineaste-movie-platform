@@ -105,7 +105,7 @@ export function CineasteLogo({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2.5 shrink-0 select-none",
+        "inline-flex items-center gap-2 sm:gap-2.5 shrink-0 select-none transition-colors duration-150",
         frameClass,
         className
       )}
@@ -115,7 +115,7 @@ export function CineasteLogo({
       {(resolvedMode === "horizontal" || showWordmark) && (
         <span
           aria-label="CINEASTE"
-          className="font-heading font-semibold text-[15px] tracking-[0.24em] uppercase leading-none text-current"
+          className="font-heading font-semibold text-[13px] sm:text-[15px] tracking-[0.18em] sm:tracking-[0.24em] uppercase leading-none text-current"
         >
           CINEASTE
         </span>

@@ -110,6 +110,7 @@
 html {
   accent-color: var(--primary);
   scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+  scroll-padding-top: calc(4.25rem + env(safe-area-inset-top, 0px));
   scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 }
 
@@ -329,6 +330,41 @@ input[type="range"].cineaste-range::-moz-range-thumb {
   .cineaste-select,
   input[type="range"].cineaste-range:focus-visible {
     outline: 2px solid Highlight;
+  }
+
+  header nav a[aria-current="page"] .cineaste-nav-active-bar {
+    background-color: Highlight;
+  }
+}
+
+/* Native Popover API fallback for older browsers without top-layer :popover-open */
+@supports not selector(:popover-open) {
+  .cineaste-anchored-popover[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* Viewport-aware anchored dropdown positioning (gate inset: auto inside @supports) */
+@supports (position-area: block-end) {
+  .cineaste-anchored-popover[popover] {
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.625rem;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    height: auto;
+    max-block-size: calc(100dvh - 5rem);
+    max-inline-size: calc(100dvw - 1.5rem);
+  }
+}
+
+@supports not (position-area: block-end) {
+  .cineaste-anchored-popover[popover] {
+    position: fixed;
+    inset: 4.25rem 1rem auto auto;
+    margin: 0;
+    max-block-size: calc(100dvh - 5rem);
+    max-inline-size: calc(100dvw - 1.5rem);
   }
 }
 
