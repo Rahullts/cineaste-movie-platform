@@ -1,32 +1,13 @@
 import { NextResponse } from "next/server";
-
-const BASE44_APP_ID = "6a60f806337b57053bc5bc05";
-const BASE44_PROXY_URL = `https://eminent-cine-vault-flow.base44.app/api/apps/${BASE44_APP_ID}/functions/tmdbProxy`;
-
-// In-memory LRU cache for ultra-fast, bounded-memory response delivery
-const memoryCache = new Map<string, { data: any; expiry: number }>();
-const CACHE_TTL_MS = 1000 * 60 * 15; // 15 minutes
-const MAX_CACHE_ENTRIES = 300;
-
-function getTmdbCache(key: string) {
-  const hit = memoryCache.get(key);
-  if (!hit) return null;
-  if (hit.expiry <= Date.now()) {
-    memoryCache.delete(key);
-    return null;
-  }
-  memoryCache.delete(key);
-  memoryCache.set(key, hit);
-  return hit.data;
-}
-
-function setTmdbCache(key: string, data: any) {
-  if (memoryCache.size >= MAX_CACHE_ENTRIES) {
-    const oldest = memoryCache.keys().next().value;
-    if (oldest) memoryCache.delete(oldest);
-  }
-  memoryCache.set(key, { data, expiry: Date.now() + CACHE_TTL_MS });
-}
+import {
+  BASE44_PROXY_URL,
+  getTmdbCache,
+  setTmdbCache,
+  fetchMovieCredits,
+  fetchMovieDetailsWithCredits,
+  fetchPersonProfile,
+  fetchPersonCreditsOnly,
+} from "@/lib/tmdb-server";
 
 const CURATED_MOVIES = [
   {
@@ -445,7 +426,16 @@ export async function POST(request: Request) {
       payload.language = payload.with_original_language;
     }
 
-    if ((payload.action === "details" || payload.action === "person") && payload.id !== undefined) {
+    const idRequiredActions = new Set([
+      "details",
+      "credits",
+      "person",
+      "person_movie_credits",
+      "person_combined_credits",
+      "recommendations",
+    ]);
+
+    if (idRequiredActions.has(payload.action)) {
       const numericId = Number(payload.id);
       if (!Number.isInteger(numericId) || numericId <= 0) {
         return NextResponse.json({ error: "Invalid TMDB identifier." }, { status: 400 });
@@ -453,7 +443,60 @@ export async function POST(request: Request) {
       payload.id = numericId;
     }
 
-    const cacheKey = JSON.stringify(payload);
+    if (payload.action === "credits") {
+      const creditsRes = await fetchMovieCredits(payload.id);
+      if (!creditsRes.ok || !creditsRes.data) {
+        return NextResponse.json(
+          { error: creditsRes.error || "Unable to retrieve movie credits." },
+          { status: creditsRes.status || 502 }
+        );
+      }
+      return NextResponse.json(creditsRes.data);
+    }
+
+    if (payload.action === "details") {
+      const detRes = await fetchMovieDetailsWithCredits(payload.id);
+      if (!detRes.ok || !detRes.data) {
+        return NextResponse.json(
+          { error: detRes.error || "Unable to fetch film details from catalog upstream right now." },
+          { status: detRes.status || 502 }
+        );
+      }
+      return NextResponse.json(detRes.data);
+    }
+
+    if (payload.action === "person") {
+      const includeCombined = Boolean(payload.includeCombined || payload.combined);
+      const personRes = await fetchPersonProfile(payload.id, includeCombined);
+      if (!personRes.ok || !personRes.data) {
+        return NextResponse.json(
+          { error: personRes.error || "Person not found." },
+          { status: personRes.status || 404 }
+        );
+      }
+      return NextResponse.json(personRes.data);
+    }
+
+    if (payload.action === "person_movie_credits" || payload.action === "person_combined_credits") {
+      const ep = payload.action === "person_combined_credits" ? "combined_credits" : "movie_credits";
+      const pcRes = await fetchPersonCreditsOnly(payload.id, ep);
+      if (!pcRes.ok || !pcRes.data) {
+        return NextResponse.json(
+          { error: pcRes.error || "Unable to load person filmography right now." },
+          { status: pcRes.status || 502 }
+        );
+      }
+      return NextResponse.json(pcRes.data);
+    }
+
+    const cacheKey = JSON.stringify(
+      Object.keys(payload)
+        .sort()
+        .reduce<Record<string, any>>((acc, k) => {
+          acc[k] = payload[k];
+          return acc;
+        }, {})
+    );
     const cachedData = getTmdbCache(cacheKey);
     if (cachedData) {
       return NextResponse.json(cachedData);
@@ -561,67 +604,26 @@ export async function POST(request: Request) {
 
     // Upstream proxy exposes movie-specific recommendations & similar titles via `action: "details"`
     if (payload.action === "recommendations" && payload.id) {
-      try {
-        const resp = await fetch(BASE44_PROXY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "details", id: payload.id }),
-          signal: AbortSignal.timeout(7000),
+      const detRes = await fetchMovieDetailsWithCredits(payload.id);
+      if (detRes.ok && detRes.data) {
+        const combined = [...(detRes.data?.recommendations || []), ...(detRes.data?.similar || [])];
+        const seenIds = new Set<number>();
+        const uniqueRecs = combined.filter((m: any) => {
+          const mId = Number(m?.tmdb_id || m?.id);
+          if (!mId || mId === Number(payload.id) || seenIds.has(mId)) return false;
+          seenIds.add(mId);
+          return true;
         });
-        if (resp.ok) {
-          const det = await resp.json();
-          const combined = [...(det?.recommendations || []), ...(det?.similar || [])];
-          const seenIds = new Set<number>();
-          const uniqueRecs = combined.filter((m: any) => {
-            const mId = Number(m?.tmdb_id || m?.id);
-            if (!mId || mId === Number(payload.id) || seenIds.has(mId)) return false;
-            seenIds.add(mId);
-            return true;
-          });
-          const recPayload = {
-            page: 1,
-            total_pages: 1,
-            total_results: uniqueRecs.length,
-            results: uniqueRecs,
-          };
-          setTmdbCache(cacheKey, recPayload);
-          return NextResponse.json(recPayload);
-        }
-      } catch {
-        // Fall through cleanly to empty recommendations rather than showing unrelated movies
+        const recPayload = {
+          page: 1,
+          total_pages: 1,
+          total_results: uniqueRecs.length,
+          results: uniqueRecs,
+        };
+        setTmdbCache(cacheKey, recPayload);
+        return NextResponse.json(recPayload);
       }
       return NextResponse.json({ page: 1, total_pages: 1, total_results: 0, results: [] });
-    }
-
-    // Dedicated Person profile + filmography action (never mixes with CURATED_MOVIES fallback)
-    if (payload.action === "person") {
-      if (!payload.id) {
-        return NextResponse.json({ error: "Missing person id." }, { status: 400 });
-      }
-      try {
-        const resp = await fetch(BASE44_PROXY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "person", id: payload.id }),
-          signal: AbortSignal.timeout(8000),
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && data.id && data.name) {
-            setTmdbCache(cacheKey, data);
-            return NextResponse.json(data);
-          }
-          if (data?.error) {
-            return NextResponse.json({ error: data.error }, { status: 404 });
-          }
-        }
-      } catch {
-        return NextResponse.json(
-          { error: "Unable to load person filmography right now." },
-          { status: 502 }
-        );
-      }
-      return NextResponse.json({ error: "Person not found." }, { status: 404 });
     }
 
     // Enhance standard `search` cleanly with Genre matching + live Person matching

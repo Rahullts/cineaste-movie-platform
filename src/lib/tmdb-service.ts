@@ -1,5 +1,48 @@
 import type { Movie } from "@/types";
 import type { PersonItem } from "@/components/discover/people-rail";
+import type {
+  CastCredit,
+  CategorizedCrewGroup,
+  CategorizedCrewMember,
+  CrewCredit,
+  PersonFilmCredit,
+} from "@/lib/tmdb-credits";
+
+export interface MovieCreditsResponse {
+  id: number;
+  cast: CastCredit[];
+  crew: CrewCredit[];
+  categorizedCrew: CategorizedCrewGroup[];
+  directors: CategorizedCrewMember[];
+  writers: CategorizedCrewMember[];
+  producers: CategorizedCrewMember[];
+  creditsSource?: string;
+}
+
+export async function tmdbFetchMovieCredits(
+  movieId: number
+): Promise<{ data: MovieCreditsResponse | null; error?: string }> {
+  try {
+    const res = await fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "credits", id: movieId }),
+    });
+    const payload = await res.json();
+    if (!res.ok || payload?.error) {
+      return {
+        data: null,
+        error: payload?.error || `Failed to load movie credits (${res.status})`,
+      };
+    }
+    return { data: payload as MovieCreditsResponse };
+  } catch (err: any) {
+    return {
+      data: null,
+      error: err?.message || "Network error loading movie credits",
+    };
+  }
+}
 
 export interface TMDBResponse {
   page: number;
@@ -142,23 +185,32 @@ export interface PersonProfileDetails {
   known_for_department: string | null;
   imdb_id: string | null;
   also_known_as: string[];
-  known_for: Movie[];
-  filmography: (Movie & {
-    character?: string;
-    job?: string;
-    department?: string;
-    role_type?: string;
-  })[];
+  known_for: PersonFilmCredit[];
+  castCredits?: PersonFilmCredit[];
+  crewCredits?: PersonFilmCredit[];
+  filmography: PersonFilmCredit[];
+  creditsMeta?: {
+    source: "tmdb_v3" | "base44_proxy_partial";
+    hasMovieCastCredits: boolean;
+    hasMovieCrewCredits: boolean;
+    combinedCreditsSupported: boolean;
+    notice?: string;
+  };
 }
 
 export async function tmdbFetchPerson(
-  personId: number
+  personId: number,
+  options?: { includeCombined?: boolean }
 ): Promise<{ data: PersonProfileDetails | null; error?: string }> {
   try {
     const res = await fetch("/api/tmdb", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "person", id: personId }),
+      body: JSON.stringify({
+        action: "person",
+        id: personId,
+        includeCombined: Boolean(options?.includeCombined),
+      }),
     });
     const payload = await res.json();
     if (!res.ok || payload?.error) {

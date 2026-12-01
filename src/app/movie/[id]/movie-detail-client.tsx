@@ -3,6 +3,7 @@
 import * as React from "react";
 import { MovieDetailView } from "@/components/movie/movie-detail-view";
 import { useLibrary } from "@/lib/library-store";
+import { tmdbFetchMovieCredits } from "@/lib/tmdb-service";
 
 interface MovieDetailClientProps {
   id: string;
@@ -36,6 +37,8 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
     let isCancelled = false;
 
     async function loadMovieDetails() {
+      // Prevent stale cast/crew/synopsis from lingering when navigating between movies
+      setTmdbDetails(null);
       setIsLoading(true);
       setLoadError(null);
       try {
@@ -43,16 +46,49 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
         const targetId = isNaN(parsedId)
           ? currentLib?.tmdb_id || 157336
           : parsedId;
-        const res = await fetch("/api/tmdb", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "details", id: targetId }),
-        });
 
-        const details = await res.json();
+        const [detailsRes, creditsRes] = await Promise.all([
+          fetch("/api/tmdb", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "details", id: targetId }),
+          }),
+          tmdbFetchMovieCredits(targetId),
+        ]);
+
+        const details = await detailsRes.json().catch(() => null);
         if (!isCancelled) {
-          if (res.ok && details && details.title) {
-            setTmdbDetails(details);
+          const validId =
+            details && Number(details.tmdb_id || details.id) === Number(targetId);
+          if (detailsRes.ok && validId && details?.title) {
+            const verifiedCredits =
+              creditsRes.data && Number(creditsRes.data.id) === Number(targetId)
+                ? creditsRes.data
+                : null;
+            setTmdbDetails(
+              verifiedCredits
+                ? {
+                    ...details,
+                    cast: verifiedCredits.cast,
+                    crew: verifiedCredits.crew,
+                    categorizedCrew: verifiedCredits.categorizedCrew,
+                    directors:
+                      verifiedCredits.directors.length > 0
+                        ? verifiedCredits.directors
+                        : details.directors,
+                    director:
+                      verifiedCredits.directors[0]?.name || details.director,
+                    writers:
+                      verifiedCredits.writers.length > 0
+                        ? verifiedCredits.writers
+                        : details.writers,
+                    producers:
+                      verifiedCredits.producers.length > 0
+                        ? verifiedCredits.producers
+                        : details.producers,
+                  }
+                : details
+            );
           } else {
             setLoadError(
               details?.error || "Unable to retrieve film dossier right now."

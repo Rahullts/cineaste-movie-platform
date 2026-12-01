@@ -19,7 +19,8 @@ import { formatYear, formatRuntime } from "@/lib/utils";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { StarRating } from "@/components/dashboard/star-rating";
-import { tmdbFetch } from "@/lib/tmdb-service";
+import { tmdbFetchMovieCredits } from "@/lib/tmdb-service";
+import { normalizeMovieCast } from "@/lib/tmdb-credits";
 import {
   VaultMark,
   OrbitMark,
@@ -63,16 +64,17 @@ export function WatchlistDetailSheet({
       const tmdbId = movie.tmdb_id || movie.id;
       setUserRating(movie.rating || 0);
       setUserReview(movie.review || "");
+      setCast([]);
 
-      // Fetch additional cast credits & details if tmdb_id exists
+      // Fetch movie-specific sorted cast credits strictly by tmdbId
       let isCancelled = false;
       async function loadDetails() {
         if (!tmdbId) return;
         setIsLoadingDetails(true);
         try {
-          const data = await tmdbFetch({ action: "details", id: tmdbId });
-          if (!isCancelled && data) {
-            setCast((data as any).cast?.slice(0, 8) || []);
+          const res = await tmdbFetchMovieCredits(Number(tmdbId));
+          if (!isCancelled && res.data && Number(res.data.id) === Number(tmdbId)) {
+            setCast(normalizeMovieCast(res.data.cast).slice(0, 10));
           }
         } catch {
           // clean fallback
@@ -328,35 +330,41 @@ export function WatchlistDetailSheet({
                   Key Cast
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
-                  {cast.map((actor: any) => (
-                    <div
-                      key={actor.id || actor.name}
-                      className="p-2.5 rounded-xl bg-[#161824] flex items-center gap-2.5"
-                    >
-                      <div className="w-8 h-8 rounded-lg overflow-hidden bg-[#101118] relative shrink-0">
-                        {actor.profile_path ? (
-                          <Image
-                            src={getTmdbImageUrl(actor.profile_path, "w185") || ""}
-                            alt={actor.name}
-                            fill
-                            className="object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[11px] text-[#9496A1]">
-                            {actor.name.charAt(0)}
-                          </div>
-                        )}
+                  {cast.map((actor: any) => {
+                    const card = (
+                      <div className="p-2.5 rounded-xl bg-[#161824] hover:bg-[#1E2130] flex items-center gap-2.5 transition">
+                        <div className="w-8 h-10 rounded-lg overflow-hidden bg-[#101118] relative shrink-0">
+                          {actor.profile_path ? (
+                            <Image
+                              src={getTmdbImageUrl(actor.profile_path, "w185") || ""}
+                              alt={actor.name}
+                              fill
+                              className="object-cover object-top"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-[11px] text-[#9496A1]">
+                              {actor.name.charAt(0)}
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-white truncate">
+                            {actor.name}
+                          </p>
+                          <p className="text-[11px] text-[#9496A1] truncate">
+                            {actor.character || "Cast"}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white truncate">
-                          {actor.name}
-                        </p>
-                        <p className="text-[11px] text-[#9496A1] truncate">
-                          {actor.character || "Cast"}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                    return actor.id ? (
+                      <Link key={`${actor.id}-${actor.character || ""}`} href={`/person/${actor.id}`} onClick={onClose}>
+                        {card}
+                      </Link>
+                    ) : (
+                      <div key={actor.name}>{card}</div>
+                    );
+                  })}
                 </div>
               </div>
             )}

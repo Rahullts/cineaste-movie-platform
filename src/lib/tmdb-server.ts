@@ -1,0 +1,694 @@
+import {
+  categorizeMovieCrew,
+  normalizeMovieCast,
+  normalizeMovieCrew,
+  normalizePersonFilmCredit,
+  sortCrewByAuthority,
+  type CastCredit,
+  type CategorizedCrewGroup,
+  type CategorizedCrewMember,
+  type CrewCredit,
+  type PersonFilmCredit,
+} from "@/lib/tmdb-credits";
+
+const BASE44_APP_ID = "6a60f806337b57053bc5bc05";
+export const BASE44_PROXY_URL = `https://eminent-cine-vault-flow.base44.app/api/apps/${BASE44_APP_ID}/functions/tmdbProxy`;
+
+const CACHE_TTL_MS = 1000 * 60 * 15; // 15 minutes
+const MAX_CACHE_ENTRIES = 400;
+const memoryCache = new Map<string, { data: any; expiry: number }>();
+
+export function getTmdbCache<T = any>(key: string): T | null {
+  const hit = memoryCache.get(key);
+  if (!hit) return null;
+  if (hit.expiry <= Date.now()) {
+    memoryCache.delete(key);
+    return null;
+  }
+  memoryCache.delete(key);
+  memoryCache.set(key, hit);
+  return hit.data as T;
+}
+
+export function setTmdbCache(key: string, data: any) {
+  if (memoryCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = memoryCache.keys().next().value;
+    if (oldest) memoryCache.delete(oldest);
+  }
+  memoryCache.set(key, { data, expiry: Date.now() + CACHE_TTL_MS });
+}
+
+function getTmdbCredentials() {
+  const apiKey = (process.env.TMDB_API_KEY || "").trim();
+  const readToken = (
+    process.env.TMDB_READ_ACCESS_TOKEN ||
+    process.env.TMDB_BEARER_TOKEN ||
+    ""
+  ).trim();
+  const baseUrl = (process.env.TMDB_BASE_URL || "https://api.themoviedb.org/3").replace(/\/+$/, "");
+  return {
+    apiKey,
+    readToken,
+    baseUrl,
+    hasDirectCredentials: Boolean(apiKey || readToken),
+  };
+}
+
+export interface UpstreamResult<T = any> {
+  ok: boolean;
+  status: number;
+  data?: T;
+  error?: string;
+}
+
+/**
+ * Queries official TMDB v3 REST API endpoints cleanly with server-side credentials,
+ * rate-limit (429 Retry-After) handling, and timeout guards.
+ */
+async function fetchOfficialTmdb<T = any>(
+  endpointPath: string,
+  params: Record<string, string | number | undefined> = {}
+): Promise<UpstreamResult<T>> {
+  const { apiKey, readToken, baseUrl, hasDirectCredentials } = getTmdbCredentials();
+  if (!hasDirectCredentials) {
+    return { ok: false, status: 501, error: "TMDB direct API credentials are not configured." };
+  }
+
+  const url = new URL(`${baseUrl}${endpointPath.startsWith("/") ? endpointPath : `/${endpointPath}`}`);
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "") {
+      url.searchParams.set(k, String(v));
+    }
+  }
+  if (apiKey && !readToken) {
+    url.searchParams.set("api_key", apiKey);
+  }
+
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (readToken) {
+    headers.Authorization = `Bearer ${readToken}`;
+  }
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url.toString(), {
+        method: "GET",
+        headers,
+        signal: AbortSignal.timeout(8500),
+      });
+
+      if (res.status === 429 && attempt === 0) {
+        const retrySec = Number(res.headers.get("retry-after") || "1");
+        const delayMs = Math.min(2500, Math.max(300, (Number.isFinite(retrySec) ? retrySec : 1) * 1000));
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+
+      if (res.status === 404) {
+        return { ok: false, status: 404, error: "Record not found on TMDB." };
+      }
+      if (res.status === 401 || res.status === 403) {
+        return { ok: false, status: 502, error: "TMDB upstream authentication rejected." };
+      }
+      if (!res.ok) {
+        return { ok: false, status: 502, error: `TMDB returned status ${res.status}.` };
+      }
+
+      const json = await res.json().catch(() => null);
+      if (!json || typeof json !== "object") {
+        return { ok: false, status: 502, error: "Malformed JSON returned by TMDB." };
+      }
+      return { ok: true, status: 200, data: json as T };
+    } catch (err: any) {
+      if (attempt === 1) {
+        return {
+          ok: false,
+          status: 502,
+          error: err?.name === "TimeoutError" ? "TMDB request timed out." : "Unable to reach TMDB.",
+        };
+      }
+    }
+  }
+
+  return { ok: false, status: 502, error: "Unable to reach TMDB." };
+}
+
+export async function fetchBase44Proxy<T = any>(
+  payload: Record<string, any>,
+  timeoutMs: number = 10000
+): Promise<UpstreamResult<T>> {
+  let lastErr: UpstreamResult<T> = { ok: false, status: 502, error: "Catalog proxy unavailable." };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(BASE44_PROXY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.status === 404) {
+        return { ok: false, status: 404, error: "Record not found." };
+      }
+      if (!res.ok) {
+        lastErr = { ok: false, status: 502, error: `Catalog proxy error (${res.status}).` };
+        continue;
+      }
+      const json = await res.json().catch(() => null);
+      if (!json || typeof json !== "object") {
+        lastErr = { ok: false, status: 502, error: "Malformed response from catalog proxy." };
+        continue;
+      }
+      if (json.error) {
+        return { ok: false, status: 404, error: String(json.error) };
+      }
+      return { ok: true, status: 200, data: json as T };
+    } catch (err: any) {
+      lastErr = {
+        ok: false,
+        status: 502,
+        error: err?.name === "TimeoutError" ? "Catalog proxy request timed out." : "Network error contacting catalog proxy.",
+      };
+    }
+  }
+  return lastErr;
+}
+
+export interface MovieCreditsBundle {
+  id: number;
+  cast: CastCredit[];
+  crew: CrewCredit[];
+  categorizedCrew: CategorizedCrewGroup[];
+  directors: CategorizedCrewMember[];
+  writers: CategorizedCrewMember[];
+  producers: CategorizedCrewMember[];
+  creditsSource: "tmdb_v3_credits" | "base44_details_credits";
+}
+
+function buildMovieCreditsBundle(
+  movieId: number,
+  rawCast: unknown,
+  rawCrew: unknown,
+  creditsSource: "tmdb_v3_credits" | "base44_details_credits"
+): MovieCreditsBundle {
+  const cast = normalizeMovieCast(rawCast);
+  const normalizedCrew = normalizeMovieCrew(rawCrew);
+  const crew = sortCrewByAuthority(normalizedCrew);
+  const categorizedCrew = categorizeMovieCrew(normalizedCrew);
+
+  const byKey = new Map(categorizedCrew.map((g) => [g.key, g.members]));
+  return {
+    id: movieId,
+    cast,
+    crew,
+    categorizedCrew,
+    directors: byKey.get("director") || [],
+    writers: byKey.get("writers") || [],
+    producers: byKey.get("producers") || [],
+    creditsSource,
+  };
+}
+
+/**
+ * Fetches authentic, movie-specific credits (`GET /movie/{movie_id}/credits` when direct TMDB key is configured,
+ * or verified Base44 `details` response filtered strictly by `movieId`) and caches canonically per movie ID.
+ */
+export async function fetchMovieCredits(movieId: number): Promise<UpstreamResult<MovieCreditsBundle>> {
+  const cacheKey = `v2:movie:credits:${movieId}`;
+  const cached = getTmdbCache<MovieCreditsBundle>(cacheKey);
+  if (cached && cached.id === movieId) {
+    return { ok: true, status: 200, data: cached };
+  }
+
+  const creds = getTmdbCredentials();
+  if (creds.hasDirectCredentials) {
+    const res = await fetchOfficialTmdb<any>(`/movie/${movieId}/credits`, { language: "en-US" });
+    if (res.ok && res.data) {
+      const returnedId = Number(res.data.id || movieId);
+      if (returnedId !== movieId) {
+        return { ok: false, status: 502, error: "Upstream credits ID mismatch detected." };
+      }
+      const bundle = buildMovieCreditsBundle(movieId, res.data.cast, res.data.crew, "tmdb_v3_credits");
+      setTmdbCache(cacheKey, bundle);
+      return { ok: true, status: 200, data: bundle };
+    }
+    if (res.status === 404) return res;
+  }
+
+  // Fallback to Base44 proxy `details`, which embeds genuine TMDB movie credits
+  const b44 = await fetchBase44Proxy<any>({ action: "details", id: movieId });
+  if (!b44.ok || !b44.data) {
+    return { ok: false, status: b44.status || 502, error: b44.error || "Unable to retrieve movie credits." };
+  }
+  const returnedId = Number(b44.data.tmdb_id || b44.data.id || 0);
+  if (returnedId !== movieId) {
+    return { ok: false, status: 502, error: "Upstream movie ID mismatch." };
+  }
+
+  const bundle = buildMovieCreditsBundle(movieId, b44.data.cast, b44.data.crew, "base44_details_credits");
+  setTmdbCache(cacheKey, bundle);
+  return { ok: true, status: 200, data: bundle };
+}
+
+/**
+ * Fetches full movie dossier + canonical normalized credits (`GET /movie/{id}` + `GET /movie/{id}/credits`).
+ */
+export async function fetchMovieDetailsWithCredits(movieId: number): Promise<UpstreamResult<any>> {
+  const cacheKey = `v2:movie:details:${movieId}`;
+  const cached = getTmdbCache<any>(cacheKey);
+  if (cached && Number(cached.tmdb_id || cached.id) === movieId) {
+    return { ok: true, status: 200, data: cached };
+  }
+
+  const creds = getTmdbCredentials();
+  if (creds.hasDirectCredentials) {
+    const [movieRes, creditsRes] = await Promise.all([
+      fetchOfficialTmdb<any>(`/movie/${movieId}`, {
+        language: "en-US",
+        append_to_response: "videos,release_dates,recommendations,similar,watch/providers",
+      }),
+      fetchMovieCredits(movieId),
+    ]);
+
+    if (movieRes.ok && movieRes.data) {
+      const m = movieRes.data;
+      const returnedId = Number(m.id);
+      if (returnedId !== movieId) {
+        return { ok: false, status: 502, error: "Upstream movie ID mismatch." };
+      }
+
+      const videos = Array.isArray(m.videos?.results) ? m.videos.results : [];
+      const trailer =
+        videos.find((v: any) => v.site === "YouTube" && v.type === "Trailer" && v.official) ||
+        videos.find((v: any) => v.site === "YouTube" && v.type === "Trailer") ||
+        videos.find((v: any) => v.site === "YouTube");
+
+      const usRel = Array.isArray(m.release_dates?.results)
+        ? m.release_dates.results.find((r: any) => r.iso_3166_1 === "US")
+        : null;
+      const certObj = usRel?.release_dates?.find((d: any) => d.certification);
+
+      const rawProviders = m["watch/providers"]?.results || {};
+      const providers: Record<string, any> = {};
+      for (const [cc, info] of Object.entries<any>(rawProviders)) {
+        providers[cc] = {
+          flatrate: Array.isArray(info?.flatrate) ? info.flatrate : [],
+          rent: Array.isArray(info?.rent) ? info.rent : [],
+          buy: Array.isArray(info?.buy) ? info.buy : [],
+        };
+      }
+
+      const bundle = creditsRes.ok && creditsRes.data
+        ? creditsRes.data
+        : buildMovieCreditsBundle(movieId, [], [], "tmdb_v3_credits");
+
+      const normalized = {
+        id: movieId,
+        tmdb_id: movieId,
+        title: m.title,
+        original_title: m.original_title,
+        tagline: m.tagline || "",
+        overview: m.overview || "",
+        poster_path: m.poster_path || null,
+        backdrop_path: m.backdrop_path || null,
+        release_date: m.release_date || "",
+        runtime: m.runtime || 0,
+        genres: Array.isArray(m.genres) ? m.genres : [],
+        genre_ids: Array.isArray(m.genres) ? m.genres.map((g: any) => g.id).filter(Boolean) : [],
+        vote_average: m.vote_average ?? 0,
+        vote_count: m.vote_count ?? 0,
+        status: m.status || "Released",
+        budget: m.budget || 0,
+        revenue: m.revenue || 0,
+        production_companies: Array.isArray(m.production_companies) ? m.production_companies : [],
+        original_language: m.original_language || "",
+        certification: certObj?.certification || null,
+        trailer_key: trailer?.key || null,
+        similar: Array.isArray(m.similar?.results) ? m.similar.results : [],
+        recommendations: Array.isArray(m.recommendations?.results) ? m.recommendations.results : [],
+        providers,
+        cast: bundle.cast,
+        crew: bundle.crew,
+        categorizedCrew: bundle.categorizedCrew,
+        directors: bundle.directors,
+        director: bundle.directors[0]?.name || null,
+        writers: bundle.writers,
+        producers: bundle.producers,
+        creditsSource: bundle.creditsSource,
+      };
+
+      setTmdbCache(cacheKey, normalized);
+      return { ok: true, status: 200, data: normalized };
+    }
+    if (movieRes.status === 404) return movieRes;
+  }
+
+  // Fallback to Base44 proxy `details`, strictly validating movie ID and re-normalizing credits
+  const b44 = await fetchBase44Proxy<any>({ action: "details", id: movieId });
+  if (!b44.ok || !b44.data || !b44.data.title) {
+    return {
+      ok: false,
+      status: b44.status || 502,
+      error: b44.error || "Unable to fetch film details from catalog upstream right now.",
+    };
+  }
+
+  const returnedId = Number(b44.data.tmdb_id || b44.data.id || 0);
+  if (returnedId !== movieId) {
+    return { ok: false, status: 502, error: "Upstream movie ID mismatch." };
+  }
+
+  const bundle = buildMovieCreditsBundle(movieId, b44.data.cast, b44.data.crew, "base44_details_credits");
+  setTmdbCache(`v2:movie:credits:${movieId}`, bundle);
+
+  const normalized = {
+    ...b44.data,
+    id: movieId,
+    tmdb_id: movieId,
+    cast: bundle.cast,
+    crew: bundle.crew,
+    categorizedCrew: bundle.categorizedCrew,
+    directors: bundle.directors.length > 0 ? bundle.directors : b44.data.directors || [],
+    director:
+      bundle.directors[0]?.name ||
+      b44.data.director ||
+      b44.data.directors?.[0]?.name ||
+      null,
+    writers: bundle.writers.length > 0 ? bundle.writers : b44.data.writers || [],
+    producers: bundle.producers.length > 0 ? bundle.producers : b44.data.producers || [],
+    creditsSource: bundle.creditsSource,
+  };
+
+  setTmdbCache(cacheKey, normalized);
+  return { ok: true, status: 200, data: normalized };
+}
+
+export interface PersonCreditsMeta {
+  source: "tmdb_v3" | "base44_proxy_partial";
+  hasMovieCastCredits: boolean;
+  hasMovieCrewCredits: boolean;
+  combinedCreditsSupported: boolean;
+  notice?: string;
+}
+
+export interface NormalizedPersonPayload {
+  id: number;
+  name: string;
+  profile_path: string | null;
+  biography: string;
+  birthday: string | null;
+  deathday: string | null;
+  place_of_birth: string | null;
+  known_for_department: string | null;
+  imdb_id: string | null;
+  also_known_as: string[];
+  known_for: PersonFilmCredit[];
+  castCredits: PersonFilmCredit[];
+  crewCredits: PersonFilmCredit[];
+  filmography: PersonFilmCredit[];
+  creditsMeta: PersonCreditsMeta;
+}
+
+function isDocumentarySelfRole(c: PersonFilmCredit): boolean {
+  const ch = (c.character || "").trim().toLowerCase();
+  return (
+    ch === "self" ||
+    ch.startsWith("self ") ||
+    ch.startsWith("self-") ||
+    ch.includes("(archive footage)") ||
+    ch === "himself" ||
+    ch === "herself"
+  );
+}
+
+function sortPersonCredits(credits: PersonFilmCredit[]): PersonFilmCredit[] {
+  return [...credits].sort((a, b) => {
+    const da = a.release_date ? Date.parse(a.release_date) || 0 : 0;
+    const db = b.release_date ? Date.parse(b.release_date) || 0 : 0;
+    if (db !== da) return db - da;
+    return (b.popularity || 0) - (a.popularity || 0);
+  });
+}
+
+function pickSignatureWorks(
+  knownForDept: string | null,
+  castCredits: PersonFilmCredit[],
+  crewCredits: PersonFilmCredit[],
+  source: "tmdb_v3" | "base44_proxy_partial"
+): PersonFilmCredit[] {
+  const dept = (knownForDept || "").toLowerCase();
+
+  // Rank candidates strictly by role relevance & audience vote_count/popularity (excluding Self docs unless pure documentary figure)
+  const scoreCredit = (c: PersonFilmCredit): number => {
+    const pop = Math.log10(Math.max(10, c.vote_count || 10)) * 3 + Math.min(8, (c.popularity || 0) / 15);
+    const hasPoster = c.poster_path ? 2 : 0;
+    const isDocSelf = c.role_type === "cast" && isDocumentarySelfRole(c) ? -12 : 0;
+    return pop + hasPoster + isDocSelf;
+  };
+
+  let pool: PersonFilmCredit[] = [];
+  if (dept === "acting") {
+    const realActing = castCredits.filter((c) => !isDocumentarySelfRole(c));
+    pool = realActing.length > 0 ? realActing : castCredits;
+  } else if (crewCredits.length > 0) {
+    // Prefer crew credits in the person's known_for_department first
+    const deptMatches = crewCredits.filter((c) => {
+      const cd = (c.department || "").toLowerCase();
+      const cj = (c.job || "").toLowerCase();
+      if (dept === "directing") return cd === "directing" && cj === "director";
+      if (dept === "camera") return cj.includes("director of photography") || cd === "camera";
+      if (dept === "sound") return cd === "sound" && /composer|music|score|director/i.test(cj);
+      if (dept === "writing") return cd === "writing";
+      if (dept === "production") return cd === "production";
+      if (dept === "editing") return cd === "editing";
+      return cd === dept;
+    });
+    pool = deptMatches.length > 0 ? deptMatches : crewCredits;
+  } else if (source === "tmdb_v3") {
+    pool = castCredits;
+  } else {
+    // Base44 proxy dropped crew credits: NEVER present documentary "Self" clips as Signature Works for directors/composers/DPs
+    return [];
+  }
+
+  const deduped = new Map<number, PersonFilmCredit>();
+  for (const item of [...pool].sort((a, b) => scoreCredit(b) - scoreCredit(a))) {
+    if (!deduped.has(item.tmdb_id)) {
+      deduped.set(item.tmdb_id, item);
+    }
+    if (deduped.size >= 6) break;
+  }
+  return Array.from(deduped.values());
+}
+
+/**
+ * Fetches explicit TMDB `/person/{id}/movie_credits` or `/combined_credits`
+ * (or honest partial data when only Base44 proxy is available without server TMDB_API_KEY).
+ */
+export async function fetchPersonCreditsOnly(
+  personId: number,
+  endpoint: "movie_credits" | "combined_credits" = "movie_credits"
+): Promise<UpstreamResult<{ id: number; cast: PersonFilmCredit[]; crew: PersonFilmCredit[]; creditsMeta: PersonCreditsMeta }>> {
+  const cacheKey = `v2:person:${endpoint}:${personId}`;
+  const cached = getTmdbCache<any>(cacheKey);
+  if (cached && cached.id === personId) {
+    return { ok: true, status: 200, data: cached };
+  }
+
+  const creds = getTmdbCredentials();
+  if (creds.hasDirectCredentials) {
+    const res = await fetchOfficialTmdb<any>(`/person/${personId}/${endpoint}`, { language: "en-US" });
+    if (res.ok && res.data) {
+      if (Number(res.data.id || personId) !== personId) {
+        return { ok: false, status: 502, error: "Upstream person credits ID mismatch." };
+      }
+      const castCredits = sortPersonCredits(
+        (Array.isArray(res.data.cast) ? res.data.cast : [])
+          .filter((item: any) => endpoint === "combined_credits" ? item?.media_type === "movie" || item?.media_type === "tv" : true)
+          .map((item: any) => normalizePersonFilmCredit(item, "cast"))
+          .filter(Boolean) as PersonFilmCredit[]
+      );
+      const crewCredits = sortPersonCredits(
+        (Array.isArray(res.data.crew) ? res.data.crew : [])
+          .filter((item: any) => endpoint === "combined_credits" ? item?.media_type === "movie" || item?.media_type === "tv" : true)
+          .map((item: any) => normalizePersonFilmCredit(item, "crew"))
+          .filter(Boolean) as PersonFilmCredit[]
+      );
+
+      const out = {
+        id: personId,
+        cast: castCredits,
+        crew: crewCredits,
+        creditsMeta: {
+          source: "tmdb_v3" as const,
+          hasMovieCastCredits: castCredits.length > 0,
+          hasMovieCrewCredits: crewCredits.length > 0,
+          combinedCreditsSupported: true,
+        },
+      };
+      setTmdbCache(cacheKey, out);
+      return { ok: true, status: 200, data: out };
+    }
+    if (res.status === 404) return res;
+  }
+
+  const profileRes = await fetchPersonProfile(personId, endpoint === "combined_credits");
+  if (!profileRes.ok || !profileRes.data) {
+    return { ok: false, status: profileRes.status, error: profileRes.error };
+  }
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      id: personId,
+      cast: profileRes.data.castCredits,
+      crew: profileRes.data.crewCredits,
+      creditsMeta: profileRes.data.creditsMeta,
+    },
+  };
+}
+
+/**
+ * Fetches full TMDB person profile + movie_credits + optional combined_credits keyed strictly by personId.
+ */
+export async function fetchPersonProfile(
+  personId: number,
+  includeCombined: boolean = false
+): Promise<UpstreamResult<NormalizedPersonPayload>> {
+  const cacheKey = `v2:person:profile:${personId}:${includeCombined ? "combined" : "movies"}`;
+  const cached = getTmdbCache<NormalizedPersonPayload>(cacheKey);
+  if (cached && cached.id === personId) {
+    return { ok: true, status: 200, data: cached };
+  }
+
+  const creds = getTmdbCredentials();
+  if (creds.hasDirectCredentials) {
+    const endpoint = includeCombined ? "combined_credits" : "movie_credits";
+    const [personRes, creditsRes] = await Promise.all([
+      fetchOfficialTmdb<any>(`/person/${personId}`, { language: "en-US" }),
+      fetchPersonCreditsOnly(personId, endpoint),
+    ]);
+
+    if (personRes.ok && personRes.data) {
+      const p = personRes.data;
+      if (Number(p.id) !== personId) {
+        return { ok: false, status: 502, error: "Upstream person ID mismatch." };
+      }
+      const castCredits = creditsRes.ok && creditsRes.data ? creditsRes.data.cast : [];
+      const crewCredits = creditsRes.ok && creditsRes.data ? creditsRes.data.crew : [];
+      const dept = p.known_for_department || null;
+
+      // Order combined list putting primary department credits prominently before sorted dates
+      const filmography = sortPersonCredits([...crewCredits, ...castCredits]);
+      const knownFor = pickSignatureWorks(dept, castCredits, crewCredits, "tmdb_v3");
+
+      const payload: NormalizedPersonPayload = {
+        id: personId,
+        name: p.name || "Unknown",
+        profile_path: p.profile_path || null,
+        biography: p.biography || "",
+        birthday: p.birthday || null,
+        deathday: p.deathday || null,
+        place_of_birth: p.place_of_birth || null,
+        known_for_department: dept,
+        imdb_id: p.imdb_id || null,
+        also_known_as: Array.isArray(p.also_known_as) ? p.also_known_as : [],
+        known_for: knownFor,
+        castCredits,
+        crewCredits,
+        filmography,
+        creditsMeta: {
+          source: "tmdb_v3",
+          hasMovieCastCredits: castCredits.length > 0,
+          hasMovieCrewCredits: crewCredits.length > 0,
+          combinedCreditsSupported: true,
+        },
+      };
+      setTmdbCache(cacheKey, payload);
+      return { ok: true, status: 200, data: payload };
+    }
+    if (personRes.status === 404) return personRes;
+  }
+
+  // Fallback to Base44 proxy `action: "person"` when server lacks TMDB_API_KEY
+  const b44 = await fetchBase44Proxy<any>({ action: "person", id: personId });
+  if (!b44.ok || !b44.data || !b44.data.id || !b44.data.name) {
+    return {
+      ok: false,
+      status: b44.status || 404,
+      error: b44.error || "Person not found.",
+    };
+  }
+
+  const p = b44.data;
+  if (Number(p.id) !== personId) {
+    return { ok: false, status: 502, error: "Upstream person ID mismatch." };
+  }
+
+  const rawFilmography = Array.isArray(p.filmography) ? p.filmography : [];
+  const rawCrew = Array.isArray(p.crew) ? p.crew : [];
+  const rawCast = Array.isArray(p.cast) ? p.cast : [];
+
+  const castCredits: PersonFilmCredit[] = [];
+  const crewCredits: PersonFilmCredit[] = [];
+
+  for (const item of rawCrew) {
+    const n = normalizePersonFilmCredit(item, "crew");
+    if (n) crewCredits.push(n);
+  }
+  for (const item of rawCast) {
+    const n = normalizePersonFilmCredit(item, "cast");
+    if (n) castCredits.push(n);
+  }
+  for (const item of rawFilmography) {
+    const looksCrew = item?.role_type === "crew" || Boolean(item?.job);
+    const n = normalizePersonFilmCredit(item, looksCrew ? "crew" : "cast");
+    if (!n) continue;
+    if (n.role_type === "crew") {
+      if (!crewCredits.some((c) => c.tmdb_id === n.tmdb_id && c.job === n.job)) {
+        crewCredits.push(n);
+      }
+    } else if (!castCredits.some((c) => c.tmdb_id === n.tmdb_id && c.character === n.character)) {
+      castCredits.push(n);
+    }
+  }
+
+  const sortedCast = sortPersonCredits(castCredits);
+  const sortedCrew = sortPersonCredits(crewCredits);
+  const dept = p.known_for_department || null;
+  const hasCrewCredits = sortedCrew.length > 0;
+  const knownFor = pickSignatureWorks(dept, sortedCast, sortedCrew, hasCrewCredits ? "tmdb_v3" : "base44_proxy_partial");
+
+  const payload: NormalizedPersonPayload = {
+    id: personId,
+    name: p.name,
+    profile_path: p.profile_path || null,
+    biography: p.biography || "",
+    birthday: p.birthday || null,
+    deathday: p.deathday || null,
+    place_of_birth: p.place_of_birth || null,
+    known_for_department: dept,
+    imdb_id: p.imdb_id || null,
+    also_known_as: Array.isArray(p.also_known_as) ? p.also_known_as : [],
+    known_for: knownFor,
+    castCredits: sortedCast,
+    crewCredits: sortedCrew,
+    filmography: sortPersonCredits([...sortedCrew, ...sortedCast]),
+    creditsMeta: {
+      source: hasCrewCredits ? "tmdb_v3" : "base44_proxy_partial",
+      hasMovieCastCredits: sortedCast.length > 0,
+      hasMovieCrewCredits: hasCrewCredits,
+      combinedCreditsSupported: hasCrewCredits,
+      ...(!hasCrewCredits && dept && dept !== "Acting"
+        ? {
+            notice:
+              "Upstream catalog proxy returned acting appearances only and omitted non-acting crew credits. Configure TMDB_API_KEY (or TMDB_READ_ACCESS_TOKEN) on the server for complete TMDB crew filmographies (/person/{id}/movie_credits).",
+          }
+        : {}),
+    },
+  };
+
+  setTmdbCache(cacheKey, payload);
+  return { ok: true, status: 200, data: payload };
+}

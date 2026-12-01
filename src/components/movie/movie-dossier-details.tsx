@@ -3,8 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Tv,
   User,
   Users,
@@ -13,6 +15,13 @@ import {
 import { MoviePosterCard } from "@/components/movie-poster-card";
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { getTmdbImageUrl } from "@/lib/image-util";
+import {
+  categorizeMovieCrew,
+  normalizeMovieCast,
+  normalizeMovieCrew,
+  sortCrewByAuthority,
+  type CategorizedCrewGroup,
+} from "@/lib/tmdb-credits";
 import { useUser } from "@/lib/user-context";
 import { formatRuntime, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -71,6 +80,20 @@ export function MovieDossierDetails({
 
   const [isCastModalOpen, setIsCastModalOpen] = React.useState(false);
   const [modalTab, setModalTab] = React.useState<"cast" | "crew">("cast");
+  const [showFullCastInline, setShowFullCastInline] = React.useState(false);
+  const [inlineCastLimit, setInlineCastLimit] = React.useState(36);
+  const [modalCastLimit, setModalCastLimit] = React.useState(48);
+  const [showMoreCrew, setShowMoreCrew] = React.useState(false);
+
+  // Reset expansion/modal pagination whenever active movie changes
+  const activeMovieId = Number(movie?.tmdb_id || movie?.id || 0);
+  React.useEffect(() => {
+    setShowFullCastInline(false);
+    setInlineCastLimit(36);
+    setModalCastLimit(48);
+    setShowMoreCrew(false);
+    setModalTab("cast");
+  }, [activeMovieId]);
 
   const overview: string = movie?.overview || "";
   const isLongOverview = overview.length > 340;
@@ -105,18 +128,23 @@ export function MovieDossierDetails({
         .join(", ");
       if (studioNames) items.push({ label: "Production", value: studioNames });
     }
+    const categorizedFallback = Array.isArray(movie?.crew) && movie.crew.length > 0
+      ? categorizeMovieCrew(normalizeMovieCrew(movie.crew))
+      : [];
+    const crewDirGroup = categorizedFallback.find((g) => g.key === "director");
+    const crewWriterGroup = categorizedFallback.find((g) => g.key === "writers");
+
     const dirNames: string[] = [];
-    if (movie?.director) dirNames.push(movie.director);
-    if (Array.isArray(movie?.directors)) {
-      for (const d of movie.directors) {
-        const name = typeof d === "string" ? d : d?.name;
-        if (name && !dirNames.includes(name)) dirNames.push(name);
+    if (crewDirGroup && crewDirGroup.members.length > 0) {
+      for (const m of crewDirGroup.members) {
+        if (m.name && !dirNames.includes(m.name)) dirNames.push(m.name);
       }
-    }
-    if (dirNames.length === 0 && Array.isArray(movie?.crew)) {
-      for (const c of movie.crew) {
-        if (c?.job === "Director" && c?.name && !dirNames.includes(c.name)) {
-          dirNames.push(c.name);
+    } else {
+      if (movie?.director) dirNames.push(movie.director);
+      if (Array.isArray(movie?.directors)) {
+        for (const d of movie.directors) {
+          const name = typeof d === "string" ? d : d?.name;
+          if (name && !dirNames.includes(name)) dirNames.push(name);
         }
       }
     }
@@ -127,10 +155,11 @@ export function MovieDossierDetails({
       });
     }
     const writerNames: string[] = [];
-    const writerSource = Array.isArray(movie?.writers) && movie.writers.length > 0
-      ? movie.writers
-      : Array.isArray(movie?.crew)
-        ? movie.crew.filter((c: any) => c?.department === "Writing")
+    const writerSource =
+      crewWriterGroup && crewWriterGroup.members.length > 0
+        ? crewWriterGroup.members
+        : Array.isArray(movie?.writers)
+        ? movie.writers
         : [];
     for (const w of writerSource) {
       const name = typeof w === "string" ? w : w?.name;
@@ -168,45 +197,65 @@ export function MovieDossierDetails({
 
   const hasProviders = flatrate.length > 0 || rent.length > 0 || buy.length > 0;
 
-  // Cast & Grouped Crew
-  const fullCast: any[] = movie?.cast || [];
-  const fullCrew: any[] = movie?.crew || [];
+  // Strictly ordered TMDB cast & accurately categorized movie-specific crew (all 11 roles)
+  const fullCast = React.useMemo(() => normalizeMovieCast(movie?.cast), [movie?.cast]);
+  const fullCrew = React.useMemo(
+    () => sortCrewByAuthority(normalizeMovieCrew(movie?.crew)),
+    [movie?.crew]
+  );
   const topCast = fullCast.slice(0, 18);
 
-  const groupedCrew = React.useMemo(() => {
-    const groups: { role: string; members: { id?: number; name: string }[] }[] = [];
-    const addGroup = (role: string, matchFn: (c: any) => boolean) => {
-      const matched = fullCrew.filter(matchFn);
-      const unique = new Map<string, { id?: number; name: string }>();
-      for (const m of matched) {
-        if (!m?.name) continue;
-        if (!unique.has(m.name)) {
-          unique.set(m.name, { id: m.id ? Number(m.id) : undefined, name: m.name });
+  const groupedCrew: CategorizedCrewGroup[] = React.useMemo(() => {
+    if (fullCrew.length > 0) {
+      return categorizeMovieCrew(fullCrew);
+    }
+    if (Array.isArray(movie?.categorizedCrew) && movie.categorizedCrew.length > 0) {
+      return movie.categorizedCrew as CategorizedCrewGroup[];
+    }
+    const fallbackGroups: CategorizedCrewGroup[] = [];
+    if (Array.isArray(movie?.directors) && movie.directors.length > 0) {
+      fallbackGroups.push({
+        key: "director",
+        role: "Director",
+        priority: "primary",
+        members: movie.directors
+          .map((d: any) => ({
+            id: Number(d?.id || 0),
+            name: typeof d === "string" ? d : d?.name || "",
+            jobs: ["Director"],
+            primaryJob: "Director",
+            department: "Directing",
+            profile_path: d?.profile_path || null,
+          }))
+          .filter((d: any) => d.id > 0 && d.name),
+      });
+    }
+    return fallbackGroups;
+  }, [fullCrew, movie?.categorizedCrew, movie?.directors]);
+
+  const primaryCrewGroups = React.useMemo(
+    () => groupedCrew.filter((g) => g.priority === "primary"),
+    [groupedCrew]
+  );
+  const secondaryCrewGroups = React.useMemo(
+    () => groupedCrew.filter((g) => g.priority === "secondary"),
+    [groupedCrew]
+  );
+  const visibleCrewGroups = showMoreCrew ? groupedCrew : primaryCrewGroups;
+
+  const additionalOtherCrew = React.useMemo(() => {
+    const categorizedIdsAndJobs = new Set<string>();
+    for (const g of groupedCrew) {
+      for (const m of g.members) {
+        for (const j of m.jobs) {
+          categorizedIdsAndJobs.add(`${m.id}::${j.toLowerCase()}`);
         }
       }
-      if (unique.size > 0) {
-        groups.push({ role, members: Array.from(unique.values()).slice(0, 5) });
-      }
-    };
-
-    const dirList = Array.isArray(movie?.directors) && movie.directors.length > 0
-      ? movie.directors.map((d: any) => ({
-          id: typeof d === "object" && d.id ? Number(d.id) : undefined,
-          name: typeof d === "string" ? d : d?.name,
-        })).filter((d: any) => Boolean(d.name))
-      : fullCrew
-          .filter((c) => c.job === "Director")
-          .map((c) => ({ id: c.id ? Number(c.id) : undefined, name: c.name }));
-    if (dirList.length > 0) groups.push({ role: "Directors", members: dirList });
-
-    addGroup("Writers", (c) => c.department === "Writing");
-    addGroup("Producers", (c) => c.job === "Producer" || c.job === "Executive Producer");
-    addGroup("Cinematography", (c) => c.job === "Director of Photography" || c.department === "Camera");
-    addGroup("Editing", (c) => c.job === "Editor" || c.department === "Editing");
-    addGroup("Music", (c) => c.department === "Sound" && /composer|music/i.test(c.job || ""));
-
-    return groups;
-  }, [movie?.directors, fullCrew]);
+    }
+    return fullCrew.filter(
+      (c) => !categorizedIdsAndJobs.has(`${c.id}::${c.job.toLowerCase()}`)
+    );
+  }, [groupedCrew, fullCrew]);
 
   const recommendationsList: Movie[] = React.useMemo(
     () => (movie?.recommendations || movie?.similar || []).slice(0, 12),
@@ -415,8 +464,8 @@ export function MovieDossierDetails({
               </h2>
             </div>
 
-            <div className="flex items-center gap-2">
-              {topCast.length > 4 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {topCast.length > 4 && !showFullCastInline && (
                 <div className="hidden sm:flex items-center gap-1.5">
                   <button
                     type="button"
@@ -437,6 +486,25 @@ export function MovieDossierDetails({
                 </div>
               )}
 
+              {fullCast.length > 18 && (
+                <button
+                  type="button"
+                  data-testid="toggle-full-cast-btn"
+                  aria-expanded={showFullCastInline}
+                  onClick={() => setShowFullCastInline((prev) => !prev)}
+                  className="min-h-[44px] sm:min-h-0 sm:h-8 px-3.5 rounded-full bg-secondary hover:bg-accent border-0 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>
+                    {showFullCastInline ? "Show Top Billed Cast" : `Show Full Cast (${fullCast.length})`}
+                  </span>
+                  {showFullCastInline ? (
+                    <ChevronUp className="w-3.5 h-3.5 text-primary" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 text-primary" />
+                  )}
+                </button>
+              )}
+
               {(fullCast.length > 0 || fullCrew.length > 0) && (
                 <button
                   type="button"
@@ -451,7 +519,7 @@ export function MovieDossierDetails({
             </div>
           </div>
 
-          {topCast.length > 0 && (
+          {topCast.length > 0 && !showFullCastInline && (
             <div
               ref={castScrollRef}
               className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 scroll-smooth"
@@ -504,35 +572,151 @@ export function MovieDossierDetails({
             </div>
           )}
 
-          {/* Grouped Crew Directory (Borderless Pill Directory) */}
-          {groupedCrew.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4 p-5 rounded-[24px] bg-card cinema-surface-soft">
-              {groupedCrew.map((group) => (
-                <div key={group.role} className="space-y-1">
-                  <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground block">
-                    {group.role}
-                  </span>
-                  <div className="flex flex-wrap gap-x-2 gap-y-1 text-xs sm:text-sm">
-                    {group.members.map((m, i) => (
-                      <React.Fragment key={`${m.name}-${i}`}>
-                        {m.id ? (
-                          <Link
-                            href={`/person/${m.id}`}
-                            className="font-medium text-foreground hover:text-primary underline decoration-border underline-offset-4 transition-colors"
-                          >
-                            {m.name}
-                          </Link>
-                        ) : (
-                          <span className="font-medium text-foreground">{m.name}</span>
+          {fullCast.length > 0 && showFullCastInline && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
+                {fullCast.slice(0, inlineCastLimit).map((actor, idx) => {
+                  const profileUrl = actor.profile_path
+                    ? getTmdbImageUrl(actor.profile_path, "w185")
+                    : null;
+                  const billing = String(idx + 1).padStart(2, "0");
+
+                  const cardInner = (
+                    <div className="group space-y-2 text-center transition-transform duration-200 hover:-translate-y-0.5">
+                      <div className="relative aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+                        <ProxiedImage
+                          src={profileUrl}
+                          alt={actor.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-300"
+                          fallback={
+                            <div className="w-full h-full grid place-items-center text-muted-foreground">
+                              <User className="w-6 h-6 opacity-40" />
+                            </div>
+                          }
+                        />
+                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#101118]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
+                          {billing}
+                        </span>
+                      </div>
+                      <div className="space-y-0.5 px-1">
+                        <p className="text-xs font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                          {actor.name}
+                        </p>
+                        {actor.character && (
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {actor.character}
+                          </p>
                         )}
-                        {i < group.members.length - 1 && (
-                          <span className="text-muted-foreground">,</span>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </div>
+                      </div>
+                    </div>
+                  );
+
+                  return actor.id ? (
+                    <Link key={`inline-${actor.id}-${idx}`} href={`/person/${actor.id}`}>
+                      {cardInner}
+                    </Link>
+                  ) : (
+                    <div key={`inline-${actor.name}-${idx}`}>{cardInner}</div>
+                  );
+                })}
+              </div>
+
+              {inlineCastLimit < fullCast.length && (
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setInlineCastLimit((n) => n + 36)}
+                    className="min-h-[44px] sm:min-h-0 px-5 py-2 rounded-full bg-secondary hover:bg-accent text-xs font-semibold text-foreground transition cursor-pointer"
+                  >
+                    Load More Cast ({fullCast.length - inlineCastLimit} remaining)
+                  </button>
                 </div>
-              ))}
+              )}
+            </div>
+          )}
+
+          {/* Grouped Crew Directory (Accurate Departments & Exact Jobs) */}
+          {groupedCrew.length > 0 && (
+            <div className="rounded-[24px] bg-card cinema-surface-soft p-5 sm:p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
+                {visibleCrewGroups.map((group) => {
+                  const shownMembers = group.members.slice(0, 6);
+                  const hiddenCount = group.members.length - shownMembers.length;
+                  return (
+                    <div key={group.key} className="space-y-1.5">
+                      <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground block">
+                        {group.role}
+                      </span>
+                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5 text-xs sm:text-sm">
+                        {shownMembers.map((m, i) => {
+                          const showJobTag =
+                            group.key !== "director" &&
+                            m.jobs.length > 0 &&
+                            m.jobs[0].toLowerCase() !== group.role.toLowerCase();
+                          const jobText = showJobTag ? m.jobs.slice(0, 2).join(" / ") : null;
+
+                          return (
+                            <React.Fragment key={`${group.key}-${m.id}-${i}`}>
+                              <span className="inline-flex items-baseline gap-1">
+                                <Link
+                                  href={`/person/${m.id}`}
+                                  className="font-medium text-foreground hover:text-primary underline decoration-border underline-offset-4 transition-colors"
+                                >
+                                  {m.name}
+                                </Link>
+                                {jobText && (
+                                  <span className="text-[11px] text-muted-foreground">
+                                    ({jobText})
+                                  </span>
+                                )}
+                              </span>
+                              {i < shownMembers.length - 1 && (
+                                <span className="text-muted-foreground">,</span>
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
+                        {hiddenCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalTab("crew");
+                              setIsCastModalOpen(true);
+                            }}
+                            className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                          >
+                            +{hiddenCount} more
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {secondaryCrewGroups.length > 0 && (
+                <div className="pt-1 flex items-center justify-between flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-testid="toggle-more-crew-btn"
+                    aria-expanded={showMoreCrew}
+                    onClick={() => setShowMoreCrew((prev) => !prev)}
+                    className="min-h-[44px] sm:min-h-0 px-3.5 py-1.5 rounded-full bg-secondary hover:bg-accent text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <span>
+                      {showMoreCrew
+                        ? "Hide Additional Departments"
+                        : `Show More Crew (${secondaryCrewGroups.map((g) => g.role).join(", ")})`}
+                    </span>
+                    {showMoreCrew ? (
+                      <ChevronUp className="w-3.5 h-3.5 text-primary" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 text-primary" />
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -642,83 +826,123 @@ export function MovieDossierDetails({
           {/* Scrollable Body */}
           <div className="p-5 overflow-y-auto overscroll-contain flex-1">
             {modalTab === "cast" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {fullCast.map((actor, idx) => {
-                  const img = actor.profile_path
-                    ? getTmdbImageUrl(actor.profile_path, "w185")
-                    : null;
-                  const rowContent = (
-                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 transition-colors">
-                      <div className="w-11 h-14 rounded-lg overflow-hidden bg-[#090C0D] shrink-0">
-                        <ProxiedImage
-                          src={img}
-                          alt={actor.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover object-top"
-                          fallback={
-                            <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
-                              <User className="w-4 h-4 opacity-50" />
-                            </div>
-                          }
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-[#E9E7DE] truncate">
-                          {actor.name}
-                        </p>
-                        {actor.character && (
-                          <p className="text-xs text-[#A6B2A8] truncate">
-                            as {actor.character}
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {fullCast.slice(0, modalCastLimit).map((actor, idx) => {
+                    const img = actor.profile_path
+                      ? getTmdbImageUrl(actor.profile_path, "w185")
+                      : null;
+                    const rowContent = (
+                      <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-primary/50 transition-colors">
+                        <div className="w-11 h-14 rounded-lg overflow-hidden bg-[#090C0D] shrink-0">
+                          <ProxiedImage
+                            src={img}
+                            alt={actor.name}
+                            loading="lazy"
+                            className="w-full h-full object-cover object-top"
+                            fallback={
+                              <div className="w-full h-full grid place-items-center text-[#A6B2A8]">
+                                <User className="w-4 h-4 opacity-50" />
+                              </div>
+                            }
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-[#E9E7DE] truncate">
+                            {actor.name}
                           </p>
-                        )}
+                          {actor.character && (
+                            <p className="text-xs text-[#A6B2A8] truncate">
+                              as {actor.character}
+                            </p>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-[#A6B2A8] tabular-nums pr-1">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
                       </div>
-                      <span className="text-[11px] text-[#A6B2A8] tabular-nums pr-1">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-                  );
+                    );
 
-                  return actor.id ? (
-                    <Link
-                      key={`${actor.id}-${idx}`}
-                      href={`/person/${actor.id}`}
-                      onClick={() => castDialogRef.current?.close()}
+                    return actor.id ? (
+                      <Link
+                        key={`modal-${actor.id}-${idx}`}
+                        href={`/person/${actor.id}`}
+                        onClick={() => castDialogRef.current?.close()}
+                      >
+                        {rowContent}
+                      </Link>
+                    ) : (
+                      <div key={`modal-${actor.name}-${idx}`}>{rowContent}</div>
+                    );
+                  })}
+                </div>
+                {modalCastLimit < fullCast.length && (
+                  <div className="flex justify-center pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setModalCastLimit((n) => n + 48)}
+                      className="min-h-[44px] sm:min-h-0 px-5 py-2 rounded-full bg-[#171F1C] hover:bg-[#1E2A25] text-xs font-semibold text-[#E9E7DE] border border-[rgba(233,231,222,0.14)] cursor-pointer transition"
                     >
-                      {rowContent}
-                    </Link>
-                  ) : (
-                    <div key={`${actor.name}-${idx}`}>{rowContent}</div>
-                  );
-                })}
+                      Show More Cast ({fullCast.length - modalCastLimit} remaining)
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {fullCrew.map((member, idx) => {
-                  const item = (
-                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-[#35D18A]/40 transition-colors">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#E9E7DE] truncate">
-                          {member.name}
-                        </p>
-                        <p className="text-xs text-[#A6B2A8] truncate">
-                          {member.job || member.department || "Crew"}
-                        </p>
-                      </div>
+              <div className="space-y-6">
+                {groupedCrew.map((group) => (
+                  <div key={`modal-grp-${group.key}`} className="space-y-2.5">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                      {group.role} ({group.members.length})
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {group.members.map((member, idx) => (
+                        <Link
+                          key={`modal-crew-${group.key}-${member.id}-${idx}`}
+                          href={`/person/${member.id}`}
+                          onClick={() => castDialogRef.current?.close()}
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-primary/50 transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[#E9E7DE] truncate">
+                              {member.name}
+                            </p>
+                            <p className="text-xs text-[#A6B2A8] truncate">
+                              {member.jobs.join(" • ")}
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
                     </div>
-                  );
+                  </div>
+                ))}
 
-                  return member.id ? (
-                    <Link
-                      key={`${member.id}-${member.job}-${idx}`}
-                      href={`/person/${member.id}`}
-                      onClick={() => castDialogRef.current?.close()}
-                    >
-                      {item}
-                    </Link>
-                  ) : (
-                    <div key={`${member.name}-${idx}`}>{item}</div>
-                  );
-                })}
+                {additionalOtherCrew.length > 0 && (
+                  <details className="pt-2">
+                    <summary className="cursor-pointer text-xs font-semibold text-[#A6B2A8] hover:text-[#E9E7DE] py-2 select-none">
+                      Additional Technical &amp; Production Crew ({additionalOtherCrew.length})
+                    </summary>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                      {additionalOtherCrew.slice(0, 100).map((member, idx) => (
+                        <Link
+                          key={`other-${member.id}-${member.job}-${idx}`}
+                          href={`/person/${member.id}`}
+                          onClick={() => castDialogRef.current?.close()}
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-primary/50 transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[#E9E7DE] truncate">
+                              {member.name}
+                            </p>
+                            <p className="text-xs text-[#A6B2A8] truncate">
+                              {member.job} ({member.department})
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </details>
+                )}
               </div>
             )}
           </div>
