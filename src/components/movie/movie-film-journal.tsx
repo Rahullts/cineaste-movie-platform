@@ -8,7 +8,10 @@ import {
   Check,
   RotateCcw,
   Star,
+  ThumbsDown,
+  ThumbsUp,
 } from "lucide-react";
+import { useUser } from "@/lib/user-context";
 import { cn } from "@/lib/utils";
 import type { MovieStatus } from "@/types";
 
@@ -88,6 +91,8 @@ export function MovieFilmJournal({
   journalSyncError,
   savedTimestamp,
 }: MovieFilmJournalProps) {
+  const { user } = useUser();
+  const ratingSystem = user?.settings?.rating_system || "stars5";
   const [dragValue, setDragValue] = React.useState<number | null>(null);
   const [draftDate, setDraftDate] = React.useState<string>(watchedDate);
   const [draftRemindOn, setDraftRemindOn] = React.useState<string>(remindOn);
@@ -222,22 +227,45 @@ export function MovieFilmJournal({
             </div>
           </div>
 
-          {/* Continuous 0–10 Rating Slider + 5-Star Calibration */}
+          {/* Personal Rating Control — adapts cleanly to user preferred Rating System */}
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="journal-rating-slider"
                 className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground"
               >
-                Your Score
+                Your Score{" "}
+                <span className="lowercase text-[10px] font-normal opacity-75">
+                  ({ratingSystem === "ten" ? "10-pt" : ratingSystem === "thumbs" ? "recommend" : "5-star"})
+                </span>
               </label>
               <div className="flex items-center gap-2.5">
                 <span className="font-heading text-lg font-semibold text-foreground tabular-nums">
                   {sliderValue > 0 ? (
-                    <>
-                      <span className="text-primary">{sliderValue.toFixed(1)}</span>
-                      <span className="text-xs text-muted-foreground font-normal"> / 10</span>
-                    </>
+                    ratingSystem === "stars5" ? (
+                      <>
+                        <span className="text-primary">{(sliderValue / 2).toFixed(1)} ★</span>
+                        <span className="text-xs text-muted-foreground font-normal">
+                          {" "}
+                          / 5 ({sliderValue.toFixed(1)}/10)
+                        </span>
+                      </>
+                    ) : ratingSystem === "thumbs" ? (
+                      <>
+                        <span className="text-primary">
+                          {sliderValue >= 6 ? "Recommended" : "Not Recommended"}
+                        </span>
+                        <span className="text-xs text-muted-foreground font-normal">
+                          {" "}
+                          ({sliderValue.toFixed(0)}/10)
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-primary">{sliderValue.toFixed(1)}</span>
+                        <span className="text-xs text-muted-foreground font-normal"> / 10</span>
+                      </>
+                    )
                   ) : (
                     <span className="text-xs text-muted-foreground font-normal">Unrated</span>
                   )}
@@ -258,6 +286,45 @@ export function MovieFilmJournal({
                 )}
               </div>
             </div>
+
+            {ratingSystem === "thumbs" && (
+              <div className="flex items-center gap-2.5 pb-1">
+                <button
+                  type="button"
+                  aria-pressed={sliderValue >= 6}
+                  onClick={() => {
+                    setDragValue(9);
+                    flushSliderCommit(9);
+                  }}
+                  className={cn(
+                    "flex-1 min-h-[44px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer",
+                    sliderValue >= 6
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "bg-elevated text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ThumbsUp className="w-4 h-4" />
+                  <span>Recommend</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={sliderValue > 0 && sliderValue < 6}
+                  onClick={() => {
+                    setDragValue(3);
+                    flushSliderCommit(3);
+                  }}
+                  className={cn(
+                    "flex-1 min-h-[44px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer",
+                    sliderValue > 0 && sliderValue < 6
+                      ? "bg-rose-500 text-white shadow-sm"
+                      : "bg-elevated text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ThumbsDown className="w-4 h-4" />
+                  <span>Pass</span>
+                </button>
+              </div>
+            )}
 
             <input
               id="journal-rating-slider"

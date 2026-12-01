@@ -396,7 +396,7 @@ export function MovieDossierDetails({
           <div className="flex gap-3.5 overflow-hidden">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div key={idx} className="shrink-0 w-[132px] sm:w-[146px] space-y-2">
-                <div className="aspect-square rounded-full bg-elevated animate-pulse" />
+                <div className="aspect-[2/3] rounded-2xl bg-elevated animate-pulse" />
                 <div className="h-3.5 w-24 mx-auto rounded bg-elevated animate-pulse" />
               </div>
             ))}

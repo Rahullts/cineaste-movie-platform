@@ -12,6 +12,7 @@ import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { ensureUserProfileAndPreferences } from "@/lib/supabase/profile-bootstrap";
 import { migrateLocalDataToSupabase } from "@/lib/supabase/migration-service";
 import { getUserProfileStorageKey } from "@/lib/library-storage";
+import { ACCENT_PALETTE_MAP, hexToRgbChannels } from "@/lib/constants/accents";
 import { AuthModal } from "@/components/auth/auth-modal";
 
 const processedOAuthCodes = new Set<string>();
@@ -74,20 +75,7 @@ const GUEST_USER: UserProfile = {
   settings: DEFAULT_SETTINGS,
 };
 
-const ACCENT_MAP: Record<
-  string,
-  { primary: string; hover: string; glow: string; fg: string }
-> = {
-  emerald: { primary: "#00D664", hover: "#00BE58", glow: "rgba(0, 214, 100, 0.28)", fg: "#050806" },
-  sky: { primary: "#0284C7", hover: "#0369A1", glow: "rgba(2, 132, 199, 0.26)", fg: "#FFFFFF" },
-  violet: { primary: "#7C3AED", hover: "#6D28D9", glow: "rgba(124, 58, 237, 0.26)", fg: "#FFFFFF" },
-  amber: { primary: "#D97706", hover: "#B45309", glow: "rgba(217, 119, 6, 0.25)", fg: "#FFFFFF" },
-  coral: { primary: "#E84E27", hover: "#D4411C", glow: "rgba(232, 78, 39, 0.28)", fg: "#FFFFFF" },
-  crimson: { primary: "#E12D4B", hover: "#C81E3A", glow: "rgba(225, 45, 75, 0.26)", fg: "#FFFFFF" },
-  rose: { primary: "#DB2777", hover: "#BE185D", glow: "rgba(219, 39, 119, 0.26)", fg: "#FFFFFF" },
-  indigo: { primary: "#4F46E5", hover: "#4338CA", glow: "rgba(79, 70, 229, 0.25)", fg: "#FFFFFF" },
-  cyan: { primary: "#0891B2", hover: "#0E7490", glow: "rgba(8, 145, 178, 0.25)", fg: "#FFFFFF" },
-};
+const ACCENT_MAP = ACCENT_PALETTE_MAP;
 
 export const CINEASTE_PLANS: Record<
   SubscriptionPlanId,
@@ -169,11 +157,16 @@ const UserContext = React.createContext<UserContextValue | null>(null);
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<UserProfile>(GUEST_USER);
+  const userRef = React.useRef<UserProfile>(GUEST_USER);
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [authError, setAuthError] = React.useState<string | null>(null);
   const syncSeqRef = React.useRef(0);
   const lastSessionKeyRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // Auth modal management
   const [isAuthModalOpen, setIsAuthModalOpen] = React.useState(false);
@@ -460,32 +453,47 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined" || !user?.settings) return;
     const accentName = user.settings?.accent || "emerald";
     const accent = ACCENT_MAP[accentName] || ACCENT_MAP.emerald;
-    document.documentElement.style.setProperty("--primary", accent.primary);
-    document.documentElement.style.setProperty("--primary-foreground", accent.fg);
-    document.documentElement.style.setProperty("--ring", accent.primary);
-    document.documentElement.style.setProperty("--primary-hover", accent.hover);
-    document.documentElement.style.setProperty("--primary-glow", accent.glow);
+    const rgbChannels = hexToRgbChannels(accent.hex);
+    const root = document.documentElement;
+    root.style.setProperty("--primary", accent.hex);
+    root.style.setProperty("--primary-rgb", rgbChannels);
+    root.style.setProperty("--primary-foreground", accent.fg);
+    root.style.setProperty("--ring", accent.hex);
+    root.style.setProperty("--ring-rgb", rgbChannels);
+    root.style.setProperty("--primary-hover", accent.hover);
+    root.style.setProperty("--primary-glow", accent.glow);
+
+    if (accent.gradient) {
+      root.style.setProperty("--primary-gradient", accent.gradient);
+      root.setAttribute("data-accent-type", "gradient");
+    } else {
+      root.style.setProperty("--primary-gradient", "none");
+      root.removeAttribute("data-accent-type");
+    }
+
+    root.lang = user.settings?.language || "en";
 
     if (user.settings?.high_contrast) {
-      document.documentElement.classList.add("high-contrast");
+      root.classList.add("high-contrast");
     } else {
-      document.documentElement.classList.remove("high-contrast");
+      root.classList.remove("high-contrast");
     }
 
     if (user.settings?.reduce_motion) {
-      document.documentElement.classList.add("reduce-motion");
+      root.classList.add("reduce-motion");
     } else {
-      document.documentElement.classList.remove("reduce-motion");
+      root.classList.remove("reduce-motion");
     }
 
     if (user.settings?.density === "compact") {
-      document.documentElement.setAttribute("data-density", "compact");
+      root.setAttribute("data-density", "compact");
     } else {
-      document.documentElement.removeAttribute("data-density");
+      root.removeAttribute("data-density");
     }
   }, [user?.settings]);
 
   const saveUserLocal = (updated: UserProfile) => {
+    userRef.current = updated;
     setUser(updated);
     try {
       const uid = isAuthenticated && updated.id && !updated.id.startsWith("guest-") ? updated.id : null;
@@ -497,7 +505,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const updateProfile = async (
     updates: Partial<UserProfile>
   ): Promise<{ ok: boolean; error?: string }> => {
-    const previousUser = user;
+    const previousUser = userRef.current;
     const sanitizedUpdates: Partial<UserProfile> = { ...updates };
     if (typeof sanitizedUpdates.display_name === "string") {
       sanitizedUpdates.display_name = sanitizedUpdates.display_name.trim().slice(0, 80);
@@ -520,11 +528,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const updated = { ...user, ...sanitizedUpdates };
+    const updated = { ...previousUser, ...sanitizedUpdates };
     saveUserLocal(updated);
 
     const supabase = getBrowserClient();
-    if (supabase && isAuthenticated && user.id && !user.id.startsWith("guest-")) {
+    if (supabase && isAuthenticated && previousUser.id && !previousUser.id.startsWith("guest-")) {
       const payload: any = {
         updated_at: new Date().toISOString(),
       };
@@ -546,7 +554,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       const { error } = await supabase
         .from("profiles")
         .update(payload)
-        .eq("id", user.id);
+        .eq("id", previousUser.id);
 
       if (error) {
         saveUserLocal(previousUser);
@@ -566,13 +574,13 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const updateSettings = async (
     updates: Partial<UserSettings>
   ): Promise<{ ok: boolean; error?: string }> => {
-    const previousUser = user;
-    const updatedSettings = { ...user.settings, ...updates };
-    const updatedUser = { ...user, settings: updatedSettings };
+    const previousUser = userRef.current;
+    const updatedSettings = { ...previousUser.settings, ...updates };
+    const updatedUser = { ...previousUser, settings: updatedSettings };
     saveUserLocal(updatedUser);
 
     const supabase = getBrowserClient();
-    if (supabase && isAuthenticated && user.id && !user.id.startsWith("guest-")) {
+    if (supabase && isAuthenticated && previousUser.id && !previousUser.id.startsWith("guest-")) {
       const payload: any = {
         updated_at: new Date().toISOString(),
       };
@@ -592,7 +600,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
       const { error } = await supabase.from("user_preferences").upsert(
         {
-          user_id: user.id,
+          user_id: previousUser.id,
           ...payload,
         },
         { onConflict: "user_id" }
@@ -612,7 +620,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             language: updates.language.slice(0, 120),
             updated_at: new Date().toISOString(),
           })
-          .eq("id", user.id);
+          .eq("id", previousUser.id);
 
         if (langErr) {
           saveUserLocal(previousUser);
@@ -628,8 +636,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateSubscription = (updates: Partial<UserSubscription>) => {
-    const updatedSub = { ...user.subscription, ...updates };
-    saveUserLocal({ ...user, subscription: updatedSub });
+    const latest = userRef.current;
+    const updatedSub = { ...latest.subscription, ...updates };
+    saveUserLocal({ ...latest, subscription: updatedSub });
   };
 
   const resetUserData = () => {

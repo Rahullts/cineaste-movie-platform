@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  User,
   Film,
   Bookmark,
   CheckCircle2,
@@ -11,7 +10,6 @@ import {
   FolderHeart,
   Clock,
   Camera,
-  Star,
   Trophy,
   TrendingUp,
   Crown,
@@ -20,13 +18,16 @@ import {
   Save,
   Check,
   Settings as SettingsIcon,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { useUser, CINEASTE_PLANS } from "@/lib/user-context";
 import { useLibrary } from "@/lib/library-store";
+import { getBillingMandateStorageKey } from "@/lib/library-storage";
 import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
-// Original Base44 genres list (qNe)
 const GENRE_OPTIONS = [
   "Action",
   "Drama",
@@ -43,10 +44,9 @@ const GENRE_OPTIONS = [
 ];
 
 export default function ProfilePage() {
-  const { user, updateProfile } = useUser();
+  const { user, isAuthenticated, updateProfile } = useUser();
   const library = useLibrary();
 
-  // Form states
   const [displayName, setDisplayName] = React.useState(user.display_name || "");
   const [handle, setHandle] = React.useState(user.handle || "");
   const [bio, setBio] = React.useState(user.bio || "");
@@ -56,6 +56,7 @@ export default function ProfilePage() {
   );
   const [isSavedNotice, setIsSavedNotice] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [mandateInfo, setMandateInfo] = React.useState<any>(null);
 
   React.useEffect(() => {
     setDisplayName(user.display_name || "");
@@ -65,7 +66,32 @@ export default function ProfilePage() {
     setFavoriteGenres(user.favorite_genres || []);
   }, [user]);
 
-  // Real library statistics calculated strictly from actual stored metadata
+  React.useEffect(() => {
+    const uid = isAuthenticated && user.id && !user.id.startsWith("guest-") ? user.id : null;
+    try {
+      const localRaw = localStorage.getItem(getBillingMandateStorageKey(uid));
+      if (localRaw) setMandateInfo(JSON.parse(localRaw));
+    } catch {}
+    if (isAuthenticated) {
+      fetch("/api/billing/authorize")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.mandate) setMandateInfo(d.mandate);
+        })
+        .catch(() => {});
+    }
+  }, [isAuthenticated, user.id]);
+
+  // Atmospheric header backdrop pulled cleanly from user's favorite / highest-rated watched film
+  const signatureBackdropUrl = React.useMemo(() => {
+    const candidate =
+      library.movies.find((m) => m.is_favorite && m.backdrop_path) ||
+      library.movies.find((m) => m.backdrop_path);
+    return candidate?.backdrop_path
+      ? `/api/image?path=${encodeURIComponent(candidate.backdrop_path)}&w=1280`
+      : null;
+  }, [library.movies]);
+
   const totalSaved = library.movies.filter(
     (m) => m.status === "want" || m.status === "watching" || !m.status
   ).length;
@@ -76,52 +102,53 @@ export default function ProfilePage() {
   const watchedWithRuntime = watchedFilms.filter(
     (m) => typeof m.runtime === "number" && m.runtime > 0
   );
-  const totalMinutes = watchedWithRuntime.reduce(
-    (acc, m) => acc + (m.runtime || 0),
-    0
-  );
+  const totalMinutes = watchedWithRuntime.reduce((acc, m) => acc + (m.runtime || 0), 0);
   const totalHours = Math.round(totalMinutes / 60);
 
-  // Original Base44 achievements calculation (zNe)
   const achievements = [
     {
       id: "first_film",
-      label: "First film",
-      desc: "Watched your first film",
+      label: "First Screening",
+      desc: "Logged your inaugural watched film",
       icon: Film,
       unlocked: totalWatched >= 1,
+      progress: Math.min(100, (totalWatched / 1) * 100),
       metric: `${Math.min(totalWatched, 1)} / 1`,
     },
     {
       id: "getting_into_it",
-      label: "Getting into it",
-      desc: "10 films watched",
+      label: "Vault Regular",
+      desc: "10 completed screenings",
       icon: TrendingUp,
       unlocked: totalWatched >= 10,
+      progress: Math.min(100, (totalWatched / 10) * 100),
       metric: `${Math.min(totalWatched, 10)} / 10`,
+    },
+    {
+      id: "curator",
+      label: "Archivist",
+      desc: "Curated a custom film collection",
+      icon: FolderHeart,
+      unlocked: totalCollections >= 1,
+      progress: Math.min(100, (totalCollections / 1) * 100),
+      metric: `${Math.min(totalCollections, 1)} / 1`,
     },
     {
       id: "cinephile",
       label: "Cinephile",
-      desc: "50 films watched",
+      desc: "50 films watched & remembered",
       icon: Trophy,
       unlocked: totalWatched >= 50,
+      progress: Math.min(100, (totalWatched / 50) * 100),
       metric: `${Math.min(totalWatched, 50)} / 50`,
-    },
-    {
-      id: "curator",
-      label: "Curator",
-      desc: "Created a collection",
-      icon: FolderHeart,
-      unlocked: totalCollections >= 1,
-      metric: `${Math.min(totalCollections, 1)} / 1`,
     },
     {
       id: "centurion",
       label: "Centurion",
-      desc: "100 films watched",
+      desc: "100 films cataloged in memory",
       icon: Crown,
       unlocked: totalWatched >= 100,
+      progress: Math.min(100, (totalWatched / 100) * 100),
       metric: `${Math.min(totalWatched, 100)} / 100`,
     },
   ];
@@ -138,13 +165,10 @@ export default function ProfilePage() {
 
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setAvatarUrl(reader.result);
-      }
+      if (typeof reader.result === "string") setAvatarUrl(reader.result);
     };
     reader.readAsDataURL(file);
 
-    // If authenticated to Supabase, persist directly to 'avatars' storage bucket
     const supabase = getBrowserClient();
     if (supabase && isSupabaseConfigured && user.id && !user.id.startsWith("guest-")) {
       try {
@@ -158,12 +182,10 @@ export default function ProfilePage() {
           const {
             data: { publicUrl },
           } = supabase.storage.from("avatars").getPublicUrl(filePath);
-          if (publicUrl) {
-            setAvatarUrl(publicUrl);
-          }
+          if (publicUrl) setAvatarUrl(publicUrl);
         }
       } catch (err) {
-        console.warn("Storage upload failed, falling back to local:", err);
+        console.warn("Avatar bucket upload fallback:", err);
       }
     }
   };
@@ -183,7 +205,7 @@ export default function ProfilePage() {
       return;
     }
     setIsSavedNotice(true);
-    setTimeout(() => setIsSavedNotice(false), 2500);
+    setTimeout(() => setIsSavedNotice(false), 2600);
   };
 
   const planInfo = CINEASTE_PLANS[user.subscription.plan] || CINEASTE_PLANS.free;
@@ -192,370 +214,387 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      {/* Fullscreen Desktop / Laptop Container (Seamless borderless layout) */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8 space-y-8 select-none pb-32">
-        {/* Top Header — Clean Borderless Cinematic Presentation with Direct Quick Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <User className="w-7 h-7 text-[#00D878] shrink-0" />
-              <h1 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-foreground uppercase">
-                Profile
-              </h1>
-              <span className="text-xs sm:text-sm px-3 py-0.5 rounded-full bg-[#00D878]/10 text-[#00D878] font-bold font-mono">
-                Personal Identity
-              </span>
-            </div>
-            <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-              How you appear across Cineaste, your taste profile, achievements, and personal cinema vault identity.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              href="/settings"
-              className="h-10 px-4 rounded-xl bg-card dark:bg-white/[0.05] hover:bg-secondary dark:hover:bg-white/[0.1] text-sm font-semibold text-foreground hover:text-[#00D878] transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
-            >
-              <SettingsIcon className="w-4 h-4 text-muted-foreground group-hover:text-[#00D878] transition-colors" />
-              <span>Settings</span>
-            </Link>
-            <Link
-              href="/billing"
-              className="h-10 px-4 rounded-xl bg-[#00D878]/15 text-sm font-bold text-[#00D878] hover:bg-[#00D878] hover:text-black transition inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-[#00D878]/10"
-            >
-              <CreditCard className="w-4 h-4 stroke-[2.5]" />
-              <span>{user.subscription.plan.toUpperCase()} Plan</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* 1. Profile Hero & Live Film Stats Ribbon (Seamless Borderless Surface) */}
-        <div className="rounded-3xl bg-card dark:bg-white/[0.03] backdrop-blur-xl p-6 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-[#00D878]/5 via-transparent to-transparent pointer-events-none rounded-full blur-3xl" />
-
-          {/* Avatar with Camera upload button */}
-          <div className="relative shrink-0">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-secondary dark:bg-white/[0.05] grid place-items-center text-3xl font-heading font-black text-foreground shadow-2xl">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={displayName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                userInitials
-              )}
-            </div>
-
-            <label
-              htmlFor="avatar-upload"
-              title="Upload new avatar"
-              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#00D878] text-black grid place-items-center cursor-pointer shadow-lg hover:scale-110 active:scale-95 transition"
-            >
-              <Camera className="w-4 h-4 stroke-[2.5]" />
-              <input
-                id="avatar-upload"
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarChange}
-                className="hidden"
+      <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 pb-32 space-y-8">
+        {/* 1. Atmospheric Cinema Profile Stage (Seamless Borderless Backdrop Hero) */}
+        <section
+          aria-label="Collector Identity"
+          className="relative overflow-hidden rounded-3xl bg-card/85 cinema-surface-soft mt-3 p-6 sm:p-8 lg:p-10"
+        >
+          {signatureBackdropUrl ? (
+            <>
+              <img
+                src={signatureBackdropUrl}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover opacity-30 saturate-110 pointer-events-none"
               />
-            </label>
-          </div>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    "linear-gradient(125deg, color-mix(in srgb, var(--surface) 94%, transparent) 12%, color-mix(in srgb, var(--surface) 76%, transparent) 55%, color-mix(in srgb, var(--surface) 92%, transparent) 100%)",
+                }}
+              />
+            </>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="absolute -top-24 right-0 w-96 h-96 rounded-full bg-primary/15 blur-[120px] pointer-events-none"
+            />
+          )}
 
-          {/* User Information & Live Stats */}
-          <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
-            <div>
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
-                <h2 className="font-heading text-2xl sm:text-3xl font-black text-foreground">
-                  {displayName || "Film Enthusiast"}
-                </h2>
-                <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-[#00D878]/15 text-[#00D878]">
-                  {planInfo.name}
-                </span>
-                {user.role === "admin" && (
-                  <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-purple-500/15 text-purple-400">
-                    Administrator
+          <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left">
+              {/* Avatar with quick upload */}
+              <div className="relative shrink-0">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-elevated grid place-items-center text-3xl font-heading font-bold text-foreground shadow-2xl">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    userInitials
+                  )}
+                </div>
+                <label
+                  htmlFor="avatar-upload"
+                  title="Update avatar"
+                  className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-primary text-primary-foreground grid place-items-center cursor-pointer shadow-lg hover:scale-105 active:scale-95 transition"
+                >
+                  <Camera className="w-4 h-4" />
+                  <input
+                    id="avatar-upload"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarChange}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+                    Cinema Collector
                   </span>
+                  <Link
+                    href="/billing"
+                    className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary text-primary-foreground shadow-sm"
+                  >
+                    {planInfo.name} Tier
+                  </Link>
+                </div>
+
+                <h1 className="font-heading text-2xl sm:text-4xl font-bold tracking-tight text-foreground truncate">
+                  {displayName || "Film Enthusiast"}
+                </h1>
+
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  @{handle || "guest"}
+                  {user.email ? ` • ${user.email}` : " • Local Vault"}
+                  {user.member_since ? ` • Member since ${user.member_since}` : ""}
+                </p>
+
+                {bio && (
+                  <p className="font-editorial italic text-sm sm:text-base text-foreground/90 pt-1 max-w-xl">
+                    &ldquo;{bio}&rdquo;
+                  </p>
                 )}
               </div>
-              <p className="text-sm sm:text-base text-muted-foreground mt-1">
-                @{handle || "guest"}{user.email ? ` • ${user.email}` : " • Local Session"}
-              </p>
-              {user.member_since && (
-                <p className="text-xs sm:text-sm text-muted-foreground/80 font-mono mt-1">
-                  Member since {user.member_since}
-                </p>
-              )}
             </div>
 
-            {bio && (
-              <p className="text-sm sm:text-base text-foreground italic max-w-2xl leading-relaxed pt-1">
-                &quot;{bio}&quot;
-              </p>
-            )}
-
-            {/* Live Library Metric Ribbon (Seamless pills, no borders) */}
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3 pt-2 text-sm">
-              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-secondary dark:bg-white/[0.04] text-foreground font-mono">
-                <CheckCircle2 className="w-4 h-4 text-[#00D878]" />
-                <span className="font-bold">{totalWatched}</span>
-                <span className="text-muted-foreground">watched</span>
-              </div>
-              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-secondary dark:bg-white/[0.04] text-foreground font-mono">
-                <Bookmark className="w-4 h-4 text-indigo-400" />
-                <span className="font-bold">{totalSaved}</span>
-                <span className="text-muted-foreground">saved</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] text-white font-mono">
-                <Heart className="w-3.5 h-3.5 text-rose-400" />
-                <span className="font-bold">{totalFavorites}</span>
-                <span className="text-[#9496A1]">favorites</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] text-white font-mono">
-                <FolderHeart className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="font-bold">{totalCollections}</span>
-                <span className="text-[#9496A1]">collections</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] text-white font-mono">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                <span className="font-bold">
-                  {totalMinutes > 0 ? `${totalHours}h` : watchedFilms.length > 0 ? "Pending" : "0h"}
-                </span>
-                <span className="text-[#9496A1]">
-                  {totalMinutes > 0 && watchedWithRuntime.length < watchedFilms.length
-                    ? `(${watchedWithRuntime.length}/${watchedFilms.length})`
-                    : "screen time"}
-                </span>
-              </div>
+            <div className="flex items-center justify-center sm:justify-end gap-2.5 shrink-0">
+              <Link
+                href="/settings"
+                className="h-10 px-4 rounded-full bg-secondary/85 hover:bg-secondary text-xs font-semibold text-foreground inline-flex items-center gap-2 transition"
+              >
+                <SettingsIcon className="w-3.5 h-3.5 text-primary" />
+                <span>Settings</span>
+              </Link>
+              <Link
+                href="/billing"
+                className="h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-2 hover:brightness-110 transition shadow-sm"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>Plan &amp; KYC</span>
+              </Link>
             </div>
           </div>
-        </div>
 
-        {/* 2. Cohesive Two-Column Fullscreen Desktop & Laptop Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start">
-          {/* Left Column: Edit Profile & Cinema Taste Preferences (7 or 8 columns on desktop) */}
-          <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-            <form
-              onSubmit={handleSave}
-              className="rounded-3xl bg-white/[0.03] backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-xl"
-            >
-              <div className="flex items-center justify-between pb-1">
-                <div>
-                  <h2 className="font-heading text-lg sm:text-xl font-bold text-white">
-                    Edit Profile Information
-                  </h2>
-                  <p className="text-xs text-[#9496A1]">
-                    Update your public handle, personal bio, and cinema taste preferences.
+          {/* Sleek Borderless Live Metrics Strip */}
+          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-5 gap-3 mt-7 pt-6">
+            {[
+              { icon: CheckCircle2, label: "Watched", val: totalWatched, accent: "text-primary" },
+              { icon: Bookmark, label: "Saved", val: totalSaved, accent: "text-indigo-400" },
+              { icon: Heart, label: "Favorites", val: totalFavorites, accent: "text-rose-400" },
+              { icon: FolderHeart, label: "Collections", val: totalCollections, accent: "text-cyan-400" },
+              {
+                icon: Clock,
+                label: "Screen Time",
+                val: totalMinutes > 0 ? `${totalHours}h` : watchedFilms.length > 0 ? "Calculating" : "0h",
+                accent: "text-amber-400",
+              },
+            ].map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  className="px-4 py-3 rounded-2xl bg-background/55 backdrop-blur-md space-y-0.5"
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <Icon className={cn("w-3.5 h-3.5", stat.accent)} />
+                    <span>{stat.label}</span>
+                  </div>
+                  <p className="font-heading text-xl font-bold text-foreground tabular-nums">
+                    {stat.val}
                   </p>
                 </div>
-                {isSavedNotice && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00D878] bg-[#00D878]/15 px-3 py-1 rounded-full animate-fadeIn">
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                    <span>Profile Saved</span>
-                  </span>
-                )}
-                {saveError && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 bg-rose-500/15 px-3 py-1 rounded-full">
-                    {saveError}
-                  </span>
-                )}
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 2. Two-Column Editorial Profile Editor & Membership / Milestones Studio */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          {/* Left: Clean Accessible Identity Form */}
+          <form
+            onSubmit={handleSave}
+            aria-labelledby="profile-editor-heading"
+            className="lg:col-span-7 p-6 sm:p-8 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 id="profile-editor-heading" className="font-heading text-lg sm:text-xl font-bold text-foreground">
+                  Public Collector Identity
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Synced cleanly with Supabase `profiles` &amp; personalized feed taste calibration.
+                </p>
               </div>
+              {isSavedNotice && (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/15 px-3 py-1 rounded-full"
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                  <span>Saved</span>
+                </span>
+              )}
+              {saveError && (
+                <span role="alert" className="text-xs font-medium text-rose-400 bg-rose-500/15 px-3 py-1 rounded-full">
+                  {saveError}
+                </span>
+              )}
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#9496A1]">
-                    Display Name
-                  </label>
-                  <input
-                    type="text"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Your display name"
-                    className="w-full h-11 rounded-xl bg-white/[0.05] focus:bg-white/[0.09] px-3.5 text-sm text-white outline-none border-0 transition"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#9496A1]">
-                    Username / Handle
-                  </label>
-                  <div className="flex items-center rounded-xl bg-white/[0.05] focus-within:bg-white/[0.09] px-3.5 border-0 transition">
-                    <span className="text-[#9496A1] text-sm select-none">@</span>
-                    <input
-                      type="text"
-                      value={handle}
-                      onChange={(e) =>
-                        setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
-                      }
-                      placeholder="username"
-                      className="flex-1 h-11 px-1 bg-transparent text-sm text-white outline-none border-0"
-                    />
-                  </div>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="profile-display-name" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+                  Display Name
+                </label>
+                <input
+                  id="profile-display-name"
+                  name="display_name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Your display name"
+                  className="w-full h-11 rounded-2xl bg-elevated border-0 px-3.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+                />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-[#9496A1]">
-                  Cinema Bio &amp; Taste Note
+                <label htmlFor="profile-handle" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+                  Username / Handle
                 </label>
-                <textarea
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="A line about your taste, favorite eras, or cinephile obsession…"
-                  rows={3}
-                  className="w-full rounded-xl bg-white/[0.05] focus:bg-white/[0.09] p-3.5 text-sm text-white outline-none border-0 transition resize-y"
-                />
-              </div>
-
-              {/* Favorite Genres (Interactive tag selector, borderless) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[#9496A1]">
-                    Favorite Cinema Genres
-                  </label>
-                  <span className="text-[11px] font-mono text-[#00D878]">
-                    {favoriteGenres.length} selected
-                  </span>
-                </div>
-                <p className="text-xs text-[#9496A1]">
-                  Select the genres that define your cinematic palate across recommendations and discovery.
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {GENRE_OPTIONS.map((genre) => {
-                    const isSelected = favoriteGenres.includes(genre);
-                    return (
-                      <button
-                        key={genre}
-                        type="button"
-                        onClick={() => handleToggleGenre(genre)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
-                          isSelected
-                            ? "bg-[#00D878] text-black font-bold shadow-md shadow-[#00D878]/20"
-                            : "bg-white/[0.05] text-[#9496A1] hover:text-white hover:bg-white/[0.09]"
-                        }`}
-                      >
-                        {genre}
-                      </button>
-                    );
-                  })}
+                <div className="flex items-center rounded-2xl bg-elevated border-0 px-3.5 focus-within:ring-2 focus-within:ring-primary/40">
+                  <span className="text-muted-foreground text-sm select-none">@</span>
+                  <input
+                    id="profile-handle"
+                    name="handle"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    required
+                    value={handle}
+                    onChange={(e) =>
+                      setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
+                    }
+                    placeholder="username"
+                    className="flex-1 h-11 px-1 bg-transparent text-sm text-foreground outline-none border-0"
+                  />
                 </div>
               </div>
+            </div>
 
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  className="h-10 px-6 rounded-full bg-[#00D878] text-black font-bold text-xs inline-flex items-center gap-2 hover:bg-[#00B855] active:scale-95 transition shadow-lg shadow-[#00D878]/25 cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Save Profile Changes</span>
-                </button>
+            <div className="space-y-1.5">
+              <label htmlFor="profile-bio" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+                Cinema Bio &amp; Curator Statement
+              </label>
+              <textarea
+                id="profile-bio"
+                name="bio"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="A note about favorite movements, directors, or cinema memories…"
+                rows={3}
+                className="w-full rounded-2xl bg-elevated border-0 p-3.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 resize-y"
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Signature Taste Genres
+                </span>
+                <span className="text-xs font-semibold text-primary">
+                  {favoriteGenres.length} selected
+                </span>
               </div>
-            </form>
-          </div>
+              <div className="flex flex-wrap gap-2">
+                {GENRE_OPTIONS.map((genre) => {
+                  const isSelected = favoriteGenres.includes(genre);
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => handleToggleGenre(genre)}
+                      className={cn(
+                        "min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border-0 transition cursor-pointer",
+                        isSelected
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "bg-secondary/70 text-muted-foreground hover:text-foreground hover:bg-secondary"
+                      )}
+                    >
+                      {genre}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-          {/* Right Column: Vault Membership & Achievements (4 or 5 columns on desktop) */}
-          <div className="lg:col-span-5 xl:col-span-4 space-y-6">
-            {/* Vault Membership Overview Surface */}
-            <div className="rounded-3xl bg-white/[0.03] backdrop-blur-xl p-6 sm:p-7 space-y-4 shadow-xl">
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                className="h-11 px-6 rounded-full bg-primary text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center gap-2 hover:brightness-110 active:scale-[0.98] transition shadow-md cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>Save Profile Changes</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Right: Vault Tier, Mandate Verification Status & Milestones */}
+          <div className="lg:col-span-5 space-y-6">
+            {/* Membership & KYC Mandate Status */}
+            <div className="p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-primary/10 grid place-items-center text-primary shrink-0">
-                    <CreditCard className="w-4 h-4 text-[#00D878]" />
-                  </div>
+                  <span className="w-9 h-9 rounded-2xl bg-primary/15 text-primary grid place-items-center shrink-0">
+                    <Sparkles className="w-4 h-4" />
+                  </span>
                   <div>
-                    <h3 className="font-heading font-bold text-sm text-white">
-                      Vault Membership
+                    <h3 className="font-heading font-bold text-sm text-foreground">
+                      Membership &amp; Mandate
                     </h3>
-                    <p className="text-[11px] text-[#9496A1]">
-                      Tier &amp; archive limits
-                    </p>
+                    <p className="text-[11px] text-muted-foreground">Tier &amp; authenticated payment status</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-[#00D878] font-bold uppercase tracking-wider">
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold uppercase">
                   {user.subscription.status}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-white/[0.02] space-y-1">
+              <div className="p-4 rounded-2xl bg-elevated/75 space-y-2">
                 <div className="flex items-baseline justify-between">
-                  <span className="font-heading font-black text-lg text-white">
+                  <span className="font-heading font-bold text-lg text-foreground">
                     {planInfo.name} Plan
                   </span>
-                  <span className="text-xs font-mono text-[#00D878] font-bold">
+                  <span className="text-xs font-semibold text-primary tabular-nums">
                     ₹{planInfo.price}/mo
                   </span>
                 </div>
-                <p className="text-xs text-[#9496A1] leading-relaxed">
-                  {user.subscription.plan === "free"
-                    ? "Standard personal film archive with up to 3 collections and full TMDB tracking."
-                    : "Full premium cinema access with unlimited custom collections and AI discovery."}
-                </p>
+                <p className="text-xs text-muted-foreground">{planInfo.tagline}</p>
+
+                <div className="pt-2 flex items-center gap-2 text-xs">
+                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                  <span className="text-foreground/90 truncate">
+                    {mandateInfo?.mandate_status === "authorized"
+                      ? `KYC Verified (${mandateInfo.kyc_pan_masked}) • ${mandateInfo.method === "upi" ? mandateInfo.upi_vpa : `${mandateInfo.bank_name} ••••${mandateInfo.account_last4}`}`
+                      : "No UPI ID or Bank e-Mandate linked yet"}
+                  </span>
+                </div>
               </div>
 
               <Link
                 href="/billing"
-                className="w-full h-10 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition"
+                className="w-full h-11 rounded-full bg-secondary hover:bg-accent text-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
               >
-                <span>Manage Subscription &amp; Plans</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#00D878]" />
+                <span>Open Plan, UPI &amp; KYC Center</span>
+                <ArrowRight className="w-4 h-4 text-primary" />
               </Link>
             </div>
 
-            {/* Achievements & Milestones List */}
-            <div className="rounded-3xl bg-white/[0.03] backdrop-blur-xl p-6 sm:p-7 space-y-4 shadow-xl">
+            {/* Milestones Tracker with Live Progress Bars */}
+            <div className="p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/10 grid place-items-center text-amber-400 shrink-0">
+                  <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-400 grid place-items-center shrink-0">
                     <Trophy className="w-4 h-4" />
-                  </div>
+                  </span>
                   <div>
-                    <h3 className="font-heading font-bold text-sm text-white">
-                      Milestones
-                    </h3>
-                    <p className="text-[11px] text-[#9496A1]">
-                      Cinephile journey badges
-                    </p>
+                    <h3 className="font-heading font-bold text-sm text-foreground">Cinema Milestones</h3>
+                    <p className="text-[11px] text-muted-foreground">Personal screening progression</p>
                   </div>
                 </div>
-                <span className="text-xs font-mono text-[#00D878] font-bold">
+                <span className="text-xs font-mono font-bold text-primary">
                   {unlockedCount} / {achievements.length}
                 </span>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {achievements.map((ach) => {
                   const Icon = ach.icon;
                   return (
                     <div
                       key={ach.id}
-                      className={`p-3 rounded-2xl transition-all flex items-center gap-3 ${
-                        ach.unlocked
-                          ? "bg-[#00D878]/10"
-                          : "bg-white/[0.02] opacity-55"
-                      }`}
+                      className={cn(
+                        "p-3.5 rounded-2xl space-y-2 transition",
+                        ach.unlocked ? "bg-primary/12" : "bg-elevated/60 opacity-80"
+                      )}
                     >
-                      <div
-                        className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${
-                          ach.unlocked
-                            ? "bg-[#00D878]/20 text-[#00D878]"
-                            : "bg-white/5 text-[#9496A1]"
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="font-heading font-bold text-xs text-white truncate">
-                            {ach.label}
-                          </p>
-                          <span className="text-[10px] font-mono text-[#9496A1]">
-                            {ach.metric}
-                          </span>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={cn(
+                            "w-8 h-8 rounded-xl grid place-items-center shrink-0",
+                            ach.unlocked ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
+                          )}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-foreground truncate">{ach.label}</p>
+                            <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                              {ach.metric}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground truncate">{ach.desc}</p>
                         </div>
-                        <p className="text-[11px] text-[#9496A1] leading-tight line-clamp-1">
-                          {ach.desc}
-                        </p>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-background/60 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-primary transition-all duration-300"
+                          style={{ width: `${ach.progress}%` }}
+                        />
                       </div>
                     </div>
                   );

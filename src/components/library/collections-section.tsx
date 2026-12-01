@@ -76,8 +76,8 @@ export function CollectionsSection({
 
   return (
     <div className="space-y-6">
-      {/* Command & Filter Bar (Borderless Warm Ivory) */}
-      <div className="p-3.5 sm:p-4 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      {/* Command & Filter Bar (Airy Floating Controls) */}
+      <div className="py-1 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Left: Summary & Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
           <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-elevated border-0 shrink-0">

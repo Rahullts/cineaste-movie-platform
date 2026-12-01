@@ -26,24 +26,28 @@ import {
   UserCheck,
   CreditCard,
   Settings,
+  Lock,
+  KeyRound,
+  RefreshCw,
+  LogOut,
+  FileKey2,
+  Activity,
+  ShieldCheck,
+  Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { useTheme, type Theme } from "@/lib/theme-context";
 import { useUser } from "@/lib/user-context";
 import { useLibrary } from "@/lib/library-store";
+import { ACCENT_PALETTES, ACCENT_PALETTE_MAP } from "@/lib/constants/accents";
+import {
+  clearScopedLibraryStorage,
+  getBillingMandateStorageKey,
+} from "@/lib/library-storage";
+import { encryptVaultBackup, decryptVaultBackup } from "@/lib/vault-crypto";
 import { cn } from "@/lib/utils";
 import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { UserSettings } from "@/types";
-
-const ACCENT_COLORS: { id: string; name: string; hex: string }[] = [
-  { id: "emerald", name: "Cineaste Emerald", hex: "#00D664" },
-  { id: "sky", name: "Cerulean Sky", hex: "#0284C7" },
-  { id: "violet", name: "Iris Violet", hex: "#7C3AED" },
-  { id: "amber", name: "Marigold Gold", hex: "#D97706" },
-  { id: "coral", name: "Sunlit Coral", hex: "#E84E27" },
-  { id: "crimson", name: "Velvet Crimson", hex: "#E12D4B" },
-  { id: "rose", name: "Flamingo Rose", hex: "#DB2777" },
-];
 
 const REGIONS = [
   { code: "IN", name: "India (IN)" },
@@ -86,20 +90,51 @@ interface SettingsTabConfig {
 }
 
 const SETTINGS_TABS: SettingsTabConfig[] = [
-  { id: "appearance", label: "Appearance", description: "Theme, accents & interface density", icon: Palette },
-  { id: "preferences", label: "Preferences", description: "Streaming regions, autoplay & ratings", icon: Sliders },
-  { id: "notifications", label: "Notifications", description: "Email & browser alert preferences", icon: Bell },
+  { id: "appearance", label: "Appearance", description: "Themes, gradients, pink & brown studio palettes", icon: Palette },
+  { id: "preferences", label: "Preferences", description: "Streaming regions, rating format & autoplay", icon: Sliders },
+  { id: "notifications", label: "Notifications", description: "Browser push permissions & digest alerts", icon: Bell },
   { id: "privacy", label: "Privacy", description: "Profile visibility & public activity", icon: Eye },
-  { id: "security", label: "Security & Sessions", description: "Password, credentials & device sessions", icon: Shield },
-  { id: "language", label: "Language & Accessibility", description: "Languages, motion & contrast controls", icon: Globe },
-  { id: "accounts", label: "Connected Accounts", description: "TMDB, Google & external cinema sync", icon: Share2 },
-  { id: "data", label: "Data Management", description: "Export archive, sync & cache controls", icon: Database },
-  { id: "danger", label: "Danger Zone", description: "Reset vaults & account removal", icon: AlertTriangle },
+  { id: "security", label: "Security & Mandates", description: "Password, sessions, encryption & KYC mandate", icon: Shield },
+  { id: "language", label: "Language & A11y", description: "Localization, motion & high contrast", icon: Globe },
+  { id: "accounts", label: "Connected", description: "Google OAuth, TMDB ping & imports", icon: Share2 },
+  { id: "data", label: "Vault & Backup", description: "Plain & AES-256 encrypted backups, cloud sync", icon: Database },
+  { id: "danger", label: "Danger Zone", description: "Server vault purge & account removal", icon: AlertTriangle },
 ];
+
+function SwitchToggle({
+  checked,
+  label,
+  onToggle,
+}: {
+  checked: boolean;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onToggle}
+      className={cn(
+        "min-w-[52px] min-h-[30px] p-1 rounded-full transition-colors relative cursor-pointer shrink-0 inline-flex items-center",
+        checked ? "bg-primary" : "bg-secondary dark:bg-white/10"
+      )}
+    >
+      <span
+        className={cn(
+          "w-5.5 h-5.5 rounded-full bg-white shadow-sm transition-transform duration-200",
+          checked ? "translate-x-5" : "translate-x-0"
+        )}
+      />
+    </button>
+  );
+}
 
 function SettingsContent() {
   const { theme, setTheme } = useTheme();
-  const { user, updateSettings, resetUserData, isAuthenticated } = useUser();
+  const { user, updateSettings, resetUserData, retryProfileSetup, isAuthenticated } = useUser();
   const library = useLibrary();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -122,17 +157,12 @@ function SettingsContent() {
   };
 
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
-  const [clearedSearches, setClearedSearches] = React.useState(false);
-  const [showResetModal, setShowResetModal] = React.useState(false);
-  const [showDeleteModal, setShowDeleteModal] = React.useState(false);
-  const [activeSessionNotice, setActiveSessionNotice] = React.useState<string | null>(null);
-
-  const showToast = (msg: string) => {
+  const showToast = React.useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 3200);
-  };
+    }, 3400);
+  }, []);
 
   const handleSettingChange = async <K extends keyof UserSettings>(
     key: K,
@@ -143,7 +173,7 @@ function SettingsContent() {
       showToast(res.error || "Failed to save preference");
       return;
     }
-    showToast("Preferences saved");
+    showToast("Preferences saved to your vault");
   };
 
   const handleThemeChange = (newTheme: Theme) => {
@@ -151,41 +181,231 @@ function SettingsContent() {
     handleSettingChange("theme", newTheme);
   };
 
-  const handleClearSearches = () => {
+  // Notifications: real browser Notification API inspection
+  const [notifPermission, setNotifPermission] = React.useState<string>("checking");
+  React.useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotifPermission(Notification.permission);
+    } else {
+      setNotifPermission("unsupported");
+    }
+  }, []);
+
+  const handleTestBrowserNotification = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      showToast("This browser does not support desktop push notifications.");
+      return;
+    }
     try {
-      localStorage.removeItem("cinebrain:recent-searches");
-      localStorage.removeItem("cineaste_recent_searches");
-      setClearedSearches(true);
-      showToast("Recent searches cache cleared");
-      setTimeout(() => setClearedSearches(false), 3000);
+      const perm =
+        Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
+      setNotifPermission(perm);
+      if (perm === "granted") {
+        new Notification("Cineaste Watchlist Alert", {
+          body: "Browser notifications are active and ready for OTT premieres.",
+        });
+        showToast("Test browser notification sent!");
+      } else {
+        showToast(`Notification permission is currently "${perm}".`);
+      }
     } catch {
-      showToast("Unable to clear search cache");
+      showToast("Unable to request notification permission.");
     }
   };
 
+  // Security tab state: real Supabase Auth inspection, password update, session revocation & mandate badge
+  const [authDetails, setAuthDetails] = React.useState<{
+    providers: string[];
+    lastSignIn?: string | null;
+    emailConfirmed?: boolean;
+  } | null>(null);
+  const [mandateSummary, setMandateSummary] = React.useState<any>(null);
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
+  const [passwordStatus, setPasswordStatus] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [isUpdatingPassword, setIsUpdatingPassword] = React.useState(false);
+  const [activeSessionNotice, setActiveSessionNotice] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    const loadSecurityMeta = async () => {
+      try {
+        const uid = isAuthenticated && user.id && !user.id.startsWith("guest-") ? user.id : null;
+        const localRaw = localStorage.getItem(getBillingMandateStorageKey(uid));
+        if (localRaw && active) {
+          setMandateSummary(JSON.parse(localRaw));
+        }
+      } catch {}
+
+      const supabase = getBrowserClient();
+      if (!supabase || !isSupabaseConfigured || !isAuthenticated) return;
+
+      const [{ data: uData }, apiRes] = await Promise.all([
+        supabase.auth.getUser().catch(() => ({ data: { user: null } })),
+        fetch("/api/billing/authorize").then((r) => r.json()).catch(() => null),
+      ]);
+
+      if (!active) return;
+      if (uData?.user) {
+        const providers = Array.isArray(uData.user.app_metadata?.providers)
+          ? uData.user.app_metadata.providers
+          : [];
+        setAuthDetails({
+          providers,
+          lastSignIn: uData.user.last_sign_in_at,
+          emailConfirmed: Boolean(uData.user.email_confirmed_at),
+        });
+      }
+      if (apiRes?.mandate) {
+        setMandateSummary(apiRes.mandate);
+      }
+    };
+    loadSecurityMeta();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, user.id]);
+
+  const handlePasswordChangeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordStatus(null);
+    if (!isAuthenticated) {
+      setPasswordStatus({ ok: false, text: "Sign in first to update your password." });
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordStatus({ ok: false, text: "Password must be at least 8 characters." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordStatus({ ok: false, text: "Passwords do not match." });
+      return;
+    }
+    const supabase = getBrowserClient();
+    if (!supabase) return;
+    setIsUpdatingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setPasswordStatus({ ok: false, text: error.message });
+      } else {
+        setNewPassword("");
+        setConfirmPassword("");
+        setPasswordStatus({ ok: true, text: "Password updated securely in Supabase Auth." });
+        showToast("Password updated");
+      }
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const handleSendPasswordReset = async () => {
+    const supabase = getBrowserClient();
+    if (!supabase || !user.email) {
+      showToast("Sign in with an account email to receive a reset link.");
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+      redirectTo: `${window.location.origin}/auth/reset-password`,
+    });
+    if (error) {
+      showToast(error.message);
+    } else {
+      showToast(`Password reset link sent to ${user.email}`);
+    }
+  };
+
+  const handleSignOutOthers = async () => {
+    const supabase = getBrowserClient();
+    if (!supabase || !isAuthenticated) {
+      showToast("No remote server session active in Guest Mode.");
+      return;
+    }
+    const { error } = await supabase.auth.signOut({ scope: "others" });
+    if (error) {
+      setActiveSessionNotice(`Failed to revoke other sessions: ${error.message}`);
+    } else {
+      setActiveSessionNotice("All other logged-in devices & refresh tokens have been revoked.");
+      showToast("Other sessions signed out");
+    }
+  };
+
+  // Connected accounts: live TMDB health latency ping + Google OAuth linking
+  const [tmdbPingResult, setTmdbPingResult] = React.useState<string | null>(null);
+  const [isPingingTmdb, setIsPingingTmdb] = React.useState(false);
+
+  const handlePingTmdb = async () => {
+    setIsPingingTmdb(true);
+    const t0 = performance.now();
+    try {
+      const res = await fetch("/api/tmdb?action=trending&page=1");
+      const ms = Math.round(performance.now() - t0);
+      if (res.ok) {
+        const data = await res.json();
+        setTmdbPingResult(`Connected (${res.status} OK • ${data.results?.length || 0} films • ${ms}ms)`);
+      } else {
+        setTmdbPingResult(`Gateway responded ${res.status} (${ms}ms)`);
+      }
+    } catch {
+      setTmdbPingResult("Network error pinging /api/tmdb");
+    } finally {
+      setIsPingingTmdb(false);
+    }
+  };
+
+  const handleLinkGoogle = async () => {
+    const supabase = getBrowserClient();
+    if (!supabase || !isAuthenticated) {
+      showToast("Open account sign-in in the top right to connect Google.");
+      return;
+    }
+    try {
+      const { error } = await supabase.auth.linkIdentity({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) showToast(error.message);
+    } catch (err: any) {
+      showToast(err?.message || "Google linking is already handled on login.");
+    }
+  };
+
+  // Data Management: Plain export, AES-256-GCM Encrypted Export, Decrypt & Verify, Resync
+  const [clearedSearches, setClearedSearches] = React.useState(false);
+  const [vaultPassphrase, setVaultPassphrase] = React.useState("");
+  const [decryptPassphrase, setDecryptPassphrase] = React.useState("");
+  const [cryptoStatus, setCryptoStatus] = React.useState<string | null>(null);
+  const [isSyncingCloud, setIsSyncingCloud] = React.useState(false);
+  const encryptedFileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const buildArchivePayload = () => ({
+    exportedAt: new Date().toISOString(),
+    app: "Cineaste Vault",
+    user: {
+      display_name: user.display_name,
+      handle: user.handle,
+      email: user.email,
+      role: user.role,
+      plan: user.subscription.plan,
+    },
+    settings: user.settings,
+    watchlist: library.movies,
+    collections: library.collections,
+    activity: library.activities,
+  });
+
   const handleExportData = () => {
     try {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        user: {
-          display_name: user.display_name,
-          handle: user.handle,
-          email: user.email,
-          role: user.role,
-          plan: user.subscription.plan,
-        },
-        watchlist: library.movies,
-        collections: library.collections,
-        activity: library.activities,
-      };
-
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      const blob = new Blob([JSON.stringify(buildArchivePayload(), null, 2)], {
         type: "application/json",
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `cineaste-vault-export.json`;
+      a.download = "cineaste-vault-export.json";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -196,86 +416,253 @@ function SettingsContent() {
     }
   };
 
-  const handleResetLibrary = () => {
+  const handleExportEncryptedVault = async () => {
+    setCryptoStatus(null);
+    if (vaultPassphrase.length < 6) {
+      setCryptoStatus("Enter an encryption passphrase of at least 6 characters.");
+      return;
+    }
     try {
-      localStorage.removeItem("cineaste:library:watchlist");
-      localStorage.removeItem("cineaste:library:watchlist:v2");
-      localStorage.removeItem("cineaste:library:collections");
-      localStorage.removeItem("cineaste:library:activities");
-      localStorage.removeItem("cineaste:library_v2");
-      setShowResetModal(false);
-      showToast("Library and activity history have been reset");
-      setTimeout(() => window.location.reload(), 800);
-    } catch {
-      showToast("Failed to reset library data");
+      const envelope = await encryptVaultBackup(buildArchivePayload(), vaultPassphrase);
+      const blob = new Blob([JSON.stringify(envelope, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cineaste-encrypted-${new Date().toISOString().slice(0, 10)}.cinevault.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setCryptoStatus(
+        `AES-256-GCM encrypted backup downloaded cleanly (SHA-256: ${envelope.sha256.slice(0, 14)}…).`
+      );
+      showToast("Encrypted vault archive exported");
+    } catch (err: any) {
+      setCryptoStatus(err?.message || "Encryption failed");
     }
   };
 
-  const handleDeleteAccount = () => {
+  const handleVerifyOrImportEncrypted = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCryptoStatus(null);
+    if (decryptPassphrase.length < 6) {
+      setCryptoStatus("Enter the passphrase above before selecting a .cinevault.json file.");
+      e.target.value = "";
+      return;
+    }
     try {
+      const text = await file.text();
+      const result = await decryptVaultBackup(text, decryptPassphrase);
+      if (!result.ok) {
+        setCryptoStatus(result.error);
+        return;
+      }
+      const importedMovies = Array.isArray(result.data?.watchlist) ? result.data.watchlist : [];
+      const importedActs = Array.isArray(result.data?.activity) ? result.data.activity : [];
+      if (importedMovies.length > 0) {
+        library.batchImportMovies(importedMovies, importedActs);
+      }
+      setCryptoStatus(
+        `Decrypted & SHA-256 ${result.verifiedChecksum ? "verified" : "checked"} cleanly: restored ${importedMovies.length} film(s) into your library.`
+      );
+      showToast("Encrypted vault restored cleanly");
+    } catch {
+      setCryptoStatus("Unable to read selected encrypted backup file.");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  const handleClearSearches = () => {
+    try {
+      localStorage.removeItem("cinebrain:recent-searches");
+      localStorage.removeItem("cineaste_recent_searches");
+      setClearedSearches(true);
+      showToast("Recent searches cache purged");
+      setTimeout(() => setClearedSearches(false), 3000);
+    } catch {
+      showToast("Unable to clear search cache");
+    }
+  };
+
+  const handleForceCloudSync = async () => {
+    setIsSyncingCloud(true);
+    try {
+      await retryProfileSetup();
+      window.dispatchEvent(new Event("cineaste:library-refresh"));
+      showToast("Cloud state & library refreshed cleanly");
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
+
+  // Danger Zone: Native <dialog> modals per MWG rules
+  const resetDialogRef = React.useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = React.useRef<HTMLDialogElement>(null);
+  const [confirmResetText, setConfirmResetText] = React.useState("");
+  const [confirmDeleteText, setConfirmDeleteText] = React.useState("");
+  const [dangerBusy, setDangerBusy] = React.useState(false);
+  const [dangerError, setDangerError] = React.useState<string | null>(null);
+
+  const openResetModal = () => {
+    setDangerError(null);
+    setConfirmResetText("");
+    resetDialogRef.current?.showModal();
+  };
+
+  const openDeleteModal = () => {
+    setDangerError(null);
+    setConfirmDeleteText("");
+    deleteDialogRef.current?.showModal();
+  };
+
+  const handleResetLibrary = async () => {
+    setDangerError(null);
+    if (confirmResetText.trim().toUpperCase() !== "RESET") {
+      setDangerError('Type "RESET" to confirm purging your vault.');
+      return;
+    }
+    setDangerBusy(true);
+    try {
+      const uid = isAuthenticated && user.id && !user.id.startsWith("guest-") ? user.id : null;
+      if (isSupabaseConfigured) {
+        const res = await fetch("/api/account/vault", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "reset_vault", confirmation: "RESET" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok && (res.status !== 401 || isAuthenticated)) {
+          setDangerError(data.error || "Unable to reset cloud vault.");
+          setDangerBusy(false);
+          return;
+        }
+      }
+      clearScopedLibraryStorage(uid);
+      resetDialogRef.current?.close();
+      showToast("All vault movies, collections & logs purged cleanly.");
+      setTimeout(() => window.location.reload(), 700);
+    } catch {
+      setDangerError("Failed to reset vault.");
+    } finally {
+      setDangerBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDangerError(null);
+    if (confirmDeleteText.trim().toUpperCase() !== "DELETE") {
+      setDangerError('Type "DELETE" to confirm permanent removal.');
+      return;
+    }
+    setDangerBusy(true);
+    try {
+      const uid = isAuthenticated && user.id && !user.id.startsWith("guest-") ? user.id : null;
+      if (isSupabaseConfigured) {
+        const res = await fetch("/api/account/vault", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete_account", confirmation: "DELETE" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok && (res.status !== 401 || isAuthenticated)) {
+          setDangerError(data.error || "Account cleanup failed.");
+          setDangerBusy(false);
+          return;
+        }
+      }
+      clearScopedLibraryStorage(uid);
       resetUserData();
       localStorage.clear();
-      setShowDeleteModal(false);
-      showToast("Account data removed. Redirecting...");
+      deleteDialogRef.current?.close();
+      showToast("Vault purged cleanly. Redirecting...");
       setTimeout(() => {
         window.location.href = "/dashboard";
-      }, 1000);
+      }, 900);
     } catch {
-      showToast("Failed to delete account");
+      setDangerError("Failed to remove account data.");
+    } finally {
+      setDangerBusy(false);
     }
   };
 
   const currentTabConfig = SETTINGS_TABS.find((t) => t.id === activeTab) || SETTINGS_TABS[0];
+  const activeAccentDef = ACCENT_PALETTE_MAP[user.settings.accent] || ACCENT_PALETTES[0];
+
+  const solidPaletteGroup = ACCENT_PALETTES.filter((p) => p.category === "solid");
+  const earthPinkPaletteGroup = ACCENT_PALETTES.filter((p) => p.category === "earth_pink");
+  const gradientPaletteGroup = ACCENT_PALETTES.filter((p) => p.category === "gradient");
 
   return (
     <AppShell>
-      {/* Fullscreen Desktop / Laptop Container (Seamless borderless layout) */}
-      <div className="w-full max-w-[1920px] mx-auto px-2 sm:px-4 lg:px-6 py-6 sm:py-8 space-y-10 select-none pb-32">
-        {/* Floating Toast Notification */}
+      <div className="relative w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-8 pb-32">
+        {/* Soft Ambient Backlight */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 left-1/3 w-[min(85vw,660px)] h-52 rounded-full bg-primary/[0.06] blur-[110px]"
+        />
+
+        {/* Floating Live Confirmation Toast */}
         {toastMessage && (
-          <div className="fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-popover text-popover-foreground text-xs font-semibold shadow-2xl animate-in fade-in slide-in-from-top-2">
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-popover text-popover-foreground text-xs font-semibold shadow-2xl animate-in fade-in slide-in-from-top-2"
+          >
             <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
 
-        {/* Top Header — Clean Borderless Cinematic Editorial Presentation */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <Settings className="w-7 h-7 text-primary shrink-0" />
-              <h1 className="font-heading text-3xl sm:text-4xl font-black tracking-tight text-foreground">
-                Settings
-              </h1>
-              <span className="text-xs sm:text-sm px-3 py-0.5 rounded-full bg-primary/15 text-primary font-bold font-mono">
-                Vault Console
+        {/* Airy Studio Header */}
+        <header className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+                <span
+                  className={cn(
+                    "w-2 h-2 rounded-full",
+                    isAuthenticated ? "bg-primary animate-pulse" : "bg-amber-400"
+                  )}
+                />
+                {isAuthenticated ? "Cloud Sync Active" : "Local Guest Vault"}
               </span>
             </div>
-            <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed">
-              Customize your cinema experience, visual presentation, vault preferences, streaming regions, and account security.
+            <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-foreground flex items-center gap-3">
+              <Settings className="w-7 h-7 text-primary shrink-0" />
+              <span>Settings Studio</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+              Personalize themes &amp; gradient accents, rating formats, security &amp; encrypted backups, and payment mandates.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/profile"
-              className="h-10 px-4 rounded-xl bg-card hover:bg-secondary text-sm font-semibold text-foreground hover:text-primary transition inline-flex items-center gap-2 cursor-pointer shadow-sm group"
+              className="h-10 px-4 rounded-full bg-secondary/80 hover:bg-secondary text-xs sm:text-sm font-medium text-foreground hover:text-primary transition inline-flex items-center gap-2"
             >
-              <UserCheck className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-              <span>View Profile</span>
+              <UserCheck className="w-4 h-4 text-primary" />
+              <span>My Profile</span>
             </Link>
             <Link
               href="/billing"
-              className="h-10 px-4 rounded-xl bg-primary/15 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground transition inline-flex items-center gap-2 cursor-pointer shadow-sm"
+              className="h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:brightness-110 transition inline-flex items-center gap-2 shadow-sm"
             >
-              <CreditCard className="w-4 h-4 stroke-[2.5]" />
-              <span>{user.subscription.plan.toUpperCase()} Plan</span>
+              <CreditCard className="w-4 h-4" />
+              <span>{user.subscription.plan.toUpperCase()} Plan &amp; KYC</span>
             </Link>
           </div>
-        </div>
+        </header>
 
-        {/* Mobile / Tablet Horizontal Section Scroller (visible only on narrow screens < md) */}
-        <div className="flex md:hidden overflow-x-auto no-scrollbar gap-2 pb-2 -mx-4 px-4">
+        {/* Clean Borderless Horizontal Pill Navigation Rail */}
+        <nav
+          aria-label="Settings Sections"
+          className="relative z-10 flex items-center gap-2 overflow-x-auto md:flex-wrap md:overflow-visible no-scrollbar py-1"
+        >
           {SETTINGS_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -283,1025 +670,1093 @@ function SettingsContent() {
               <button
                 key={tab.id}
                 type="button"
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => handleTabSelect(tab.id)}
                 className={cn(
-                  "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer shrink-0",
+                  "min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-2 border-0 transition-all cursor-pointer shrink-0",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-md font-bold"
-                    : "bg-card text-muted-foreground hover:text-foreground hover:bg-secondary"
+                    ? "bg-primary text-primary-foreground shadow-sm font-semibold"
+                    : "bg-secondary/65 hover:bg-secondary text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );
           })}
+        </nav>
+
+        {/* Active Workspace Section Header */}
+        <div className="relative z-10 space-y-1">
+          <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
+            {currentTabConfig.label}
+          </h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            {currentTabConfig.description}
+          </p>
         </div>
 
-        {/* 2-Column Fullscreen Laptop / Desktop Layout (Borderless) */}
-        <div className="flex flex-col md:flex-row gap-8 lg:gap-10 xl:gap-14 items-start">
-          {/* Left Navigation Rail (Desktop / Laptop — Borderless) */}
-          <aside className="hidden md:flex flex-col w-64 lg:w-72 xl:w-80 shrink-0 space-y-6 sticky top-24">
-            <div className="space-y-1.5 p-1 rounded-2xl bg-transparent">
-              <div className="px-3 py-2 text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                Navigation Sections
-              </div>
-              <nav className="space-y-1.5">
-                {SETTINGS_TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeTab === tab.id;
+        {/* ============================================================= */}
+        {/* TAB 1: APPEARANCE (3 Themes + 17 Solids/Pink/Brown/Gradients) */}
+        {/* ============================================================= */}
+        {activeTab === "appearance" && (
+          <section className="space-y-8 relative z-10">
+            {/* Color Theme */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">
+                Surface Mode
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                  {
+                    id: "dark" as Theme,
+                    label: "Dark Obsidian",
+                    icon: Moon,
+                    desc: "Deep cinematic #0A0B0F canvas for theater-grade focus",
+                    bgClass: "bg-[#0A0B0F] text-[#F3F4F6]",
+                    previewBar: "bg-primary/45",
+                  },
+                  {
+                    id: "light" as Theme,
+                    label: "Daylight Light",
+                    icon: Sun,
+                    desc: "Neutral sunlit studio paper surface",
+                    bgClass: "bg-[#F6F7FB] text-[#111827]",
+                    previewBar: "bg-primary/35",
+                  },
+                  {
+                    id: "system" as Theme,
+                    label: "System Auto",
+                    icon: Laptop,
+                    desc: "Matches your Windows / macOS appearance",
+                    bgClass: "bg-gradient-to-r from-[#0A0B0F] via-[#181A24] to-[#F6F7FB] text-white",
+                    previewBar: "bg-primary/45",
+                  },
+                ].map((t) => {
+                  const Icon = t.icon;
+                  const active = theme === t.id;
                   return (
                     <button
-                      key={tab.id}
+                      key={t.id}
                       type="button"
-                      onClick={() => handleTabSelect(tab.id)}
+                      onClick={() => handleThemeChange(t.id)}
                       className={cn(
-                        "w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-left transition-all cursor-pointer group relative",
-                        isActive
-                          ? "bg-primary/15 text-primary font-bold"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 font-medium"
+                        "p-4 rounded-3xl text-left border-0 transition-all cursor-pointer flex flex-col gap-3.5",
+                        active
+                          ? "bg-card ring-2 ring-primary/60 shadow-lg"
+                          : "bg-card/65 hover:bg-card cinema-surface-soft"
                       )}
                     >
-                      {isActive && (
-                        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-primary" />
-                      )}
-                      <Icon
-                        className={cn(
-                          "w-4 h-4 shrink-0 transition-transform group-hover:scale-110",
-                          isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                        )}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <span className="text-sm sm:text-base font-semibold block leading-snug truncate">
-                          {tab.label}
-                        </span>
-                        <span className="text-xs sm:text-[13px] text-muted-foreground hidden xl:block truncate mt-0.5">
-                          {tab.description}
-                        </span>
+                      <div className={cn("w-full h-16 rounded-2xl p-3 flex flex-col justify-between", t.bgClass)}>
+                        <div className="flex items-center justify-between">
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                        </div>
+                        <div className={cn("h-1.5 w-2/3 rounded-full", t.previewBar)} />
+                      </div>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-semibold text-foreground">{t.label}</span>
+                          {active && <Check className="w-4 h-4 text-primary stroke-[2.75]" />}
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{t.desc}</p>
                       </div>
                     </button>
                   );
                 })}
-              </nav>
+              </div>
             </div>
 
-            {/* Cloud Sync Status Indicator Card (Borderless) */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-card cinema-surface-soft space-y-2 text-sm">
-              <div className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    "w-2.5 h-2.5 rounded-full",
-                    isAuthenticated ? "bg-primary animate-pulse" : "bg-amber-500"
-                  )}
-                />
-                <span className="font-bold text-foreground text-xs sm:text-sm uppercase tracking-wider">
-                  {isAuthenticated ? "Cloud Sync Active" : "Local Storage Mode"}
+            {/* Expanded Studio Palette: Solids + Pinkish & Dark Brown + Gradients */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-foreground">
+                    Signature Accent Palette
+                  </h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {ACCENT_PALETTES.length} studio colors across luminous solids, pink &amp; dark espresso hues, and multi-stop gradients.
+                  </p>
+                </div>
+                <span className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground self-start sm:self-auto shadow-sm">
+                  {activeAccentDef.name}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                {isAuthenticated
-                  ? "Settings synchronize with your Supabase cloud profile across all devices."
-                  : "Settings are stored locally in your browser. Connect an account to sync across devices."}
-              </p>
-            </div>
-          </aside>
 
-          {/* Right Column: Settings Section Content (Expansive Fullscreen Laptop Workspace — Borderless) */}
-          <div id="settings-workspace" className="flex-1 min-w-0 w-full space-y-8">
-            {/* Section Header (No bottom divider line) */}
-            <div className="pb-2 space-y-1">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-mono text-primary uppercase tracking-wider">
-                <span>Settings</span>
-                <span>/</span>
-                <span className="text-foreground font-bold">{currentTabConfig.label}</span>
-              </div>
-              <h2 className="font-heading text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-                {currentTabConfig.label}
-              </h2>
-              <p className="text-sm sm:text-base text-muted-foreground">
-                {currentTabConfig.description}
-              </p>
-            </div>
-
-            {/* ============================================================= */}
-            {/* SECTION 1: Appearance                                         */}
-            {/* ============================================================= */}
-            {activeTab === "appearance" && (
-              <section className="space-y-8">
-                {/* Theme Mode Segmented Card Grid (Borderless) */}
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <h3 className="text-base sm:text-lg font-bold text-foreground">Color Theme</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Choose deep cinematic dark mode by default, crisp daylight contrast, or synchronize with your OS.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {[
-                      {
-                        id: "dark" as Theme,
-                        label: "Dark Obsidian",
-                        icon: Moon,
-                        desc: "Deep cinematic dark & Cineaste emerald for theatrical immersion",
-                        bgClass: "bg-[#0A0B0F] text-[#F3F4F6] border border-[#1E1F2A]",
-                        previewBar: "bg-[#00D664]/35",
-                      },
-                      {
-                        id: "light" as Theme,
-                        label: "Daylight Light",
-                        icon: Sun,
-                        desc: "Crisp neutral gallery surface with high contrast readability",
-                        bgClass: "bg-[#F6F7FB] text-[#111827] border border-[#E2E5EE]",
-                        previewBar: "bg-[#00D664]/30",
-                      },
-                      {
-                        id: "system" as Theme,
-                        label: "System Auto",
-                        icon: Laptop,
-                        desc: "Automatically follows your OS system preferences",
-                        bgClass: "bg-gradient-to-r from-[#0A0B0F] via-[#101118] to-[#F6F7FB] text-white border border-[#1E1F2A]",
-                        previewBar: "bg-primary/40",
-                      },
-                    ].map((t) => {
-                      const Icon = t.icon;
-                      const active = theme === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => handleThemeChange(t.id)}
-                          className={cn(
-                            "relative p-4 sm:p-5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between gap-4 group",
-                            active
-                              ? "bg-card shadow-lg ring-2 ring-primary/45"
-                              : "bg-card/85 hover:bg-secondary cinema-surface-soft"
-                          )}
+              {/* Group 1: Signature Solids */}
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  Luminous Solids
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {solidPaletteGroup.map((col) => {
+                    const isSelected = user.settings.accent === col.id;
+                    return (
+                      <button
+                        key={col.id}
+                        type="button"
+                        onClick={() => handleSettingChange("accent", col.id)}
+                        className={cn(
+                          "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
+                          isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
+                        )}
+                      >
+                        <span
+                          className="w-7 h-7 rounded-full shrink-0 grid place-items-center shadow transition-transform group-hover:scale-110"
+                          style={{ backgroundColor: col.hex, color: col.fg }}
                         >
-                          {/* Miniature Theme Preview Box */}
-                          <div
-                            className={cn(
-                              "w-full h-20 rounded-xl p-3 flex flex-col justify-between shadow-inner",
-                              t.bgClass
-                            )}
-                          >
-                            <div className="flex items-center justify-between">
-                              <Icon className="w-4 h-4 shrink-0" />
-                              <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-                            </div>
-                            <div className="space-y-1.5">
-                              <div className={cn("h-1.5 w-3/4 rounded-full", t.previewBar)} />
-                              <div className={cn("h-1 w-1/2 rounded-full", t.previewBar)} />
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-base font-bold text-foreground">{t.label}</span>
-                              {active && <Check className="w-4 h-4 text-primary stroke-[3]" />}
-                            </div>
-                            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                              {t.desc}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Accent Color Selection Card (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card cinema-surface-soft space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <h3 className="text-base sm:text-lg font-bold text-foreground">Signature Accent Palette</h3>
-                      <p className="text-sm text-muted-foreground">
-                        7 bright luminous hues for controls, active states, rating badges, and focus rings.
-                      </p>
-                    </div>
-                    <span className="text-sm font-mono font-bold text-primary bg-primary/15 px-3 py-1 rounded-full self-start sm:self-auto">
-                      {ACCENT_COLORS.find((c) => c.id === user.settings.accent)?.name || "Cineaste Emerald"}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                    {ACCENT_COLORS.map((col) => {
-                      const isSelected = user.settings.accent === col.id;
-                      return (
-                        <button
-                          key={col.id}
-                          type="button"
-                          onClick={() => handleSettingChange("accent", col.id)}
-                          className={cn(
-                            "flex items-center gap-3 p-3.5 rounded-2xl text-left transition-all cursor-pointer group",
-                            isSelected
-                              ? "bg-secondary shadow-md"
-                              : "bg-secondary/50 hover:bg-secondary"
-                          )}
-                        >
-                          <span
-                            className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center shadow-md transition-transform group-hover:scale-110"
-                            style={{ backgroundColor: col.hex }}
-                          >
-                            {isSelected && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="text-xs sm:text-sm font-semibold text-foreground block truncate">
+                            {col.name}
                           </span>
-                          <div className="min-w-0">
-                            <span className="text-sm font-bold text-foreground block truncate">
-                              {col.name}
-                            </span>
-                            <span className="text-xs text-muted-foreground font-mono block">
-                              {col.hex}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          <span className="text-[11px] text-muted-foreground font-mono">{col.hex}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
 
-                {/* Interface Density Segmented Control (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
-                  <div className="space-y-1">
-                    <h3 className="text-base sm:text-lg font-bold text-foreground">Interface Layout Density</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Fine-tune viewport padding, movie card spacing, and typography scale.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {[
-                      {
-                        id: "comfortable" as const,
-                        label: "Comfortable (Recommended for Laptops)",
-                        desc: "Generous breathing room, relaxed poster card margins, and high readability.",
-                      },
-                      {
-                        id: "compact" as const,
-                        label: "Compact (Information Dense)",
-                        desc: "Maximized screen real estate, dense movie grids, and compact table views.",
-                      },
-                    ].map((d) => {
-                      const active = user.settings.density === d.id;
-                      return (
-                        <button
-                          key={d.id}
-                          type="button"
-                          onClick={() => handleSettingChange("density", d.id)}
-                          className={cn(
-                            "p-4 rounded-xl text-left transition-all cursor-pointer flex items-start justify-between gap-3 group",
-                            active
-                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
-                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
-                          )}
+              {/* Group 2: Pinkish & Dark Brown Studio Tones */}
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  Sakura Pink &amp; Rich Dark Brown
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {earthPinkPaletteGroup.map((col) => {
+                    const isSelected = user.settings.accent === col.id;
+                    return (
+                      <button
+                        key={col.id}
+                        type="button"
+                        onClick={() => handleSettingChange("accent", col.id)}
+                        className={cn(
+                          "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
+                          isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
+                        )}
+                      >
+                        <span
+                          className="w-7 h-7 rounded-full shrink-0 grid place-items-center shadow transition-transform group-hover:scale-110"
+                          style={{ backgroundColor: col.hex, color: col.fg }}
                         >
-                          <div>
-                            <p className="text-sm sm:text-base font-bold text-foreground">{d.label}</p>
-                            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{d.desc}</p>
-                          </div>
-                          {active && (
-                            <span className="w-5 h-5 rounded-full bg-[#00D878] text-black grid place-items-center shrink-0">
-                              <Check className="w-3 h-3 stroke-[3]" />
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="text-xs sm:text-sm font-semibold text-foreground block truncate">
+                            {col.name}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground font-mono">{col.hex}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-              </section>
-            )}
+              </div>
 
-            {/* ============================================================= */}
-            {/* SECTION 2: Preferences                                        */}
-            {/* ============================================================= */}
-            {activeTab === "preferences" && (
-              <section className="space-y-6">
-                {/* Autoplay Trailers Toggle (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Autoplay Movie Trailers</p>
-                    <p className="text-sm text-muted-foreground">
-                      Automatically stream theatrical YouTube trailers when opening movie details on desktop.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={user.settings.autoplay_trailers}
-                    onClick={() =>
-                      handleSettingChange("autoplay_trailers", !user.settings.autoplay_trailers)
-                    }
-                    className={cn(
-                      "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.autoplay_trailers ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-white transition-transform shadow-sm",
-                        user.settings.autoplay_trailers ? "translate-x-5.5" : ""
-                      )}
-                    />
-                  </button>
-                </div>
-
-                {/* Rating Scale Selection Cards (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Preferred Rating Scale</p>
-                    <p className="text-sm text-muted-foreground">
-                      Choose how ratings are formatted across your library, reviews, and diary.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      { id: "stars5" as const, label: "5 Stars (★)", desc: "1-5 star scale with half stars (Classic)" },
-                      { id: "ten" as const, label: "10 Points (8.5)", desc: "Decimal precision score (0.0 to 10.0)" },
-                      { id: "thumbs" as const, label: "Thumbs Up / Down", desc: "Binary recommendation system" },
-                    ].map((r) => {
-                      const active = user.settings.rating_system === r.id;
-                      return (
-                        <button
-                          key={r.id}
-                          type="button"
-                          onClick={() => handleSettingChange("rating_system", r.id)}
-                          className={cn(
-                            "p-4 rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between gap-2",
-                            active
-                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
-                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
-                          )}
+              {/* Group 3: Cinematic Multi-Stop Gradients */}
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  Cinematic Gradients
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {gradientPaletteGroup.map((col) => {
+                    const isSelected = user.settings.accent === col.id;
+                    return (
+                      <button
+                        key={col.id}
+                        type="button"
+                        onClick={() => handleSettingChange("accent", col.id)}
+                        className={cn(
+                          "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
+                          isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
+                        )}
+                      >
+                        <span
+                          className="w-9 h-7 rounded-full shrink-0 grid place-items-center shadow transition-transform group-hover:scale-105"
+                          style={{ background: col.gradient, color: col.fg }}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm sm:text-base font-bold text-foreground">{r.label}</span>
-                            {active && <Check className="w-4 h-4 text-[#00D878] stroke-[3]" />}
-                          </div>
-                          <p className="text-sm text-muted-foreground">{r.desc}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="text-xs sm:text-sm font-semibold text-foreground block truncate">
+                            {col.name}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">Gradient spectrum</span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
+            </div>
 
-                {/* Streaming Region Selection (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Primary Streaming Region</p>
-                    <p className="text-sm text-muted-foreground max-w-xl">
-                      Retrieves localized availability badges for Netflix, Prime Video, Disney+, Apple TV, and Hotstar.
-                    </p>
-                  </div>
-
-                  <select
-                    value={user.settings.region}
-                    onChange={(e) => handleSettingChange("region", e.target.value)}
-                    className="h-11 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] text-sm font-semibold text-foreground outline-none transition cursor-pointer min-w-[210px]"
-                  >
-                    {REGIONS.map((r) => (
-                      <option key={r.code} value={r.code} className="bg-popover text-popover-foreground">
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </section>
-            )}
-
-            {/* ============================================================= */}
-            {/* SECTION 3: Notifications                                      */}
-            {/* ============================================================= */}
-            {activeTab === "notifications" && (
-              <section className="space-y-6">
-                {/* Email Digest (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Email Cinema Digest</p>
-                    <p className="text-sm text-muted-foreground">
-                      Weekly curated film releases, upcoming theatrical premieres, and personal milestone summaries.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={user.settings.email_notifications}
-                    onClick={() =>
-                      handleSettingChange("email_notifications", !user.settings.email_notifications)
-                    }
-                    className={cn(
-                      "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.email_notifications ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
-                    )}
-                  >
-                    <span
+            {/* Layout Density */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-3.5">
+              <div className="space-y-0.5">
+                <h3 className="text-base font-bold text-foreground">Interface Layout Density</h3>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Applies spacing density live across views (`data-density="compact"`).
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  {
+                    id: "comfortable" as const,
+                    label: "Comfortable",
+                    desc: "Generous gallery padding & airy typography.",
+                  },
+                  {
+                    id: "compact" as const,
+                    label: "Compact Dense",
+                    desc: "Tighter vertical gaps to show more films at once.",
+                  },
+                ].map((d) => {
+                  const active = user.settings.density === d.id;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => handleSettingChange("density", d.id)}
                       className={cn(
-                        "absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-white transition-transform shadow-sm",
-                        user.settings.email_notifications ? "translate-x-5.5" : ""
+                        "p-4 rounded-2xl text-left border-0 transition cursor-pointer flex items-center justify-between gap-3",
+                        active ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary"
                       )}
-                    />
-                  </button>
-                </div>
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">{d.label}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{d.desc}</p>
+                      </div>
+                      {active && (
+                        <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground grid place-items-center shrink-0">
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
 
-                {/* Push Notifications (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">In-App Streaming Alerts</p>
-                    <p className="text-sm text-muted-foreground">
-                      Live push notifications when movies saved in your Watchlist arrive on OTT platforms.
-                    </p>
-                  </div>
+        {/* ============================================================= */}
+        {/* TAB 2: PREFERENCES (All live-wired across Movie Detail)       */}
+        {/* ============================================================= */}
+        {activeTab === "preferences" && (
+          <section className="space-y-5 relative z-10">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Autoplay Movie Trailers</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Automatically play theatrical trailers when opening Movie Details trailers on desktop.
+                </p>
+              </div>
+              <SwitchToggle
+                checked={user.settings.autoplay_trailers}
+                label="Toggle trailer autoplay"
+                onToggle={() => handleSettingChange("autoplay_trailers", !user.settings.autoplay_trailers)}
+              />
+            </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={user.settings.push_notifications}
-                    onClick={() =>
-                      handleSettingChange("push_notifications", !user.settings.push_notifications)
-                    }
-                    className={cn(
-                      "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.push_notifications ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
-                    )}
-                  >
-                    <span
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4">
+              <div>
+                <p className="text-base font-semibold text-foreground">Preferred Rating Scale</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Live-applied inside Your Film Journal on every movie page while preserving underlying archive scores.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { id: "stars5" as const, label: "5 Stars (★)", desc: "Classic 0.5-step 5-star cinema scale" },
+                  { id: "ten" as const, label: "10 Points (8.5/10)", desc: "Decimal precision 0.0 – 10.0 score" },
+                  { id: "thumbs" as const, label: "Recommend / Pass", desc: "Binary thumbs-up/down judgment" },
+                ].map((r) => {
+                  const active = user.settings.rating_system === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => handleSettingChange("rating_system", r.id)}
                       className={cn(
-                        "absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-white transition-transform shadow-sm",
-                        user.settings.push_notifications ? "translate-x-5.5" : ""
+                        "p-4 rounded-2xl text-left border-0 transition cursor-pointer space-y-1",
+                        active ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary"
                       )}
-                    />
-                  </button>
-                </div>
-              </section>
-            )}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-foreground">{r.label}</span>
+                        {active && <Check className="w-4 h-4 text-primary stroke-[2.75]" />}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{r.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-            {/* ============================================================= */}
-            {/* SECTION 4: Privacy                                            */}
-            {/* ============================================================= */}
-            {activeTab === "privacy" && (
-              <section className="space-y-6">
-                {/* Profile Visibility (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none space-y-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Profile Visibility</p>
-                    <p className="text-sm text-muted-foreground">
-                      Controls who can discover your cinephile profile and public shelves.
-                    </p>
-                  </div>
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <label htmlFor="pref-streaming-region" className="text-base font-semibold text-foreground block">
+                  Primary Streaming Region
+                </label>
+                <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+                  Controls the live OTT catalog region shown inside Where to Watch on every film detail page.
+                </p>
+              </div>
+              <select
+                id="pref-streaming-region"
+                value={user.settings.region}
+                onChange={(e) => handleSettingChange("region", e.target.value)}
+                className="cineaste-select min-w-[220px]"
+              >
+                {REGIONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </section>
+        )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      { id: "public" as const, label: "Public", desc: "Discoverable by all cinema lovers" },
-                      { id: "friends" as const, label: "Friends Only", desc: "Visible only to mutual followers" },
-                      { id: "private" as const, label: "Private", desc: "Completely private personal vault" },
-                    ].map((v) => {
-                      const active = user.settings.profile_visibility === v.id;
-                      return (
-                        <button
-                          key={v.id}
-                          type="button"
-                          onClick={() => handleSettingChange("profile_visibility", v.id)}
-                          className={cn(
-                            "p-4 rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between gap-2",
-                            active
-                              ? "bg-secondary dark:bg-white/[0.09] shadow-sm"
-                              : "bg-secondary/50 dark:bg-white/[0.03] hover:bg-secondary dark:hover:bg-white/[0.06]"
-                          )}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm sm:text-base font-bold text-foreground">{v.label}</span>
-                            {active && <Check className="w-4 h-4 text-[#00D878] stroke-[3]" />}
-                          </div>
-                          <p className="text-sm text-muted-foreground">{v.desc}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+        {/* ============================================================= */}
+        {/* TAB 3: NOTIFICATIONS (DB Prefs + Real Browser Alert API)      */}
+        {/* ============================================================= */}
+        {activeTab === "notifications" && (
+          <section className="space-y-5 relative z-10">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Email Cinema Digest</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Weekly theatrical openings and screening digest preferences synced to your profile.
+                </p>
+              </div>
+              <SwitchToggle
+                checked={user.settings.email_notifications}
+                label="Toggle email notifications"
+                onToggle={() => handleSettingChange("email_notifications", !user.settings.email_notifications)}
+              />
+            </div>
 
-                {/* Show Activity (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Public Activity Feed</p>
-                    <p className="text-sm text-muted-foreground">
-                      Broadcast your screening logs and milestone badges to the community timeline.
-                    </p>
-                  </div>
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Watchlist Screening Alerts</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Remind me about upcoming scheduled screenings &amp; streaming availability.
+                </p>
+              </div>
+              <SwitchToggle
+                checked={user.settings.push_notifications}
+                label="Toggle push notifications"
+                onToggle={() => handleSettingChange("push_notifications", !user.settings.push_notifications)}
+              />
+            </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={user.settings.show_activity}
-                    onClick={() =>
-                      handleSettingChange("show_activity", !user.settings.show_activity)
-                    }
-                    className={cn(
-                      "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.show_activity ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
-                    )}
-                  >
-                    <span
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Browser Notification Permission</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Current browser status:{" "}
+                  <span className="font-mono text-primary font-semibold">{notifPermission}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleTestBrowserNotification}
+                className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:brightness-110 transition cursor-pointer shrink-0"
+              >
+                Request &amp; Test Desktop Alert
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* ============================================================= */}
+        {/* TAB 4: PRIVACY                                                */}
+        {/* ============================================================= */}
+        {activeTab === "privacy" && (
+          <section className="space-y-5 relative z-10">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4">
+              <div>
+                <p className="text-base font-semibold text-foreground">Profile Visibility</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Saved directly to `user_preferences.profile_visibility`.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { id: "public" as const, label: "Public", desc: "Visible across public Cineaste collections" },
+                  { id: "friends" as const, label: "Friends Only", desc: "Visible only to approved connections" },
+                  { id: "private" as const, label: "Private Vault", desc: "Strictly private personal archive" },
+                ].map((v) => {
+                  const active = user.settings.profile_visibility === v.id;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => handleSettingChange("profile_visibility", v.id)}
                       className={cn(
-                        "absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-white transition-transform shadow-sm",
-                        user.settings.show_activity ? "translate-x-5.5" : ""
+                        "p-4 rounded-2xl text-left border-0 transition cursor-pointer space-y-1",
+                        active ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary"
                       )}
-                    />
-                  </button>
-                </div>
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-foreground">{v.label}</span>
+                        {active && <Check className="w-4 h-4 text-primary stroke-[2.75]" />}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{v.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-                {/* Show Watchlist (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Shareable Watchlist</p>
-                    <p className="text-sm text-muted-foreground">
-                      Permit other film enthusiasts to browse your upcoming watchlist queue.
-                    </p>
-                  </div>
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Public Activity Feed</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Allow screening diary updates to appear in public activity streams.
+                </p>
+              </div>
+              <SwitchToggle
+                checked={user.settings.show_activity}
+                label="Toggle activity visibility"
+                onToggle={() => handleSettingChange("show_activity", !user.settings.show_activity)}
+              />
+            </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={user.settings.show_watchlist}
-                    onClick={() =>
-                      handleSettingChange("show_watchlist", !user.settings.show_watchlist)
-                    }
-                    className={cn(
-                      "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.show_watchlist ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-white transition-transform shadow-sm",
-                        user.settings.show_watchlist ? "translate-x-5.5" : ""
-                      )}
-                    />
-                  </button>
-                </div>
-              </section>
-            )}
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Shareable Watchlist</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Allow visitors with access to inspect your queued Watchlist.
+                </p>
+              </div>
+              <SwitchToggle
+                checked={user.settings.show_watchlist}
+                label="Toggle shareable watchlist"
+                onToggle={() => handleSettingChange("show_watchlist", !user.settings.show_watchlist)}
+              />
+            </div>
+          </section>
+        )}
 
-            {/* ============================================================= */}
-            {/* SECTION 5: Security & Sessions                                */}
-            {/* ============================================================= */}
-            {activeTab === "security" && (
-              <section className="space-y-6">
-                {/* Account Identity (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Account Identifier</p>
-                    <p className="text-sm text-muted-foreground font-mono">
-                      {user.email || "No account signed in (Local Guest Session)"}
-                    </p>
-                  </div>
-                  <span className="text-xs sm:text-sm px-3.5 py-1.5 rounded-full bg-[#00D878]/10 text-[#00D878] font-semibold self-start sm:self-auto font-mono">
-                    {isAuthenticated ? "Supabase Authenticated" : "Local Guest Vault"}
+        {/* ============================================================= */}
+        {/* TAB 5: SECURITY, PASSWORD, MANDATE & ENCRYPTION               */}
+        {/* ============================================================= */}
+        {activeTab === "security" && (
+          <section className="space-y-6 relative z-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Account Identity & Providers */}
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-foreground flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-primary" />
+                    Auth Identity Status
+                  </span>
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">
+                    {isAuthenticated ? "Supabase Verified" : "Guest Local"}
                   </span>
                 </div>
-
-                {/* 2FA Status (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Two-Factor Authentication (2FA)</p>
-                    <p className="text-sm text-muted-foreground">
-                      {isAuthenticated
-                        ? "Multi-factor enforcement is managed through your authentication provider settings."
-                        : "Sign in with a cloud account to manage multi-factor authentication."}
-                    </p>
+                <p className="text-xs font-mono text-foreground/90 break-all">
+                  {user.email || "No account email signed in"}
+                </p>
+                {authDetails && (
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    <p>Providers: {authDetails.providers.join(", ") || "email"}</p>
+                    {authDetails.lastSignIn && (
+                      <p>Last sign-in: {new Date(authDetails.lastSignIn).toLocaleString()}</p>
+                    )}
                   </div>
+                )}
+              </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      showToast(
-                        isAuthenticated
-                          ? "Manage 2FA directly within your OAuth or Supabase identity provider settings."
-                          : "Connect an account to configure two-factor authentication."
-                      )
-                    }
-                    className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] hover:text-[#00D878] text-sm font-semibold transition cursor-pointer self-start sm:self-auto shadow-sm"
-                  >
-                    <span>Security Info</span>
-                  </button>
+              {/* Payment & KYC Account Mandate Card */}
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-3 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-primary" />
+                      Payment Mandate &amp; KYC
+                    </span>
+                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">
+                      {mandateSummary?.mandate_status === "authorized" ? "Authorized" : "Not Set"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {mandateSummary?.mandate_status === "authorized"
+                      ? `${mandateSummary.method === "upi" ? `UPI: ${mandateSummary.upi_vpa}` : `${mandateSummary.bank_name} ••••${mandateSummary.account_last4}`} • KYC PAN: ${mandateSummary.kyc_pan_masked}`
+                      : "Authorize a UPI ID or Bank e-Mandate with PAN KYC for Plan upgrades."}
+                  </p>
+                </div>
+                <Link
+                  href="/billing#mandate-studio"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                >
+                  <span>{mandateSummary?.mandate_status === "authorized" ? "Manage Mandate & KYC" : "Configure UPI / Bank KYC"}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Real Password Update + Reset Email */}
+            <form
+              onSubmit={handlePasswordChangeSubmit}
+              className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-primary" />
+                    <span>Update Account Password</span>
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Updates credentials directly in Supabase Auth (minimum 8 characters).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSendPasswordReset}
+                  className="text-xs font-semibold text-primary hover:underline cursor-pointer self-start sm:self-auto"
+                >
+                  Send Recovery Email Instead
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label htmlFor="sec-new-pw" className="text-xs font-medium text-muted-foreground block">
+                    New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="sec-new-pw"
+                      name="new_password"
+                      type={showNewPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      minLength={8}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 8 characters"
+                      className="w-full h-11 rounded-2xl bg-elevated border-0 px-3.5 pr-16 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                    <button
+                      type="button"
+                      aria-pressed={showNewPassword}
+                      onClick={() => setShowNewPassword((p) => !p)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground hover:text-foreground px-2 py-1 cursor-pointer"
+                    >
+                      {showNewPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
 
-                {/* Active Browser Sessions — Honest Backend-Verified State Only */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Active Sessions &amp; Device Telemetry</p>
-                    <p className="text-sm text-muted-foreground">
-                      {isAuthenticated
-                        ? "Current browser session is authenticated. Cross-device session logs and IP telemetry are unavailable in this client view."
-                        : "Local guest mode — no server-side authentication session is active."}
-                    </p>
-                  </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="sec-confirm-pw" className="text-xs font-medium text-muted-foreground block">
+                    Confirm New Password
+                  </label>
+                  <input
+                    id="sec-confirm-pw"
+                    name="confirm_password"
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Repeat new password"
+                    className="w-full h-11 rounded-2xl bg-elevated border-0 px-3.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </div>
+              </div>
 
+              {passwordStatus && (
+                <p
+                  role="status"
+                  className={cn(
+                    "text-xs font-medium",
+                    passwordStatus.ok ? "text-primary" : "text-rose-400"
+                  )}
+                >
+                  {passwordStatus.text}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isUpdatingPassword}
+                className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:brightness-110 transition cursor-pointer disabled:opacity-50"
+              >
+                {isUpdatingPassword ? "Updating..." : "Save New Password"}
+              </button>
+            </form>
+
+            {/* Session Controls */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-base font-semibold text-foreground">Active Auth Session &amp; Devices</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Verify live Supabase JWT expiry or sign out all other active devices.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={async () => {
                       const supabase = getBrowserClient();
                       if (!supabase || !isSupabaseConfigured || !isAuthenticated) {
-                        setActiveSessionNotice(
-                          "Session details unavailable: no verified server authentication session is active in Guest Mode."
-                        );
-                        showToast("Guest local session");
+                        setActiveSessionNotice("Local guest vault — no remote Supabase Auth session active.");
                         return;
                       }
-                      try {
-                        const { data: { session }, error } = await supabase.auth.getSession();
-                        if (error || !session) {
-                          setActiveSessionNotice(
-                            "Session verification failed or session has expired. Please sign in again."
-                          );
-                        } else {
-                          const exp = session.expires_at
-                            ? new Date(session.expires_at * 1000).toLocaleString()
-                            : "Unavailable";
-                          setActiveSessionNotice(
-                            `Current browser session verified via Supabase Auth (expires: ${exp}). Remote device lists and IP logs are not exposed by the client API.`
-                          );
-                        }
-                        showToast("Session status checked");
-                      } catch {
-                        setActiveSessionNotice("Unable to verify session status right now.");
+                      const { data: { session }, error } = await supabase.auth.getSession();
+                      if (error || !session) {
+                        setActiveSessionNotice("Session missing or expired. Sign in again.");
+                      } else {
+                        const exp = session.expires_at
+                          ? new Date(session.expires_at * 1000).toLocaleString()
+                          : "Unknown";
+                        setActiveSessionNotice(`Verified JWT session active (expires: ${exp}).`);
                       }
                     }}
-                    className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] hover:text-[#00D878] text-sm font-semibold transition cursor-pointer self-start sm:self-auto shadow-sm"
+                    className="h-10 px-4 rounded-full bg-secondary hover:bg-accent text-xs font-semibold text-foreground cursor-pointer transition"
                   >
-                    <span>Check Session</span>
+                    Check Session
                   </button>
-                </div>
-
-                {activeSessionNotice && (
-                  <div className="p-4 rounded-2xl bg-card dark:bg-white/[0.04] text-sm text-foreground flex items-center justify-between gap-3 animate-fadeIn">
-                    <span className="leading-relaxed">{activeSessionNotice}</span>
-                    <button
-                      type="button"
-                      onClick={() => setActiveSessionNotice(null)}
-                      className="text-muted-foreground hover:text-foreground p-1 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* ============================================================= */}
-            {/* SECTION 6: Language & Accessibility                           */}
-            {/* ============================================================= */}
-            {activeTab === "language" && (
-              <section className="space-y-6">
-                {/* Language Selector (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Interface Language</p>
-                    <p className="text-sm text-muted-foreground">
-                      Primary localization for labels, navigation controls, and descriptions.
-                    </p>
-                  </div>
-
-                  <select
-                    value={user.settings.language}
-                    onChange={(e) => handleSettingChange("language", e.target.value)}
-                    className="h-11 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] text-sm font-semibold text-foreground outline-none transition cursor-pointer min-w-[210px]"
-                  >
-                    {LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code} className="bg-popover text-popover-foreground">
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Reduce Motion Toggle (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">Reduce Motion</p>
-                    <p className="text-sm text-muted-foreground">
-                      Minimize hero parallax transitions, kinetic card animations, and carousel auto-scroll.
-                    </p>
-                  </div>
-
                   <button
                     type="button"
-                    role="switch"
-                    aria-checked={user.settings.reduce_motion}
-                    onClick={() =>
-                      handleSettingChange("reduce_motion", !user.settings.reduce_motion)
-                    }
-                    className={cn(
-                      "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.reduce_motion ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
-                    )}
+                    onClick={handleSignOutOthers}
+                    className="h-10 px-4 rounded-full bg-secondary hover:bg-rose-500/20 hover:text-rose-300 text-xs font-semibold text-foreground cursor-pointer transition inline-flex items-center gap-1.5"
                   >
-                    <span
-                      className={cn(
-                        "absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-white transition-transform shadow-sm",
-                        user.settings.reduce_motion ? "translate-x-5.5" : ""
-                      )}
-                    />
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out Other Devices</span>
                   </button>
                 </div>
-
-                {/* High Contrast Toggle (Borderless) */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-foreground">High Contrast Text</p>
-                    <p className="text-sm text-muted-foreground">
-                      Enhance typography contrast for optimal readability in bright environments.
-                    </p>
-                  </div>
-
+              </div>
+              {activeSessionNotice && (
+                <div className="p-3.5 rounded-2xl bg-elevated text-xs text-foreground flex items-center justify-between gap-3">
+                  <span>{activeSessionNotice}</span>
                   <button
                     type="button"
-                    role="switch"
-                    aria-checked={user.settings.high_contrast}
-                    onClick={() =>
-                      handleSettingChange("high_contrast", !user.settings.high_contrast)
-                    }
-                    className={cn(
-                      "w-12 h-6.5 rounded-full transition-colors relative cursor-pointer shrink-0",
-                      user.settings.high_contrast ? "bg-[#00D878]" : "bg-muted dark:bg-white/10"
-                    )}
+                    aria-label="Close session notice"
+                    onClick={() => setActiveSessionNotice(null)}
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    <span
-                      className={cn(
-                        "absolute top-0.5 left-0.5 w-5.5 h-5.5 rounded-full bg-white transition-transform shadow-sm",
-                        user.settings.high_contrast ? "translate-x-5.5" : ""
-                      )}
-                    />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
-              </section>
-            )}
+              )}
+            </div>
+          </section>
+        )}
 
-            {/* ============================================================= */}
-            {/* SECTION 7: Connected Accounts                                 */}
-            {/* ============================================================= */}
-            {activeTab === "accounts" && (
-              <section className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {/* Google Card (Borderless) */}
-                  <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-base sm:text-lg font-bold text-foreground">Google OAuth</p>
-                        <span
-                          className={cn(
-                            "text-xs px-2.5 py-0.5 rounded-full font-mono font-bold",
-                            isAuthenticated
-                              ? "bg-[#00D878]/15 text-[#00D878]"
-                              : "bg-secondary dark:bg-white/[0.06] text-muted-foreground"
-                          )}
-                        >
-                          {isAuthenticated ? "Linked" : "Available"}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        Instant single sign-on and automatic cloud profile synchronization across mobile and laptop devices.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => showToast("Google Single Sign-On is managed at login")}
-                      className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] text-sm font-semibold text-foreground hover:text-[#00D878] transition self-start cursor-pointer"
-                    >
-                      {isAuthenticated ? "Manage Link" : "Connect via Login"}
-                    </button>
-                  </div>
+        {/* ============================================================= */}
+        {/* TAB 6: LANGUAGE & ACCESSIBILITY                               */}
+        {/* ============================================================= */}
+        {activeTab === "language" && (
+          <section className="space-y-5 relative z-10">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <label htmlFor="pref-interface-lang" className="text-base font-semibold text-foreground block">
+                  Interface Language
+                </label>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Sets `&lt;html lang&gt;` and saves preference in Supabase `profiles.language`.
+                </p>
+              </div>
+              <select
+                id="pref-interface-lang"
+                value={user.settings.language}
+                onChange={(e) => handleSettingChange("language", e.target.value)}
+                className="cineaste-select min-w-[220px]"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                  {/* TMDB Card (Borderless) */}
-                  <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-base sm:text-lg font-bold text-foreground">The Movie Database (TMDB)</p>
-                        <span className="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold bg-[#00D878]/15 text-[#00D878]">
-                          Active Gateway
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        Powers poster artwork, high-resolution backdrops, cast credits, and live algorithmic recommendations.
-                      </p>
-                    </div>
-                    <span className="text-sm text-[#00D878] font-medium inline-flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Live Metadata Connected</span>
-                    </span>
-                  </div>
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Reduce Motion</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Applies `.reduce-motion` live across animations and smooth scroll transitions.
+                </p>
+              </div>
+              <SwitchToggle
+                checked={user.settings.reduce_motion}
+                label="Toggle reduce motion"
+                onToggle={() => handleSettingChange("reduce_motion", !user.settings.reduce_motion)}
+              />
+            </div>
 
-                  {/* Letterboxd / IMDb Card (Borderless) */}
-                  <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-base sm:text-lg font-bold text-foreground">Letterboxd &amp; IMDb</p>
-                        <span className="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold bg-secondary dark:bg-white/[0.06] text-muted-foreground">
-                          Ready
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        Import CSV watchlist archives and export Cineaste diary logs compatible with major cinema platforms.
-                      </p>
-                    </div>
-                    <Link
-                      href="/import"
-                      className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] text-sm font-semibold text-foreground hover:text-[#00D878] transition self-start cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <span>Open Import Tool</span>
-                      <ExternalLink className="w-4 h-4" />
-                    </Link>
-                  </div>
-                </div>
-              </section>
-            )}
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">High Contrast Text</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Applies `.high-contrast` mode elevating text contrast &amp; surface separation.
+                </p>
+              </div>
+              <SwitchToggle
+                checked={user.settings.high_contrast}
+                label="Toggle high contrast"
+                onToggle={() => handleSettingChange("high_contrast", !user.settings.high_contrast)}
+              />
+            </div>
+          </section>
+        )}
 
-            {/* ============================================================= */}
-            {/* SECTION 8: Data Management                                    */}
-            {/* ============================================================= */}
-            {activeTab === "data" && (
-              <section className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {/* Export Card (Borderless) */}
-                  <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2.5">
-                        <Download className="w-5 h-5 text-[#00D878]" />
-                        <p className="text-base sm:text-lg font-bold text-foreground">Export Complete Vault Archive</p>
-                      </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        Download a comprehensive JSON archive containing all your saved films, watched history, custom collections, and personal ratings.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleExportData}
-                      className="h-10 px-5 rounded-xl bg-[#00D878] hover:bg-[#00B855] text-black text-sm font-bold inline-flex items-center justify-center gap-2 transition shadow-md shadow-[#00D878]/20 cursor-pointer self-start"
-                    >
-                      <Download className="w-4 h-4 stroke-[2.5]" />
-                      <span>Export cineaste-vault-export.json</span>
-                    </button>
-                  </div>
-
-                  {/* Clear Cache Card (Borderless) */}
-                  <div className="p-5 sm:p-6 rounded-2xl bg-card dark:bg-white/[0.03] shadow-sm flex flex-col justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2.5">
-                        <Trash2 className="w-5 h-5 text-amber-400" />
-                        <p className="text-base sm:text-lg font-bold text-foreground">Search History &amp; Cache</p>
-                      </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        Purge recent movie, director, and actor search query recommendations cached in your local browser storage.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleClearSearches}
-                      className="h-10 px-5 rounded-xl bg-secondary dark:bg-white/[0.08] hover:bg-accent dark:hover:bg-white/[0.14] hover:text-destructive text-foreground text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer self-start"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>{clearedSearches ? "Searches Purged!" : "Clear Search History"}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Storage Diagnostics Bar (Borderless) */}
-                <div className="p-5 rounded-2xl bg-card dark:bg-white/[0.02] shadow-sm dark:shadow-none flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-2.5">
-                    <HardDrive className="w-4 h-4 text-[#00D878]" />
-                    <span className="font-medium text-foreground">
-                      Vault Total: {library.movies.length} Films • {library.collections.length} Collections
-                    </span>
-                  </div>
-                  <span className="font-mono text-xs sm:text-sm text-[#00D878] bg-[#00D878]/10 px-3 py-1 rounded-lg self-start sm:self-auto">
-                    Storage Engine: Synchronized
+        {/* ============================================================= */}
+        {/* TAB 7: CONNECTED ACCOUNTS & LIVE GATEWAY PING                 */}
+        {/* ============================================================= */}
+        {activeTab === "accounts" && (
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-5 relative z-10">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-base font-bold text-foreground">Google OAuth</p>
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">
+                    {authDetails?.providers.includes("google") ? "Connected" : isAuthenticated ? "Linkable" : "Available"}
                   </span>
                 </div>
-              </section>
-            )}
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Single sign-on via Google identity provider with cross-device cloud sync.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleLinkGoogle}
+                className="h-10 px-4 rounded-full bg-secondary hover:bg-accent text-xs font-semibold text-foreground self-start cursor-pointer transition"
+              >
+                {authDetails?.providers.includes("google") ? "Google Linked" : "Connect Google"}
+              </button>
+            </div>
 
-            {/* ============================================================= */}
-            {/* SECTION 9: Danger Zone                                        */}
-            {/* ============================================================= */}
-            {activeTab === "danger" && (
-              <section className="space-y-6">
-                <div className="p-5 sm:p-6 rounded-2xl bg-rose-500/[0.05] space-y-6">
-                  {/* Reset Vault Data (Borderless) */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-                    <div className="space-y-1">
-                      <p className="text-base sm:text-lg font-bold text-foreground">Reset Vault Data</p>
-                      <p className="text-sm text-muted-foreground max-w-xl">
-                        Purges all movies, watched logs, custom shelves, and activity milestones while retaining account credentials.
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowResetModal(true)}
-                      className="h-10 px-4 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-sm font-bold transition cursor-pointer self-start sm:self-auto shrink-0"
-                    >
-                      <span>Reset Vault</span>
-                    </button>
-                  </div>
-
-                  {/* Delete Account (Borderless) */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <p className="text-base sm:text-lg font-bold text-foreground">Delete Account &amp; Vault</p>
-                      <p className="text-sm text-muted-foreground max-w-xl">
-                        Permanently eradicate your user identity, custom collections, watch records, and sign-in credentials from Cineaste.
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowDeleteModal(true)}
-                      className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition shadow-md shadow-rose-900/20 cursor-pointer self-start sm:self-auto shrink-0"
-                    >
-                      <span>Delete Account</span>
-                    </button>
-                  </div>
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-base font-bold text-foreground">TMDB API Gateway</p>
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">
+                    Live Check
+                  </span>
                 </div>
-              </section>
-            )}
-          </div>
-        </div>
-
-        {/* MODAL: Reset Library Confirmation */}
-        {showResetModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reset-modal-title"
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md grid place-items-center p-4 animate-fadeIn"
-          >
-            <div className="w-full max-w-md rounded-3xl bg-card dark:bg-[#12131C] p-6 sm:p-7 space-y-4 shadow-2xl">
-              <div className="flex items-center gap-3 text-rose-400">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h3 id="reset-modal-title" className="font-heading text-lg font-bold text-foreground">
-                  Reset Cinema Vault Data?
-                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {tmdbPingResult || "Verify live latency & catalog availability against /api/tmdb."}
+                </p>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                This action will delete all saved movies, watched history, custom collections, and activity logs. Your account credentials will be preserved.
-              </p>
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={isPingingTmdb}
+                onClick={handlePingTmdb}
+                className="h-10 px-4 rounded-full bg-secondary hover:bg-accent text-xs font-semibold text-foreground self-start cursor-pointer transition inline-flex items-center gap-1.5"
+              >
+                <Activity className="w-3.5 h-3.5 text-primary" />
+                <span>{isPingingTmdb ? "Pinging..." : "Ping TMDB Gateway"}</span>
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-base font-bold text-foreground">Letterboxd &amp; IMDb</p>
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-secondary text-muted-foreground font-semibold">
+                    CSV Ready
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Import Letterboxd &amp; IMDb watchlists, ratings, and diary CSV archives seamlessly.
+                </p>
+              </div>
+              <Link
+                href="/import"
+                className="h-10 px-4 rounded-full bg-secondary hover:bg-accent text-xs font-semibold text-foreground self-start inline-flex items-center gap-1.5 transition"
+              >
+                <span>Open CSV Importer</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {/* ============================================================= */}
+        {/* TAB 8: DATA MANAGEMENT + AES-256-GCM VAULT ENCRYPTION         */}
+        {/* ============================================================= */}
+        {activeTab === "data" && (
+          <section className="space-y-6 relative z-10">
+            {/* Real WebCrypto AES-256-GCM Encrypted Backup Studio */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-1">
+                  <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+                    <FileKey2 className="w-5 h-5 text-primary" />
+                    <span>Zero-Knowledge AES-256-GCM Vault Encryption</span>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Encrypt your entire film archive locally with PBKDF2-SHA256 (120k rounds) + AES-256-GCM before downloading. Your passphrase never leaves your browser.
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-primary/15 text-primary font-semibold self-start sm:self-auto">
+                  WebCrypto AES-256-GCM
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-3 p-4 rounded-2xl bg-elevated/70">
+                  <label htmlFor="enc-passphrase" className="text-xs font-semibold text-foreground block">
+                    Export Encrypted `.cinevault.json`
+                  </label>
+                  <input
+                    id="enc-passphrase"
+                    type="password"
+                    value={vaultPassphrase}
+                    onChange={(e) => setVaultPassphrase(e.target.value)}
+                    placeholder="Passphrase (min 6 chars)"
+                    className="w-full h-10 rounded-xl bg-card border-0 px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleExportEncryptedVault}
+                    className="h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-2 hover:brightness-110 cursor-pointer transition"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Encrypt &amp; Download Vault</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3 p-4 rounded-2xl bg-elevated/70">
+                  <label htmlFor="dec-passphrase" className="text-xs font-semibold text-foreground block">
+                    Decrypt &amp; Restore Encrypted Backup
+                  </label>
+                  <input
+                    id="dec-passphrase"
+                    type="password"
+                    value={decryptPassphrase}
+                    onChange={(e) => setDecryptPassphrase(e.target.value)}
+                    placeholder="Enter backup passphrase"
+                    className="w-full h-10 rounded-xl bg-card border-0 px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                  <input
+                    ref={encryptedFileInputRef}
+                    type="file"
+                    accept=".json"
+                    onChange={handleVerifyOrImportEncrypted}
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => encryptedFileInputRef.current?.click()}
+                    className="h-10 px-4 rounded-full bg-secondary hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-primary" />
+                    <span>Choose &amp; Decrypt Backup</span>
+                  </button>
+                </div>
+              </div>
+
+              {cryptoStatus && (
+                <p role="status" className="text-xs font-medium text-primary">
+                  {cryptoStatus}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <p className="text-base font-bold text-foreground flex items-center gap-2">
+                    <Download className="w-4 h-4 text-primary" />
+                    Plain JSON Export
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Standard unencrypted JSON copy of your watchlist, watched dates, ratings &amp; collections.
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowResetModal(false)}
-                  className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/10 text-foreground hover:bg-muted dark:hover:bg-white/15 text-sm font-semibold transition cursor-pointer"
+                  onClick={handleExportData}
+                  className="h-10 px-5 rounded-full bg-secondary hover:bg-accent text-foreground text-xs font-semibold self-start cursor-pointer transition"
                 >
-                  Cancel
+                  Download cineaste-vault-export.json
                 </button>
+              </div>
+
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <p className="text-base font-bold text-foreground flex items-center gap-2">
+                    <Trash2 className="w-4 h-4 text-amber-400" />
+                    Clear Search Cache &amp; Force Sync
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Purge local recent search chips or re-fetch cloud collections &amp; profile preferences.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleClearSearches}
+                    className="h-10 px-4 rounded-full bg-secondary hover:bg-accent text-xs font-semibold text-foreground cursor-pointer transition"
+                  >
+                    {clearedSearches ? "Searches Purged" : "Purge Recent Searches"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSyncingCloud}
+                    onClick={handleForceCloudSync}
+                    className="h-10 px-4 rounded-full bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-semibold cursor-pointer transition inline-flex items-center gap-1.5"
+                  >
+                    <RefreshCw className={cn("w-3.5 h-3.5", isSyncingCloud && "animate-spin")} />
+                    <span>Resync Cloud Now</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-3xl bg-card/65 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
+              <div className="flex items-center gap-2.5">
+                <HardDrive className="w-4 h-4 text-primary" />
+                <span className="font-medium text-foreground tabular-nums">
+                  Archive Totals: {library.movies.length} Films &bull; {library.collections.length} Collections &bull; {library.activities.length} Events
+                </span>
+              </div>
+              <span className="font-mono text-xs text-primary bg-primary/15 px-3 py-1 rounded-full self-start sm:self-auto">
+                Engine: {isAuthenticated ? "Supabase + UID Cache" : "Guest Scoped Cache"}
+              </span>
+            </div>
+          </section>
+        )}
+
+        {/* ============================================================= */}
+        {/* TAB 9: DANGER ZONE                                            */}
+        {/* ============================================================= */}
+        {activeTab === "danger" && (
+          <section className="space-y-5 relative z-10">
+            <div className="p-5 sm:p-6 rounded-3xl bg-rose-500/[0.07] space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-base font-bold text-foreground">Reset Cinema Vault Data</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+                    Permanently deletes all movies, watched dates, ratings, collections &amp; activity logs from your local cache AND Supabase cloud tables while keeping your login account.
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={handleResetLibrary}
-                  className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition cursor-pointer"
+                  onClick={openResetModal}
+                  className="h-10 px-5 rounded-full bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0"
                 >
-                  Confirm Reset
+                  Reset Vault
+                </button>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-base font-bold text-foreground">Delete Account &amp; Profile</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+                    Deletes your Supabase profile, preferences, vault records, signs out, and wipes all scoped local caches.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={openDeleteModal}
+                  className="h-10 px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0"
+                >
+                  Delete Account
                 </button>
               </div>
             </div>
-          </div>
+          </section>
         )}
 
-        {/* MODAL: Delete Account Confirmation */}
-        {showDeleteModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-modal-title"
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md grid place-items-center p-4 animate-fadeIn"
-          >
-            <div className="w-full max-w-md rounded-3xl bg-card dark:bg-[#12131C] p-6 sm:p-7 space-y-4 shadow-2xl">
-              <div className="flex items-center gap-3 text-rose-400">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h3 id="delete-modal-title" className="font-heading text-lg font-bold text-foreground">
-                  Permanently Delete Account?
-                </h3>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                This action cannot be undone. All personal screening logs, reviews, ratings, vault lists, and authentication tokens will be permanently erased.
-              </p>
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteModal(false)}
-                  className="h-10 px-4 rounded-xl bg-secondary dark:bg-white/10 text-foreground hover:bg-muted dark:hover:bg-white/15 text-sm font-semibold transition cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteAccount}
-                  className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition cursor-pointer"
-                >
-                  Confirm Delete
-                </button>
-              </div>
+        {/* NATIVE <dialog>: Reset Vault Confirmation */}
+        <dialog
+          ref={resetDialogRef}
+          aria-labelledby="reset-dialog-title"
+          className="m-auto w-[min(92vw,440px)] rounded-3xl bg-popover text-popover-foreground p-6 sm:p-7 shadow-2xl border-0 backdrop:bg-black/75 backdrop:backdrop-blur-md"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5 text-rose-400">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <h2 id="reset-dialog-title" className="font-heading text-lg font-bold text-foreground">
+                Reset Cinema Vault Data?
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              This clears every film, rating, collection, and timeline record in your browser AND Supabase database. Type <strong className="text-foreground">RESET</strong> below to confirm.
+            </p>
+            <input
+              type="text"
+              autoFocus
+              value={confirmResetText}
+              onChange={(e) => setConfirmResetText(e.target.value)}
+              placeholder='Type "RESET"'
+              className="w-full h-11 rounded-2xl bg-elevated border-0 px-3.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-rose-500/50"
+            />
+            {dangerError && <p className="text-xs text-rose-400">{dangerError}</p>}
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => resetDialogRef.current?.close()}
+                className="h-10 px-4 rounded-full bg-secondary text-foreground text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={dangerBusy}
+                onClick={handleResetLibrary}
+                className="h-10 px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {dangerBusy ? "Resetting..." : "Confirm Reset"}
+              </button>
             </div>
           </div>
-        )}
+        </dialog>
+
+        {/* NATIVE <dialog>: Delete Account Confirmation */}
+        <dialog
+          ref={deleteDialogRef}
+          aria-labelledby="delete-dialog-title"
+          className="m-auto w-[min(92vw,440px)] rounded-3xl bg-popover text-popover-foreground p-6 sm:p-7 shadow-2xl border-0 backdrop:bg-black/75 backdrop:backdrop-blur-md"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5 text-rose-400">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <h2 id="delete-dialog-title" className="font-heading text-lg font-bold text-foreground">
+                Delete Account &amp; Vault?
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Permanently removes your vault tables, profile, preferences, and signs out your session. Type <strong className="text-foreground">DELETE</strong> below to proceed.
+            </p>
+            <input
+              type="text"
+              autoFocus
+              value={confirmDeleteText}
+              onChange={(e) => setConfirmDeleteText(e.target.value)}
+              placeholder='Type "DELETE"'
+              className="w-full h-11 rounded-2xl bg-elevated border-0 px-3.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-rose-500/50"
+            />
+            {dangerError && <p className="text-xs text-rose-400">{dangerError}</p>}
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => deleteDialogRef.current?.close()}
+                className="h-10 px-4 rounded-full bg-secondary text-foreground text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={dangerBusy}
+                onClick={handleDeleteAccount}
+                className="h-10 px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {dangerBusy ? "Removing..." : "Confirm Delete"}
+              </button>
+            </div>
+          </div>
+        </dialog>
       </div>
     </AppShell>
   );
@@ -1312,8 +1767,8 @@ export default function SettingsPage() {
     <React.Suspense
       fallback={
         <AppShell>
-          <div className="w-full max-w-[1920px] mx-auto py-16 text-center text-xs text-muted-foreground">
-            Loading cinema settings...
+          <div className="w-full max-w-6xl mx-auto py-16 text-center text-xs text-muted-foreground">
+            Loading Cineaste settings studio...
           </div>
         </AppShell>
       }

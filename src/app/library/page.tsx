@@ -682,9 +682,15 @@ function LibraryContent() {
 
   return (
     <AppShell>
-      <div className="space-y-6 pb-12">
-        {/* Editorial Archive Header (Borderless Warm Sunlit) */}
-        <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
+      <div className="relative space-y-6 pb-16 pt-2">
+        {/* Soft Ambient Canvas Glow matching Discover & Studio Pages */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 left-1/4 w-[min(80vw,640px)] h-48 rounded-full bg-primary/[0.06] blur-[100px]"
+        />
+
+        {/* Editorial Archive Header (Borderless) */}
+        <header className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
           <div className="space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
               Your Film Archive

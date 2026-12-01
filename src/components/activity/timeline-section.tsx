@@ -51,9 +51,9 @@ const DEFAULT_JOURNEY_STYLE = {
   label: "Vault Activity",
   description: "Recorded personal cinema event",
   icon: Film,
-  color: "text-[#00D664]",
-  badgeStyle: "bg-[#00D664]/10 text-[#00D664] border border-[#00D664]/30",
-  dotStyle: "bg-[#00D664] ring-[#00D664]/30 shadow-[0_0_10px_#00D664]",
+  color: "text-primary",
+  badgeStyle: "bg-primary/15 text-primary border-0",
+  dotStyle: "bg-primary ring-primary/30 shadow-[0_0_10px_var(--primary)]",
 };
 
 const JOURNEY_CONFIG: Record<
@@ -71,16 +71,16 @@ const JOURNEY_CONFIG: Record<
     label: "Marked as Watched",
     description: "Completed screening logged in personal vault",
     icon: CheckCircle2,
-    color: "text-[#00D664]",
-    badgeStyle: "bg-[#00D664]/10 text-[#00D664] border border-[#00D664]/30",
-    dotStyle: "bg-[#00D664] ring-[#00D664]/30 shadow-[0_0_10px_#00D664]",
+    color: "text-primary",
+    badgeStyle: "bg-primary/15 text-primary border-0",
+    dotStyle: "bg-primary ring-primary/30 shadow-[0_0_10px_var(--primary)]",
   },
   added: {
     label: "Added to Watchlist",
     description: "Saved to personal queue for future screening",
     icon: Bookmark,
     color: "text-indigo-400",
-    badgeStyle: "bg-indigo-500/10 text-indigo-300 border border-indigo-500/30",
+    badgeStyle: "bg-indigo-500/15 text-indigo-300 border-0",
     dotStyle: "bg-indigo-400 ring-indigo-400/30 shadow-[0_0_10px_rgba(129,140,248,0.5)]",
   },
   viewed: {
@@ -88,7 +88,7 @@ const JOURNEY_CONFIG: Record<
     description: "Explored movie details, synopsis & credits",
     icon: Eye,
     color: "text-cyan-400",
-    badgeStyle: "bg-cyan-500/10 text-cyan-300 border border-cyan-500/30",
+    badgeStyle: "bg-cyan-500/15 text-cyan-300 border-0",
     dotStyle: "bg-cyan-400 ring-cyan-400/30 shadow-[0_0_10px_rgba(34,211,238,0.5)]",
   },
   favorited: {
@@ -96,7 +96,7 @@ const JOURNEY_CONFIG: Record<
     description: "Highlighted among personal all-time favorites",
     icon: Heart,
     color: "text-rose-400",
-    badgeStyle: "bg-rose-500/10 text-rose-300 border border-rose-500/30",
+    badgeStyle: "bg-rose-500/15 text-rose-300 border-0",
     dotStyle: "bg-rose-400 ring-rose-400/30 shadow-[0_0_10px_rgba(244,63,94,0.5)]",
   },
   rated: {
@@ -104,7 +104,7 @@ const JOURNEY_CONFIG: Record<
     description: "Logged a personal score out of 10",
     icon: Star,
     color: "text-amber-400",
-    badgeStyle: "bg-amber-500/10 text-amber-300 border border-amber-500/30",
+    badgeStyle: "bg-amber-500/15 text-amber-300 border-0",
     dotStyle: "bg-amber-400 ring-amber-400/30 shadow-[0_0_10px_rgba(251,191,36,0.5)]",
   },
   reviewed: {

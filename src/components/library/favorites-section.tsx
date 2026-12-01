@@ -107,8 +107,8 @@ export function FavoritesSection({
 
   return (
     <div className="space-y-6">
-      {/* Command & Filter Bar (Borderless Warm Ivory) */}
-      <div className="p-3.5 sm:p-4 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      {/* Command & Filter Bar (Airy Floating Controls directly on Canvas) */}
+      <div className="py-1 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Left: Summary & Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
           <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-elevated border-0 shrink-0">
@@ -210,7 +210,7 @@ export function FavoritesSection({
 
       {/* Grid, List, or Empty State */}
       {processedFavorites.length === 0 ? (
-        <div className="py-16 text-center rounded-2xl bg-card border border-border p-8 space-y-4">
+        <div className="py-16 text-center rounded-3xl bg-card/75 border-0 p-8 space-y-4">
           <span className="w-14 h-14 rounded-2xl bg-primary/10 grid place-items-center text-primary mx-auto">
             <Heart className="w-7 h-7 fill-current" />
           </span>

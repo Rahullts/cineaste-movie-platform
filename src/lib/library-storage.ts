@@ -30,6 +30,33 @@ export function getUserProfileStorageKey(uid: string | null): string {
   return `cineaste:user_profile:${STORAGE_VERSION}:${uid || "guest"}`;
 }
 
+export function getBillingMandateStorageKey(uid: string | null): string {
+  return `cineaste:billing:mandate:v1:${uid || "guest"}`;
+}
+
+export function getBillingReceiptsStorageKey(uid: string | null): string {
+  return `cineaste:billing:receipts:v1:${uid || "guest"}`;
+}
+
+export function clearScopedLibraryStorage(uid: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    const keys = [
+      getWatchlistStorageKey(uid),
+      getCollectionsStorageKey(uid),
+      getActivitiesStorageKey(uid),
+      getRemindersStorageKey(uid),
+      ...LEGACY_WATCHLIST_KEYS,
+      ...LEGACY_COLLECTION_KEYS,
+      ...LEGACY_ACTIVITY_KEYS,
+    ];
+    for (const k of keys) {
+      localStorage.removeItem(k);
+    }
+    localStorage.setItem(getStorageUpgradeMarkerKey(uid), "1");
+  } catch {}
+}
+
 export function getRemindersStorageKey(uid: string | null): string {
   return `cineaste:library:reminders:${STORAGE_VERSION}:${uid || "guest"}`;
 }

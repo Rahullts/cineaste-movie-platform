@@ -22,9 +22,11 @@
   --popover: #FFFFFF;
   --popover-foreground: #111827;
   --primary: #00D664;
+  --primary-rgb: 0 214 100;
   --primary-foreground: #050806;
   --primary-hover: #00BE58;
   --primary-glow: rgba(0, 214, 100, 0.22);
+  --primary-gradient: none;
   --secondary: #E9EDF5;
   --secondary-foreground: #111827;
   --secondary-hover: #DDE3EE;
@@ -36,6 +38,7 @@
   --border: #E2E5EE;
   --input: #DCE0EB;
   --ring: #00D664;
+  --ring-rgb: 0 214 100;
   --foreground: #111827;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #111827;
@@ -64,9 +67,11 @@
   --popover: #141620;
   --popover-foreground: #F3F4F6;
   --primary: #00D664;
+  --primary-rgb: 0 214 100;
   --primary-foreground: #050806;
   --primary-hover: #00BE58;
   --primary-glow: rgba(0, 214, 100, 0.26);
+  --primary-gradient: none;
   --secondary: #161822;
   --secondary-foreground: #F3F4F6;
   --secondary-hover: #1E1F2A;
@@ -78,6 +83,7 @@
   --border: #1E1F2A;
   --input: #1E1F2A;
   --ring: #00D664;
+  --ring-rgb: 0 214 100;
   --foreground: #F3F4F6;
   --sidebar: #0A0B0F;
   --sidebar-foreground: #F3F4F6;
@@ -340,4 +346,46 @@ input[type="range"].cineaste-range::-moz-range-thumb {
 .cinema-surface-float {
   background-color: var(--surface);
   box-shadow: var(--cinema-shadow-md);
+}
+
+/* Gradient Accent Mode Support */
+[data-accent-type="gradient"] .bg-primary {
+  background-image: var(--primary-gradient);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+/* Real Motion-Reduction Preference */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Real High-Contrast Mode Enhancement (WCAG 1.4.3 / 1.4.11) */
+.high-contrast.dark {
+  --foreground: #FFFFFF;
+  --muted-foreground: #D1D5DB;
+  --surface: #14161F;
+  --elevated: #1D202D;
+}
+.high-contrast:not(.dark) {
+  --foreground: #030712;
+  --muted-foreground: #1F2937;
+}
+.high-contrast :is(a, button, input, select, textarea) {
+  outline-offset: 2px;
+}
+
+/* Real Compact Layout Density Mode */
+[data-density="compact"] main,
+[data-density="compact"] .space-y-8 {
+  --tw-space-y-reverse: 0;
+}
+[data-density="compact"] section {
+  row-gap: 0.875rem;
 }

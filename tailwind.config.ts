@@ -25,7 +25,7 @@ const config: Config = {
           foreground: "var(--popover-foreground)",
         },
         primary: {
-          DEFAULT: "var(--primary)",
+          DEFAULT: "rgb(var(--primary-rgb) / <alpha-value>)",
           foreground: "var(--primary-foreground)",
           hover: "var(--primary-hover)",
           glow: "var(--primary-glow)",
@@ -54,7 +54,7 @@ const config: Config = {
         },
         border: "var(--border)",
         input: "var(--input)",
-        ring: "var(--ring)",
+        ring: "rgb(var(--ring-rgb) / <alpha-value>)",
         foreground: "var(--foreground)",
         sidebar: {
           DEFAULT: "var(--sidebar)",
