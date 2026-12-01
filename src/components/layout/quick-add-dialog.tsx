@@ -13,6 +13,9 @@ import {
   Clock,
   ArrowUpRight,
   Link2,
+  Eye,
+  Heart,
+  FolderPlus,
 } from "lucide-react";
 import { CinematicSearchEmblem } from "@/components/icons/cinematic-icons";
 import { DiscoveryCaptureDialog } from "@/components/capture/discovery-capture-dialog";
@@ -128,7 +131,15 @@ function MovieCommandDockContent({
   const listRef = React.useRef<HTMLDivElement>(null);
   const pressedOutsideRef = React.useRef(false);
 
-  const { movies: libraryMovies, addToWatchlist } = useLibrary();
+  const {
+    movies: libraryMovies,
+    collections,
+    addToWatchlist,
+    markWatched,
+    updateStatus,
+    toggleFavorite,
+    addMovieToCollection,
+  } = useLibrary();
 
   const [query, setQuery] = React.useState("");
   const [recentQueries, setRecentQueries] = React.useState<string[]>([]);
@@ -141,6 +152,7 @@ function MovieCommandDockContent({
 
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [savingId, setSavingId] = React.useState<number | null>(null);
+  const [collectionPickerFilmId, setCollectionPickerFilmId] = React.useState<number | null>(null);
   const [actionStatus, setActionStatus] = React.useState<{
     type: "success" | "error";
     text: string;
@@ -327,6 +339,124 @@ function MovieCommandDockContent({
       }
     },
     [addToWatchlist, getLibraryEntry, savingId, trimmedQuery]
+  );
+
+  const handleToggleWatched = React.useCallback(
+    async (film: Movie) => {
+      const id = film.tmdb_id || film.id;
+      if (!id || savingId === id) return;
+      const existing = getLibraryEntry(id);
+      const alreadyWatched = existing?.status === "watched";
+
+      if (trimmedQuery) {
+        recordRecentQuery(trimmedQuery);
+        setRecentQueries(readRecentQueries());
+      }
+
+      setSavingId(id);
+      setActionStatus(null);
+      try {
+        const res = alreadyWatched
+          ? await updateStatus(id, "want")
+          : await markWatched(existing || film);
+        if (res.ok) {
+          setActionStatus({
+            type: "success",
+            text: alreadyWatched
+              ? `Moved "${film.title}" back to Watchlist`
+              : `Marked "${film.title}" as Watched`,
+          });
+        } else {
+          setActionStatus({
+            type: "error",
+            text: res.error || `Failed to update "${film.title}".`,
+          });
+        }
+      } catch {
+        setActionStatus({
+          type: "error",
+          text: `Failed to update "${film.title}".`,
+        });
+      } finally {
+        setSavingId(null);
+      }
+    },
+    [getLibraryEntry, markWatched, savingId, trimmedQuery, updateStatus]
+  );
+
+  const handleToggleFavorite = React.useCallback(
+    async (film: Movie) => {
+      const id = film.tmdb_id || film.id;
+      if (!id || savingId === id) return;
+      const existing = getLibraryEntry(id);
+      const wasFavorite = Boolean(existing?.is_favorite);
+
+      if (trimmedQuery) {
+        recordRecentQuery(trimmedQuery);
+        setRecentQueries(readRecentQueries());
+      }
+
+      setSavingId(id);
+      setActionStatus(null);
+      try {
+        const res = await toggleFavorite(existing || film);
+        if (res.ok) {
+          setActionStatus({
+            type: "success",
+            text: wasFavorite
+              ? `Removed "${film.title}" from Favorites`
+              : `Added "${film.title}" to Favorites`,
+          });
+        } else {
+          setActionStatus({
+            type: "error",
+            text: res.error || `Failed to update favorites for "${film.title}".`,
+          });
+        }
+      } catch {
+        setActionStatus({
+          type: "error",
+          text: `Failed to update favorites for "${film.title}".`,
+        });
+      } finally {
+        setSavingId(null);
+      }
+    },
+    [getLibraryEntry, savingId, toggleFavorite, trimmedQuery]
+  );
+
+  const handleAssignToCollection = React.useCallback(
+    async (collectionId: string, collectionTitle: string, film: Movie) => {
+      const id = film.tmdb_id || film.id;
+      if (!id || savingId === id) return;
+
+      setSavingId(id);
+      setActionStatus(null);
+      try {
+        const existing = getLibraryEntry(id);
+        const res = await addMovieToCollection(collectionId, existing || film);
+        if (res.ok) {
+          setActionStatus({
+            type: "success",
+            text: `Added "${film.title}" to ${collectionTitle}`,
+          });
+          setCollectionPickerFilmId(null);
+        } else {
+          setActionStatus({
+            type: "error",
+            text: res.error || `Failed to add "${film.title}" to collection.`,
+          });
+        }
+      } catch {
+        setActionStatus({
+          type: "error",
+          text: `Failed to add "${film.title}" to collection.`,
+        });
+      } finally {
+        setSavingId(null);
+      }
+    },
+    [addMovieToCollection, getLibraryEntry, savingId]
   );
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -573,6 +703,7 @@ function MovieCommandDockContent({
                 const entry = getLibraryEntry(filmId);
                 const isSaving = savingId === filmId;
                 const isWatched = entry?.status === "watched";
+                const isFavorite = Boolean(entry?.is_favorite);
                 const isAdded =
                   !isSaving &&
                   Boolean(
@@ -581,6 +712,7 @@ function MovieCommandDockContent({
                         entry.status === "watching" ||
                         entry.status === "watched")
                   );
+                const isPickerOpen = collectionPickerFilmId === filmId;
                 const isActive = idx === activeIndex;
                 const posterUrl = getTmdbImageUrl(film.poster_path, "w92");
                 const year = film.release_date?.slice(0, 4);
@@ -594,7 +726,7 @@ function MovieCommandDockContent({
                     aria-selected={isActive}
                     onMouseEnter={() => setActiveIndex(idx)}
                     className={cn(
-                      "relative flex items-center justify-between gap-3 px-3 py-2 min-h-[56px] rounded-2xl transition-colors",
+                      "relative rounded-2xl transition-colors",
                       isActive ? "bg-elevated" : "hover:bg-elevated/60"
                     )}
                   >
@@ -605,77 +737,182 @@ function MovieCommandDockContent({
                       />
                     )}
 
-                    {/* Left: Normal 2:3 Thumbnail + Title + Metadata */}
-                    <button
-                      type="button"
-                      onClick={() => handleOpenDetail(film)}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group pl-1"
-                    >
-                      <div className="w-8 aspect-[2/3] rounded-md overflow-hidden bg-elevated shrink-0 shadow-sm">
-                        <ProxiedImage
-                          src={posterUrl}
-                          alt={film.title}
-                          loading="eager"
-                          className="w-full h-full object-cover"
-                          fallback={
-                            <div className="w-full h-full grid place-items-center text-muted-foreground">
-                              <Film className="w-3.5 h-3.5" />
-                            </div>
-                          }
-                        />
-                      </div>
+                    <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 py-2 min-h-[56px]">
+                      {/* Left: Normal 2:3 Thumbnail + Title + Metadata */}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDetail(film)}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group pl-1"
+                      >
+                        <div className="w-8 aspect-[2/3] rounded-md overflow-hidden bg-elevated shrink-0 shadow-sm">
+                          <ProxiedImage
+                            src={posterUrl}
+                            alt={film.title}
+                            loading="eager"
+                            className="w-full h-full object-cover"
+                            fallback={
+                              <div className="w-full h-full grid place-items-center text-muted-foreground">
+                                <Film className="w-3.5 h-3.5" />
+                              </div>
+                            }
+                          />
+                        </div>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate flex items-center gap-1.5">
-                          <span className="truncate">{film.title}</span>
-                          <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-70 shrink-0 transition-opacity" />
-                        </p>
-                        <p className="text-xs text-muted-foreground truncate mt-0.5 tabular-nums">
-                          {(() => {
-                            const ext = getVerifiedExternalRatings(film).primary;
-                            return [
-                              year,
-                              genreText,
-                              ext ? `${ext.shortLabel} ${ext.formatted}` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" • ") || "Feature Film";
-                          })()}
-                        </p>
-                      </div>
-                    </button>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate flex items-center gap-1.5">
+                            <span className="truncate">{film.title}</span>
+                            <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-70 shrink-0 transition-opacity" />
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate mt-0.5 tabular-nums">
+                            {(() => {
+                              const ext = getVerifiedExternalRatings(film).primary;
+                              return [
+                                year,
+                                genreText,
+                                ext ? `${ext.shortLabel} ${ext.formatted}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" • ") || "Feature Film";
+                            })()}
+                          </p>
+                        </div>
+                      </button>
 
-                    {/* Right: Single Borderless Action Pill */}
-                    <div className="shrink-0">
-                      {isSaving ? (
-                        <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-secondary text-xs font-medium text-muted-foreground">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-                          <span>Saving...</span>
-                        </span>
-                      ) : isAdded ? (
-                        <span
-                          aria-label={`${film.title} is ${isWatched ? "Watched" : "Added"}`}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-primary/15 text-primary text-xs font-semibold"
-                        >
-                          <Check className="w-3.5 h-3.5 stroke-[2.25]" />
-                          <span>{isWatched ? "Watched" : "Saved"}</span>
-                        </span>
-                      ) : (
+                      {/* Right: Inline Library Actions (Watched, Favorite, Collection, Watchlist) */}
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
-                          onClick={() => void handleAddFilm(film)}
+                          disabled={isSaving}
+                          onClick={() => void handleToggleWatched(film)}
+                          aria-label={isWatched ? `Mark ${film.title} as Unwatched` : `Mark ${film.title} as Watched`}
+                          aria-pressed={isWatched}
+                          title={isWatched ? "Watched" : "Mark as Watched"}
                           className={cn(
-                            "h-8 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer",
-                            isActive
-                              ? "bg-primary text-primary-foreground hover:brightness-110 shadow-sm"
-                              : "bg-secondary text-foreground hover:bg-primary hover:text-primary-foreground"
+                            "w-8 h-8 rounded-full grid place-items-center transition-colors cursor-pointer disabled:opacity-50",
+                            isWatched
+                              ? "bg-primary/20 text-primary"
+                              : "bg-secondary/80 text-muted-foreground hover:text-primary hover:bg-secondary"
                           )}
                         >
-                          <Plus className="w-3.5 h-3.5 stroke-[2.25]" />
-                          <span>Add to Watchlist</span>
+                          <Eye className="w-3.5 h-3.5" />
                         </button>
-                      )}
+
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => void handleToggleFavorite(film)}
+                          aria-label={isFavorite ? `Remove ${film.title} from Favorites` : `Add ${film.title} to Favorites`}
+                          aria-pressed={isFavorite}
+                          title={isFavorite ? "Favorited" : "Add to Favorites"}
+                          className={cn(
+                            "w-8 h-8 rounded-full grid place-items-center transition-colors cursor-pointer disabled:opacity-50",
+                            isFavorite
+                              ? "bg-rose-500/20 text-rose-400"
+                              : "bg-secondary/80 text-muted-foreground hover:text-rose-400 hover:bg-secondary"
+                          )}
+                        >
+                          <Heart className={cn("w-3.5 h-3.5", isFavorite && "fill-current")} />
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() =>
+                            setCollectionPickerFilmId((prev) =>
+                              prev === filmId ? null : filmId
+                            )
+                          }
+                          aria-label={`Add ${film.title} to Collection`}
+                          aria-expanded={isPickerOpen}
+                          title="Add to Collection"
+                          className={cn(
+                            "w-8 h-8 rounded-full grid place-items-center transition-colors cursor-pointer disabled:opacity-50",
+                            isPickerOpen
+                              ? "bg-primary/20 text-primary"
+                              : "bg-secondary/80 text-muted-foreground hover:text-primary hover:bg-secondary"
+                          )}
+                        >
+                          <FolderPlus className="w-3.5 h-3.5" />
+                        </button>
+
+                        {isSaving ? (
+                          <span className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-full bg-secondary text-xs font-medium text-muted-foreground">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                            <span className="hidden sm:inline">Saving...</span>
+                          </span>
+                        ) : isAdded ? (
+                          <span
+                            aria-label={`${film.title} is ${isWatched ? "Watched" : "Added"}`}
+                            className="inline-flex items-center gap-1 h-8 px-2.5 sm:px-3 rounded-full bg-primary/15 text-primary text-xs font-semibold"
+                          >
+                            <Check className="w-3.5 h-3.5 stroke-[2.25]" />
+                            <span className="hidden sm:inline">
+                              {isWatched ? "Watched" : "Saved"}
+                            </span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void handleAddFilm(film)}
+                            className={cn(
+                              "h-8 px-2.5 sm:px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer",
+                              isActive
+                                ? "bg-primary text-primary-foreground hover:brightness-110 shadow-sm"
+                                : "bg-secondary text-foreground hover:bg-primary hover:text-primary-foreground"
+                            )}
+                          >
+                            <Plus className="w-3.5 h-3.5 stroke-[2.25]" />
+                            <span className="hidden sm:inline">Add to Watchlist</span>
+                            <span className="sm:hidden">Save</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {/* Inline Collection Picker Strip */}
+                    {isPickerOpen && (
+                      <div className="px-4 pb-2.5 pt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="text-[11px] text-muted-foreground mr-1">
+                          Add to collection:
+                        </span>
+                        {collections.length === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose();
+                              router.push("/library?tab=collections");
+                            }}
+                            className="text-[11px] text-primary hover:underline cursor-pointer"
+                          >
+                            Create your first collection →
+                          </button>
+                        ) : (
+                          collections.map((col) => {
+                            const inCol = (
+                              col.movie_ids || (col.movies || []).map((m) => m.tmdb_id || m.id)
+                            ).includes(filmId);
+                            return (
+                              <button
+                                key={col.id}
+                                type="button"
+                                disabled={inCol || isSaving}
+                                onClick={() =>
+                                  void handleAssignToCollection(col.id, col.title, film)
+                                }
+                                className={cn(
+                                  "px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer",
+                                  inCol
+                                    ? "bg-primary/20 text-primary cursor-default"
+                                    : "bg-secondary text-foreground hover:bg-primary hover:text-primary-foreground"
+                                )}
+                              >
+                                {inCol ? `✓ ${col.title}` : col.title}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

@@ -680,7 +680,7 @@ function DiscoverContent() {
 
   return (
     <AppShell>
-      <div className="space-y-8 pb-12">
+      <div className="space-y-5 sm:space-y-6 pb-8">
         <AtlasHeroSearch
           artworkPool={trendingMovies}
           categories={CINEPHILE_CATEGORIES}
@@ -969,7 +969,7 @@ function DiscoverContent() {
 
         {/* DEFAULT DISCOVER PINTEREST BOARD */}
         {!showSearchView && !showFiltersView && !showCategoryView && (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {sectionsError && (
               <div className="rounded-2xl bg-amber-500/10 border-0 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-700 dark:text-amber-200">
                 <span>{sectionsError}</span>

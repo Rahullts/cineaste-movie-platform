@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Bookmark, Check, CheckCircle2, Eye, Film, Heart, Plus, Star } from "lucide-react";
+import { Bookmark, Check, CheckCircle2, Eye, Film, FolderPlus, Heart, Plus, Star } from "lucide-react";
 import { useLibrary } from "@/lib/library-store";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatYear, cn } from "@/lib/utils";
@@ -37,6 +37,7 @@ export interface MoviePosterCardProps {
   onToggleWatchlist?: (movie: Movie) => void;
   onToggleWatched?: (movie: Movie) => void;
   onToggleFavorite?: (movie: Movie) => void;
+  onAddToCollection?: (movie: Movie) => void;
   onRemove?: (id: number) => void;
   className?: string;
 }
@@ -68,6 +69,7 @@ export function MoviePosterCard({
   onToggleWatchlist,
   onToggleWatched,
   onToggleFavorite,
+  onAddToCollection,
   className,
 }: MoviePosterCardProps) {
   const router = useRouter();
@@ -218,6 +220,14 @@ export function MoviePosterCard({
     }
   };
 
+  const handleAddToCollectionClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (onAddToCollection) {
+      onAddToCollection(userMovie || movie);
+    }
+  };
+
   // Normal 2:3 movie poster aspect across every variant & section (no circles/arches/notched crops)
   const posterFrameClass = "aspect-[2/3] rounded-2xl";
 
@@ -231,7 +241,7 @@ export function MoviePosterCard({
         showActions ? "transition-all duration-300" : "",
         variant === "carousel"
           ? editorialDashboard
-            ? "w-[148px] sm:w-[168px] md:w-[180px] lg:w-[190px] xl:w-[200px] shrink-0"
+            ? "w-[156px] sm:w-[176px] md:w-[190px] lg:w-[202px] xl:w-[214px] shrink-0"
             : "w-[154px] sm:w-[176px] md:w-[190px] shrink-0"
           : "w-full",
         className
@@ -408,6 +418,19 @@ export function MoviePosterCard({
               >
                 <Heart className={cn("w-3.5 h-3.5 stroke-[1.85]", activeFavorite && "fill-current")} />
               </button>
+
+              {onAddToCollection && (
+                <button
+                  type="button"
+                  data-testid="card-collection-btn"
+                  onClick={handleAddToCollectionClick}
+                  aria-label="Add to Collection"
+                  title="Add to Collection"
+                  className="w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md bg-white/90 dark:bg-[#101118]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                >
+                  <FolderPlus className="w-3.5 h-3.5 stroke-[1.85]" />
+                </button>
+              )}
             </div>
           )}
 

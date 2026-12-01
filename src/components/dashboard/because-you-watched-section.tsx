@@ -201,7 +201,7 @@ export function BecauseYouWatchedSection({
     <section
       id="section-because-you-watched"
       aria-label="Personal Movie Intelligence Recommendations"
-      className="space-y-3.5 sm:space-y-4 w-full"
+      className="space-y-2.5 sm:space-y-3 w-full"
     >
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">

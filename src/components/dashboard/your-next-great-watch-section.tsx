@@ -158,7 +158,7 @@ export function YourNextGreatWatchSection({
     <section
       id="section-next-great-watch"
       aria-label="Your Next Great Watch"
-      className="space-y-3.5 sm:space-y-4 w-full select-none"
+      className="space-y-2.5 sm:space-y-3 w-full select-none"
     >
       {/* Unified Editorial Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">

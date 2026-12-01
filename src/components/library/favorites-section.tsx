@@ -18,6 +18,11 @@ import {
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { BrandedSelect } from "@/components/ui/branded-select";
+import {
+  INDIAN_LANGUAGE_SET,
+  getMovieLanguageCode,
+  getMovieLanguageLabel,
+} from "@/lib/library-metadata";
 import type { Movie } from "@/types";
 
 interface FavoritesSectionProps {
@@ -35,6 +40,7 @@ export function FavoritesSection({
 }: FavoritesSectionProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedGenre, setSelectedGenre] = React.useState<string>("all");
+  const [selectedLanguage, setSelectedLanguage] = React.useState<string>("all");
   const [selectedDecade, setSelectedDecade] = React.useState<string>("all");
   const [sortBy, setSortBy] = React.useState<"title" | "rating" | "release" | "recent">("recent");
   const [viewMode, setViewMode] = React.useState<"grid" | "list">("grid");
@@ -49,6 +55,26 @@ export function FavoritesSection({
       });
     });
     return Array.from(genreSet).sort();
+  }, [favoriteMovies]);
+
+  const { availableLanguages, hasIndianCinema } = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    let indian = false;
+    favoriteMovies.forEach((m) => {
+      const code = getMovieLanguageCode(m);
+      if (code) {
+        counts.set(code, (counts.get(code) || 0) + 1);
+        if (INDIAN_LANGUAGE_SET.has(code)) indian = true;
+      }
+    });
+    const list = Array.from(counts.entries())
+      .map(([code, count]) => ({
+        code,
+        label: getMovieLanguageLabel(code) || code.toUpperCase(),
+        count,
+      }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    return { availableLanguages: list, hasIndianCinema: indian };
   }, [favoriteMovies]);
 
   // Filter & Sort
@@ -68,6 +94,15 @@ export function FavoritesSection({
           return name === selectedGenre;
         });
         if (!hasGenre) return false;
+      }
+      // Original Language / Regional Cinema (strictly from real TMDB metadata)
+      if (selectedLanguage !== "all") {
+        const code = getMovieLanguageCode(m);
+        if (selectedLanguage === "indian") {
+          if (!code || !INDIAN_LANGUAGE_SET.has(code)) return false;
+        } else if (code !== selectedLanguage) {
+          return false;
+        }
       }
       // Decade
       if (selectedDecade !== "all" && m.release_date) {
@@ -103,7 +138,7 @@ export function FavoritesSection({
     });
 
     return result;
-  }, [favoriteMovies, searchQuery, selectedGenre, selectedDecade, sortBy]);
+  }, [favoriteMovies, searchQuery, selectedGenre, selectedLanguage, selectedDecade, sortBy]);
 
   return (
     <div className="space-y-6">
@@ -140,6 +175,24 @@ export function FavoritesSection({
               options={[
                 { value: "all", label: "All Genres" },
                 ...availableGenres.map((g) => ({ value: g, label: g })),
+              ]}
+            />
+          )}
+
+          {availableLanguages.length > 0 && (
+            <BrandedSelect
+              label="Language"
+              value={selectedLanguage}
+              onChange={setSelectedLanguage}
+              options={[
+                { value: "all", label: "All Languages" },
+                ...(hasIndianCinema
+                  ? [{ value: "indian", label: "Indian Regional" }]
+                  : []),
+                ...availableLanguages.map((l) => ({
+                  value: l.code,
+                  label: `${l.label} (${l.count})`,
+                })),
               ]}
             />
           )}
@@ -216,14 +269,14 @@ export function FavoritesSection({
           </span>
           <div className="space-y-1.5 max-w-md mx-auto">
             <h3 className="font-heading text-lg font-semibold text-foreground">
-              {searchQuery || selectedGenre !== "all" || selectedDecade !== "all"
+              {searchQuery || selectedGenre !== "all" || selectedLanguage !== "all" || selectedDecade !== "all"
                 ? "No matching favorites"
                 : "No favorites saved yet"}
             </h3>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {searchQuery || selectedGenre !== "all" || selectedDecade !== "all"
+              {searchQuery || selectedGenre !== "all" || selectedLanguage !== "all" || selectedDecade !== "all"
                 ? "No films match those current criteria. Reset search or filters to restore your favorites."
-                : "Heart any film across Discover or My Library to gather the titles you return to most."}
+                : "Heart any film across Discover or My Cinema to gather the titles you return to most."}
             </p>
           </div>
           <div className="flex items-center justify-center gap-3 pt-1">
@@ -236,7 +289,7 @@ export function FavoritesSection({
             </Link>
             <Link
               href="/library?tab=watchlist"
-              className="px-4 py-2 rounded-lg bg-elevated border border-border hover:bg-accent text-foreground font-medium text-xs sm:text-sm inline-flex items-center gap-2 transition"
+              className="px-4 py-2 rounded-lg bg-elevated hover:bg-accent text-foreground font-medium text-xs sm:text-sm inline-flex items-center gap-2 transition"
             >
               <Film className="w-4 h-4" />
               <span>Browse Watchlist</span>
@@ -249,6 +302,7 @@ export function FavoritesSection({
           {processedFavorites.map((movie) => {
             const mId = movie.tmdb_id || movie.id;
             const posterUrl = getTmdbImageUrl(movie.poster_path, "w500");
+            const langLabel = getMovieLanguageLabel(getMovieLanguageCode(movie));
 
             return (
               <div
@@ -257,7 +311,7 @@ export function FavoritesSection({
               >
                 {/* Poster Artwork */}
                 <div
-                  className="relative aspect-[2/3] w-full rounded-xl bg-elevated border border-border cursor-pointer overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.28)]"
+                  className="relative aspect-[2/3] w-full rounded-2xl bg-elevated border-0 cursor-pointer overflow-hidden shadow-[0_12px_30px_rgba(0,0,0,0.45)]"
                   onClick={() => onOpenDetail(movie)}
                 >
                   {posterUrl ? (
@@ -274,7 +328,7 @@ export function FavoritesSection({
                     </div>
                   )}
 
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090C0D]/90 via-[#090C0D]/40 to-transparent pointer-events-none" />
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0A0B0F]/90 via-[#0A0B0F]/40 to-transparent pointer-events-none" />
 
                   <button
                     type="button"
@@ -282,8 +336,9 @@ export function FavoritesSection({
                       e.stopPropagation();
                       onToggleFavorite(movie);
                     }}
+                    aria-label={`Remove ${movie.title} from Favorites`}
                     title="Remove from favorites"
-                    className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#090C0D]/80 text-rose-400 hover:text-rose-300 grid place-items-center transition cursor-pointer"
+                    className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#0A0B0F]/80 text-rose-400 hover:text-rose-300 grid place-items-center transition cursor-pointer"
                   >
                     <Heart className="w-3.5 h-3.5 fill-current" />
                   </button>
@@ -294,8 +349,9 @@ export function FavoritesSection({
                       e.stopPropagation();
                       onOpenAddToCollection(movie);
                     }}
+                    aria-label={`Add ${movie.title} to Collection`}
                     title="Add to Collection"
-                    className="absolute top-2 left-2 w-8 h-8 rounded-full bg-[#090C0D]/80 text-[#E9E7DE]/80 hover:text-primary grid place-items-center opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                    className="absolute top-2 left-2 w-8 h-8 rounded-full bg-[#0A0B0F]/80 text-[#F3F4F6]/85 hover:text-primary grid place-items-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition cursor-pointer"
                   >
                     <FolderPlus className="w-3.5 h-3.5" />
                   </button>
@@ -306,7 +362,7 @@ export function FavoritesSection({
                       return (
                         <div
                           title="Your Personal Rating"
-                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#090C0D]/85 text-[11px] font-medium text-primary flex items-center gap-1 tabular-nums"
+                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#0A0B0F]/85 text-[11px] font-medium text-primary flex items-center gap-1 tabular-nums"
                         >
                           <Star className="w-3 h-3 fill-current" />
                           <span>{movie.rating}/10</span>
@@ -317,7 +373,7 @@ export function FavoritesSection({
                       return (
                         <div
                           title={`Verified ${ext.source} Rating`}
-                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#090C0D]/85 text-[11px] font-medium text-amber-300 flex items-center gap-1 tabular-nums"
+                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#0A0B0F]/85 text-[11px] font-medium text-amber-300 flex items-center gap-1 tabular-nums"
                         >
                           <Star className="w-3 h-3 fill-current" />
                           <span>{ext.shortLabel} {ext.formatted}</span>
@@ -338,6 +394,7 @@ export function FavoritesSection({
                   </p>
                   <p className="text-xs text-muted-foreground truncate tabular-nums">
                     {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
+                    {langLabel ? ` • ${langLabel}` : ""}
                     {movie.runtime ? ` • ${movie.runtime}m` : ""}
                   </p>
                 </div>
@@ -347,15 +404,16 @@ export function FavoritesSection({
         </div>
       ) : (
         /* List View */
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {processedFavorites.map((movie) => {
             const mId = movie.tmdb_id || movie.id;
             const posterUrl = getTmdbImageUrl(movie.poster_path, "w185");
+            const langLabel = getMovieLanguageLabel(getMovieLanguageCode(movie));
 
             return (
               <div
                 key={mId}
-                className="group flex items-center justify-between p-3 rounded-xl bg-card border border-border hover:border-primary/30 transition gap-4"
+                className="group flex items-center justify-between p-3 rounded-2xl bg-card cinema-surface-soft border-0 hover:bg-muted/50 transition gap-4"
               >
                 <div
                   className="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"
@@ -378,6 +436,7 @@ export function FavoritesSection({
                     </p>
                     <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 tabular-nums">
                       {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
+                      {langLabel ? ` • ${langLabel}` : ""}
                       {movie.director ? ` • Dir. ${movie.director}` : ""}
                       {movie.runtime ? ` • ${movie.runtime}m` : ""}
                     </p>
@@ -411,20 +470,22 @@ export function FavoritesSection({
                   return null;
                 })()}
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => onOpenAddToCollection(movie)}
+                    aria-label={`Add ${movie.title} to Collection`}
                     title="Add to Collection"
-                    className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-elevated transition cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:p-2 grid place-items-center rounded-lg text-muted-foreground hover:text-primary hover:bg-elevated transition cursor-pointer"
                   >
                     <FolderPlus className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onToggleFavorite(movie)}
+                    aria-label={`Remove ${movie.title} from Favorites`}
                     title="Remove from favorites"
-                    className="p-2 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:p-2 grid place-items-center rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition cursor-pointer"
                   >
                     <Heart className="w-4 h-4 fill-current" />
                   </button>

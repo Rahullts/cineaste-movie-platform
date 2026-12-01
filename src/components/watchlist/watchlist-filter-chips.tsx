@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { X, RotateCcw } from "lucide-react";
+import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import type { FilterState } from "./watchlist-filter-tray";
 
 interface WatchlistFilterChipsProps {
@@ -17,6 +18,17 @@ const RUNTIME_LABELS: Record<string, string> = {
   short: "≤ 90 min",
   medium: "90–150 min",
   long: "150+ min",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  watchlist: "In Watchlist",
+  watched: "Watched",
+  favorites: "Favorites",
+};
+
+const ADDED_LABELS: Record<string, string> = {
+  this_month: "Added This Month",
+  this_year: "Added This Year",
 };
 
 /**
@@ -49,11 +61,31 @@ export function WatchlistFilterChips({
     });
   }
 
+  if (filters.language) {
+    const langLabel =
+      filters.language === "indian"
+        ? "Indian Regional Cinema"
+        : getMovieLanguageLabel(filters.language) || filters.language.toUpperCase();
+    activeChips.push({
+      id: "language",
+      label: `Language: ${langLabel}`,
+      onRemove: () => onRemoveFilter("language"),
+    });
+  }
+
   if (filters.year) {
     activeChips.push({
       id: "year",
       label: `Year: ${filters.year}`,
       onRemove: () => onRemoveFilter("year"),
+    });
+  }
+
+  if (filters.status) {
+    activeChips.push({
+      id: "status",
+      label: `Status: ${STATUS_LABELS[filters.status] || filters.status}`,
+      onRemove: () => onRemoveFilter("status"),
     });
   }
 
@@ -70,6 +102,14 @@ export function WatchlistFilterChips({
       id: "minRating",
       label: `Rating: ${filters.minRating}+ ★`,
       onRemove: () => onRemoveFilter("minRating"),
+    });
+  }
+
+  if (filters.addedWindow) {
+    activeChips.push({
+      id: "addedWindow",
+      label: ADDED_LABELS[filters.addedWindow] || filters.addedWindow,
+      onRemove: () => onRemoveFilter("addedWindow"),
     });
   }
 
@@ -90,7 +130,7 @@ export function WatchlistFilterChips({
           <button
             type="button"
             onClick={chip.onRemove}
-            className="w-4 h-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-[#00D878] hover:bg-white/10 transition cursor-pointer"
+            className="w-4 h-4 rounded-full flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-white/10 transition cursor-pointer"
             title="Remove filter"
           >
             <X className="w-3.5 h-3.5" />
@@ -102,7 +142,7 @@ export function WatchlistFilterChips({
         <button
           type="button"
           onClick={onClearAll}
-          className="inline-flex items-center gap-1 text-sm text-[#00D878] hover:underline ml-1 font-medium transition cursor-pointer"
+          className="inline-flex items-center gap-1 text-sm text-primary hover:underline ml-1 font-medium transition cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Clear All

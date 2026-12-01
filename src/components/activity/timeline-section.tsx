@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { formatYear } from "@/lib/utils";
 import { getTmdbImageUrl } from "@/lib/image-util";
+import { formatWatchDuration } from "@/lib/library-metadata";
 import { MemoryInsights } from "./memory-insights";
 import type { Movie, TimelineActivity, TimelineActivityType, Collection } from "@/types";
 
@@ -111,16 +112,16 @@ const JOURNEY_CONFIG: Record<
     label: "Wrote Screening Notes",
     description: "Captured personal review reflections",
     icon: MessageSquare,
-    color: "text-emerald-400",
-    badgeStyle: "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30",
-    dotStyle: "bg-emerald-400 ring-emerald-400/30 shadow-[0_0_10px_rgba(52,211,153,0.5)]",
+    color: "text-primary",
+    badgeStyle: "bg-primary/15 text-primary border-0",
+    dotStyle: "bg-primary ring-primary/30 shadow-[0_0_10px_var(--primary)]",
   },
   collected: {
     label: "Added to Collection",
     description: "Curated into a themed personal shelf",
     icon: FolderHeart,
     color: "text-purple-400",
-    badgeStyle: "bg-purple-500/10 text-purple-300 border border-purple-500/30",
+    badgeStyle: "bg-purple-500/15 text-purple-300 border-0",
     dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
   },
   created_collection: {
@@ -128,7 +129,7 @@ const JOURNEY_CONFIG: Record<
     description: "Opened a new custom film shelf",
     icon: FolderHeart,
     color: "text-purple-400",
-    badgeStyle: "bg-purple-500/10 text-purple-300 border border-purple-500/30",
+    badgeStyle: "bg-purple-500/15 text-purple-300 border-0",
     dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
   },
   collection_created: {
@@ -136,7 +137,7 @@ const JOURNEY_CONFIG: Record<
     description: "Opened a new custom film shelf",
     icon: FolderHeart,
     color: "text-purple-400",
-    badgeStyle: "bg-purple-500/10 text-purple-300 border border-purple-500/30",
+    badgeStyle: "bg-purple-500/15 text-purple-300 border-0",
     dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
   },
   imported: {
@@ -144,7 +145,7 @@ const JOURNEY_CONFIG: Record<
     description: "Synchronized historical film log",
     icon: Link2,
     color: "text-sky-400",
-    badgeStyle: "bg-sky-500/10 text-sky-300 border border-sky-500/30",
+    badgeStyle: "bg-sky-500/15 text-sky-300 border-0",
     dotStyle: "bg-sky-400 ring-sky-400/30 shadow-[0_0_10px_rgba(56,189,248,0.5)]",
   },
 };
@@ -346,7 +347,7 @@ export function TimelineSection({
 
     return {
       screenings: totalScreenings,
-      hours: Math.round(totalMinutes / 60),
+      watchTimeLabel: formatWatchDuration(totalMinutes > 0 ? totalMinutes : null) || "—",
       watchlistQueue,
       activeDays: groupedByDate.length,
     };
@@ -361,63 +362,65 @@ export function TimelineSection({
         onOpenMovie={onOpenDetail}
       />
 
-      {/* 4-Card Personal Cinema Journey Statistics Ribbon */}
+      {/* 4-Card Personal Cinema Journey Statistics Ribbon (Borderless Tonal) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 rounded-2xl border border-[#1E1F2A] bg-[#101118]/85 backdrop-blur-md shadow-lg space-y-1">
+        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#9496A1]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Screenings Logged
             </span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#00D664]" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
           </div>
-          <p className="text-xl sm:text-2xl font-heading font-black text-white">
+          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
             {journeyStats.screenings}
           </p>
-          <p className="text-[10px] text-[#9496A1]">completed screenings</p>
+          <p className="text-[11px] text-muted-foreground">completed screenings</p>
         </div>
 
-        <div className="p-4 rounded-2xl border border-[#1E1F2A] bg-[#101118]/85 backdrop-blur-md shadow-lg space-y-1">
+        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#9496A1]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Watch Time Screened
             </span>
-            <Clock className="w-3.5 h-3.5 text-[#00D664]" />
+            <Clock className="w-3.5 h-3.5 text-primary" />
           </div>
-          <p className="text-xl sm:text-2xl font-heading font-black text-white">
-            {journeyStats.hours}h
+          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
+            {journeyStats.watchTimeLabel}
           </p>
-          <p className="text-[10px] text-[#9496A1]">total runtime in vault</p>
+          <p className="text-[11px] text-muted-foreground">
+            {journeyStats.watchTimeLabel === "—" ? "add runtime metadata" : "total runtime screened"}
+          </p>
         </div>
 
-        <div className="p-4 rounded-2xl border border-[#1E1F2A] bg-[#101118]/85 backdrop-blur-md shadow-lg space-y-1">
+        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#9496A1]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Queue in Watchlist
             </span>
             <Bookmark className="w-3.5 h-3.5 text-indigo-400" />
           </div>
-          <p className="text-xl sm:text-2xl font-heading font-black text-white">
+          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
             {journeyStats.watchlistQueue}
           </p>
-          <p className="text-[10px] text-[#9496A1]">awaiting discovery</p>
+          <p className="text-[11px] text-muted-foreground">awaiting discovery</p>
         </div>
 
-        <div className="p-4 rounded-2xl border border-[#1E1F2A] bg-[#101118]/85 backdrop-blur-md shadow-lg space-y-1">
+        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#9496A1]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Journey Days
             </span>
             <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
           </div>
-          <p className="text-xl sm:text-2xl font-heading font-black text-white">
+          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
             {journeyStats.activeDays}
           </p>
-          <p className="text-[10px] text-[#9496A1]">days on cinema chronicle</p>
+          <p className="text-[11px] text-muted-foreground">days on cinema chronicle</p>
         </div>
       </div>
 
-      {/* Filter Toolbar: Exactly 3 Journey Events */}
-      <div className="p-3.5 sm:p-4 rounded-2xl border border-[#1E1F2A] bg-[#101118]/85 backdrop-blur-md shadow-lg flex flex-wrap items-center justify-between gap-3">
+      {/* Filter Toolbar */}
+      <div className="p-3 sm:p-4 rounded-2xl border-0 bg-card cinema-surface-soft flex flex-wrap items-center justify-between gap-3">
         {/* Type Filter Pills */}
         <div className="flex flex-wrap items-center gap-1.5">
           {[
@@ -436,10 +439,10 @@ export function TimelineSection({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilterType(tab.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                   isCur
-                    ? "bg-[#00D664] text-black font-bold shadow-md shadow-[#00D664]/20"
-                    : "text-[#9496A1] hover:text-white hover:bg-white/5 border border-transparent"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/70"
                 }`}
               >
                 {TabIcon && <TabIcon className="w-3 h-3" />}
@@ -451,13 +454,13 @@ export function TimelineSection({
 
         {/* Year Selector */}
         {availableYears.length > 0 && (
-          <div className="flex items-center gap-1.5 text-xs text-[#9496A1]">
-            <Calendar className="w-3.5 h-3.5 text-[#00D664]" />
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Calendar className="w-3.5 h-3.5 text-primary" />
             <span>Year:</span>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="h-8 px-2.5 rounded-lg bg-[#141520] border border-[#1E1F2A] text-xs text-white focus:outline-none focus:border-[#00D664] cursor-pointer"
+              className="h-8 px-2.5 rounded-full bg-elevated border-0 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer"
             >
               <option value="all">All Years</option>
               {availableYears.map((yr) => (
@@ -472,34 +475,34 @@ export function TimelineSection({
 
       {/* Timeline Stream: Day-by-Day Journey Spine */}
       {groupedByDate.length === 0 ? (
-        <div className="py-20 text-center rounded-3xl border border-dashed border-[#1E1F2A] bg-[#101118]/40 p-8 space-y-4">
-          <span className="w-16 h-16 rounded-3xl bg-[#00D664]/10 border border-[#00D664]/30 grid place-items-center text-[#00D664] mx-auto shadow-xl">
-            <Film className="w-8 h-8" />
+        <div className="py-16 text-center rounded-3xl border-0 bg-card cinema-surface-soft p-8 space-y-4">
+          <span className="w-14 h-14 rounded-2xl bg-primary/15 border-0 grid place-items-center text-primary mx-auto">
+            <Film className="w-7 h-7" />
           </span>
           <div className="space-y-1.5 max-w-md mx-auto">
-            <h3 className="font-heading text-lg font-bold text-white">
+            <h3 className="font-heading text-lg font-bold text-foreground">
               {filterType !== "all" || selectedYear !== "all"
                 ? "No matching cinema journey events"
                 : "Your Personal Cinema Journey is Empty"}
             </h3>
-            <p className="text-xs text-[#9496A1] leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               {filterType !== "all" || selectedYear !== "all"
                 ? "Try adjusting your journey filters or selected year."
                 : "Save films to your watchlist, log completed screenings, or open movie details to build your day-by-day cinema chronicle."}
             </p>
           </div>
-          <div className="flex items-center justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={onNavigateToImport}
-              className="px-5 py-2 rounded-full bg-[#00D664] text-black font-extrabold text-xs inline-flex items-center gap-2 hover:bg-[#00B855] transition shadow-xl shadow-[#00D664]/25"
+              className="px-5 py-2 rounded-full bg-primary text-primary-foreground font-semibold text-xs inline-flex items-center gap-2 hover:brightness-110 transition shadow-sm cursor-pointer"
             >
-              <Upload className="w-4 h-4 stroke-[2.5]" />
+              <Upload className="w-4 h-4 stroke-[2.25]" />
               <span>Import Letterboxd History</span>
             </button>
             <Link
               href="/discover"
-              className="px-5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs inline-flex items-center gap-2 transition"
+              className="px-5 py-2 rounded-full bg-elevated hover:bg-accent text-foreground font-semibold text-xs inline-flex items-center gap-2 transition"
             >
               <Film className="w-4 h-4" />
               <span>Browse Discover</span>
@@ -509,18 +512,18 @@ export function TimelineSection({
       ) : (
         <div className="relative pl-6 sm:pl-8">
           {/* Continuous Vertical Timeline Track */}
-          <div className="absolute left-2.5 sm:left-3 top-3 bottom-3 w-px bg-gradient-to-b from-[#00D664]/50 via-[#1E1F2A] to-transparent" />
+          <div className="absolute left-2.5 sm:left-3 top-3 bottom-3 w-px bg-gradient-to-b from-primary/50 via-border to-transparent" />
 
           <div className="space-y-8">
             {groupedByDate.map((group) => (
               <div key={group.dateKey} className="space-y-3.5">
                 {/* Day-by-Day Heading ("Today", "Yesterday", or "24 October 2026") */}
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#00D664]" />
-                  <h3 className="text-xs sm:text-sm font-heading font-black tracking-wider uppercase text-white font-mono">
+                  <span className="w-2 h-2 rounded-full bg-primary" />
+                  <h3 className="text-xs sm:text-sm font-heading font-bold tracking-wider uppercase text-foreground font-mono">
                     {group.dateHeading}
                   </h3>
-                  <span className="text-[10px] text-[#9496A1] font-mono">
+                  <span className="text-[11px] text-muted-foreground font-mono">
                     ({group.events.length} {group.events.length === 1 ? "event" : "events"})
                   </span>
                 </div>
@@ -543,16 +546,16 @@ export function TimelineSection({
                     return (
                       <div
                         key={event.id}
-                        className="relative flex items-center gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl border border-[#1E1F2A] bg-[#101118]/85 backdrop-blur-md hover:border-[#00D664]/40 hover:bg-[#12131F] transition-all shadow-md group"
+                        className="relative flex items-center gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl border-0 bg-card cinema-surface-soft hover:bg-muted/50 transition-all group"
                       >
                         {/* Dot on the spine */}
                         <span
-                          className={`absolute -left-[20px] sm:-left-[26px] w-2.5 h-2.5 rounded-full ring-4 ring-[#0A0B0F] ${cfg.dotStyle}`}
+                          className={`absolute -left-[20px] sm:-left-[26px] w-2.5 h-2.5 rounded-full ring-4 ring-background ${cfg.dotStyle}`}
                         />
 
-                        {/* Prominent Movie Poster: Main Visual Element */}
+                        {/* Prominent Movie Poster */}
                         <div
-                          className="relative w-16 h-24 sm:w-20 sm:h-28 rounded-xl overflow-hidden bg-[#181922] shrink-0 border border-white/10 group-hover:scale-[1.03] group-hover:shadow-lg transition-transform cursor-pointer shadow-md select-none"
+                          className="relative w-16 h-24 sm:w-20 sm:h-28 rounded-xl overflow-hidden bg-elevated shrink-0 border-0 group-hover:scale-[1.03] transition-transform cursor-pointer shadow-md select-none"
                           onClick={handleOpenThisMovie}
                           title={`View details for ${event.title}`}
                         >
@@ -565,8 +568,8 @@ export function TimelineSection({
                               className="object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full grid place-items-center bg-[#151622] text-[#9496A1] p-2 text-center">
-                              <Film className="w-6 h-6 mb-1 text-white/20" />
+                            <div className="w-full h-full grid place-items-center bg-elevated text-muted-foreground p-2 text-center">
+                              <Film className="w-6 h-6 mb-1 opacity-30" />
                               <span className="text-[9px] line-clamp-2">{event.title}</span>
                             </div>
                           )}
@@ -584,8 +587,8 @@ export function TimelineSection({
                             </span>
 
                             {timeLabel && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-[#9496A1] font-mono">
-                                <Clock className="w-3 h-3 text-[#9496A1]" />
+                              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
+                                <Clock className="w-3 h-3" />
                                 <span>{timeLabel}</span>
                               </span>
                             )}
@@ -594,20 +597,20 @@ export function TimelineSection({
                           {/* Movie Title & Release Year */}
                           <div className="flex flex-wrap items-baseline gap-2">
                             <h4
-                              className="font-heading text-base sm:text-lg font-bold text-white group-hover:text-[#00D664] transition cursor-pointer"
+                              className="font-heading text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition cursor-pointer"
                               onClick={handleOpenThisMovie}
                             >
                               {event.title}
                             </h4>
                             {releaseYear && (
-                              <span className="text-xs text-[#9496A1] font-mono">
+                              <span className="text-xs text-muted-foreground font-mono">
                                 ({releaseYear})
                               </span>
                             )}
                           </div>
 
                           {/* Journey Event Description */}
-                          <p className="text-xs text-[#9496A1] leading-relaxed line-clamp-1">
+                          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-1">
                             {cfg.description}
                           </p>
 
@@ -616,7 +619,7 @@ export function TimelineSection({
                             <button
                               type="button"
                               onClick={handleOpenThisMovie}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00D664] hover:text-[#00B855] hover:underline pt-0.5"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline pt-0.5 cursor-pointer"
                             >
                               <span>View Movie Details</span>
                               <ArrowRight className="w-3 h-3" />

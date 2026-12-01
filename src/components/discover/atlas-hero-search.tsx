@@ -107,29 +107,29 @@ export function AtlasHeroSearch({
   };
 
   return (
-    <section aria-label="Discover Cinema" className="relative pt-3 sm:pt-5 space-y-6">
+    <section aria-label="Discover Cinema" className="relative -mt-1 sm:-mt-2 pt-0 sm:pt-1 space-y-4">
       {/* Subtle Ambient Canvas Highlight (Zero boxes, zero borders, zero sharp edges) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[min(92vw,760px)] h-56 rounded-full bg-primary/[0.06] blur-[100px]"
+        className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-[min(92vw,760px)] h-44 rounded-full bg-primary/[0.06] blur-[100px]"
       />
 
       {/* Centered Airy Editorial Header + Floating Search Bar */}
-      <div className="relative z-10 max-w-3xl mx-auto text-center space-y-4 sm:space-y-5">
-        <div className="space-y-2">
+      <div className="relative z-10 max-w-4xl mx-auto text-center space-y-3 sm:space-y-3.5">
+        <div className="space-y-1">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
             Curated Film Moodboard
           </p>
-          <h1 className="font-heading font-bold text-3xl sm:text-4xl lg:text-[2.75rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+          <h1 className="font-heading font-bold text-2xl sm:text-4xl lg:text-[2.5rem] tracking-[-0.03em] leading-[1.08] text-foreground">
             Discover Cinema Visually
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mx-auto">
             Browse posters, director styles, regional waves, and visual atmospheres—pin films straight to your watchlist.
           </p>
         </div>
 
         {/* Floating Pill Search Bar + Detached Filter Pill */}
-        <div className="flex items-center gap-2 sm:gap-2.5 max-w-2xl mx-auto text-left">
+        <div className="flex items-center gap-2 sm:gap-2.5 max-w-3xl mx-auto text-left">
           <form
             onSubmit={onSearchSubmit}
             className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 rounded-full bg-card dark:bg-[#13151F] border-0 pl-4 sm:pl-5 pr-1.5 sm:pr-2 py-1.5 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.55)] transition-all focus-within:ring-2 focus-within:ring-primary/45"

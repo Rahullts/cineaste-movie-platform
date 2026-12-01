@@ -20,6 +20,9 @@ export interface Movie {
   imdb_rating?: number;
   letterboxd_rating?: number;
   director?: string;
+  original_language?: string;
+  origin_country?: string[];
+  production_countries?: { iso_3166_1: string; name?: string }[];
   genres?: Genre[];
   genre_ids?: number[];
   status?: MovieStatus;

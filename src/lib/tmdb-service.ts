@@ -97,6 +97,13 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
         id: item.tmdb_id || item.id,
         tmdb_id: item.tmdb_id || item.id,
         title: item.title || item.name || "Untitled",
+        ...(item.original_title ? { original_title: item.original_title } : {}),
+        ...(typeof item.original_language === "string" && item.original_language.trim()
+          ? { original_language: item.original_language.trim().toLowerCase() }
+          : {}),
+        ...(Array.isArray(item.origin_country) && item.origin_country.length > 0
+          ? { origin_country: item.origin_country }
+          : {}),
         overview: item.overview || "",
         poster_path: item.poster_path || null,
         backdrop_path: item.backdrop_path || null,
@@ -110,6 +117,7 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
           ? { letterboxd_rating: item.letterboxd_rating }
           : {}),
         genre_ids: item.genre_ids || [],
+        ...(Array.isArray(item.genres) && item.genres.length > 0 ? { genres: item.genres } : {}),
         runtime: item.runtime || null,
       })),
     };

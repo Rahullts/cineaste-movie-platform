@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Trash2, Film, Star, Heart } from "lucide-react";
+import { Trash2, Film, Star, Heart, FolderPlus } from "lucide-react";
 import { formatYear } from "@/lib/utils";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
@@ -13,6 +13,7 @@ interface WatchlistCompactViewProps {
   onOpenDetail: (movie: Movie) => void;
   onRemove: (id: number) => void;
   onToggleFavorite?: (movie: Movie) => void;
+  onAddToCollection?: (movie: Movie) => void;
 }
 
 const STATUS_SHORT: Record<string, { label: string; cls: string }> = {
@@ -31,6 +32,7 @@ export function WatchlistCompactView({
   onOpenDetail,
   onRemove,
   onToggleFavorite,
+  onAddToCollection,
 }: WatchlistCompactViewProps) {
   const [failedImages, setFailedImages] = React.useState<Record<number, boolean>>({});
 
@@ -74,7 +76,7 @@ export function WatchlistCompactView({
             <button
               type="button"
               onClick={() => onOpenDetail(movie)}
-              className="flex-1 min-w-0 text-left text-sm sm:text-base font-semibold text-foreground hover:text-[#00D878] transition-colors truncate cursor-pointer"
+              className="flex-1 min-w-0 text-left text-sm sm:text-base font-semibold text-foreground hover:text-primary transition-colors truncate cursor-pointer"
             >
               {movie.title}
             </button>
@@ -91,7 +93,7 @@ export function WatchlistCompactView({
                 return (
                   <span
                     title="Your Personal Cineaste Rating"
-                    className="text-sm text-[#00D878] font-mono font-bold shrink-0 hidden sm:inline-flex items-center gap-1"
+                    className="text-sm text-primary font-mono font-bold shrink-0 hidden sm:inline-flex items-center gap-1"
                   >
                     <Star className="w-3.5 h-3.5 fill-current" />
                     <span>{movie.rating}/10</span>
@@ -115,10 +117,23 @@ export function WatchlistCompactView({
 
             {/* Unified Status Pill */}
             <span
-              className={`text-xs px-2 py-0.5 rounded border border-border font-medium shrink-0 ${status.cls}`}
+              className={`text-xs px-2 py-0.5 rounded-md font-medium shrink-0 ${status.cls}`}
             >
               {status.label}
             </span>
+
+            {/* Collection Action */}
+            {onAddToCollection && (
+              <button
+                type="button"
+                onClick={() => onAddToCollection(movie)}
+                aria-label={`Add ${movie.title} to Collection`}
+                title="Add to Collection"
+                className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 grid place-items-center rounded-lg text-muted-foreground hover:text-primary hover:bg-elevated transition shrink-0 cursor-pointer"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             {/* Favorite Action */}
             {onToggleFavorite && (

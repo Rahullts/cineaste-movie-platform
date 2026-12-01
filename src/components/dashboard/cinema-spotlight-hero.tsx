@@ -159,9 +159,9 @@ export function CinemaSpotlightHero({
       <section
         id="section-cinema-spotlight"
         aria-label="Cinema Spotlight Loading"
-        className="relative w-full min-h-[440px] sm:min-h-[490px] lg:min-h-[520px] flex flex-col justify-end overflow-hidden select-none bg-background"
+        className="relative w-full min-h-[380px] sm:min-h-[410px] lg:min-h-[440px] flex flex-col justify-end overflow-hidden select-none bg-background"
       >
-        <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-18 sm:pt-22 pb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-12">
+        <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-16 sm:pt-20 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
           <div className="flex-1 max-w-2xl space-y-3.5">
             {greeting && (
               <p
@@ -242,7 +242,7 @@ export function CinemaSpotlightHero({
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={() => setIsHovered(true)}
       onBlurCapture={() => setIsHovered(false)}
-      className="relative w-full min-h-[460px] sm:min-h-[500px] lg:min-h-[540px] flex flex-col justify-end overflow-hidden select-none bg-background"
+      className="relative w-full min-h-[380px] sm:min-h-[410px] lg:min-h-[440px] flex flex-col justify-end overflow-hidden select-none bg-background"
     >
       {/* Full-Width High-Clarity Bright Backdrop Artwork (Unobstructed) */}
       {activeBackdropUrl && (
@@ -282,7 +282,7 @@ export function CinemaSpotlightHero({
       />
       <div
         aria-hidden="true"
-        className="absolute bottom-0 inset-x-0 h-44 sm:h-52 z-10 pointer-events-none"
+        className="absolute bottom-0 inset-x-0 h-28 sm:h-36 z-10 pointer-events-none"
         style={{
           background:
             "linear-gradient(to top, var(--background) 0%, color-mix(in srgb, var(--background) 82%, transparent) 22%, color-mix(in srgb, var(--background) 42%, transparent) 52%, color-mix(in srgb, var(--background) 12%, transparent) 78%, transparent 100%)",
@@ -290,7 +290,7 @@ export function CinemaSpotlightHero({
       />
 
       {/* Balanced Desktop Two-Column Hero Content */}
-      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-20 sm:pt-24 pb-7 sm:pb-9 lg:pb-11 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-12">
+      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-16 sm:pt-20 pb-4 sm:pb-5 lg:pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
         {/* Left Column: Sunlit Editorial Typography */}
         <div className="flex-1 min-w-0 max-w-2xl space-y-3 sm:space-y-3.5">
           {greeting && (

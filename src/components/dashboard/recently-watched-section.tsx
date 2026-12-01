@@ -67,7 +67,7 @@ export function RecentlyWatchedSection({
     <section
       id="section-recently-watched"
       aria-label="Recently Watched Movies"
-      className="space-y-3.5 sm:space-y-4 w-full"
+      className="space-y-2.5 sm:space-y-3 w-full"
     >
       {/* Unified Section Header */}
       <div className="flex items-end justify-between gap-4">

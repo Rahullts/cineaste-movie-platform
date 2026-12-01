@@ -37,6 +37,18 @@ export function CollectionsSection({
 }: CollectionsSectionProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [sortBy, setSortBy] = React.useState<"updated" | "count" | "alpha">("updated");
+  const [confirmDeleteCollection, setConfirmDeleteCollection] = React.useState<Collection | null>(null);
+  const confirmDialogRef = React.useRef<HTMLDialogElement>(null);
+
+  React.useEffect(() => {
+    const dialog = confirmDialogRef.current;
+    if (!dialog) return;
+    if (confirmDeleteCollection) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [confirmDeleteCollection]);
 
   // Movie map for rapid lookup of poster paths
   const movieMap = React.useMemo(() => {
@@ -253,28 +265,34 @@ export function CollectionsSection({
                   </div>
 
                   {/* Quick Action Overlay: Edit & Delete */}
-                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition duration-200">
+                  <div className="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition duration-200">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpenEdit(collection);
                       }}
+                      aria-label={`Edit collection ${collection.title}`}
                       title="Edit Collection"
-                      className="w-7 h-7 rounded-lg bg-black/80 hover:bg-white/20 text-[#9496A1] hover:text-white grid place-items-center transition shadow-lg"
+                      className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 rounded-lg grid place-items-center cursor-pointer"
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
+                      <span className="w-7 h-7 rounded-lg bg-black/80 hover:bg-white/20 text-[#9496A1] hover:text-white grid place-items-center transition shadow-lg">
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onDeleteCollection(collection.id);
+                        setConfirmDeleteCollection(collection);
                       }}
+                      aria-label={`Delete collection ${collection.title}`}
                       title="Delete Collection"
-                      className="w-7 h-7 rounded-lg bg-black/80 hover:bg-red-600 text-[#9496A1] hover:text-white grid place-items-center transition shadow-lg"
+                      className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 rounded-lg grid place-items-center cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <span className="w-7 h-7 rounded-lg bg-black/80 hover:bg-red-600 text-[#9496A1] hover:text-white grid place-items-center transition shadow-lg">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -319,6 +337,59 @@ export function CollectionsSection({
           })}
         </div>
       )}
+
+      {/* Native Accessible Confirmation Dialog (MWG pattern: autoFocus on Cancel) */}
+      <dialog
+        ref={confirmDialogRef}
+        aria-labelledby="delete-collection-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          setConfirmDeleteCollection(null);
+        }}
+        onClick={(e) => {
+          if (e.target === confirmDialogRef.current) {
+            setConfirmDeleteCollection(null);
+          }
+        }}
+        className="m-auto w-[min(92vw,400px)] rounded-[24px] bg-card border-0 p-6 text-foreground shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      >
+        {confirmDeleteCollection && (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <h3
+                id="delete-collection-title"
+                className="font-heading text-lg font-semibold text-foreground"
+              >
+                Delete &ldquo;{confirmDeleteCollection.title}&rdquo;?
+              </h3>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                This removes the custom collection shelf. Your saved films remain safely in your library.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setConfirmDeleteCollection(null)}
+                className="min-h-[44px] sm:min-h-0 sm:h-9 px-4 rounded-full bg-elevated hover:bg-accent text-foreground text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = confirmDeleteCollection.id;
+                  setConfirmDeleteCollection(null);
+                  onDeleteCollection(id);
+                }}
+                className="min-h-[44px] sm:min-h-0 sm:h-9 px-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+              >
+                Delete Collection
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

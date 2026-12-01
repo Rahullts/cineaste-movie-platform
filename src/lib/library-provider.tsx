@@ -101,6 +101,7 @@ export interface LibraryState {
     importedMovies: Movie[],
     importedActivities?: TimelineActivity[]
   ) => { added: number; updated: number; skipped: number };
+  enrichMoviesMetadata: (patches: Record<number, Partial<Movie>>) => void;
 }
 
 const SYNC_CHANNEL_NAME = "cineaste-library-sync";
@@ -423,7 +424,37 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         }
 
         lastCloudSyncAtRef.current = Date.now();
-        commitMovies(uid, moviesRes.data, true);
+        // Preserve authentic non-user catalog metadata (language, country, director, fallback runtime)
+        // from the active user's own scoped cache while keeping cloud user_movies fields authoritative.
+        const scopedCacheById = new Map<number, Movie>();
+        moviesRef.current.forEach((cm) => {
+          scopedCacheById.set(getMovieId(cm), cm);
+        });
+        const mergedCloudMovies = moviesRes.data.map((cloudMovie) => {
+          const cached = scopedCacheById.get(getMovieId(cloudMovie));
+          if (!cached) return cloudMovie;
+          return {
+            ...cloudMovie,
+            ...(cloudMovie.original_language || cached.original_language
+              ? { original_language: cloudMovie.original_language || cached.original_language }
+              : {}),
+            ...(cloudMovie.origin_country || cached.origin_country
+              ? { origin_country: cloudMovie.origin_country || cached.origin_country }
+              : {}),
+            ...(cloudMovie.production_countries || cached.production_countries
+              ? { production_countries: cloudMovie.production_countries || cached.production_countries }
+              : {}),
+            ...(cloudMovie.director || cached.director
+              ? { director: cloudMovie.director || cached.director }
+              : {}),
+            runtime: cloudMovie.runtime ?? cached.runtime,
+            genres:
+              Array.isArray(cloudMovie.genres) && cloudMovie.genres.length > 0
+                ? cloudMovie.genres
+                : cached.genres,
+          };
+        });
+        commitMovies(uid, mergedCloudMovies, true);
         commitCollections(uid, collectionsRes.data, true);
         commitActivities(uid, activitiesRes.data, true);
       } catch (err) {
@@ -1951,6 +1982,43 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [commitMovies, commitActivities, verifyCloudSession]
   );
 
+  const enrichMoviesMetadata = React.useCallback(
+    (patches: Record<number, Partial<Movie>>) => {
+      const uid = activeUserIdRef.current;
+      if (uid === undefined) return;
+      const patchKeys = Object.keys(patches).map(Number);
+      if (patchKeys.length === 0) return;
+
+      let changed = false;
+      const next = moviesRef.current.map((m) => {
+        const id = getMovieId(m);
+        const patch = patches[id];
+        if (!patch) return m;
+        changed = true;
+        return {
+          ...m,
+          original_language: m.original_language || patch.original_language,
+          origin_country: m.origin_country || patch.origin_country,
+          production_countries: m.production_countries || patch.production_countries,
+          director: m.director || patch.director,
+          runtime:
+            typeof m.runtime === "number" && m.runtime > 0
+              ? m.runtime
+              : patch.runtime ?? m.runtime,
+          genres:
+            Array.isArray(m.genres) && m.genres.length > 0
+              ? m.genres
+              : patch.genres || m.genres,
+        };
+      });
+
+      if (changed) {
+        commitMovies(uid, next, false);
+      }
+    },
+    [commitMovies]
+  );
+
   // Trigger deferred cloud revalidation once pending mutations finish
   React.useEffect(() => {
     if (!pendingRevalidateRef.current) return;
@@ -1987,6 +2055,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       addActivity,
       trackMovieViewed,
       batchImportMovies,
+      enrichMoviesMetadata,
     }),
     [
       movies,
@@ -2013,6 +2082,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       addActivity,
       trackMovieViewed,
       batchImportMovies,
+      enrichMoviesMetadata,
     ]
   );
 

@@ -43,7 +43,7 @@ export function RecentlyAddedSection({
     <section
       id="section-recently-added"
       aria-label="Recently Added Movies"
-      className="space-y-3.5 sm:space-y-4 w-full"
+      className="space-y-2.5 sm:space-y-3 w-full"
     >
       {/* Unified Section Header */}
       <div className="flex items-end justify-between gap-4">

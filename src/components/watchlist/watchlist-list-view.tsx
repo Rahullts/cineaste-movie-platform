@@ -9,10 +9,12 @@ import {
   Info,
   Film,
   CheckCircle2,
+  FolderPlus,
 } from "lucide-react";
 import { formatYear, formatRuntime } from "@/lib/utils";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
+import { getMovieLanguageCode, getMovieLanguageLabel } from "@/lib/library-metadata";
 import {
   VaultMark,
   OrbitMark,
@@ -26,6 +28,7 @@ interface WatchlistListViewProps {
   onRemove: (id: number) => void;
   onToggleWatched: (movie: Movie) => void;
   onToggleFavorite?: (movie: Movie) => void;
+  onAddToCollection?: (movie: Movie) => void;
 }
 
 const STATUS_BADGES: Record<
@@ -64,6 +67,7 @@ export function WatchlistListView({
   onRemove,
   onToggleWatched,
   onToggleFavorite,
+  onAddToCollection,
 }: WatchlistListViewProps) {
   const [failedImages, setFailedImages] = React.useState<Record<number, boolean>>({});
 
@@ -73,6 +77,12 @@ export function WatchlistListView({
         const mId = movie.tmdb_id || movie.id;
         const status = STATUS_BADGES[movie.status || "want"] || STATUS_BADGES.want;
         const StatusIcon = status.icon;
+        const langCode = getMovieLanguageCode(movie);
+        const langLabel = getMovieLanguageLabel(langCode);
+        const watchedDateLabel =
+          movie.status === "watched" && movie.watched_date
+            ? movie.watched_date.slice(0, 10)
+            : null;
 
         const posterUrl = !failedImages[mId]
           ? getTmdbImageUrl(movie.poster_path, "w185")
@@ -125,14 +135,24 @@ export function WatchlistListView({
                     • {formatRuntime(movie.runtime)}
                   </span>
                 ) : null}
+                {watchedDateLabel && (
+                  <span className="text-[11px] font-medium text-primary/90 hidden sm:inline tabular-nums">
+                    • Watched {watchedDateLabel}
+                  </span>
+                )}
               </div>
 
-              {/* Genres & Note Excerpt */}
+              {/* Genres, Original Language & Note Excerpt */}
               <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                {langLabel && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-secondary/90 text-foreground/85 font-medium">
+                    {langLabel}
+                  </span>
+                )}
                 {genreList.slice(0, 3).map((g) => (
                   <span
                     key={g}
-                    className="text-[11px] px-2 py-0.5 rounded bg-elevated border border-border text-muted-foreground"
+                    className="text-[11px] px-2 py-0.5 rounded-md bg-elevated text-muted-foreground"
                   >
                     {g}
                   </span>
@@ -164,7 +184,7 @@ export function WatchlistListView({
                   return (
                     <div
                       title={`Verified ${ext.source} Rating`}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated border border-border text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
                     >
                       <Star className="w-3.5 h-3.5 fill-current" />
                       <span className="text-[11px] text-muted-foreground">{ext.shortLabel}</span>
@@ -177,7 +197,7 @@ export function WatchlistListView({
 
               {/* Unified Status Pill */}
               <span
-                className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border border-border ${status.cls}`}
+                className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md ${status.cls}`}
               >
                 <StatusIcon size={13} />
                 <span>{status.label}</span>
@@ -186,6 +206,18 @@ export function WatchlistListView({
 
             {/* Quick Actions */}
             <div className="flex items-center gap-1 shrink-0">
+              {onAddToCollection && (
+                <button
+                  type="button"
+                  onClick={() => onAddToCollection(movie)}
+                  aria-label={`Add ${movie.title} to Collection`}
+                  title="Add to Collection"
+                  className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-primary hover:bg-elevated transition cursor-pointer"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                </button>
+              )}
+
               {onToggleFavorite && (
                 <button
                   type="button"

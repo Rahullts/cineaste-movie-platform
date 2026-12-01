@@ -359,9 +359,9 @@ function DashboardContent() {
       />
 
       {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-24 sm:pb-32 pt-2 sm:pt-3 space-y-9 sm:space-y-12 select-none relative z-20">
-        {/* Airy Borderless Capture & Taste Bar directly on canvas */}
-        <div className="flex flex-wrap items-center justify-between gap-3 py-1.5">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14 pt-0 space-y-5 sm:space-y-7 select-none relative z-20">
+        {/* Compact Borderless Capture & Taste Bar connected directly below hero */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 py-0.5">
           <div className="min-w-0">
             <p className="text-xs sm:text-[13px] font-medium text-muted-foreground">
               {library.movies.length === 0 && !onboardingDone
