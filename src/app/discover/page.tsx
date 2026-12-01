@@ -680,7 +680,7 @@ function DiscoverContent() {
 
   return (
     <AppShell>
-      <div className="space-y-5 sm:space-y-6 pb-8">
+      <div className="-mt-3 sm:-mt-4 space-y-3 sm:space-y-4 pb-4">
         <AtlasHeroSearch
           artworkPool={trendingMovies}
           categories={CINEPHILE_CATEGORIES}

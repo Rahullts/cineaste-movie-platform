@@ -107,16 +107,10 @@ export function AtlasHeroSearch({
   };
 
   return (
-    <section aria-label="Discover Cinema" className="relative -mt-1 sm:-mt-2 pt-0 sm:pt-1 space-y-4">
-      {/* Subtle Ambient Canvas Highlight (Zero boxes, zero borders, zero sharp edges) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-[min(92vw,760px)] h-44 rounded-full bg-primary/[0.06] blur-[100px]"
-      />
-
+    <section aria-label="Discover Cinema" className="relative pt-0 space-y-2.5 sm:space-y-3">
       {/* Centered Airy Editorial Header + Floating Search Bar */}
-      <div className="relative z-10 max-w-4xl mx-auto text-center space-y-3 sm:space-y-3.5">
-        <div className="space-y-1">
+      <div className="relative z-10 max-w-4xl mx-auto text-center space-y-2 sm:space-y-2.5">
+        <div className="space-y-0.5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
             Curated Film Moodboard
           </p>
@@ -316,7 +310,7 @@ export function AtlasHeroSearch({
           onScroll={updateCategoryScrollButtons}
           aria-label="Discover Categories"
           className={cn(
-            "flex items-center justify-start xl:justify-center gap-2 overflow-x-auto no-scrollbar py-1.5 scroll-smooth w-full",
+            "flex items-center justify-start xl:justify-center gap-2 overflow-x-auto no-scrollbar py-0.5 scroll-smooth w-full",
             catCanScrollLeft && "sm:pl-10",
             catCanScrollRight && "pr-10"
           )}
@@ -355,6 +349,11 @@ export function AtlasHeroSearch({
           </button>
         )}
       </div>
+      {/* Subtle Ambient Canvas Highlight placed after flow children so space-y doesn't add top margin */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none !mt-0 absolute -top-16 left-1/2 -translate-x-1/2 w-[min(92vw,760px)] h-40 rounded-full bg-primary/[0.06] blur-[100px]"
+      />
     </section>
   );
 }

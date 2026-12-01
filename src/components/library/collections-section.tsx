@@ -21,6 +21,7 @@ import type { Movie, Collection } from "@/types";
 interface CollectionsSectionProps {
   collections: Collection[];
   allMovies: Movie[];
+  externalSearch?: string;
   onOpenCreate: () => void;
   onOpenEdit: (collection: Collection) => void;
   onDeleteCollection: (collectionId: string) => void;
@@ -30,12 +31,15 @@ interface CollectionsSectionProps {
 export function CollectionsSection({
   collections,
   allMovies,
+  externalSearch,
   onOpenCreate,
   onOpenEdit,
   onDeleteCollection,
   onSelectCollection,
 }: CollectionsSectionProps) {
-  const [searchQuery, setSearchQuery] = React.useState("");
+  const [internalSearchQuery, setInternalSearchQuery] = React.useState("");
+  const searchQuery = externalSearch !== undefined ? externalSearch : internalSearchQuery;
+  const isSearchControlled = externalSearch !== undefined;
   const [sortBy, setSortBy] = React.useState<"updated" | "count" | "alpha">("updated");
   const [confirmDeleteCollection, setConfirmDeleteCollection] = React.useState<Collection | null>(null);
   const confirmDialogRef = React.useRef<HTMLDialogElement>(null);
@@ -90,28 +94,31 @@ export function CollectionsSection({
     <div className="space-y-6">
       {/* Command & Filter Bar (Airy Floating Controls) */}
       <div className="py-1 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Left: Summary & Search */}
+        {/* Left: Collection count & optional standalone search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-elevated border-0 shrink-0">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-muted-foreground tabular-nums shrink-0">
             <FolderHeart className="w-4 h-4 text-primary" />
-            <span className="text-xs sm:text-sm font-medium text-foreground tabular-nums">
-              {collections.length} {collections.length === 1 ? "Collection" : "Collections"}
+            <span>
+              <strong className="text-foreground font-semibold">{collections.length}</strong>{" "}
+              {collections.length === 1 ? "Collection" : "Collections"}
             </span>
           </div>
 
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
-            <input
-              type="text"
-              placeholder="Search collections..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
-            />
-          </div>
+          {!isSearchControlled && (
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
+              <input
+                type="text"
+                placeholder="Search collections..."
+                value={internalSearchQuery}
+                onChange={(e) => setInternalSearchQuery(e.target.value)}
+                className="w-full h-10 pl-9 pr-3 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Right: Sort & Create CTA */}
+        {/* Right: Sort & Single Create Collection Action */}
         <div className="flex items-center gap-2.5 justify-end">
           <BrandedSelect
             label="Sort Collections"
@@ -135,11 +142,11 @@ export function CollectionsSection({
         </div>
       </div>
 
-      {/* Collections Grid or Empty State */}
+      {/* Collections Grid or Clean Borderless Empty State */}
       {processedCollections.length === 0 ? (
-        <div className="py-16 text-center rounded-[30px] bg-card cinema-surface-soft border-0 p-8 space-y-4">
-          <span className="w-14 h-14 rounded-full bg-primary/15 grid place-items-center text-primary mx-auto">
-            <Layers className="w-7 h-7" />
+        <div className="py-12 text-center p-6 space-y-3">
+          <span className="w-12 h-12 rounded-full bg-primary/15 grid place-items-center text-primary mx-auto">
+            <Layers className="w-6 h-6" />
           </span>
           <div className="space-y-1.5 max-w-md mx-auto">
             <h3 className="font-heading text-lg font-semibold text-foreground">
@@ -148,21 +155,9 @@ export function CollectionsSection({
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               {searchQuery
                 ? `No collections found matching "${searchQuery}". Try a different keyword.`
-                : "Create thematic lists, director retrospectives, festival rankings, or personal series shelves."}
+                : "Create thematic lists, director retrospectives, festival rankings, or personal series shelves using the button above."}
             </p>
           </div>
-          {!searchQuery && (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={onOpenCreate}
-                className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center gap-2 hover:brightness-110 transition cursor-pointer shadow-sm"
-              >
-                <Plus className="w-4 h-4 stroke-[2.25]" />
-                <span>Create Collection</span>
-              </button>
-            </div>
-          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">

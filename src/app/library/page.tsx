@@ -947,7 +947,7 @@ function LibraryContent() {
   ) => {
     if (isFiltered) {
       return (
-        <div className="py-12 px-6 rounded-[28px] bg-card cinema-surface-soft border-0 text-center space-y-3">
+        <div className="py-10 px-4 text-center space-y-3">
           <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
           <div className="space-y-1">
             <h3 className="font-heading text-base font-semibold text-foreground">
@@ -976,7 +976,7 @@ function LibraryContent() {
           : "Queue films to screen next from Discover or Quick Add, and track every impression.";
 
     return (
-      <div className="py-14 px-6 rounded-[28px] bg-card cinema-surface-soft border-0 text-center space-y-4">
+      <div className="py-12 px-4 text-center space-y-4">
         <span className="w-12 h-12 rounded-full bg-primary/15 text-primary grid place-items-center mx-auto">
           <Bookmark className="w-6 h-6 stroke-[1.75]" />
         </span>
@@ -1009,13 +1009,7 @@ function LibraryContent() {
 
   return (
     <AppShell>
-      <div className="relative space-y-5 sm:space-y-6 pb-14 pt-1">
-        {/* Subtle Ambient Glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-12 left-1/4 w-[min(80vw,640px)] h-44 rounded-full bg-primary/[0.05] blur-[100px]"
-        />
-
+      <div className="relative space-y-4 sm:space-y-5 pb-6 pt-0">
         {/* Editorial Masthead */}
         <header className="relative z-10 flex flex-col xl:flex-row xl:items-end justify-between gap-4">
           <div className="space-y-1">
@@ -1030,7 +1024,7 @@ function LibraryContent() {
             </p>
           </div>
 
-          {/* Search + Quick Add + New Collection Controls */}
+          {/* Single Unified Archive Search + Quick Add */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full xl:w-auto xl:justify-end">
             <div className="relative flex-1 sm:w-72 md:w-80">
               <CinematicSearchEmblem
@@ -1041,7 +1035,13 @@ function LibraryContent() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Filter archive by title, director, notes..."
+                placeholder={
+                  activeTab === "collections"
+                    ? "Search collections by title or notes..."
+                    : activeTab === "favorites"
+                      ? "Search favorites by title or director..."
+                      : "Filter archive by title, director, notes..."
+                }
                 aria-label="Filter archive by title, director, notes"
                 className="w-full h-11 sm:h-10 pl-9 pr-8 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
               />
@@ -1057,30 +1057,22 @@ function LibraryContent() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer shadow-sm whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4 stroke-[2.25]" />
-                <span>Quick Add</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingCollection(null);
-                  setIsCreateOpen(true);
-                }}
-                className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-4 rounded-full bg-elevated hover:bg-accent text-foreground text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-              >
-                <FolderPlus className="w-4 h-4 text-primary" />
-                <span>New Collection</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+              className="min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer shadow-sm whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4 stroke-[2.25]" />
+              <span>Quick Add</span>
+            </button>
           </div>
         </header>
+
+        {/* Subtle Ambient Glow positioned after header so space-y does not offset masthead */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none !mt-0 absolute -top-12 left-1/4 w-[min(80vw,640px)] h-44 rounded-full bg-primary/[0.05] blur-[100px]"
+        />
 
         {/* Compact Borderless Typographic Stats Strip (Strictly Real User Metrics) */}
         <section
@@ -1180,10 +1172,10 @@ function LibraryContent() {
           </div>
         )}
 
-        {/* Single-Row Editorial Navigation Strip with Shape Indicator (WCAG 1.4.1 Underline) */}
+        {/* Single-Row Borderless Editorial Navigation Strip with Shape Indicator (WCAG 1.4.1 Underline) */}
         <nav
           aria-label="Library Sections"
-          className="overflow-x-auto no-scrollbar border-b border-border/35"
+          className="overflow-x-auto no-scrollbar"
         >
           <div className="flex flex-nowrap items-center gap-1 sm:gap-2 min-w-max">
             {LIBRARY_TABS.map((tab) => {
@@ -1467,47 +1459,25 @@ function LibraryContent() {
                         Custom lists grouped by director, mood, language, or season.
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingCollection(null);
-                          setIsCreateOpen(true);
-                        }}
-                        className="text-xs font-semibold text-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>New List</span>
-                      </button>
-                      {library.collections.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => handleTabChange("collections")}
-                          className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
-                        >
-                          <span>All Collections ({library.collections.length})</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange("collections")}
+                      className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                    >
+                      <span>
+                        {library.collections.length > 0
+                          ? `All Collections (${library.collections.length})`
+                          : "Manage Collections"}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
 
                   {library.collections.length === 0 ? (
-                    <div className="py-7 px-6 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <p className="text-xs sm:text-sm text-muted-foreground">
-                        Create custom shelves like &ldquo;Tamil Classics&rdquo;, &ldquo;Midnight Sci-Fi&rdquo;, or &ldquo;Festival Picks&rdquo;.
+                        Organize films into custom shelves like &ldquo;Tamil Classics&rdquo;, &ldquo;Midnight Sci-Fi&rdquo;, or &ldquo;Festival Picks&rdquo; from the Collections tab.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingCollection(null);
-                          setIsCreateOpen(true);
-                        }}
-                        className="h-9 px-4 rounded-full bg-elevated hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                      >
-                        <FolderPlus className="w-3.5 h-3.5 text-primary" />
-                        <span>Create Collection</span>
-                      </button>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1601,7 +1571,7 @@ function LibraryContent() {
                       </button>
                     </div>
 
-                    <div className="rounded-2xl bg-card cinema-surface-soft border-0 divide-y divide-border/25">
+                    <div className="rounded-2xl bg-card cinema-surface-soft border-0 p-1.5 space-y-0.5">
                       {overviewDiaryEntries.map((act) => {
                         const dateStr = formatShortDate(act.occurred_at);
                         const actionLabel =
@@ -1721,6 +1691,7 @@ function LibraryContent() {
         {activeTab === "favorites" && (
           <FavoritesSection
             favoriteMovies={favoriteMovies}
+            externalSearch={searchTerm}
             onToggleFavorite={(m) => library.toggleFavorite(m)}
             onOpenDetail={handleOpenMovieDetail}
             onOpenAddToCollection={(m) => setMovieForAddDialog(m)}
@@ -1732,6 +1703,7 @@ function LibraryContent() {
           <CollectionsSection
             collections={library.collections}
             allMovies={library.movies}
+            externalSearch={searchTerm}
             onOpenCreate={() => {
               setEditingCollection(null);
               setIsCreateOpen(true);

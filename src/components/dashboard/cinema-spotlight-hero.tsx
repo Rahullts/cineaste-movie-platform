@@ -282,15 +282,15 @@ export function CinemaSpotlightHero({
       />
       <div
         aria-hidden="true"
-        className="absolute bottom-0 inset-x-0 h-28 sm:h-36 z-10 pointer-events-none"
+        className="absolute bottom-0 inset-x-0 h-10 sm:h-12 z-10 pointer-events-none"
         style={{
           background:
-            "linear-gradient(to top, var(--background) 0%, color-mix(in srgb, var(--background) 82%, transparent) 22%, color-mix(in srgb, var(--background) 42%, transparent) 52%, color-mix(in srgb, var(--background) 12%, transparent) 78%, transparent 100%)",
+            "linear-gradient(to top, var(--background) 0%, color-mix(in srgb, var(--background) 45%, transparent) 45%, transparent 100%)",
         }}
       />
 
       {/* Balanced Desktop Two-Column Hero Content */}
-      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-16 sm:pt-20 pb-4 sm:pb-5 lg:pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
+      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-16 sm:pt-20 pb-2 flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-10">
         {/* Left Column: Sunlit Editorial Typography */}
         <div className="flex-1 min-w-0 max-w-2xl space-y-3 sm:space-y-3.5">
           {greeting && (

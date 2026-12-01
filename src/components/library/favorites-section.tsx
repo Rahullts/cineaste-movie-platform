@@ -27,6 +27,7 @@ import type { Movie } from "@/types";
 
 interface FavoritesSectionProps {
   favoriteMovies: Movie[];
+  externalSearch?: string;
   onToggleFavorite: (movie: Movie) => void;
   onOpenDetail: (movie: Movie) => void;
   onOpenAddToCollection: (movie: Movie) => void;
@@ -34,11 +35,14 @@ interface FavoritesSectionProps {
 
 export function FavoritesSection({
   favoriteMovies,
+  externalSearch,
   onToggleFavorite,
   onOpenDetail,
   onOpenAddToCollection,
 }: FavoritesSectionProps) {
-  const [searchQuery, setSearchQuery] = React.useState("");
+  const [internalSearchQuery, setInternalSearchQuery] = React.useState("");
+  const searchQuery = externalSearch !== undefined ? externalSearch : internalSearchQuery;
+  const isSearchControlled = externalSearch !== undefined;
   const [selectedGenre, setSelectedGenre] = React.useState<string>("all");
   const [selectedLanguage, setSelectedLanguage] = React.useState<string>("all");
   const [selectedDecade, setSelectedDecade] = React.useState<string>("all");
@@ -144,25 +148,28 @@ export function FavoritesSection({
     <div className="space-y-6">
       {/* Command & Filter Bar (Airy Floating Controls directly on Canvas) */}
       <div className="py-1 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        {/* Left: Summary & Search */}
+        {/* Left: Summary & optional standalone search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-elevated border-0 shrink-0">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-muted-foreground tabular-nums shrink-0">
             <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
-            <span className="text-xs sm:text-sm font-medium text-foreground tabular-nums">
-              {favoriteMovies.length} {favoriteMovies.length === 1 ? "Favorite" : "Favorites"}
+            <span>
+              <strong className="text-foreground font-semibold">{favoriteMovies.length}</strong>{" "}
+              {favoriteMovies.length === 1 ? "Favorite" : "Favorites"}
             </span>
           </div>
 
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
-            <input
-              type="text"
-              placeholder="Search favorites by title or director..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
-            />
-          </div>
+          {!isSearchControlled && (
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
+              <input
+                type="text"
+                placeholder="Search favorites by title or director..."
+                value={internalSearchQuery}
+                onChange={(e) => setInternalSearchQuery(e.target.value)}
+                className="w-full h-10 pl-9 pr-3 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
+              />
+            </div>
+          )}
         </div>
 
         {/* Right: Filters, Sorting & View Toggle */}
@@ -261,11 +268,11 @@ export function FavoritesSection({
         </div>
       </div>
 
-      {/* Grid, List, or Empty State */}
+      {/* Grid, List, or Open Borderless Empty State */}
       {processedFavorites.length === 0 ? (
-        <div className="py-16 text-center rounded-3xl bg-card/75 border-0 p-8 space-y-4">
-          <span className="w-14 h-14 rounded-2xl bg-primary/10 grid place-items-center text-primary mx-auto">
-            <Heart className="w-7 h-7 fill-current" />
+        <div className="py-12 text-center p-6 space-y-4">
+          <span className="w-12 h-12 rounded-full bg-primary/15 grid place-items-center text-primary mx-auto">
+            <Heart className="w-6 h-6 fill-current" />
           </span>
           <div className="space-y-1.5 max-w-md mx-auto">
             <h3 className="font-heading text-lg font-semibold text-foreground">
