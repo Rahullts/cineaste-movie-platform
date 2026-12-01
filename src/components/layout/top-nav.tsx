@@ -19,7 +19,6 @@ import {
   Check,
 } from "lucide-react";
 import {
-  CinematicDashboardIcon,
   CinematicDiscoverIcon,
   CinematicLibraryIcon,
   CinematicSettingsIcon,
@@ -27,6 +26,8 @@ import {
   CinematicVoiceWaveIcon,
   CinematicAiMoodIcon,
   CinematicQuickAddIcon,
+  CinematicThemeMoonIcon,
+  CinematicThemeSunIcon,
 } from "@/components/icons/cinematic-icons";
 import { cn } from "@/lib/utils";
 import { useTheme, type Theme } from "@/lib/theme-context";
@@ -42,8 +43,9 @@ export interface TopNavProps {
 
 /**
  * Cineaste Global Header
- * Icon-only floating navigation: Dashboard, Discover, My Library, Settings.
- * Search appears exclusively on Dashboard & My Library routes.
+ * Individual floating borderless capsules:
+ * Left: Cineaste Logo (Home) + Discover + My Library.
+ * Right: Search + Quick Add + Theme + Settings + Profile (last).
  */
 export function TopNav({
   onOpenMobileMenu,
@@ -52,8 +54,8 @@ export function TopNav({
 }: TopNavProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const isDashboard = pathname === "/" || pathname === "/dashboard";
   const isDiscoverRoute = pathname.startsWith("/discover");
+  const isDashboard = pathname === "/" || pathname === "/dashboard";
   const isLibraryRoute =
     pathname.startsWith("/library") ||
     pathname.startsWith("/watchlist") ||
@@ -65,7 +67,7 @@ export function TopNav({
     pathname.startsWith("/profile") ||
     pathname.startsWith("/billing") ||
     pathname.startsWith("/admin");
-  const showHeaderSearch = isDashboard || isLibraryRoute;
+  const canOpenSpotlightSearch = !isDiscoverRoute;
   const { theme, resolvedTheme, setTheme } = useTheme();
   const { user, isAdmin, isAuthenticated, signOut, openAuthModal } = useUser();
 
@@ -130,12 +132,10 @@ export function TopNav({
     };
   }, []);
 
-  // Close header search popover when navigating to routes without header search (e.g. Discover)
+  // Close header spotlight search popover when switching routes
   React.useEffect(() => {
-    if (!showHeaderSearch) {
-      setIsSearchOpen(false);
-    }
-  }, [showHeaderSearch]);
+    setIsSearchOpen(false);
+  }, [pathname]);
 
   // Handle Quick Add click
   const handleQuickAddClick = () => {
@@ -186,41 +186,45 @@ export function TopNav({
     executeSearch(searchQuery, isAiMode);
   };
 
-  // Cycle theme: dark -> light -> system -> dark
-  const cycleTheme = () => {
-    if (theme === "dark") setTheme("light");
-    else if (theme === "light") setTheme("system");
-    else setTheme("dark");
-  };
-
   const planInfo = CINEASTE_PLANS[user.subscription.plan] || CINEASTE_PLANS.free;
   const userInitials = (user.display_name || user.email || "U")
     .slice(0, 1)
     .toUpperCase();
 
-  const glassCapsuleClass = isLightMode
-    ? "bg-white/90 backdrop-blur-xl border border-[#E2E5EE] shadow-[0_8px_28px_-6px_rgba(10,11,15,0.12)]"
-    : "bg-[#101118]/90 backdrop-blur-xl border border-[#1E1F2A] shadow-[0_12px_32px_-6px_rgba(0,0,0,0.65)]";
+  // Individual floating capsules/circles — zero shared container box, zero borders
+  const floatPillClass = isLightMode
+    ? "bg-white/92 text-foreground backdrop-blur-xl shadow-[0_8px_24px_-6px_rgba(10,11,15,0.14)]"
+    : "bg-[#101118]/92 text-foreground backdrop-blur-xl shadow-[0_10px_28px_-6px_rgba(0,0,0,0.72)]";
 
-  const iconBtnIdleClass = isLightMode
-    ? "text-foreground/75 hover:text-foreground hover:bg-secondary/90"
-    : "text-foreground/80 hover:text-foreground hover:bg-white/10";
+  const iconFloatClass = isLightMode
+    ? "bg-white/92 text-foreground/80 hover:text-foreground hover:bg-white backdrop-blur-xl shadow-[0_8px_24px_-6px_rgba(10,11,15,0.14)]"
+    : "bg-[#101118]/92 text-foreground/85 hover:text-foreground hover:bg-[#171923] backdrop-blur-xl shadow-[0_10px_28px_-6px_rgba(0,0,0,0.72)]";
 
   const navItems = [
-    { label: "Dashboard", href: "/dashboard", active: isDashboard, icon: CinematicDashboardIcon },
     { label: "Discover", href: "/discover", active: isDiscoverRoute, icon: CinematicDiscoverIcon },
     { label: "My Library", href: "/library", active: isLibraryRoute, icon: CinematicLibraryIcon },
-    { label: "Settings", href: "/settings", active: isSettingsRoute, icon: CinematicSettingsIcon },
   ];
 
   const renderFloatingTag = (label: string) => (
     <span
       role="tooltip"
-      className="pointer-events-none absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-popover text-popover-foreground border border-border text-[11px] font-semibold tracking-tight whitespace-nowrap shadow-[0_10px_24px_-6px_rgba(0,0,0,0.45)] opacity-0 translate-y-1 group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-focus-visible/nav:opacity-100 group-focus-visible/nav:translate-y-0 transition-all duration-150 z-50"
+      className="pointer-events-none absolute top-full mt-2.5 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-popover text-popover-foreground border-0 text-[11px] font-semibold tracking-tight whitespace-nowrap shadow-[0_10px_24px_-6px_rgba(0,0,0,0.45)] opacity-0 translate-y-1 group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-focus-visible/nav:opacity-100 group-focus-visible/nav:translate-y-0 transition-all duration-150 z-50"
     >
       {label}
     </span>
   );
+
+  const handleSearchBtnClick = () => {
+    if (!canOpenSpotlightSearch) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      const discoverInput = document.querySelector<HTMLInputElement>(
+        '[data-testid="discover-search-input"]'
+      );
+      discoverInput?.focus();
+      return;
+    }
+    setIsSearchOpen((prev) => !prev);
+  };
 
   return (
     <header
@@ -228,30 +232,28 @@ export function TopNav({
         "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none pointer-events-none transition-all duration-200",
         scrolled &&
           (isLightMode
-            ? "bg-[#F6F7FB]/85 backdrop-blur-xl shadow-[0_6px_24px_-8px_rgba(10,11,15,0.1)]"
-            : "bg-[#0A0B0F]/85 backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(0,0,0,0.55)]")
+            ? "bg-[#F6F7FB]/82 backdrop-blur-xl"
+            : "bg-[#0A0B0F]/82 backdrop-blur-xl")
       )}
     >
-      {/* 1. Brand Emblem + Icon-Only Borderless Navigation */}
-      <div
-        className={cn(
-          "flex items-center gap-2 sm:gap-3 pl-3 pr-2 py-1.5 rounded-full shrink-0 pointer-events-auto transition-all",
-          glassCapsuleClass
-        )}
-      >
+      {/* 1. Left Cluster: Independent Floating Brand Pill + Discover & My Library Circles */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 pointer-events-auto">
         <Link
           href="/dashboard"
           aria-label="Cineaste Home"
-          className="shrink-0 flex items-center gap-2 group cursor-pointer pr-1"
+          className={cn(
+            "shrink-0 h-10 px-3.5 rounded-full flex items-center group cursor-pointer border-0 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]",
+            floatPillClass
+          )}
         >
           <CineasteLogo
-            size={22}
+            size={21}
             showWordmark={true}
             themeMode={isLightMode ? "light" : "dark"}
           />
         </Link>
 
-        <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-1">
+        <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-2 sm:gap-2.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -261,13 +263,19 @@ export function TopNav({
                 aria-label={item.label}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "group/nav relative h-9 w-9 rounded-full grid place-items-center transition-all duration-200 active:scale-95",
+                  "group/nav relative h-10 w-10 rounded-full grid place-items-center border-0 transition-all duration-200 active:scale-95",
                   item.active
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : iconBtnIdleClass
+                    ? "bg-primary text-primary-foreground shadow-[0_8px_22px_-4px_rgba(0,214,100,0.45)]"
+                    : iconFloatClass
                 )}
               >
                 <Icon size={18} className="shrink-0" />
+                {item.active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary"
+                  />
+                )}
                 {renderFloatingTag(item.label)}
               </Link>
             );
@@ -278,36 +286,30 @@ export function TopNav({
       {/* Center Spacer */}
       <div className="flex-1" />
 
-      {/* Right Utility Cluster (Borderless Icons + Single Circle Avatar) */}
-      <div
-        className={cn(
-          "flex items-center gap-1 px-2 py-1.5 rounded-full shrink-0 relative pointer-events-auto transition-all",
-          glassCapsuleClass
-        )}
-      >
-        {/* 1. Bespoke Search Lens Emblem — Dashboard & My Library ONLY */}
-        {showHeaderSearch && (
-          <div className="relative" ref={searchContainerRef}>
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen((prev) => !prev)}
-              aria-label="Search movies"
-              aria-expanded={isSearchOpen}
-              className={cn(
-                "group/nav relative h-9 w-9 rounded-full grid place-items-center transition-all active:scale-95 cursor-pointer",
-                isSearchOpen
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : iconBtnIdleClass
-              )}
-            >
-              <CinematicSearchEmblem size={17} />
-              {!isSearchOpen && renderFloatingTag("Search")}
-            </button>
+      {/* Right Utility Cluster: Individual Floating Circles (Search, Quick Add, Theme, Settings, Profile last) */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 relative pointer-events-auto">
+        {/* 1. Bespoke Search Lens Circle */}
+        <div className="relative" ref={searchContainerRef}>
+          <button
+            type="button"
+            onClick={handleSearchBtnClick}
+            aria-label="Search movies"
+            aria-expanded={canOpenSpotlightSearch ? isSearchOpen : undefined}
+            className={cn(
+              "group/nav relative h-10 w-10 rounded-full grid place-items-center border-0 transition-all active:scale-95 cursor-pointer",
+              isSearchOpen
+                ? "bg-primary text-primary-foreground shadow-[0_8px_22px_-4px_rgba(0,214,100,0.45)]"
+                : iconFloatClass
+            )}
+          >
+            <CinematicSearchEmblem size={17} />
+            {!isSearchOpen && renderFloatingTag("Search")}
+          </button>
 
-            {/* Compact Tab-like Search Popover */}
-            {isSearchOpen && (
-              <div className="absolute top-12 right-0 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200">
-                <div className="w-[330px] sm:w-[440px] p-2.5 rounded-2xl bg-popover text-popover-foreground border border-border shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] backdrop-blur-2xl">
+          {/* Compact Tab-like Search Popover */}
+          {canOpenSpotlightSearch && isSearchOpen && (
+            <div className="absolute top-12 right-0 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200">
+              <div className="w-[330px] sm:w-[440px] p-2.5 rounded-2xl bg-popover text-popover-foreground border-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] backdrop-blur-2xl">
                   <form
                     onSubmit={handleSearchSubmit}
                     className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-elevated transition-colors"
@@ -425,23 +427,25 @@ export function TopNav({
                 </div>
               </div>
             )}
-          </div>
-        )}
+        </div>
 
-        {/* 2. Quick Add Control (Icon-only borderless pill) */}
+        {/* 2. Bespoke Quick Add Circle */}
         <button
           type="button"
           onClick={handleQuickAddClick}
           aria-label="Quick Add Movie"
           className={cn(
-            "group/nav relative h-9 w-9 rounded-full grid place-items-center transition-all active:scale-95 cursor-pointer bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground"
+            "group/nav relative h-10 w-10 rounded-full grid place-items-center border-0 transition-all active:scale-95 cursor-pointer backdrop-blur-xl",
+            isLightMode
+              ? "bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground shadow-[0_8px_24px_-6px_rgba(10,11,15,0.12)]"
+              : "bg-[#101118]/92 text-primary hover:bg-primary hover:text-primary-foreground shadow-[0_10px_28px_-6px_rgba(0,0,0,0.72)]"
           )}
         >
           <CinematicQuickAddIcon size={17} />
           {renderFloatingTag("Quick Add")}
         </button>
 
-        {/* 3. Light/Dark/System Theme Control */}
+        {/* 3. Light/Dark/System Theme Circle */}
         <div className="relative" ref={themeMenuRef}>
           <button
             type="button"
@@ -449,25 +453,25 @@ export function TopNav({
             aria-label={`Theme: ${theme}. Click to switch theme.`}
             aria-expanded={isThemeMenuOpen}
             className={cn(
-              "group/nav relative h-9 w-9 rounded-full grid place-items-center transition-all active:scale-95 cursor-pointer",
+              "group/nav relative h-10 w-10 rounded-full grid place-items-center border-0 transition-all active:scale-95 cursor-pointer",
               isThemeMenuOpen
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : iconBtnIdleClass
+                ? "bg-primary text-primary-foreground shadow-[0_8px_22px_-4px_rgba(0,214,100,0.45)]"
+                : iconFloatClass
             )}
           >
             {theme === "light" ? (
-              <Sun className="w-4 h-4 text-primary" />
+              <CinematicThemeSunIcon size={17} className={isThemeMenuOpen ? "text-primary-foreground" : "text-primary"} />
             ) : theme === "dark" ? (
-              <Moon className="w-4 h-4 text-primary" />
+              <CinematicThemeMoonIcon size={17} className={isThemeMenuOpen ? "text-primary-foreground" : "text-primary"} />
             ) : (
-              <Laptop className="w-4 h-4 text-muted-foreground" />
+              <Laptop className={cn("w-4 h-4", isThemeMenuOpen ? "text-primary-foreground" : "text-muted-foreground")} />
             )}
             {!isThemeMenuOpen && renderFloatingTag("Theme")}
           </button>
 
           {/* Theme 3-way dropdown menu */}
           {isThemeMenuOpen && (
-            <div className="absolute right-0 mt-2.5 w-36 rounded-2xl border border-border bg-popover text-popover-foreground backdrop-blur-2xl shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] p-1.5 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
+            <div className="absolute right-0 mt-2.5 w-36 rounded-2xl border-0 bg-popover text-popover-foreground backdrop-blur-2xl shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] p-1.5 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -531,7 +535,29 @@ export function TopNav({
           )}
         </div>
 
-        {/* 4. Single Borderless Circle Profile Avatar */}
+        {/* 4. Standalone Settings Circle (Desktop Header Right) */}
+        <Link
+          href="/settings"
+          aria-label="Settings"
+          aria-current={isSettingsRoute ? "page" : undefined}
+          className={cn(
+            "hidden md:grid place-items-center group/nav relative h-10 w-10 rounded-full border-0 transition-all duration-200 active:scale-95",
+            isSettingsRoute
+              ? "bg-primary text-primary-foreground shadow-[0_8px_22px_-4px_rgba(0,214,100,0.45)]"
+              : iconFloatClass
+          )}
+        >
+          <CinematicSettingsIcon size={18} className="shrink-0" />
+          {isSettingsRoute && (
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary"
+            />
+          )}
+          {renderFloatingTag("Settings")}
+        </Link>
+
+        {/* 5. Single Circle Profile Avatar (Always Last on the Right) */}
         <div className="relative" ref={accountMenuRef}>
           <button
             type="button"
@@ -545,7 +571,7 @@ export function TopNav({
             }}
             aria-label="User Account"
             aria-expanded={isAuthenticated ? isAccountMenuOpen : isGuestLoginDrawerOpen}
-            className="group/nav relative h-9 w-9 rounded-full grid place-items-center overflow-hidden transition-transform active:scale-95 cursor-pointer bg-primary text-primary-foreground shadow-sm"
+            className="group/nav relative h-10 w-10 rounded-full grid place-items-center overflow-hidden border-0 transition-transform active:scale-95 cursor-pointer bg-primary text-primary-foreground shadow-[0_8px_24px_-6px_rgba(0,0,0,0.6)]"
           >
             {user.avatar_url ? (
               <img
@@ -566,7 +592,7 @@ export function TopNav({
 
           {/* Account Popover Menu (Authenticated Users) */}
           {isAuthenticated && isAccountMenuOpen && (
-            <div className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-popover border border-border shadow-[0_24px_64px_-12px_rgba(0,0,0,0.75)] p-2 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
+            <div className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-popover border-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.75)] p-2 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 text-xs">
               <div className="px-3 py-2.5 rounded-xl bg-secondary mb-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-heading font-semibold text-sm text-foreground truncate">
@@ -643,7 +669,7 @@ export function TopNav({
               role="region"
               aria-label="Account Access"
               data-testid="guest-account-panel"
-              className="absolute right-0 mt-2.5 w-72 rounded-2xl bg-popover shadow-[0_24px_64px_-12px_rgba(0,0,0,0.75)] p-4 z-50 flex flex-col gap-3.5 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 border border-border"
+              className="absolute right-0 mt-2.5 w-72 rounded-2xl bg-popover shadow-[0_24px_64px_-12px_rgba(0,0,0,0.75)] p-4 z-50 flex flex-col gap-3.5 origin-top-right animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200 border-0"
             >
               <div className="flex items-center justify-between gap-3">
                 <CineasteLogo size={24} showWordmark={true} />

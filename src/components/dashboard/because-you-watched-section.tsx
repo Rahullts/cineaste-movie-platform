@@ -272,9 +272,9 @@ export function BecauseYouWatchedSection({
               key={i}
               className="w-[152px] sm:w-[172px] md:w-[186px] lg:w-[194px] shrink-0 space-y-2.5 animate-pulse"
             >
-              <div className="w-full aspect-square rounded-full bg-elevated" />
-              <div className="h-3.5 w-4/5 mx-auto rounded bg-elevated" />
-              <div className="h-2.5 w-1/2 mx-auto rounded bg-elevated" />
+              <div className="w-full aspect-[2/3] rounded-2xl bg-elevated" />
+              <div className="h-3.5 w-4/5 rounded bg-elevated" />
+              <div className="h-2.5 w-1/2 rounded bg-elevated" />
             </div>
           ))}
           <span className="sr-only">
@@ -288,7 +288,7 @@ export function BecauseYouWatchedSection({
               key={movie.tmdb_id || movie.id}
               movie={movie}
               variant="carousel"
-              shape="circle"
+              shape="poster"
               index={idx}
               editorialDashboard={true}
               strictRatingSource={true}

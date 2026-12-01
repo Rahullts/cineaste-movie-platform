@@ -605,13 +605,13 @@ function MovieCommandDockContent({
                       />
                     )}
 
-                    {/* Left: Small Arch Poster + Title + Metadata */}
+                    {/* Left: Normal 2:3 Thumbnail + Title + Metadata */}
                     <button
                       type="button"
                       onClick={() => handleOpenDetail(film)}
                       className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group pl-1"
                     >
-                      <div className="w-8 h-11 cinema-notched-frame overflow-hidden bg-elevated shrink-0 shadow-sm">
+                      <div className="w-8 aspect-[2/3] rounded-md overflow-hidden bg-elevated shrink-0 shadow-sm">
                         <ProxiedImage
                           src={posterUrl}
                           alt={film.title}

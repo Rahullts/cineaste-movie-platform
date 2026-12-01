@@ -75,7 +75,7 @@ export function RecentlyAddedSection({
             key={movie.tmdb_id || movie.id}
             movie={movie}
             variant="carousel"
-            shape="arch"
+            shape="poster"
             index={idx}
             subLabel={movie.status === "watching" ? "Watching" : "Watchlist"}
             editorialDashboard={true}

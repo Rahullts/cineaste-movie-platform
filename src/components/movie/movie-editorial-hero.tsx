@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { ProxiedImage } from "@/components/ui/proxied-image";
-import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -121,23 +120,21 @@ export function MovieEditorialHero({
 
         {/* Poster + Editorial Details */}
         <div className="flex flex-col md:flex-row gap-6 md:gap-9 lg:gap-11 items-start md:items-end">
-          {/* 3D Sculpted Arch Poster Plate */}
-          <TiltCard3D maxTilt={10} hoverScale={1.03} className="w-40 sm:w-48 md:w-56 shrink-0">
-            <div className="w-full aspect-[3/4] cinema-arch-frame overflow-hidden bg-elevated border border-border/50 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.65)]">
-              <ProxiedImage
-                src={posterUrl}
-                alt={movie.title}
-                loading="eager"
-                fetchPriority="high"
-                className="w-full h-full object-cover"
-                fallback={
-                  <div className="w-full h-full grid place-items-center text-muted-foreground">
-                    <Film className="w-8 h-8 opacity-40" />
-                  </div>
-                }
-              />
-            </div>
-          </TiltCard3D>
+          {/* Clean Normal 2:3 Portrait Poster */}
+          <div className="w-40 sm:w-48 md:w-56 shrink-0 aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.65)]">
+            <ProxiedImage
+              src={posterUrl}
+              alt={movie.title}
+              loading="eager"
+              fetchPriority="high"
+              className="w-full h-full object-cover"
+              fallback={
+                <div className="w-full h-full grid place-items-center text-muted-foreground">
+                  <Film className="w-8 h-8 opacity-40" />
+                </div>
+              }
+            />
+          </div>
 
           {/* Title, Attribution, Separated Scores & Borderless Action Pills */}
           <div className="flex-1 min-w-0 space-y-4 pb-1">

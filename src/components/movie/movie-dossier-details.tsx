@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
 import { ProxiedImage } from "@/components/ui/proxied-image";
-import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { useUser } from "@/lib/user-context";
 import { formatRuntime, cn } from "@/lib/utils";
@@ -464,36 +463,34 @@ export function MovieDossierDetails({
                 const billing = String(idx + 1).padStart(2, "0");
 
                 const cardInner = (
-                  <TiltCard3D maxTilt={9} hoverScale={1.04} className="shrink-0 w-[132px] sm:w-[146px]">
-                    <div className="group space-y-2.5 text-center">
-                      <div className="relative aspect-square rounded-full overflow-hidden bg-elevated border-0 cinema-shape-disc-shadow">
-                        <ProxiedImage
-                          src={profileUrl}
-                          alt={actor.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover object-top group-hover:scale-[1.05] transition-transform duration-300"
-                          fallback={
-                            <div className="w-full h-full grid place-items-center text-muted-foreground">
-                              <User className="w-6 h-6 opacity-40" />
-                            </div>
-                          }
-                        />
-                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#101118]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
-                          {billing}
-                        </span>
-                      </div>
-                      <div className="space-y-0.5 px-1">
-                        <p className="text-xs sm:text-[13px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                          {actor.name}
-                        </p>
-                        {actor.character && (
-                          <p className="text-[11px] text-muted-foreground truncate">
-                            {actor.character}
-                          </p>
-                        )}
-                      </div>
+                  <div className="shrink-0 w-[132px] sm:w-[146px] group space-y-2.5 text-center transition-transform duration-200 hover:-translate-y-0.5">
+                    <div className="relative aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.55)]">
+                      <ProxiedImage
+                        src={profileUrl}
+                        alt={actor.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-300"
+                        fallback={
+                          <div className="w-full h-full grid place-items-center text-muted-foreground">
+                            <User className="w-6 h-6 opacity-40" />
+                          </div>
+                        }
+                      />
+                      <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#101118]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
+                        {billing}
+                      </span>
                     </div>
-                  </TiltCard3D>
+                    <div className="space-y-0.5 px-1">
+                      <p className="text-xs sm:text-[13px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                        {actor.name}
+                      </p>
+                      {actor.character && (
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {actor.character}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 );
 
                 return actor.id ? (

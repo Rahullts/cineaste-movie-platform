@@ -14,7 +14,6 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { tmdbFetch } from "@/lib/tmdb-service";
-import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { useTheme } from "@/lib/theme-context";
 import { formatYear, formatScore, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -184,7 +183,7 @@ export function CinemaSpotlightHero({
               <div className="h-11 w-36 rounded-full bg-elevated" />
             </div>
           </div>
-          <div className="hidden lg:block w-[195px] xl:w-[225px] aspect-[3/4] cinema-arch-frame bg-elevated animate-pulse" />
+          <div className="hidden lg:block w-[192px] xl:w-[220px] aspect-[2/3] rounded-2xl bg-elevated animate-pulse" />
         </div>
       </section>
     );
@@ -262,14 +261,14 @@ export function CinemaSpotlightHero({
         </div>
       )}
 
-      {/* Localized Feather Veil ONLY Behind Left Text Area + Mobile Full-Width Scrim + Soft Bottom Seam */}
+      {/* Localized Soft Vignette Behind Text + Smooth Band-Free Bottom Melt */}
       <div
         aria-hidden="true"
         className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "radial-gradient(ellipse 68% 85% at 14% 72%, rgba(246, 247, 251, 0.94) 0%, rgba(246, 247, 251, 0.72) 44%, rgba(246, 247, 251, 0.16) 76%, transparent 94%)"
-            : "radial-gradient(ellipse 68% 85% at 14% 72%, rgba(10, 11, 15, 0.92) 0%, rgba(10, 11, 15, 0.66) 45%, rgba(10, 11, 15, 0.18) 76%, transparent 94%)",
+            ? "radial-gradient(ellipse 66% 78% at 15% 60%, rgba(246, 247, 251, 0.92) 0%, rgba(246, 247, 251, 0.65) 42%, rgba(246, 247, 251, 0.14) 74%, transparent 94%)"
+            : "radial-gradient(ellipse 66% 78% at 15% 60%, rgba(10, 11, 15, 0.88) 0%, rgba(10, 11, 15, 0.56) 44%, rgba(10, 11, 15, 0.14) 74%, transparent 94%)",
         }}
       />
       <div
@@ -277,13 +276,17 @@ export function CinemaSpotlightHero({
         className="lg:hidden absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "linear-gradient(180deg, rgba(246, 247, 251, 0.08) 0%, rgba(246, 247, 251, 0.56) 36%, rgba(246, 247, 251, 0.88) 64%, rgba(246, 247, 251, 0.96) 100%)"
-            : "linear-gradient(180deg, rgba(10, 11, 15, 0.14) 0%, rgba(10, 11, 15, 0.62) 38%, rgba(10, 11, 15, 0.9) 66%, rgba(10, 11, 15, 0.98) 100%)",
+            ? "linear-gradient(180deg, rgba(246, 247, 251, 0.04) 0%, rgba(246, 247, 251, 0.45) 42%, rgba(246, 247, 251, 0.82) 72%, rgba(246, 247, 251, 0.96) 100%)"
+            : "linear-gradient(180deg, rgba(10, 11, 15, 0.06) 0%, rgba(10, 11, 15, 0.46) 44%, rgba(10, 11, 15, 0.82) 74%, rgba(10, 11, 15, 0.98) 100%)",
         }}
       />
       <div
         aria-hidden="true"
-        className="absolute bottom-0 inset-x-0 h-24 sm:h-28 z-10 bg-gradient-to-t from-background via-background/60 to-transparent pointer-events-none"
+        className="absolute bottom-0 inset-x-0 h-44 sm:h-52 z-10 pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(to top, var(--background) 0%, color-mix(in srgb, var(--background) 82%, transparent) 22%, color-mix(in srgb, var(--background) 42%, transparent) 52%, color-mix(in srgb, var(--background) 12%, transparent) 78%, transparent 100%)",
+        }}
       />
 
       {/* Balanced Desktop Two-Column Hero Content */}
@@ -545,70 +548,29 @@ export function CinemaSpotlightHero({
           </div>
         </div>
 
-        {/* Right Column (Desktop): 3D Multi-Layer Depth Stacked Arch Poster */}
+        {/* Right Column (Desktop): Clean Normal 2:3 Portrait Movie Poster (Zero Stacked Halos, Zero 3D) */}
         {activePosterUrl && (
           <div className="hidden lg:flex flex-col items-center shrink-0 pb-1 gap-3.5">
-            <div className="relative cinema-3d-stage w-[215px] xl:w-[235px] flex items-center justify-center py-2">
-              {/* Peeking 3D Back Layer Plates */}
-              {stackedNeighbors[1] && (
-                <div
-                  aria-hidden="true"
-                  className="absolute right-0 top-5 w-[165px] xl:w-[180px] aspect-[3/4] cinema-arch-frame overflow-hidden opacity-75 pointer-events-none shadow-xl"
-                  style={{
-                    transform: "translate3d(24px, 8px, -80px) rotate(7deg) scale(0.9)",
+            <div className="relative w-[192px] xl:w-[220px] flex items-center justify-center py-1">
+              <button
+                type="button"
+                onClick={() => onOpenDetail(activeMovie)}
+                aria-label={`Open ${title} details`}
+                className="group relative block w-full aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] transition-transform duration-300 hover:scale-[1.02] cursor-pointer focus:outline-none"
+              >
+                <img
+                  src={activePosterUrl}
+                  alt={`${title} poster`}
+                  className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  onError={() => {
+                    if (posterFallbackIdx < candidatePosters.length - 1) {
+                      setPosterFallbackIdx((prev) => prev + 1);
+                    } else {
+                      setPosterExhausted(true);
+                    }
                   }}
-                >
-                  <img
-                    src={`/api/image?path=${encodeURIComponent(
-                      stackedNeighbors[1].poster_path || stackedNeighbors[1].backdrop_path || ""
-                    )}&w=342`}
-                    alt=""
-                    className="w-full h-full object-cover blur-[0.4px]"
-                  />
-                </div>
-              )}
-
-              {stackedNeighbors[0] && (
-                <div
-                  aria-hidden="true"
-                  className="absolute left-0 top-3 w-[172px] xl:w-[190px] aspect-[3/4] cinema-arch-frame overflow-hidden opacity-88 pointer-events-none shadow-2xl"
-                  style={{
-                    transform: "translate3d(-18px, 4px, -40px) rotate(-5deg) scale(0.95)",
-                  }}
-                >
-                  <img
-                    src={`/api/image?path=${encodeURIComponent(
-                      stackedNeighbors[0].poster_path || stackedNeighbors[0].backdrop_path || ""
-                    )}&w=342`}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-
-              {/* Lead Front Sculptural Arch Poster with Cursor-Reactive 3D Tilt */}
-              <TiltCard3D maxTilt={11} hoverScale={1.045} className="relative z-10 w-[190px] xl:w-[214px]">
-                <button
-                  type="button"
-                  onClick={() => onOpenDetail(activeMovie)}
-                  aria-label={`Open ${title} details`}
-                  className="group relative block w-full aspect-[3/4] cinema-arch-frame overflow-hidden bg-elevated shadow-[0_28px_60px_-14px_rgba(110,52,24,0.45)] transition-shadow duration-300 cursor-pointer focus:outline-none"
-                >
-                  <img
-                    src={activePosterUrl}
-                    alt={`${title} poster`}
-                    className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                    onError={() => {
-                      if (posterFallbackIdx < candidatePosters.length - 1) {
-                        setPosterFallbackIdx((prev) => prev + 1);
-                      } else {
-                        setPosterExhausted(true);
-                      }
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/10 pointer-events-none" />
-                </button>
-              </TiltCard3D>
+                />
+              </button>
             </div>
 
             {movies && movies.length > 1 && (

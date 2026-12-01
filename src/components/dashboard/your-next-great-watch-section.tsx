@@ -236,7 +236,7 @@ export function YourNextGreatWatchSection({
               key={i}
               className="w-[150px] sm:w-[170px] md:w-[182px] lg:w-[190px] xl:w-[202px] shrink-0 space-y-2.5 animate-pulse"
             >
-              <div className={cn("w-full bg-elevated", activeCategory === "trending" ? "aspect-square rounded-full" : "aspect-[4/5] rounded-[26px]")} />
+              <div className="w-full aspect-[2/3] rounded-2xl bg-elevated" />
               <div className="h-3.5 w-4/5 rounded bg-elevated" />
               <div className="h-2.5 w-1/2 rounded bg-elevated" />
             </div>
@@ -249,15 +249,7 @@ export function YourNextGreatWatchSection({
               key={movie.tmdb_id || movie.id}
               movie={movie}
               variant="carousel"
-              shape={
-                activeCategory === "trending"
-                  ? "circle"
-                  : activeCategory === "acclaimed"
-                    ? "arch"
-                    : activeCategory === "gems"
-                      ? "notched"
-                      : "squircle"
-              }
+              shape="poster"
               index={idx}
               editorialDashboard={true}
               strictRatingSource={true}

@@ -359,17 +359,17 @@ function DashboardContent() {
       />
 
       {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-24 sm:pb-32 pt-4 sm:pt-6 space-y-9 sm:space-y-12 select-none relative z-20">
-        {/* Compact Borderless Action Bar: Discovery Capture & Taste Setup */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-secondary/85 via-card to-secondary/75 px-5 sm:px-6 py-3.5 cinema-surface-soft">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-24 sm:pb-32 pt-2 sm:pt-3 space-y-9 sm:space-y-12 select-none relative z-20">
+        {/* Airy Borderless Capture & Taste Bar directly on canvas */}
+        <div className="flex flex-wrap items-center justify-between gap-3 py-1.5">
           <div className="min-w-0">
-            <p className="text-xs sm:text-[13px] font-medium text-foreground">
+            <p className="text-xs sm:text-[13px] font-medium text-muted-foreground">
               {library.movies.length === 0 && !onboardingDone
                 ? "New to Cineaste? Set your cinema taste or capture a film recommendation in seconds."
                 : "Capture film tips from links & reels or tune your Personal Movie Intelligence."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               data-testid="dashboard-capture-btn"
@@ -384,7 +384,7 @@ function DashboardContent() {
               type="button"
               data-testid="dashboard-onboarding-btn"
               onClick={() => setIsOnboardingOpen(true)}
-              className="h-9 px-4 rounded-full bg-elevated hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="h-9 px-4 rounded-full bg-secondary/80 hover:bg-secondary text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-primary" />
               <span>{onboardingDone ? "Tune Taste Profile" : "Personalize Feed"}</span>

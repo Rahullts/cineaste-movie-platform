@@ -99,7 +99,7 @@ export function RecentlyWatchedSection({
             key={movie.tmdb_id || movie.id}
             movie={movie}
             variant="carousel"
-            shape="notched"
+            shape="poster"
             index={idx}
             isWatched={true}
             watchedDate={formatWatchedDate(

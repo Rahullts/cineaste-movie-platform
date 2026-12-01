@@ -21,19 +21,14 @@ import {
   Zap,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
-import { MoviePosterCard } from "@/components/movie-poster-card";
 import {
   AtlasHeroSearch,
   type CategoryDef,
 } from "@/components/discover/atlas-hero-search";
 import {
-  AtlasPosterRail,
-  ComingSoonStrip,
-  CriticallyAcclaimedLedger,
-  HiddenGemsIndex,
-  IndianCinemaShowcase,
-  TheCurrentConversation,
-} from "@/components/discover/atlas-sections";
+  DefaultDiscoverPinterestBoard,
+  PinterestMasonryGrid,
+} from "@/components/discover/pinterest-moodboard";
 import type { PersonItem } from "@/components/discover/people-rail";
 import {
   INITIAL_FILTER_STATE,
@@ -806,13 +801,17 @@ function DiscoverContent() {
             )}
 
             {isSearching ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
-                {Array.from({ length: 12 }).map((_, idx) => (
-                  <div key={idx} className="aspect-[4/5] rounded-[26px] bg-elevated animate-pulse" />
-                ))}
-              </div>
+              <PinterestMasonryGrid
+                items={[]}
+                isLoading={true}
+                watchlistMap={watchlistMap}
+                libraryMap={libraryMap}
+                onOpenDetail={handleOpenDetail}
+                onToggleWatchlist={handleToggleWatchlist}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+              />
             ) : searchResults.length === 0 ? (
-              <div className="rounded-[28px] bg-card cinema-surface-soft border-0 p-10 text-center space-y-3">
+              <div className="rounded-3xl bg-card/75 border-0 p-10 text-center space-y-3">
                 <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
                 <div className="space-y-1">
                   <h3 className="font-heading text-base font-semibold text-foreground">
@@ -831,25 +830,14 @@ function DiscoverContent() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
-                {searchResults.map((movie, idx) => {
-                  const id = movie.tmdb_id || movie.id;
-                  return (
-                    <MoviePosterCard
-                      key={id}
-                      movie={movie}
-                      variant="grid"
-                      shape="squircle"
-                      index={idx}
-                      isWatchlist={Boolean(watchlistMap[id])}
-                      isFavorite={Boolean(libraryMap[id]?.is_favorite)}
-                      onOpenDetail={handleOpenDetail}
-                      onToggleWatchlist={handleToggleWatchlist}
-                      onToggleFavorite={(m) => library.toggleFavorite(m)}
-                    />
-                  );
-                })}
-              </div>
+              <PinterestMasonryGrid
+                items={searchResults.map((movie) => ({ movie }))}
+                watchlistMap={watchlistMap}
+                libraryMap={libraryMap}
+                onOpenDetail={handleOpenDetail}
+                onToggleWatchlist={handleToggleWatchlist}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+              />
             )}
           </section>
         )}
@@ -869,7 +857,7 @@ function DiscoverContent() {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card cinema-surface-soft border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset Filters
@@ -890,13 +878,17 @@ function DiscoverContent() {
             )}
 
             {isLoadingFilters ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
-                {Array.from({ length: 12 }).map((_, idx) => (
-                  <div key={idx} className="aspect-[4/5] rounded-[26px] bg-elevated animate-pulse" />
-                ))}
-              </div>
+              <PinterestMasonryGrid
+                items={[]}
+                isLoading={true}
+                watchlistMap={watchlistMap}
+                libraryMap={libraryMap}
+                onOpenDetail={handleOpenDetail}
+                onToggleWatchlist={handleToggleWatchlist}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+              />
             ) : filteredMovies.length === 0 ? (
-              <div className="rounded-[28px] bg-card cinema-surface-soft border-0 p-10 text-center space-y-3">
+              <div className="rounded-3xl bg-card/75 border-0 p-10 text-center space-y-3">
                 <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
                 <p className="text-sm text-muted-foreground">
                   No films matched those combined filters. Try widening the year or rating floor.
@@ -910,25 +902,14 @@ function DiscoverContent() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
-                {filteredMovies.map((movie, idx) => {
-                  const id = movie.tmdb_id || movie.id;
-                  return (
-                    <MoviePosterCard
-                      key={id}
-                      movie={movie}
-                      variant="grid"
-                      shape="squircle"
-                      index={idx}
-                      isWatchlist={Boolean(watchlistMap[id])}
-                      isFavorite={Boolean(libraryMap[id]?.is_favorite)}
-                      onOpenDetail={handleOpenDetail}
-                      onToggleWatchlist={handleToggleWatchlist}
-                      onToggleFavorite={(m) => library.toggleFavorite(m)}
-                    />
-                  );
-                })}
-              </div>
+              <PinterestMasonryGrid
+                items={filteredMovies.map((movie) => ({ movie }))}
+                watchlistMap={watchlistMap}
+                libraryMap={libraryMap}
+                onOpenDetail={handleOpenDetail}
+                onToggleWatchlist={handleToggleWatchlist}
+                onToggleFavorite={(m) => library.toggleFavorite(m)}
+              />
             )}
           </section>
         )}
@@ -939,7 +920,7 @@ function DiscoverContent() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
               <div className="space-y-1">
                 <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-                  Atlas Curation
+                  Curated Moodboard
                 </p>
                 <h2 className="font-heading text-xl font-semibold text-foreground">
                   {activeCategoryDef.label}
@@ -951,7 +932,7 @@ function DiscoverContent() {
               <button
                 type="button"
                 onClick={() => handleSelectCategory("all")}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card cinema-surface-soft border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All Index</span>
@@ -971,39 +952,24 @@ function DiscoverContent() {
               </div>
             )}
 
-            {isLoadingCategory ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
-                {Array.from({ length: 12 }).map((_, idx) => (
-                  <div key={idx} className="aspect-[4/5] rounded-[26px] bg-elevated animate-pulse" />
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
-                {categoryMovies.map((movie, idx) => {
-                  const id = movie.tmdb_id || movie.id;
-                  return (
-                    <MoviePosterCard
-                      key={id}
-                      movie={movie}
-                      variant="grid"
-                      shape="arch"
-                      index={idx}
-                      isWatchlist={Boolean(watchlistMap[id])}
-                      isFavorite={Boolean(libraryMap[id]?.is_favorite)}
-                      onOpenDetail={handleOpenDetail}
-                      onToggleWatchlist={handleToggleWatchlist}
-                      onToggleFavorite={(m) => library.toggleFavorite(m)}
-                    />
-                  );
-                })}
-              </div>
-            )}
+            <PinterestMasonryGrid
+              items={categoryMovies.map((movie) => ({
+                movie,
+                kicker: activeCategoryDef.label,
+              }))}
+              isLoading={isLoadingCategory}
+              watchlistMap={watchlistMap}
+              libraryMap={libraryMap}
+              onOpenDetail={handleOpenDetail}
+              onToggleWatchlist={handleToggleWatchlist}
+              onToggleFavorite={(m) => library.toggleFavorite(m)}
+            />
           </section>
         )}
 
-        {/* DEFAULT DISCOVER ATLAS */}
+        {/* DEFAULT DISCOVER PINTEREST BOARD */}
         {!showSearchView && !showFiltersView && !showCategoryView && (
-          <div className="space-y-12">
+          <div className="space-y-8">
             {sectionsError && (
               <div className="rounded-2xl bg-amber-500/10 border-0 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-700 dark:text-amber-200">
                 <span>{sectionsError}</span>
@@ -1018,137 +984,28 @@ function DiscoverContent() {
               </div>
             )}
 
-            {/* 1. Editorial Conversation Spotlight */}
-            <TheCurrentConversation
-              movies={trendingMovies}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            {/* 2. Conditional Personal Memory Rail (Never fabricated for guests) */}
-            {personalizedAnchor && personalizedRecs.length > 0 && (
-              <AtlasPosterRail
-                kicker="From Your Film Memory"
-                title={`Because You Watched ${personalizedAnchor.title}`}
-                subtitle="Titles sharing emotional register, craft, or thematic DNA."
-                movies={personalizedRecs}
-                shape="arch"
-                prioritize
-                onOpenDetail={handleOpenDetail}
-                onToggleWatchlist={handleToggleWatchlist}
-                onToggleFavorite={(m) => library.toggleFavorite(m)}
-                watchlistMap={watchlistMap}
-                libraryMap={libraryMap}
-              />
-            )}
-
-            {/* 3. Trending Across Cinema — Sculptural 3D Circular Discs */}
-            <AtlasPosterRail
-              kicker="Global Pulse"
-              title="Trending Across Cinema"
-              subtitle="The titles audiences and critics are revisiting this week."
-              movies={trendingMovies.length > 6 ? trendingMovies.slice(3) : trendingMovies}
-              shape="circle"
+            <DefaultDiscoverPinterestBoard
+              personalizedAnchor={personalizedAnchor}
+              personalizedRecs={personalizedRecs}
+              trendingMovies={trendingMovies}
+              acclaimedMovies={acclaimedMovies}
+              hiddenGemsMovies={hiddenGemsMovies}
+              indianMovies={indianMovies}
+              indianLang={indianLang}
+              onSelectIndianLang={handleSelectIndianLang}
+              beyondMovies={beyondMovies}
+              beyondSubtitle={beyondConfig.subtitle}
+              sciFiMovies={sciFiMovies}
+              adrenalineMovies={adrenalineMovies}
+              comingSoonMovies={comingSoonMovies}
               isLoading={isLoadingSections}
-              prioritize={!personalizedAnchor || personalizedRecs.length === 0}
+              isLoadingIndian={isLoadingIndian}
+              watchlistMap={watchlistMap}
+              libraryMap={libraryMap}
               onOpenDetail={handleOpenDetail}
               onToggleWatchlist={handleToggleWatchlist}
               onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            {/* 4. Interactive Indian Cinema Spotlight */}
-            <IndianCinemaShowcase
-              movies={indianMovies}
-              activeLang={indianLang}
-              onSelectLang={handleSelectIndianLang}
-              isLoading={isLoadingSections || isLoadingIndian}
-              onSeeAll={() => handleSelectCategory("indian_cinema")}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            {/* 5. Hidden Gems Editorial Cards */}
-            <HiddenGemsIndex
-              movies={hiddenGemsMovies}
-              isLoading={isLoadingSections}
-              onSeeAll={() => handleSelectCategory("hidden_gems")}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            {/* 6. Critically Acclaimed Ledger */}
-            <CriticallyAcclaimedLedger
-              movies={acclaimedMovies}
-              isLoading={isLoadingSections}
-              onSeeAll={() => handleSelectCategory("critically_acclaimed")}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            {/* 7. Beyond Your Usual Genres (Notched Collector Plates) */}
-            <AtlasPosterRail
-              kicker="Contrast Lens"
-              title="Beyond Your Usual Genres"
-              subtitle={beyondConfig.subtitle}
-              movies={beyondMovies}
-              shape="notched"
-              isLoading={isLoadingSections}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            {/* 8. Genre Pair (Squircle Collector Cards) */}
-            <AtlasPosterRail
-              kicker="Speculative & Mythic"
-              title="Sci-Fi & Visionary Worlds"
-              movies={sciFiMovies}
-              shape="squircle"
-              isLoading={isLoadingSections}
-              onSeeAll={() => handleSelectCategory("sci_fi")}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            <AtlasPosterRail
-              kicker="High Velocity"
-              title="The Adrenaline Rush"
-              movies={adrenalineMovies}
-              shape="arch"
-              isLoading={isLoadingSections}
-              onSeeAll={() => handleSelectCategory("adrenaline")}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              onToggleFavorite={(m) => library.toggleFavorite(m)}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-            />
-
-            {/* 9. Theatrical Release Calendar */}
-            <ComingSoonStrip
-              movies={comingSoonMovies}
-              onOpenDetail={handleOpenDetail}
-              onToggleWatchlist={handleToggleWatchlist}
-              watchlistMap={watchlistMap}
+              onSelectCategory={handleSelectCategory}
             />
           </div>
         )}

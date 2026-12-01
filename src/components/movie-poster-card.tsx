@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Bookmark, Check, CheckCircle2, Eye, Film, Heart, Plus, Star } from "lucide-react";
 import { useLibrary } from "@/lib/library-store";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
-import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
 
@@ -219,14 +218,8 @@ export function MoviePosterCard({
     }
   };
 
-  const isCircle = shape === "circle";
-  const shapeFrameClasses: Record<MovieCardShape, string> = {
-    squircle: "aspect-[4/5] rounded-[26px]",
-    circle: "aspect-square rounded-full",
-    arch: "aspect-[3/4] cinema-arch-frame",
-    notched: "aspect-[4/5] cinema-notched-frame",
-    poster: "aspect-[2/3] rounded-[22px]",
-  };
+  // Normal 2:3 movie poster aspect across every variant & section (no circles/arches/notched crops)
+  const posterFrameClass = "aspect-[2/3] rounded-2xl";
 
   return (
     <article
@@ -237,33 +230,23 @@ export function MoviePosterCard({
         "group relative flex flex-col select-none cursor-pointer outline-none focus:outline-none focus-visible:outline-none",
         showActions ? "transition-all duration-300" : "",
         variant === "carousel"
-          ? isCircle
-            ? "w-[152px] sm:w-[172px] md:w-[186px] lg:w-[194px] shrink-0"
-            : editorialDashboard
-              ? "w-[150px] sm:w-[170px] md:w-[182px] lg:w-[190px] xl:w-[202px] shrink-0"
-              : "w-[158px] sm:w-[182px] md:w-[196px] shrink-0"
+          ? editorialDashboard
+            ? "w-[148px] sm:w-[168px] md:w-[180px] lg:w-[190px] xl:w-[200px] shrink-0"
+            : "w-[154px] sm:w-[176px] md:w-[190px] shrink-0"
           : "w-full",
         className
       )}
     >
-      {/* 1. Sculptural 3D Borderless Artwork Frame */}
-      <TiltCard3D
-        maxTilt={9}
-        hoverScale={1.03}
-        disabled={!showActions}
-        className={cn("w-full", isCircle && "cinema-shape-disc-shadow")}
+      {/* 1. Clean 2:3 Borderless Movie Poster Frame (Zero 3D Tilt) */}
+      <div
+        className={cn(
+          "relative w-full overflow-hidden bg-elevated border-0 transition-shadow duration-300",
+          posterFrameClass,
+          "shadow-[0_10px_28px_-8px_rgba(10,11,15,0.22)] dark:shadow-[0_14px_32px_-8px_rgba(0,0,0,0.58)]",
+          showActions &&
+            "group-hover:shadow-[0_20px_42px_-10px_rgba(0,0,0,0.55)]"
+        )}
       >
-        <div
-          className={cn(
-            "relative w-full overflow-hidden bg-elevated border-0 transition-shadow duration-300",
-            shapeFrameClasses[shape],
-            !isCircle &&
-              "shadow-[0_10px_28px_-6px_rgba(110,52,24,0.16)] dark:shadow-[0_14px_32px_-6px_rgba(0,0,0,0.52)]",
-            showActions &&
-              !isCircle &&
-              "group-hover:shadow-[0_24px_48px_-10px_rgba(232,78,39,0.22),0_12px_24px_-6px_rgba(110,52,24,0.18)]"
-          )}
-        >
           {posterUrl ? (
             <>
               {!isImageLoaded && (
@@ -324,12 +307,7 @@ export function MoviePosterCard({
           />
 
           {/* Verified External Rating Badge (IMDb / Letterboxd only; hidden when unavailable) */}
-          <div
-            className={cn(
-              "absolute z-10 flex items-center gap-1.5 pointer-events-none",
-              isCircle ? "bottom-3 inset-x-0 justify-center" : "top-2.5 left-2.5"
-            )}
-          >
+          <div className="absolute z-10 top-2.5 left-2.5 flex items-center gap-1.5 pointer-events-none">
             {imdbScore ? (
               <span
                 data-testid="card-rating-badge"
@@ -368,8 +346,7 @@ export function MoviePosterCard({
                 e.stopPropagation();
               }}
               className={cn(
-                "hidden md:flex items-center gap-1.5 absolute z-20 transition-opacity duration-200",
-                isCircle ? "top-3 inset-x-0 justify-center" : "top-2.5 right-2.5",
+                "hidden md:flex items-center gap-1.5 absolute top-2.5 right-2.5 z-20 transition-opacity duration-200",
                 activeWatchlist || activeFavorite
                   ? "opacity-100"
                   : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
@@ -434,27 +411,21 @@ export function MoviePosterCard({
             </div>
           )}
 
-          {!editorialDashboard && !isCircle && hasHoverMetadata && (
+          {!editorialDashboard && hasHoverMetadata && (
             <div className="hidden md:flex absolute inset-x-0 bottom-0 pt-6 pb-2.5 px-3 bg-gradient-to-t from-black/75 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none items-center justify-between text-[11px] font-medium text-white">
               {genreDisplay && <span className="truncate">{genreDisplay}</span>}
               {!genreDisplay && runtimeDisplay && <span className="text-white/80">{runtimeDisplay}</span>}
             </div>
           )}
         </div>
-      </TiltCard3D>
 
       {/* 2. Movie Information Outside Artwork */}
-      <div className={cn("mt-2.5 px-1 space-y-0.5 cursor-pointer", isCircle && "text-center")}>
+      <div className="mt-2.5 px-0.5 space-y-0.5 cursor-pointer">
         <h3 className="font-heading text-foreground font-semibold text-[13px] sm:text-sm tracking-[-0.01em] leading-snug transition-colors line-clamp-1 group-hover:text-primary">
           {movie.title}
         </h3>
 
-        <div
-          className={cn(
-            "flex items-center gap-2 text-xs font-sans font-medium tabular-nums text-muted-foreground",
-            isCircle ? "justify-center" : "justify-between"
-          )}
-        >
+        <div className="flex items-center justify-between gap-2 text-xs font-sans font-medium tabular-nums text-muted-foreground">
           <span className="shrink-0">{releaseYear || "—"}</span>
 
           <div className="flex items-center gap-1.5 min-w-0 truncate">

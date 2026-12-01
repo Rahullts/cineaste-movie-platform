@@ -1,108 +1,90 @@
 "use client";
 
-import * as React from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme-context";
 import {
-  CinematicDashboardIcon,
   CinematicDiscoverIcon,
   CinematicLibraryIcon,
   CinematicSettingsIcon,
 } from "@/components/icons/cinematic-icons";
-import { cn } from "@/lib/utils";
-import { useTheme } from "@/lib/theme-context";
-
-interface NavButtonItem {
-  to: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string; size?: number | string }>;
-  matcher: (pathname: string) => boolean;
-}
 
 /**
- * Cineaste Floating Navigation — Icon-Only Circular Cinema Dock
- * Exact four destinations: Dashboard, Discover, My Library, Settings.
+ * Mobile / Compact Floating Bottom Icons (< md breakpoints).
+ * Matches top navigation: strictly 3 destinations (Discover, My Library, Settings)
+ * floating as individual separated circles — zero combined container bar or borders.
  */
-const NAV_BUTTONS: NavButtonItem[] = [
-  {
-    to: "/dashboard",
-    label: "Dashboard",
-    icon: CinematicDashboardIcon,
-    matcher: (p) => p === "/dashboard" || p === "/",
-  },
-  {
-    to: "/discover",
-    label: "Discover",
-    icon: CinematicDiscoverIcon,
-    matcher: (p) => p.startsWith("/discover"),
-  },
-  {
-    to: "/library",
-    label: "My Library",
-    icon: CinematicLibraryIcon,
-    matcher: (p) =>
-      p.startsWith("/library") ||
-      p.startsWith("/watchlist") ||
-      p === "/watched" ||
-      p === "/favorites" ||
-      p === "/collections",
-  },
-  {
-    to: "/settings",
-    label: "Settings",
-    icon: CinematicSettingsIcon,
-    matcher: (p) =>
-      p.startsWith("/settings") ||
-      p.startsWith("/profile") ||
-      p.startsWith("/billing") ||
-      p.startsWith("/admin"),
-  },
-];
-
 export function FloatingDock() {
-  const pathname = usePathname();
+  const pathname = usePathname() || "";
   const { resolvedTheme } = useTheme();
-  const isLight = resolvedTheme === "light";
+  const isLightMode = resolvedTheme === "light";
+
+  const isDiscoverActive =
+    pathname.startsWith("/discover") || pathname.startsWith("/movie");
+  const isLibraryActive = pathname.startsWith("/library");
+  const isSettingsActive =
+    pathname.startsWith("/settings") || pathname.startsWith("/preferences");
+
+  const navItems = [
+    {
+      label: "Discover",
+      href: "/discover",
+      active: isDiscoverActive,
+      icon: CinematicDiscoverIcon,
+    },
+    {
+      label: "My Library",
+      href: "/library",
+      active: isLibraryActive,
+      icon: CinematicLibraryIcon,
+    },
+    {
+      label: "Settings",
+      href: "/settings",
+      active: isSettingsActive,
+      icon: CinematicSettingsIcon,
+    },
+  ];
+
+  const floatSurfaceClass = isLightMode
+    ? "bg-white/92 text-foreground/80 hover:text-foreground shadow-[0_12px_28px_-6px_rgba(10,11,15,0.18)]"
+    : "bg-[#101118]/92 text-foreground/85 hover:text-foreground shadow-[0_14px_32px_-6px_rgba(0,0,0,0.75)]";
 
   return (
-    <nav
-      aria-label="Mobile Navigation"
-      style={{ bottom: "calc(0.85rem + env(safe-area-inset-bottom, 0px))" }}
-      className={cn(
-        "md:hidden fixed left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 rounded-full backdrop-blur-2xl",
-        isLight
-          ? "bg-white/90 border border-[#E2E5EE] shadow-[0_14px_38px_-6px_rgba(10,11,15,0.16)]"
-          : "bg-[#101118]/90 border border-[#1E1F2A] shadow-[0_16px_44px_rgba(0,0,0,0.75)]"
-      )}
-    >
-      {NAV_BUTTONS.map((item) => {
-        const Icon = item.icon;
-        const isActive = item.matcher(pathname);
-
-        return (
-          <Link
-            key={item.label}
-            href={item.to}
-            aria-label={item.label}
-            aria-current={isActive ? "page" : undefined}
-            data-active={isActive ? "true" : "false"}
-            className={cn(
-              "group relative h-11 w-11 rounded-full grid place-items-center transition-all duration-200 active:scale-95 cursor-pointer",
-              isActive
-                ? "bg-primary/15 text-primary shadow-sm"
-                : isLight
-                  ? "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  : "text-muted-foreground hover:bg-white/10 hover:text-foreground"
-            )}
-          >
-            <Icon size={19} className="shrink-0 transition-transform group-hover:scale-110" />
-
-            {isActive && (
-              <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary" />
-            )}
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="md:hidden fixed bottom-4 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
+      <nav
+        aria-label="Mobile Navigation"
+        className="pointer-events-auto flex items-center gap-4"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-label={item.label}
+              aria-current={item.active ? "page" : undefined}
+              title={item.label}
+              className={cn(
+                "relative flex items-center justify-center w-12 h-12 rounded-full backdrop-blur-xl border-0 transition-all duration-200 active:scale-90",
+                item.active
+                  ? "bg-primary text-primary-foreground shadow-[0_8px_22px_-4px_rgba(0,214,100,0.45)]"
+                  : floatSurfaceClass
+              )}
+            >
+              <Icon size={20} />
+              {item.active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary"
+                />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

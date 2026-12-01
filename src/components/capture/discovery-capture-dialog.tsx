@@ -355,7 +355,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                         }}
                         className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
                       >
-                        <div className="relative w-11 h-15 cinema-notched-frame overflow-hidden bg-card shrink-0">
+                        <div className="relative w-11 aspect-[2/3] rounded-lg overflow-hidden bg-card shrink-0">
                           {poster ? (
                             <Image src={poster} alt={cand.title} fill sizes="44px" loading="eager" className="object-cover" />
                           ) : (

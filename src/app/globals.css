@@ -331,20 +331,7 @@ input[type="range"].cineaste-range::-moz-range-thumb {
   padding-bottom: env(safe-area-inset-bottom, 1rem);
 }
 
-/* 3D GPU Depth & Borderless Sculptural Elevation */
-.cinema-3d-stage {
-  perspective: 1100px;
-}
-
-.cinema-3d-tilt {
-  transform-style: preserve-3d;
-  transition:
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
+/* Borderless Tonal Surface Helpers */
 .cinema-surface-soft {
   background-color: var(--surface);
   box-shadow: var(--cinema-shadow-sm);
@@ -353,28 +340,4 @@ input[type="range"].cineaste-range::-moz-range-thumb {
 .cinema-surface-float {
   background-color: var(--surface);
   box-shadow: var(--cinema-shadow-md);
-}
-
-.cinema-shape-disc-shadow {
-  filter: drop-shadow(0 16px 28px rgba(10, 11, 15, 0.18));
-}
-
-.dark .cinema-shape-disc-shadow {
-  filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.65));
-}
-
-/* Sculptural Editorial Frame Shapes (Arch & Collector Squircle) */
-.cinema-arch-frame {
-  border-radius: 9999px 9999px 26px 26px;
-}
-
-.cinema-notched-frame {
-  border-radius: 26px 8px 26px 26px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cinema-3d-tilt {
-    transform: none !important;
-    transition: box-shadow 180ms ease;
-  }
 }

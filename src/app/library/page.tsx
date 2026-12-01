@@ -31,7 +31,6 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import { BrandedSelect } from "@/components/ui/branded-select";
 import { MoviePosterCard, type MovieCardShape } from "@/components/movie-poster-card";
-import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import {
   WatchlistFilterTray,
   INITIAL_FILTER_STATE,
@@ -398,7 +397,7 @@ function LibraryContent() {
     options?: { allowStatusFilter?: boolean }
   ) => (
     <div className="space-y-3">
-      <div className="p-3 sm:p-4 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="py-1 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Left: Scoped Borderless Archive Search & Quick Filters */}
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -591,7 +590,7 @@ function LibraryContent() {
     </div>
   );
 
-  const renderPosterGrid = (items: Movie[], shape: MovieCardShape = "squircle") => (
+  const renderPosterGrid = (items: Movie[], shape: MovieCardShape = "poster") => (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5">
       {items.map((movie, idx) => {
         const mId = movie.tmdb_id || movie.id;
@@ -600,7 +599,7 @@ function LibraryContent() {
             key={mId}
             movie={movie}
             variant="grid"
-            shape={shape}
+            shape="poster"
             index={idx}
             isWatchlist={(movie.status || "want") === "want" || movie.status === "watching"}
             isWatched={movie.status === "watched"}
@@ -785,7 +784,7 @@ function LibraryContent() {
         {activeTab === "watchlist" && (
           <section className="space-y-5">
             {watchlistMovies.length > 0 && recentlyAddedMovies.length > 0 && (
-              <div className="rounded-[24px] bg-gradient-to-r from-secondary/80 via-card to-secondary/60 cinema-surface-soft border-0 overflow-hidden">
+              <div className="rounded-2xl bg-secondary/50 border-0 overflow-hidden">
                 <button
                   type="button"
                   aria-expanded={showRecentStrip}
@@ -813,35 +812,34 @@ function LibraryContent() {
                       const id = m.tmdb_id || m.id;
                       const posterUrl = getTmdbImageUrl(m.poster_path, "w185");
                       return (
-                        <TiltCard3D key={id} maxTilt={7} hoverScale={1.03} className="shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenMovieDetail(m)}
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-card shadow-sm border-0 hover:bg-secondary transition-colors cursor-pointer text-left max-w-[220px]"
-                          >
-                            <div className="w-9 aspect-[3/4] cinema-arch-frame overflow-hidden bg-elevated shrink-0">
-                              <ProxiedImage
-                                src={posterUrl}
-                                alt={m.title}
-                                loading="lazy"
-                                className="w-full h-full object-cover"
-                                fallback={
-                                  <div className="w-full h-full grid place-items-center text-muted-foreground">
-                                    <Film className="w-3 h-3 opacity-50" />
-                                  </div>
-                                }
-                              />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-medium text-foreground truncate">
-                                {m.title}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground tabular-nums">
-                                {formatYear(m.release_date) || "Film"}
-                              </p>
-                            </div>
-                          </button>
-                        </TiltCard3D>
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => handleOpenMovieDetail(m)}
+                          className="shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-card shadow-sm border-0 hover:bg-secondary transition-colors cursor-pointer text-left max-w-[220px]"
+                        >
+                          <div className="w-9 aspect-[2/3] rounded-lg overflow-hidden bg-elevated shrink-0">
+                            <ProxiedImage
+                              src={posterUrl}
+                              alt={m.title}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                              fallback={
+                                <div className="w-full h-full grid place-items-center text-muted-foreground">
+                                  <Film className="w-3 h-3 opacity-50" />
+                                </div>
+                              }
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-foreground truncate">
+                              {m.title}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              {formatYear(m.release_date) || "Film"}
+                            </p>
+                          </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -855,7 +853,7 @@ function LibraryContent() {
             {processedWatchlistMovies.length === 0 ? (
               renderEmptyArchive("watchlist", watchlistMovies.length > 0 && hasActiveFilters)
             ) : viewMode === "grid" ? (
-              renderPosterGrid(processedWatchlistMovies, "arch")
+              renderPosterGrid(processedWatchlistMovies, "poster")
             ) : viewMode === "list" ? (
               <WatchlistListView
                 items={processedWatchlistMovies}
@@ -884,7 +882,7 @@ function LibraryContent() {
             {processedWatchedMovies.length === 0 ? (
               renderEmptyArchive("watched", watchedMovies.length > 0 && hasActiveFilters)
             ) : viewMode === "grid" ? (
-              renderPosterGrid(processedWatchedMovies, "notched")
+              renderPosterGrid(processedWatchedMovies, "poster")
             ) : viewMode === "list" ? (
               <WatchlistListView
                 items={processedWatchedMovies}

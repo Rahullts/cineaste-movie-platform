@@ -100,7 +100,7 @@ export function CinematicWelcomeHero({
       <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14 pt-28 sm:pt-36">
         <div className="max-w-3xl space-y-4 sm:space-y-5">
           {/* Badge & Greeting */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00D664]/10 border border-[#00D664]/30 text-[#00D664] text-[11px] font-medium tracking-wider shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00D664]/15 text-[#00D664] text-[11px] font-medium tracking-wider shadow-sm">
             <Clapperboard className="w-3.5 h-3.5 shrink-0" />
             <span>
               {greeting}, {displayName} &bull; Personal Cinema Vault
@@ -133,7 +133,7 @@ export function CinematicWelcomeHero({
             <button
               type="button"
               onClick={handleTrendingClick}
-              className="h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 hover:border-white/30 text-white font-heading font-semibold text-xs sm:text-sm tracking-wider inline-flex items-center gap-2 transition active:scale-[0.98] cursor-pointer backdrop-blur-md"
+              className="h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-white/10 hover:bg-white/15 border-0 text-white font-heading font-semibold text-xs sm:text-sm tracking-wider inline-flex items-center gap-2 transition active:scale-[0.98] cursor-pointer backdrop-blur-md"
             >
               <TrendingUp className="w-4 h-4 text-[#00D664]" />
               <span>Explore Trending</span>
@@ -142,15 +142,15 @@ export function CinematicWelcomeHero({
 
           {/* Feature Highlights Pills */}
           <div className="pt-3 sm:pt-4 flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-[#808394]">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5">
               <Bookmark className="w-3 h-3 text-[#00D664]" />
               <span>Curate Watchlist</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5">
               <Eye className="w-3 h-3 text-[#00D664]" />
               <span>Track Screenings & Ratings</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5">
               <Film className="w-3 h-3 text-[#00D664]" />
               <span>Personalized Recommendations</span>
             </span>
