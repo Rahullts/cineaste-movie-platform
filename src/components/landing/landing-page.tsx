@@ -5,123 +5,108 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
-  Clapperboard,
   Compass,
   FileSpreadsheet,
-  Film,
   Globe2,
-  Layers,
+  Lock,
   Pause,
   Play,
-  ShieldCheck,
   Sparkles,
-  Star,
 } from "lucide-react";
 import { CineasteLogo } from "@/components/ui/cineaste-logo";
 import { useUser } from "@/lib/user-context";
 import { AuthModal } from "@/components/auth/auth-modal";
 import {
-  Hero3DStage,
+  CinemaWebGLStage,
+  WEBGL_HERO_FILMS,
+  type SculptureMode,
+} from "./cinema-webgl-stage";
+import {
   InteractiveColorPetalShowcase,
-  SHOWCASE_FILMS,
   SpotlightHost,
   Tilt3DCard,
 } from "./interactive-3d-showcase";
 import "./landing-scroll.css";
 
-const LOST_REEL_PAINS = [
+const ARCHITECTURAL_CHAPTERS = [
   {
-    code: "01",
-    source: "Reels, Shorts & Video Essays",
-    pain: "That 2-minute breakdown of a cult noir thriller vanishes three scrolls later beneath unrelated clips.",
-    petalTint: "from-emerald-400 to-cyan-400",
-    badgeText: "Saved in Instagram / YouTube",
-    animClass: "landing-slab-3d-left",
+    code: "01 // FLEETING REELS & VIDEO ESSAYS",
+    title: "Your best recommendations shouldn't vanish two scrolls later.",
+    desc: "Paste any Instagram reel, YouTube video essay, or friend recommendation straight into Cineaste. Live TMDB matching verifies the exact film before adding it cleanly—never twice.",
+    tag: "Deduplicated Capture",
+    anim: "landing-slab-daylight-a",
   },
   {
-    code: "02",
-    source: "Camera Roll Title Screenshots",
-    pain: "Unsearchable title cards sitting inside four thousand photos when Friday movie night actually starts.",
-    petalTint: "from-violet-400 to-fuchsia-400",
-    badgeText: "Lost in Photos App",
-    animClass: "landing-slab-3d",
+    code: "02 // CAMERA ROLL SCREENSHOTS",
+    title: "Stop hunting through four thousand photos on Friday night.",
+    desc: "Convert forgotten screenshots and scattered notes into a calm personal archive sorted by runtime, release decade, language, and personal mood.",
+    tag: "Instant Triage",
+    anim: "landing-slab-daylight-b",
   },
   {
-    code: "03",
-    source: "Scattered Chats & Group Threads",
-    pain: "Must-watch Indian, Korean, and arthouse tips split across WhatsApp, DMs, and half-open browser tabs.",
-    petalTint: "from-amber-400 to-rose-400",
-    badgeText: "Fragmented Notes",
-    animClass: "landing-slab-3d-right",
+    code: "03 // UNIFIED PRIVATE FILM MEMORY",
+    title: "Keep every screening date, candid thought, and personal score.",
+    desc: "Rate 1–10 on your own scale, browse your historical Timeline, and get transparent Watch Next recommendations computed strictly from what you loved.",
+    tag: "Zero Fake Stats",
+    anim: "landing-slab-daylight-a",
   },
 ];
 
 const VAULT_MODES = [
   {
-    id: "watchlist",
+    num: "01",
     label: "Watchlist Queue",
-    badge: "Two-Column Command",
-    headline: "Zero duplicate saves. Instant screening triage.",
-    points: [
-      "Deduplicated TMDB matching when you paste links or film titles",
-      "Fast 1-click transition from queued film to logged screening",
-      "Synced securely per account with Supabase Row-Level Security",
-    ],
-    accentClass: "text-[#00D878]",
-    floatingTag: "Watchlist • 0 Duplicates",
-    floatingStat: "12 Queued • TMDB Verified",
+    title: "Two-column screening triage.",
+    desc: "Clean grid and tabular views synced directly with private PostgreSQL persistence.",
+    highlight: "Queue • 0 Duplicates",
+    note: "\"Every title verified live before touching your list.\"",
   },
   {
-    id: "diary",
-    label: "Movie Diary",
-    badge: "Chronological Memory",
-    headline: "Your screening timeline, notes & honest 1–10 ratings.",
-    points: [
-      "Log exact watched dates, rewatch milestones, and candid notes",
-      "Real hours-watched math & top director stats with zero fake numbers",
-      "Seamless Letterboxd watched.csv and ratings.csv import support",
-    ],
-    accentClass: "text-[#38BDF8]",
-    floatingTag: "Screening Log • 9.4 ★",
-    floatingStat: "Personal Scale • Honest Notes",
+    num: "02",
+    label: "Screening Diary",
+    title: "Chronological personal cinema memory.",
+    desc: "Record watched dates, rewatches, candid screening notes, and real runtime hours.",
+    highlight: "9.4 ★ • IMAX Log",
+    note: "\"Honest reflections isolated privately per account.\"",
   },
   {
-    id: "collections",
+    num: "03",
     label: "Curated Shelves",
-    badge: "Mood Architecture",
-    headline: "Organize midnight noir, comfort rewatches & festival runs.",
-    points: [
-      "Unlimited custom themed collections backed in cloud PostgreSQL",
-      "Group films across regional Indian & global waves cleanly",
-      "Command Palette quick navigation across every saved title",
-    ],
-    accentClass: "text-[#A855F7]",
-    floatingTag: "Curated Shelf • Cloud Sync",
-    floatingStat: "Global + Regional Shelves",
+    title: "Build atmospheric mood collections.",
+    desc: "Organize midnight thrillers, architectural sci-fi, or Tamil & Malayalam classics.",
+    highlight: "Cloud Synced • RLS",
+    note: "\"Instant command palette jump across all shelves.\"",
+  },
+  {
+    num: "04",
+    label: "Letterboxd Import",
+    title: "One-minute CSV migration.",
+    desc: "Drop watched.csv, ratings.csv, or watchlist.csv into My Library after signing in.",
+    highlight: "watched • ratings • lists",
+    note: "\"Bring years of cinema logs seamlessly.\"",
   },
 ];
 
-const CINEMA_LANGUAGES = [
-  { name: "Tamil Cinema", dot: "bg-emerald-400" },
-  { name: "Malayalam New Wave", dot: "bg-cyan-400" },
-  { name: "Telugu Epics", dot: "bg-amber-400" },
-  { name: "Kannada Cinema", dot: "bg-rose-400" },
-  { name: "Hindi Classics", dot: "bg-violet-400" },
-  { name: "Bengali & Marathi", dot: "bg-emerald-300" },
-  { name: "Korean Thrillers", dot: "bg-sky-400" },
-  { name: "Japanese Animation", dot: "bg-fuchsia-400" },
-  { name: "French Arthouse", dot: "bg-amber-300" },
-  { name: "Spanish & Latin Noir", dot: "bg-rose-300" },
-  { name: "Global Independent", dot: "bg-white" },
+const CINEMA_WAVES = [
+  { name: "Tamil New Wave", style: "font-cinematic italic text-2xl sm:text-3xl text-white" },
+  { name: "Malayalam Cinema", style: "font-heading font-light text-lg sm:text-xl text-white/75" },
+  { name: "Korean Thrillers", style: "font-cinematic italic text-2xl sm:text-3xl text-sky-300" },
+  { name: "Telugu Epics", style: "font-heading font-light text-lg sm:text-xl text-white/75" },
+  { name: "French Arthouse", style: "font-cinematic italic text-2xl sm:text-3xl text-violet-300" },
+  { name: "Japanese Anime", style: "font-heading font-light text-lg sm:text-xl text-white/75" },
+  { name: "Hindi Classics", style: "font-cinematic italic text-2xl sm:text-3xl text-amber-200" },
+  { name: "Bengali & Marathi", style: "font-heading font-light text-lg sm:text-xl text-white/75" },
 ];
 
 export function LandingPage() {
   const router = useRouter();
   const { isAuthenticated, isLoaded } = useUser();
+  const [sculptureMode, setSculptureMode] = React.useState<SculptureMode>("helix");
   const [authModalOpen, setAuthModalOpen] = React.useState(false);
   const [authMode, setAuthMode] = React.useState<"signin" | "signup">("signup");
-  const [activeVaultTab, setActiveVaultTab] = React.useState(0);
+  const [activeVaultIdx, setActiveVaultIdx] = React.useState(0);
   const [marqueePaused, setMarqueePaused] = React.useState(false);
   const progressBarRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -131,7 +116,7 @@ export function LandingPage() {
     }
   }, [isLoaded, isAuthenticated, router]);
 
-  // Progressive fallback for scroll progress indicator when CSS scroll() timeline is unsupported
+  // Progressive fallback for scroll progress indicator (MWG scroll-progress-indicator)
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     const supportsNative =
@@ -146,10 +131,7 @@ export function LandingPage() {
       rafPending = false;
       const el = progressBarRef.current;
       if (!el) return;
-      const scrollable = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight
-      );
+      const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const pct = Math.max(0, Math.min(1, (window.scrollY || 0) / scrollable));
       el.style.transform = `scaleX(${pct.toFixed(4)})`;
     };
@@ -160,7 +142,6 @@ export function LandingPage() {
         window.requestAnimationFrame(updateProgress);
       }
     };
-
     updateProgress();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -171,60 +152,61 @@ export function LandingPage() {
     setAuthModalOpen(true);
   };
 
-  const activeVault = VAULT_MODES[activeVaultTab] || VAULT_MODES[0];
+  const activeVault = VAULT_MODES[activeVaultIdx] || VAULT_MODES[0];
 
   return (
-    <div className="landing-root min-h-screen relative selection:bg-[#00D878] selection:text-black">
-      {/* Scroll-Driven Spectral Progress Bar */}
+    <div className="landing-root min-h-screen relative selection:bg-sky-300 selection:text-black">
+      {/* Iridescent Top Scroll Progress Hairline */}
       <div ref={progressBarRef} className="landing-scroll-progress" aria-hidden="true" />
 
-      {/* Floating Glassmorphic Pill Header */}
-      <header className="sticky top-0 z-40 px-3 sm:px-6 lg:px-10 pt-3 pointer-events-none">
-        <div className="max-w-7xl mx-auto pointer-events-auto rounded-full bg-[#090B12]/[0.92] backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_20px_50px_-15px_rgba(0,0,0,0.85)] px-3.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
+      {/* ================================================================
+          FULL-WIDTH ARCHITECTURAL HEADER (Minimalist Edge-to-Edge Translucent)
+         ================================================================ */}
+      <header className="sticky top-0 z-40 w-full bg-[#050509]/[0.88] backdrop-blur-2xl border-b border-white/[0.08]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <Link href="/" className="shrink-0 focus:outline-none">
-              <CineasteLogo size={24} showWordmark={true} forceLightWordmark={true} />
+              <CineasteLogo size={23} showWordmark={true} forceLightWordmark={true} />
             </Link>
-            <span className="hidden lg:inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/[0.08] text-[11px] font-medium text-white/75 whitespace-nowrap">
-              3D Spatial Film Vault
+            <span className="hidden lg:inline-block h-3.5 w-px bg-white/15" aria-hidden="true" />
+            <span className="hidden lg:inline-block font-mono text-[10px] uppercase tracking-[0.22em] text-white/45 whitespace-nowrap">
+              Archive Edition • Spatial 3D
             </span>
           </div>
 
           <nav
-            aria-label="Landing navigation"
-            className="hidden md:flex items-center gap-5 lg:gap-7 text-xs lg:text-sm font-medium text-white/75"
+            aria-label="Primary landing sections"
+            className="hidden md:flex items-center gap-7 text-xs font-medium tracking-wide text-white/70"
           >
-            <a href="#why-cineaste" className="hover:text-white transition-colors whitespace-nowrap">
-              3D Story
+            <a href="#why-cineaste" className="hover:text-white transition-colors">
+              01. Clarity
             </a>
-            <a href="#color-petals" className="hover:text-white transition-colors whitespace-nowrap">
-              Vibe Petals
+            <a href="#color-petals" className="hover:text-white transition-colors">
+              02. Spectrum
             </a>
-            <a href="#vault-bento" className="hover:text-white transition-colors whitespace-nowrap">
-              Your Vault
+            <a href="#vault-bento" className="hover:text-white transition-colors">
+              03. Atelier
             </a>
-            <Link
-              href="/discover"
-              className="text-[#00D878] hover:text-white transition-colors whitespace-nowrap"
-            >
-              Live Index
+            <Link href="/discover" className="hover:text-sky-300 transition-colors inline-flex items-center gap-1">
+              <span>Catalog</span>
+              <ArrowUpRight className="w-3 h-3" />
             </Link>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => launchAuth("signin")}
-              className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold text-white/85 hover:text-white hover:bg-white/[0.08] transition cursor-pointer whitespace-nowrap"
+              className="min-h-[40px] px-3.5 sm:px-4 rounded-full text-xs font-semibold text-white/85 hover:text-white hover:bg-white/[0.08] transition cursor-pointer whitespace-nowrap"
             >
-              Log In
+              Sign In
             </button>
             <button
               type="button"
               onClick={() => launchAuth("signup")}
-              className="min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-5 rounded-full bg-white hover:bg-[#00D878] text-[#090D16] text-xs sm:text-sm font-bold shadow-[0_8px_24px_-6px_rgba(255,255,255,0.4)] transition cursor-pointer whitespace-nowrap"
+              className="min-h-[40px] px-4 sm:px-5 rounded-full landing-white-pill text-xs font-bold hover:scale-[1.02] transition cursor-pointer whitespace-nowrap"
             >
-              Get Started
+              Enter Vault
             </button>
           </div>
         </div>
@@ -232,67 +214,80 @@ export function LandingPage() {
 
       <main>
         {/* ================================================================
-            SCREEN 3 / ACT I — HERO 3D SPATIAL STAGE + MONUMENTAL DEPTH TYPE
+            ACT I — FULL-BLEED THREE.JS WEBGL 3D HERO (NO RECTANGULAR BOXES!)
            ================================================================ */}
         <section
           id="hero-stage"
-          className="relative landing-petal-stage pt-6 sm:pt-8 lg:pt-11 pb-14 sm:pb-20"
+          className="relative landing-petal-stage min-h-[calc(100vh-4rem)] flex items-center overflow-hidden py-10 lg:py-0"
         >
-          {/* Floating Atmospheric Color Petals */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <div className="landing-color-petal landing-petal-petal landing-float-ambient absolute -top-24 -left-24 w-[420px] h-[420px] opacity-80" />
-            <div className="landing-color-petal landing-petal-spectrum-a landing-float-ambient-alt absolute top-12 left-1/3 w-[520px] h-[340px] opacity-55" />
-            <div className="landing-giant-type hidden xl:block absolute top-14 -left-8 text-[9.5rem] opacity-40">
-              CINEASTE
-            </div>
+          {/* Background Luminous Chromatic Color Petals */}
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            <div className="landing-color-petal landing-petal-iridescent landing-float-ambient absolute -top-24 right-1/4 w-[520px] h-[520px] opacity-65" />
+            <div className="landing-color-petal landing-petal-iridescent landing-float-ambient-alt absolute -bottom-32 -left-20 w-[420px] h-[420px] opacity-40" />
           </div>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-9 items-center">
-            {/* Hero Left Copy & Eager Conversion CTAs */}
-            <div className="lg:col-span-5 space-y-5 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B0F1A]/85 backdrop-blur-xl text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
-                <Clapperboard className="w-3.5 h-3.5 text-[#00D878]" />
-                <span>Personal Cinema Memory • Reimagined in 3D</span>
+          {/* Right Full-Bleed Real-Time Three.js WebGL 3D Cinema Stage */}
+          <div className="hidden lg:block lg:absolute lg:inset-y-0 lg:right-0 lg:w-[60%] z-0">
+            <CinemaWebGLStage
+              mode={sculptureMode}
+              onModeChange={setSculptureMode}
+              className="w-full h-full"
+            />
+            {/* Soft Left Feather Blending WebGL Seamlessly Behind Foreground Typography */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-44 bg-gradient-to-r from-[#050509] via-[#050509]/70 to-transparent"
+            />
+          </div>
+
+          {/* Foreground Editorial Luxury Display Hero Content */}
+          <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12">
+            <div className="max-w-2xl space-y-6 lg:space-y-7">
+              <div className="font-mono text-[11px] uppercase tracking-[0.26em] text-sky-300/90 flex items-center gap-2">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#00D878]" />
+                <span>00 // Personal Cinema Memory</span>
               </div>
 
               <h1
-                className="font-heading font-extrabold tracking-[-0.035em] leading-[1.03] text-white"
-                style={{ fontSize: "clamp(2.35rem, 1.45rem + 3.1vw, 4.15rem)" }}
+                className="text-white leading-[0.98]"
+                style={{ fontSize: "clamp(2.85rem, 2.1rem + 3.4vw, 5.15rem)" }}
               >
-                Every Frame You Love.{" "}
-                <span className="bg-gradient-to-r from-[#00D878] via-[#7CE8FF] to-[#FFFFFF] bg-clip-text text-transparent">
-                  Held in Living Light.
+                <span className="block font-heading font-light tracking-[-0.04em]">
+                  Every Frame
+                </span>
+                <span className="block font-cinematic italic font-medium tracking-[-0.02em] bg-gradient-to-r from-white via-sky-200 to-violet-300 bg-clip-text text-transparent">
+                  Held in Living 3D Light.
                 </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-[#C4C9D8] leading-relaxed max-w-[54ch] mx-auto lg:mx-0">
-                Turn fleeting Instagram reels, screenshots, YouTube essays, and midnight tips into an
-                interactive spatial movie vault—with explainable taste intelligence, regional Indian
-                &amp; world cinema discovery, and instant Letterboxd sync.
+              <p className="font-editorial text-lg sm:text-xl text-white/75 leading-relaxed max-w-[46ch]">
+                Your quiet second brain for cinema—transform scattered reels, midnight screenshots,
+                and video essays into an enduring archive with{" "}
+                <em className="text-white">real-time 3D spatial exploration</em>.
               </p>
 
-              {/* Eager Pre-Login CTA Row */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+              {/* Magnetic Conversion CTAs */}
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
                 <button
                   type="button"
                   onClick={() => launchAuth("signup")}
-                  className="min-h-[48px] px-6 sm:px-7 rounded-full bg-[#00D878] hover:bg-[#00EB84] text-[#050806] font-heading text-sm font-bold inline-flex items-center gap-2 shadow-[0_18px_40px_-10px_rgba(0,216,120,0.55)] transition cursor-pointer"
+                  className="min-h-[50px] px-7 rounded-full landing-white-pill text-sm font-bold inline-flex items-center gap-2 hover:scale-[1.03] transition cursor-pointer"
                 >
-                  <span>Start Your Free Vault</span>
+                  <span>Start Your Vault — Free</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => launchAuth("signin")}
-                  className="min-h-[48px] px-6 rounded-full landing-white-3d text-sm font-bold inline-flex items-center gap-2 hover:scale-[1.02] transition cursor-pointer"
+                  className="min-h-[50px] px-6 rounded-full bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-xl text-white text-sm font-semibold inline-flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition cursor-pointer"
                 >
                   <span>Sign In</span>
                 </button>
 
                 <Link
                   href="/discover"
-                  className="min-h-[48px] px-4 rounded-full text-sm font-semibold text-white/80 hover:text-[#00D878] inline-flex items-center gap-1.5 transition"
+                  className="min-h-[50px] px-4 text-sm font-medium text-white/70 hover:text-sky-300 inline-flex items-center gap-1.5 transition"
                 >
                   <Compass className="w-4 h-4" />
                   <span>Explore Catalog</span>
@@ -300,198 +295,174 @@ export function LandingPage() {
               </div>
 
               {/* Clean Verification Signal Strip */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 pt-2 text-xs text-white/65">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-white/10 text-xs text-white/55">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#00D878]" />
-                  <span>Live TMDB + Indian Index</span>
+                  <span>TMDB Global + Indian Cinema</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>Zero Fabricated Stats</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Letterboxd CSV Sync</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#A855F7]" />
-                  <span>Private PostgreSQL Vault</span>
+                  <Lock className="w-3.5 h-3.5 text-violet-300" />
+                  <span>Private Row-Level Security</span>
                 </span>
               </div>
             </div>
 
-            {/* Hero Right Stage: Volumetric Dual-Shell 3D Crystal + Fanned Poster Deck */}
-            <div className="lg:col-span-7">
-              <Hero3DStage onLaunchAuth={launchAuth} />
+            {/* Mobile/Tablet Interactive Three.js WebGL Stage */}
+            <div className="lg:hidden mt-10 h-[360px] sm:h-[430px] w-full rounded-3xl overflow-hidden bg-black/30">
+              <CinemaWebGLStage
+                mode={sculptureMode}
+                onModeChange={setSculptureMode}
+                className="w-full h-full"
+              />
             </div>
           </div>
         </section>
 
         {/* ================================================================
-            SCREEN 2 & SCREEN 1 / ACT II — "3D WHITES" SCROLLYTELLING & SPLIT BRIDGE
+            ACT II — PURE DAYLIGHT "3D WHITES" STICKY EDITORIAL SCROLL CHAPTER
            ================================================================ */}
         <section
           id="why-cineaste"
-          className="relative py-20 sm:py-28 landing-petal-stage overflow-hidden"
+          className="relative landing-daylight-grid text-[#090B10] py-24 sm:py-32"
         >
-          {/* Scroll-Driven Color Petals & Monumental Parallax Wordmark behind 3D White Slabs */}
-          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div className="landing-color-petal landing-petal-bloom landing-petal-spectrum-a absolute top-12 -left-16 w-[440px] h-[440px] opacity-65" />
-            <div className="landing-color-petal landing-petal-bloom landing-petal-spectrum-b absolute bottom-8 -right-20 w-[460px] h-[400px] opacity-70" />
-            <div className="landing-giant-type landing-giant-parallax hidden lg:block absolute top-28 inset-x-0 text-center text-[10rem] opacity-45">
-              CAPTURE
+          {/* Pastel Watercolor Petals floating softly behind Pure White 3D Cards */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <div className="landing-petal-pastel landing-petal-bloom absolute top-16 left-1/4 w-[480px] h-[480px] opacity-65" />
+            <div className="landing-petal-pastel landing-petal-bloom absolute bottom-12 right-1/6 w-[440px] h-[380px] opacity-55" />
+            <div className="landing-giant-type-light hidden lg:block absolute top-12 right-8 text-[10rem]">
+              Clarity.
             </div>
           </div>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
-            {/* Editorial Floating Header with TDA-inspired telemetry marker */}
-            <div className="max-w-3xl mx-auto text-center space-y-4">
-              <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full landing-white-3d text-[11px] font-bold uppercase tracking-[0.18em]">
-                <Layers className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Act II • From Scroll Chaos To Sculpted Clarity</span>
-                <span className="font-mono text-slate-400">01/03</span>
-              </div>
-              <h2
-                className="font-heading font-extrabold tracking-tight text-white"
-                style={{ fontSize: "clamp(1.85rem, 1.3rem + 2.4vw, 3.2rem)" }}
-              >
-                Stop losing great cinema inside noisy feeds.
-              </h2>
-              <p className="text-sm sm:text-base text-white/75 max-w-[58ch] mx-auto">
-                Scroll down to watch every scattered movie tip unfold in 3D space—collapsing noisy
-                reels, screenshots, and chats into one crystal-clear vault.
+          <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            {/* STICKY PINNED EDITORIAL LEFT COLUMN (TDA / MachinaFusion Sticky Scroll Rhythm!) */}
+            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-500">
+                Act II • Sculpted In Daylight White
               </p>
-            </div>
 
-            {/* SCREEN 2: Three Staggered 3D White Architectural Slabs with Concave Edge Accents */}
-            <div className="landing-perspective grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
-              {LOST_REEL_PAINS.map((item, idx) => (
-                <div
-                  key={item.code}
-                  className={`flex rounded-[28px] overflow-hidden shadow-2xl ${item.animClass} ${
-                    idx === 1 ? "md:translate-y-4" : ""
-                  }`}
+              <h2
+                className="leading-[1.03] text-[#090B10]"
+                style={{ fontSize: "clamp(2.1rem, 1.5rem + 2.5vw, 3.6rem)" }}
+              >
+                <span className="block font-heading font-light tracking-[-0.03em]">
+                  No more great films
+                </span>
+                <span className="block font-cinematic italic font-medium">
+                  buried in your camera roll.
+                </span>
+              </h2>
+
+              <p className="font-editorial text-base sm:text-lg text-slate-600 leading-relaxed max-w-[44ch]">
+                Most discovery apps feed endless noise. Cineaste is an{" "}
+                <em className="text-[#090B10]">intentional vessel</em> for what actually moved you—before
+                you lose the link on movie night.
+              </p>
+
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => launchAuth("signup")}
+                  className="min-h-[48px] px-6 rounded-full bg-[#090B10] hover:bg-black text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-[0_18px_36px_-10px_rgba(9,11,16,0.4)] transition cursor-pointer"
                 >
-                  {/* Safe unmasked text body inside sculptural 3D porcelain white surface */}
-                  <div className="flex-1 landing-white-3d p-6 sm:p-7 flex flex-col justify-between gap-6">
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-mono text-xs font-bold tracking-widest text-slate-400">
-                          SIGNAL {item.code}
-                        </span>
-                        <span
-                          className={`inline-block w-9 h-3 rounded-full bg-gradient-to-r ${item.petalTint}`}
-                        />
-                      </div>
-                      <h3 className="font-heading text-xl font-bold text-[#090D16] leading-snug">
-                        {item.source}
-                      </h3>
-                      <p className="text-sm text-slate-600 leading-relaxed">{item.pain}</p>
-                    </div>
-
-                    <div className="pt-3 flex items-center justify-between text-xs font-semibold text-slate-500">
-                      <span>{item.badgeText}</span>
-                      <span className="text-emerald-700 font-bold">→ Captured cleanly</span>
-                    </div>
-                  </div>
-                  {/* Dedicated adjacent concave ticket cutout accent (MWG shaped-cutouts pattern) */}
-                  <div
-                    aria-hidden="true"
-                    className={`w-4 sm:w-5 bg-gradient-to-b ${item.petalTint} landing-notch-accent shrink-0`}
-                  />
-                </div>
-              ))}
+                  <span>Claim Your Quiet Vault</span>
+                  <ArrowRight className="w-4 h-4 text-[#00D878]" />
+                </button>
+              </div>
             </div>
 
-            {/* SCREEN 1: MachinaFusion-Inspired Porcelain White <-> Obsidian Split Convergence Slab */}
-            <div className="landing-slab-3d rounded-[34px] overflow-hidden shadow-[0_38px_84px_-20px_rgba(0,0,0,0.85)] grid grid-cols-1 lg:grid-cols-12">
-              {/* Left 7 Cols: Sculpted 3D White Editorial Half */}
-              <div className="lg:col-span-7 landing-white-3d p-6 sm:p-9 space-y-4 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                      <Sparkles className="w-4 h-4" />
-                      <span>One Unified Cineaste Vault</span>
+            {/* RIGHT COLUMN — STAGGERED 3D PORCELAIN CARDS UNFOLDING ON SCROLL */}
+            <div className="lg:col-span-7 landing-perspective space-y-8">
+              {ARCHITECTURAL_CHAPTERS.map((step) => (
+                <div
+                  key={step.code}
+                  className={`landing-ceramic-card ${step.anim} rounded-[30px] p-7 sm:p-9 space-y-4`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono text-[11px] font-semibold tracking-widest text-slate-400">
+                      {step.code}
                     </span>
-                    <span className="font-mono text-[11px] font-bold text-slate-400">0 duplicates</span>
+                    <span className="px-3 py-1 rounded-full bg-slate-900/[0.06] text-[11px] font-semibold text-slate-700">
+                      {step.tag}
+                    </span>
                   </div>
-                  <h3 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#090D16] tracking-tight">
-                    One paste verifies the exact TMDB film, stores it once, and remembers why you saved it.
+
+                  <h3 className="font-cinematic text-2xl sm:text-3xl font-semibold text-[#090B10] leading-tight">
+                    {step.title}
                   </h3>
-                  <p className="text-sm text-slate-600 max-w-[58ch]">
-                    No messy folders, no duplicate titles, and zero algorithmic clutter pushing ads over your own personal watchlist.
+
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    {step.desc}
                   </p>
                 </div>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => launchAuth("signup")}
-                    className="min-h-[48px] px-6 rounded-full bg-[#090D16] hover:bg-black text-white text-sm font-bold inline-flex items-center gap-2 shadow-xl transition cursor-pointer"
-                  >
-                    <span>Claim Your Vault</span>
-                    <ArrowRight className="w-4 h-4 text-[#00D878]" />
-                  </button>
-                </div>
-              </div>
+              ))}
 
-              {/* Right 5 Cols: Contrast Obsidian Glass Capture Simulation Half */}
-              <SpotlightHost className="lg:col-span-5 landing-glass-card p-6 sm:p-8 flex flex-col justify-between gap-5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#00D878]">
-                    <Film className="w-3.5 h-3.5" />
-                    <span>LIVE CAPTURE OUTPUT</span>
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-mono text-white/80">
-                    TMDB VERIFIED
-                  </span>
-                </div>
-
-                <div className="rounded-2xl bg-black/45 p-4 flex items-center gap-3.5 shadow-inner">
-                  <div className="w-14 h-20 rounded-xl overflow-hidden shrink-0 bg-[#121624] ring-1 ring-white/20">
+              {/* Daylight -> Nocturnal Convergence Card */}
+              <div className="landing-slab-daylight-b rounded-[32px] bg-[#090B12] text-white p-7 sm:p-9 shadow-[0_38px_80px_-20px_rgba(15,23,42,0.45)] flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-14 h-20 rounded-xl overflow-hidden shrink-0 ring-1 ring-white/25 bg-[#121624]">
                     <img
-                      src={SHOWCASE_FILMS[0].poster}
-                      alt={SHOWCASE_FILMS[0].title}
+                      src={WEBGL_HERO_FILMS[0].poster}
+                      alt={WEBGL_HERO_FILMS[0].title}
                       loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <p className="font-heading text-sm font-bold text-white truncate">
+                    <span className="inline-block font-mono text-[10px] uppercase tracking-widest text-[#00D878]">
+                      Verified Capture Match
+                    </span>
+                    <p className="font-cinematic text-2xl font-semibold text-white truncate">
                       Interstellar (2014)
                     </p>
-                    <p className="text-xs text-white/65 truncate">Source: Saved YouTube essay</p>
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#00D878]/20 text-[#00D878] text-[10px] font-bold">
-                      Queued in Watchlist • Synced
-                    </span>
+                    <p className="text-xs text-white/65 truncate">
+                      1 Paste → Watchlist Synced • 0 Duplicates
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-white/65">
-                  <span>Isolated PostgreSQL Storage</span>
-                  <Link href="/discover" className="text-white font-semibold hover:text-[#00D878] transition">
-                    Test in Catalog →
-                  </Link>
-                </div>
-              </SpotlightHost>
+                <Link
+                  href="/discover"
+                  className="shrink-0 min-h-[42px] px-5 rounded-full landing-white-pill text-xs font-bold inline-flex items-center gap-1.5 transition hover:scale-[1.02]"
+                >
+                  <span>Test Live Index</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
             </div>
           </div>
         </section>
 
         {/* ================================================================
-            SCREEN 4 / ACT III — COLOR-PETAL EXPLORER & 3D POP CAROUSEL
+            ACT III — COLOR-PETAL SPECTRUM & 3D POSTER MONOLITH TUNNEL
            ================================================================ */}
-        <section id="color-petals" className="relative py-20 sm:py-28">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-10">
-            <div className="max-w-2xl space-y-3">
-              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#00D878]">
-                <span>Act III • Color-Petal Mood Spectrum</span>
-              </span>
-              <h2
-                className="font-heading font-extrabold tracking-tight text-white"
-                style={{ fontSize: "clamp(1.8rem, 1.25rem + 2.2vw, 3rem)" }}
-              >
-                Pick a mood petal. Watch the cinema index shift live.
-              </h2>
-              <p className="text-sm sm:text-base text-white/70">
-                Scroll the 3D carousel shelf horizontally, test live AI Vibe discovery right here, or
-                click any color petal to shift the cinema spectrum.
+        <section id="color-petals" className="relative py-24 sm:py-32 overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="landing-giant-type hidden lg:block absolute top-14 right-10 text-[10rem]"
+          >
+            Spectrum.
+          </div>
+
+          <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-10">
+            <div className="max-w-2xl space-y-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-sky-300/85">
+                Act III • Live Discovery Tunnel
               </p>
+              <h2
+                className="text-white leading-[1.03]"
+                style={{ fontSize: "clamp(2.1rem, 1.5rem + 2.4vw, 3.5rem)" }}
+              >
+                <span className="font-heading font-light tracking-[-0.03em]">Taste by </span>
+                <span className="font-cinematic italic font-medium text-sky-200">
+                  Color &amp; Mood
+                </span>
+                <span className="font-heading font-light tracking-[-0.03em]">, never clickbait.</span>
+              </h2>
             </div>
 
             <InteractiveColorPetalShowcase onLaunchAuth={launchAuth} />
@@ -499,193 +470,121 @@ export function LandingPage() {
         </section>
 
         {/* ================================================================
-            SCREEN 5 / ACT IV — TILTABLE 3D VAULT BENTO & LANGUAGE RIBBON
+            ACT IV — EDITORIAL VAULT ATELIER & MULTILINGUAL CINEMA RIBBON
            ================================================================ */}
-        <section id="vault-bento" className="relative py-20 sm:py-28 landing-petal-stage">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <div className="landing-color-petal landing-petal-bloom landing-petal-petal absolute top-1/3 right-0 w-[440px] h-[440px] opacity-55" />
-          </div>
+        <section id="vault-bento" className="relative py-24 sm:py-32 border-t border-white/[0.06]">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              {/* Left 6 Cols: Architectural Hairline Selector Index */}
+              <div className="lg:col-span-6 space-y-4">
+                <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-white/45 pb-2">
+                  Act IV • Vault Architecture
+                </p>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div className="max-w-2xl space-y-3">
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#38BDF8]">
-                  ACT IV • ARCHITECTURE OF YOUR ARCHIVE
-                </span>
-                <h2
-                  className="font-heading font-extrabold tracking-tight text-white"
-                  style={{ fontSize: "clamp(1.75rem, 1.25rem + 2vw, 2.9rem)" }}
-                >
-                  Built for deep movie lovers, not doomscrolling feeds.
-                </h2>
-              </div>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#00D878] hover:text-white transition shrink-0"
-              >
-                <span>Open Dashboard Preview</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            {/* Asymmetric Bento Grid with Spotlight Rims & Tilted 3D Depth Planes */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Left 7 Cols: Interactive Vault + Tilted 3D Pop Layer */}
-              <SpotlightHost className="lg:col-span-7 landing-glass-card landing-card-rise-3d rounded-[30px] p-6 sm:p-8 flex flex-col justify-between gap-6">
-                <div className="space-y-5">
-                  <div className="flex flex-wrap gap-2">
-                    {VAULT_MODES.map((tab, idx) => {
-                      const active = idx === activeVaultTab;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setActiveVaultTab(idx)}
-                          className={`min-h-[38px] px-4 rounded-full text-xs font-bold transition cursor-pointer ${
-                            active
-                              ? "bg-white text-[#090D16] shadow-md"
-                              : "bg-white/[0.07] hover:bg-white/[0.14] text-white/80"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-2.5 pt-1">
-                    <span className={`text-xs font-bold uppercase tracking-wider ${activeVault.accentClass}`}>
-                      {activeVault.badge}
-                    </span>
-                    <h3 className="font-heading text-2xl sm:text-3xl font-bold text-white leading-tight">
-                      {activeVault.headline}
-                    </h3>
-                  </div>
-
-                  <ul className="space-y-3">
-                    {activeVault.points.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2.5 text-sm text-white/80">
-                        <CheckCircle2 className="w-4 h-4 text-[#00D878] shrink-0 mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Tilted 3D Perspective Mini UI Showcase popping off plane (3D Fashion/UI pin motif) */}
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-                  <Tilt3DCard
-                    maxTilt={6}
-                    className="rounded-2xl bg-black/50 p-3 pr-4 flex items-center gap-3.5 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.8)]"
-                  >
-                    <div className="flex -space-x-3">
-                      {SHOWCASE_FILMS.slice(0, 4).map((f) => (
-                        <div
-                          key={f.id}
-                          className="w-11 h-16 rounded-lg overflow-hidden shadow-lg ring-2 ring-white/25 bg-[#101320]"
-                        >
-                          <img
-                            src={f.poster}
-                            alt={f.title}
-                            loading="lazy"
-                            className="w-full h-full object-cover"
-                          />
+                <div className="divide-y divide-white/10 border-y border-white/10">
+                  {VAULT_MODES.map((item, idx) => {
+                    const active = idx === activeVaultIdx;
+                    return (
+                      <button
+                        key={item.num}
+                        type="button"
+                        onClick={() => setActiveVaultIdx(idx)}
+                        className="w-full py-5 text-left flex items-start justify-between gap-4 group cursor-pointer transition"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-3">
+                            <span className="font-mono text-xs text-white/40">{item.num}</span>
+                            <span
+                              className={`font-cinematic text-2xl sm:text-3xl transition-colors ${
+                                active ? "text-white font-semibold italic" : "text-white/55 group-hover:text-white/85"
+                              }`}
+                            >
+                              {item.label}
+                            </span>
+                          </div>
+                          {active && (
+                            <p className="text-sm text-white/65 pl-7 pt-1 max-w-[46ch] leading-relaxed">
+                              {item.desc}
+                            </p>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-[11px] font-bold text-[#00D878]">{activeVault.floatingTag}</p>
-                      <p className="text-xs font-semibold text-white">{activeVault.floatingStat}</p>
-                    </div>
-                  </Tilt3DCard>
-
-                  <button
-                    type="button"
-                    onClick={() => launchAuth("signup")}
-                    className="min-h-[42px] px-5 rounded-full bg-[#00D878] hover:bg-[#00EC84] text-[#050806] text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer"
-                  >
-                    <span>Start Building This Vault</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                        <ArrowRight
+                          className={`w-4 h-4 shrink-0 mt-2 transition-transform ${
+                            active ? "text-sky-300 translate-x-1" : "text-white/25 group-hover:text-white/60"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
-              </SpotlightHost>
+              </div>
 
-              {/* Right 5 Cols: 3D White Letterboxd Slab (with concave edge) + RLS Card */}
-              <div className="lg:col-span-5 flex flex-col gap-6">
-                <div className="flex-1 flex rounded-[30px] overflow-hidden shadow-2xl landing-slab-3d">
-                  <Tilt3DCard className="flex-1 landing-white-3d p-6 sm:p-7 flex flex-col justify-between gap-4">
+              {/* Right 6 Cols: Floating Tilted 3D Perspective Layer Preview */}
+              <div className="lg:col-span-6 landing-perspective">
+                <Tilt3DCard maxTilt={6}>
+                  <SpotlightHost className="landing-glass-card rounded-[34px] p-7 sm:p-10 space-y-8">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-mono uppercase tracking-widest text-sky-300">
+                        {activeVault.highlight}
+                      </span>
+                      <FileSpreadsheet className="w-4 h-4 text-white/45" />
+                    </div>
+
                     <div className="space-y-3">
-                      <div className="w-10 h-10 rounded-2xl bg-[#090D16] text-white grid place-items-center shadow-md">
-                        <FileSpreadsheet className="w-5 h-5 text-[#00D878]" />
-                      </div>
-                      <h3 className="font-heading text-xl font-extrabold text-[#090D16]">
-                        1-Minute Letterboxd Migration
+                      <h3 className="font-heading text-2xl sm:text-3xl font-light tracking-[-0.02em] text-white">
+                        {activeVault.title}
                       </h3>
-                      <p className="text-sm text-slate-600 leading-relaxed">
-                        Drop your full export history directly into My Library right after signing in:
+                      <p className="font-editorial italic text-lg text-white/70">
+                        {activeVault.note}
                       </p>
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {["watched.csv", "ratings.csv", "watchlist.csv"].map((csv) => (
-                          <span
-                            key={csv}
-                            className="px-2.5 py-0.5 rounded-full bg-emerald-600/10 text-emerald-800 font-mono text-[11px] font-bold"
+                    </div>
+
+                    {/* Floating 3D Poster & Badge Cluster */}
+                    <div className="flex items-center justify-between gap-4 pt-2">
+                      <div className="flex -space-x-3">
+                        {WEBGL_HERO_FILMS.slice(0, 4).map((f) => (
+                          <div
+                            key={f.id}
+                            className="w-12 h-[72px] rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/25 bg-[#0F1322]"
                           >
-                            {csv}
-                          </span>
+                            <img
+                              src={f.poster}
+                              alt={f.title}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
                         ))}
                       </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => launchAuth("signup")}
-                      className="self-start text-xs font-bold text-[#090D16] hover:text-emerald-700 inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Import after sign-up</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </Tilt3DCard>
-                  <div
-                    aria-hidden="true"
-                    className="w-4 bg-gradient-to-b from-emerald-400 to-cyan-400 landing-notch-accent shrink-0"
-                  />
-                </div>
 
-                <SpotlightHost className="landing-glass-card rounded-[30px] p-6 sm:p-7 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-2xl bg-[#00D878]/15 grid place-items-center text-[#00D878]">
-                      <ShieldCheck className="w-5 h-5" />
+                      <button
+                        type="button"
+                        onClick={() => launchAuth("signup")}
+                        className="min-h-[44px] px-5 rounded-full landing-white-pill text-xs font-bold inline-flex items-center gap-2 transition hover:scale-[1.03] cursor-pointer"
+                      >
+                        <span>Start Using This</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-white/80">
-                      PostgreSQL RLS
-                    </span>
-                  </div>
-                  <h3 className="font-heading text-lg font-bold text-white">
-                    Isolated Private Cloud Persistence
-                  </h3>
-                  <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-                    Every watchlist item, personal rating, screening diary note, and custom collection
-                    is isolated per user account with email + Google OAuth support.
-                  </p>
-                </SpotlightHost>
+                  </SpotlightHost>
+                </Tilt3DCard>
               </div>
             </div>
 
-            {/* Pausable Kinetic Regional & Global Cinema Language Ribbon */}
-            <SpotlightHost className="landing-glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+            {/* Kinetic Mixed-Serif World & Regional Indian Cinema Marquee */}
+            <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-white/85">
-                  <Globe2 className="w-4 h-4 text-[#00D878]" />
-                  <span>First-Class Regional Indian &amp; World Cinema Coverage</span>
+                <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">
+                  <Globe2 className="w-3.5 h-3.5 text-sky-300" />
+                  <span>First-Class Regional &amp; Global Catalog Coverage</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMarqueePaused((p) => !p)}
                   aria-label={
-                    marqueePaused
-                      ? "Play language index marquee"
-                      : "Pause language index marquee"
+                    marqueePaused ? "Play language index marquee" : "Pause language index marquee"
                   }
-                  className="inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 min-h-[32px] px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-[11px] font-medium text-white transition cursor-pointer shrink-0"
                 >
                   {marqueePaused ? (
                     <>
@@ -701,94 +600,96 @@ export function LandingPage() {
                 </button>
               </div>
 
-              <div className="overflow-hidden">
-                <div className={`landing-marquee-track ${marqueePaused ? "is-paused" : ""}`}>
-                  {[...CINEMA_LANGUAGES, ...CINEMA_LANGUAGES].map((lang, idx) => (
+              <div className="overflow-hidden py-3 border-y border-white/[0.07]">
+                <div className={`landing-marquee-track items-center ${marqueePaused ? "is-paused" : ""}`}>
+                  {[...CINEMA_WAVES, ...CINEMA_WAVES].map((wave, idx) => (
                     <Link
-                      key={`${lang.name}-${idx}`}
+                      key={`${wave.name}-${idx}`}
                       href="/discover"
-                      className="shrink-0 px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white hover:text-[#090D16] text-xs font-semibold text-white/85 inline-flex items-center gap-2 transition"
+                      className={`shrink-0 hover:text-sky-300 transition ${wave.style}`}
                     >
-                      <span className={`w-2 h-2 rounded-full ${lang.dot}`} />
-                      <span>{lang.name}</span>
+                      {wave.name}
                     </Link>
                   ))}
                 </div>
               </div>
-            </SpotlightHost>
+            </div>
           </div>
         </section>
 
         {/* ================================================================
-            ACT V — GRAND PRE-LOGIN CONVERSION CHAMBER
+            ACT V — APERTURE ECLIPSE CLOSING INVITATION
            ================================================================ */}
-        <section className="py-20 sm:py-28">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10">
-            <SpotlightHost className="relative landing-petal-stage rounded-[36px] landing-glass-card p-8 sm:p-14 text-center overflow-hidden">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-[540px] h-[270px] rounded-full bg-gradient-to-r from-[#00D878]/30 via-[#38BDF8]/25 to-[#A855F7]/30 blur-[80px]"
-              />
+        <section className="relative py-28 sm:py-36 overflow-hidden landing-petal-stage">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.12)_0%,rgba(96,165,250,0.16)_32%,rgba(192,132,252,0.14)_58%,transparent_76%)] blur-2xl"
+          />
 
-              <div className="relative z-10 space-y-6">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full landing-white-3d text-[11px] font-bold uppercase tracking-[0.16em]">
-                  <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                  <span>Ready When Movie Night Begins</span>
-                </span>
+          <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-7">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.26em] text-sky-300">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Your Personal Cinema Archive Awaits</span>
+            </div>
 
-                <h2
-                  className="font-heading font-extrabold tracking-tight text-white max-w-2xl mx-auto"
-                  style={{ fontSize: "clamp(2rem, 1.35rem + 2.6vw, 3.4rem)" }}
-                >
-                  Your Movie Life Deserves Its Own Velvet Archive.
-                </h2>
+            <h2
+              className="text-white leading-[1.02]"
+              style={{ fontSize: "clamp(2.35rem, 1.7rem + 3vw, 4.4rem)" }}
+            >
+              <span className="block font-heading font-light tracking-[-0.04em]">
+                Your Movie Life,
+              </span>
+              <span className="block font-cinematic italic font-medium text-sky-200">
+                Curated Forever.
+              </span>
+            </h2>
 
-                <p className="text-sm sm:text-base text-white/75 max-w-[54ch] mx-auto">
-                  Join free in seconds with Email or Google OAuth to sync your Watchlist, personal
-                  ratings, collections, and taste insights across every screen.
-                </p>
+            <p className="font-editorial text-lg text-white/70 max-w-[44ch] mx-auto">
+              Sign in with Email or Google to carry your watchlist, screening notes, ratings, and
+              collections seamlessly across every screen.
+            </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => launchAuth("signup")}
-                    className="min-h-[50px] px-7 rounded-full bg-[#00D878] hover:bg-[#00EC84] text-[#050806] font-heading text-sm font-bold inline-flex items-center gap-2 shadow-[0_18px_40px_-10px_rgba(0,216,120,0.55)] transition cursor-pointer"
-                  >
-                    <span>Create Free Vault</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+              <button
+                type="button"
+                onClick={() => launchAuth("signup")}
+                className="min-h-[52px] px-8 rounded-full landing-white-pill text-sm font-bold inline-flex items-center gap-2 hover:scale-[1.03] transition cursor-pointer"
+              >
+                <span>Create Free Account</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => launchAuth("signin")}
-                    className="min-h-[50px] px-7 rounded-full landing-white-3d text-sm font-bold inline-flex items-center gap-2 hover:scale-[1.02] transition cursor-pointer"
-                  >
-                    <span>Log In to Account</span>
-                  </button>
+              <button
+                type="button"
+                onClick={() => launchAuth("signin")}
+                className="min-h-[52px] px-7 rounded-full bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-xl text-white text-sm font-semibold transition cursor-pointer"
+              >
+                Log In
+              </button>
 
-                  <Link
-                    href="/discover"
-                    className="min-h-[50px] px-5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white text-sm font-semibold inline-flex items-center gap-2 transition"
-                  >
-                    <Compass className="w-4 h-4 text-[#00D878]" />
-                    <span>Explore Guest Index</span>
-                  </Link>
-                </div>
-              </div>
-            </SpotlightHost>
+              <Link
+                href="/discover"
+                className="min-h-[52px] px-5 text-sm font-medium text-white/75 hover:text-sky-300 inline-flex items-center gap-1.5 transition"
+              >
+                <Compass className="w-4 h-4" />
+                <span>Open Guest Index</span>
+              </Link>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Clean Architectural Footer */}
-      <footer className="py-10 bg-[#05060A]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/55">
+      {/* Architectural Legal Footer */}
+      <footer className="py-10 border-t border-white/[0.07] bg-[#040407]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/50">
           <div className="flex items-center gap-3">
-            <CineasteLogo size={22} showWordmark={true} forceLightWordmark={true} />
+            <CineasteLogo size={20} showWordmark={true} forceLightWordmark={true} />
             <span>•</span>
-            <span>Your Second Brain for Movies</span>
+            <span className="font-editorial italic text-sm text-white/60">
+              Your Second Brain for Movies
+            </span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-6">
             <Link href="/discover" className="hover:text-white transition">
               Discover
             </Link>
