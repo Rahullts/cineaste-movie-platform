@@ -55,27 +55,24 @@ function buildCrystalGeometry(): { vertices: Vec3[]; faces: FaceDef[] } {
   const vertices: Vec3[] = [];
   const faces: FaceDef[] = [];
 
-  // Apexes along Z/Y axis: Top crown apex (0), Bottom crown apex (1)
-  vertices.push({ x: 0, y: -1.42, z: 0 });
-  vertices.push({ x: 0, y: 1.42, z: 0 });
+  vertices.push({ x: 0, y: -1.36, z: 0 });
+  vertices.push({ x: 0, y: 1.36, z: 0 });
 
   const sides = 8;
-  // Upper faceted ring (indices 2..9)
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2;
     vertices.push({
-      x: Math.cos(a) * 0.86,
-      y: -0.42,
-      z: Math.sin(a) * 0.86,
+      x: Math.cos(a) * 0.82,
+      y: -0.4,
+      z: Math.sin(a) * 0.82,
     });
   }
-  // Lower faceted ring rotated half-step for diamond cut (indices 10..17)
   for (let i = 0; i < sides; i++) {
     const a = ((i + 0.5) / sides) * Math.PI * 2;
     vertices.push({
-      x: Math.cos(a) * 0.92,
-      y: 0.42,
-      z: Math.sin(a) * 0.92,
+      x: Math.cos(a) * 0.88,
+      y: 0.4,
+      z: Math.sin(a) * 0.88,
     });
   }
 
@@ -93,27 +90,10 @@ function buildCrystalGeometry(): { vertices: Vec3[]; faces: FaceDef[] } {
     const l0 = 10 + i;
     const l1 = 10 + next;
 
-    // Upper cap triangles
-    faces.push({
-      indices: [0, u1, u0],
-      tint: tints[i % 2 === 0 ? 0 : 1],
-    });
-
-    // Mid-belt crystal diamond facets
-    faces.push({
-      indices: [u0, u1, l0],
-      tint: tints[(i + 1) % tints.length],
-    });
-    faces.push({
-      indices: [u1, l1, l0],
-      tint: tints[(i + 2) % tints.length],
-    });
-
-    // Lower crown triangles
-    faces.push({
-      indices: [1, l0, l1],
-      tint: tints[i % 2 === 0 ? 2 : 0],
-    });
+    faces.push({ indices: [0, u1, u0], tint: tints[i % 2 === 0 ? 0 : 1] });
+    faces.push({ indices: [u0, u1, l0], tint: tints[(i + 1) % tints.length] });
+    faces.push({ indices: [u1, l1, l0], tint: tints[(i + 2) % tints.length] });
+    faces.push({ indices: [1, l0, l1], tint: tints[i % 2 === 0 ? 2 : 0] });
   }
 
   return { vertices, faces };
@@ -122,21 +102,18 @@ function buildCrystalGeometry(): { vertices: Vec3[]; faces: FaceDef[] } {
 const CRYSTAL = buildCrystalGeometry();
 
 function rotatePoint(p: Vec3, rx: number, ry: number, rz: number): Vec3 {
-  // Rotate around Y
   const cy = Math.cos(ry);
   const sy = Math.sin(ry);
   const x1 = p.x * cy + p.z * sy;
   const z1 = -p.x * sy + p.z * cy;
   const y1 = p.y;
 
-  // Rotate around X
   const cx = Math.cos(rx);
   const sx = Math.sin(rx);
   const y2 = y1 * cx - z1 * sx;
   const z2 = y1 * sx + z1 * cx;
   const x2 = x1;
 
-  // Rotate around Z
   const cz = Math.cos(rz);
   const sz = Math.sin(rz);
   return {
@@ -154,12 +131,20 @@ export interface CinemaPrismCanvasProps {
   palette?: PetalPaletteKey;
   className?: string;
   deferOffscreenRendering?: boolean;
+  compactControls?: boolean;
 }
 
+/**
+ * Dual-Shell Interactive 3D Sculpture:
+ * - Iridescent faceted crystal core (Alex Barashkov / objekt chrome-glass rim)
+ * - Volumetric helical film-cube ribbon expanding with scroll (TDA / ANIMATE motif)
+ * - Orbiting chromatic color petals & eclipse white specular aperture halo (Argus motif)
+ */
 export function CinemaPrismCanvas({
   palette = "emerald",
   className = "",
   deferOffscreenRendering = false,
+  compactControls = false,
 }: CinemaPrismCanvasProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -203,7 +188,7 @@ export function CinemaPrismCanvas({
 
   React.useEffect(() => {
     const onScroll = () => {
-      stateRef.current.scrollBoost = (window.scrollY || 0) * 0.0022;
+      stateRef.current.scrollBoost = (window.scrollY || 0) * 0.0024;
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -225,8 +210,8 @@ export function CinemaPrismCanvas({
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
-      width = Math.max(240, rect.width);
-      height = Math.max(240, rect.height);
+      width = Math.max(220, rect.width);
+      height = Math.max(220, rect.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -241,7 +226,7 @@ export function CinemaPrismCanvas({
       const s = stateRef.current;
       const shouldAnimate = !isPaused && !reducedMotion && s.inView && !s.contentSkipped;
       if (shouldAnimate) {
-        s.yaw += dt * 0.42 + s.dragSpinY * dt * 2.2;
+        s.yaw += dt * 0.44 + s.dragSpinY * dt * 2.2;
         s.pitch += s.dragSpinX * dt * 1.6;
         s.dragSpinY *= 0.94;
         s.dragSpinX *= 0.94;
@@ -257,24 +242,140 @@ export function CinemaPrismCanvas({
 
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const scale = Math.min(width, height) * 0.29;
-      const camDist = 4.6;
+      const scale = Math.min(width, height) * 0.285;
+      const camDist = 4.7;
       const light = { x: -0.52, y: -0.68, z: 0.85 };
       const lLen = Math.hypot(light.x, light.y, light.z);
       light.x /= lLen;
       light.y /= lLen;
       light.z /= lLen;
 
-      // 1. Soft atmospheric radial aura behind the 3D crystal
-      const bgGlow = ctx.createRadialGradient(cx, cy, scale * 0.15, cx, cy, scale * 2.1);
-      bgGlow.addColorStop(0, "rgba(255, 255, 255, 0.16)");
-      bgGlow.addColorStop(0.32, rgba(activePalette.primary, 0.22));
-      bgGlow.addColorStop(0.62, rgba(activePalette.secondary, 0.14));
-      bgGlow.addColorStop(1, "rgba(6, 7, 11, 0)");
+      // 1. Eclipse Halo & Ambient Chromatic Bloom (Argus / objekt inspired)
+      const bgGlow = ctx.createRadialGradient(cx, cy, scale * 0.14, cx, cy, scale * 2.25);
+      bgGlow.addColorStop(0, "rgba(255, 255, 255, 0.2)");
+      bgGlow.addColorStop(0.28, rgba(activePalette.primary, 0.26));
+      bgGlow.addColorStop(0.58, rgba(activePalette.secondary, 0.16));
+      bgGlow.addColorStop(0.82, rgba(activePalette.accent, 0.08));
+      bgGlow.addColorStop(1, "rgba(5, 6, 10, 0)");
       ctx.fillStyle = bgGlow;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. Transform 3D crystal vertices & compute orbital chromatic petals
+      // Sweeping Eclipse Rim Ring in background
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, scale * 1.38, 0, Math.PI * 2);
+      const eclipseGrad = ctx.createLinearGradient(cx - scale, cy - scale, cx + scale, cy + scale);
+      eclipseGrad.addColorStop(0, "rgba(255, 255, 255, 0.42)");
+      eclipseGrad.addColorStop(0.5, rgba(activePalette.primary, 0.28));
+      eclipseGrad.addColorStop(1, rgba(activePalette.secondary, 0.08));
+      ctx.strokeStyle = eclipseGrad;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+
+      interface RenderItem {
+        depth: number;
+        draw: () => void;
+      }
+
+      const items: RenderItem[] = [];
+      const scrollSpread = Math.min(0.45, s.scrollBoost * 0.12);
+
+      // 2. Volumetric Cube-Frame Helix Ribbon (TDA / ANIMATE inspired)
+      const ribbonCount = 14;
+      const paletteCycle: [number, number, number][] = [
+        activePalette.primary,
+        activePalette.secondary,
+        activePalette.accent,
+        [255, 255, 255],
+      ];
+
+      for (let i = 0; i < ribbonCount; i++) {
+        const t = i / ribbonCount;
+        const theta = t * Math.PI * 2 + ry * 0.72;
+        const radius = 1.54 + scrollSpread + Math.sin(t * Math.PI * 4) * 0.12;
+        const shardPos = rotatePoint(
+          {
+            x: Math.cos(theta) * radius,
+            y: Math.sin(theta * 2) * 0.58,
+            z: Math.sin(theta) * radius,
+          },
+          rx * 0.58 + 0.36,
+          0,
+          rz * 0.85
+        );
+        const persp = camDist / (camDist + shardPos.z);
+        const px = cx + shardPos.x * scale * persp;
+        const py = cy + shardPos.y * scale * persp;
+        const sz = scale * (0.16 + (i % 3) * 0.04) * persp;
+        const col = paletteCycle[i % paletteCycle.length];
+
+        items.push({
+          depth: shardPos.z,
+          draw: () => {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(theta * 0.6 + rx);
+            const g = ctx.createLinearGradient(-sz, -sz, sz, sz);
+            g.addColorStop(0, "rgba(255, 255, 255, 0.78)");
+            g.addColorStop(0.45, rgba(col, 0.44));
+            g.addColorStop(1, rgba(activePalette.secondary, 0.12));
+            ctx.fillStyle = g;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.roundRect(-sz * 0.65, -sz * 0.48, sz * 1.3, sz * 0.96, Math.max(2, sz * 0.24));
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          },
+        });
+      }
+
+      // 3. Sculpted Orbiting Color Petals
+      const petalCount = 8;
+      for (let i = 0; i < petalCount; i++) {
+        const theta = (i / petalCount) * Math.PI * 2 - ry * 0.45;
+        const ringRadius = 1.38 + (i % 2) * 0.24;
+        const pCenter = rotatePoint(
+          {
+            x: Math.cos(theta) * ringRadius,
+            y: Math.cos(theta * 2) * 0.3,
+            z: Math.sin(theta) * ringRadius,
+          },
+          rx * 0.45 - 0.32,
+          0,
+          rz * 0.6
+        );
+        const persp = camDist / (camDist + pCenter.z);
+        const px = cx + pCenter.x * scale * persp;
+        const py = cy + pCenter.y * scale * persp;
+        const petalScale = scale * 0.42 * persp;
+        const col = paletteCycle[(i + 1) % paletteCycle.length];
+
+        items.push({
+          depth: pCenter.z,
+          draw: () => {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(theta * 0.45 + rx);
+            const grad = ctx.createLinearGradient(-petalScale, -petalScale * 0.4, petalScale, petalScale * 0.4);
+            grad.addColorStop(0, "rgba(255, 255, 255, 0.62)");
+            grad.addColorStop(0.38, rgba(col, 0.36));
+            grad.addColorStop(1, rgba(col, 0.05));
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+            ctx.lineWidth = 0.95;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, petalScale * 0.72, petalScale * 0.25, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          },
+        });
+      }
+
+      // 4. Inner Iridescent 3D Crystal Facets
       const projected = CRYSTAL.vertices.map((v) => {
         const rv = rotatePoint(v, rx, ry, rz);
         const persp = camDist / (camDist + rv.z);
@@ -288,64 +389,6 @@ export function CinemaPrismCanvas({
         };
       });
 
-      interface RenderItem {
-        depth: number;
-        draw: () => void;
-      }
-
-      const items: RenderItem[] = [];
-
-      // Sculpted 3D Color Petals orbiting the prism
-      const petalCount = 8;
-      const paletteCycle: [number, number, number][] = [
-        activePalette.primary,
-        activePalette.secondary,
-        activePalette.accent,
-        [255, 255, 255],
-      ];
-
-      for (let i = 0; i < petalCount; i++) {
-        const theta = (i / petalCount) * Math.PI * 2 + ry * 0.68;
-        const ringRadius = 1.56 + (i % 2) * 0.22;
-        const pCenter = rotatePoint(
-          {
-            x: Math.cos(theta) * ringRadius,
-            y: Math.sin(theta * 2) * 0.26,
-            z: Math.sin(theta) * ringRadius,
-          },
-          rx * 0.55 + 0.35,
-          0,
-          rz * 0.65
-        );
-        const persp = camDist / (camDist + pCenter.z);
-        const px = cx + pCenter.x * scale * persp;
-        const py = cy + pCenter.y * scale * persp;
-        const petalScale = scale * 0.44 * persp;
-        const col = paletteCycle[i % paletteCycle.length];
-
-        items.push({
-          depth: pCenter.z,
-          draw: () => {
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(theta * 0.45 + rx);
-            const grad = ctx.createLinearGradient(-petalScale, -petalScale * 0.4, petalScale, petalScale * 0.4);
-            grad.addColorStop(0, "rgba(255, 255, 255, 0.58)");
-            grad.addColorStop(0.35, rgba(col, 0.36));
-            grad.addColorStop(1, rgba(col, 0.06));
-            ctx.fillStyle = grad;
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, petalScale * 0.72, petalScale * 0.26, 0.3, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.restore();
-          },
-        });
-      }
-
-      // 3D Crystal Facets (backface-shaded glass + pure white specular gleams)
       for (const f of CRYSTAL.faces) {
         const a = projected[f.indices[0]];
         const b = projected[f.indices[1]];
@@ -368,7 +411,7 @@ export function CinemaPrismCanvas({
 
         const facingCamera = nz > -0.25;
         const diffuse = Math.max(0.08, nx * light.x + ny * light.y + nz * light.z);
-        const specular = Math.pow(Math.max(0, diffuse), 5);
+        const specular = Math.pow(Math.max(0, diffuse), 4.5);
         const depth = (a.z + b.z + c.z) / 3;
 
         const baseColor =
@@ -390,41 +433,41 @@ export function CinemaPrismCanvas({
             ctx.closePath();
 
             const fillAlpha = facingCamera
-              ? 0.14 + diffuse * 0.34 + specular * 0.35
+              ? 0.16 + diffuse * 0.36 + specular * 0.38
               : 0.06 + diffuse * 0.1;
 
             const fg = ctx.createLinearGradient(a.x, a.y, c.x, c.y);
             fg.addColorStop(
               0,
-              rgba([255, 255, 255], Math.min(0.92, fillAlpha * 0.72 + specular * 0.45))
+              rgba([255, 255, 255], Math.min(0.94, fillAlpha * 0.78 + specular * 0.46))
             );
-            fg.addColorStop(0.55, rgba(baseColor, Math.min(0.84, fillAlpha)));
-            fg.addColorStop(1, rgba(activePalette.secondary, Math.min(0.68, fillAlpha * 0.75)));
+            fg.addColorStop(0.54, rgba(baseColor, Math.min(0.86, fillAlpha)));
+            fg.addColorStop(1, rgba(activePalette.secondary, Math.min(0.7, fillAlpha * 0.78)));
 
             ctx.fillStyle = fg;
             ctx.fill();
 
             ctx.strokeStyle =
-              facingCamera && specular > 0.25
-                ? "rgba(255, 255, 255, 0.78)"
-                : "rgba(255, 255, 255, 0.22)";
-            ctx.lineWidth = facingCamera ? 1.15 : 0.65;
+              facingCamera && specular > 0.24
+                ? "rgba(255, 255, 255, 0.85)"
+                : "rgba(255, 255, 255, 0.24)";
+            ctx.lineWidth = facingCamera ? 1.2 : 0.65;
             ctx.stroke();
           },
         });
       }
 
-      // Painter's sort far-to-near (larger Z is deeper into screen)
+      // Painter's depth sort far-to-near
       items.sort((i1, i2) => i2.depth - i1.depth);
       for (const item of items) {
         item.draw();
       }
 
-      // Inner luminous white cinema aperture highlight ring
+      // Specular Cinema Aperture Ring overlay
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, scale * 0.34, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+      ctx.arc(cx, cy, scale * 0.32, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
       ctx.lineWidth = 1.2;
       ctx.setLineDash([4, 6]);
       ctx.stroke();
@@ -478,7 +521,6 @@ export function CinemaPrismCanvas({
     );
     io.observe(container);
 
-    // Pause heavy canvas work via contentvisibilityautostatechange (MWG efficient-background-processing)
     const onCVChange = (event: Event) => {
       const cvEvent = event as Event & { skipped?: boolean };
       stateRef.current.contentSkipped = Boolean(cvEvent.skipped);
@@ -548,13 +590,17 @@ export function CinemaPrismCanvas({
           : undefined
       }
       role="img"
-      aria-label={`Interactive 3D Cineaste Aperture Prism model with ${activeInfo.label}`}
+      aria-label={`Interactive 3D Cineaste Aperture Prism & Cube Helix with ${activeInfo.label}`}
     >
       <canvas ref={canvasRef} className="block w-full h-full pointer-events-none" />
 
       {/* Accessible WCAG 2.2.2 Pause / Play control + Interactive 3D cue */}
-      <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-[11px] font-medium text-white/90 whitespace-nowrap">
+      <div
+        className={`absolute inset-x-2.5 flex items-center justify-between gap-1.5 pointer-events-none ${
+          compactControls ? "bottom-2" : "bottom-2.5"
+        }`}
+      >
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-[11px] font-medium text-white/95 whitespace-nowrap">
           <Rotate3D className="w-3.5 h-3.5 text-[#00D878] shrink-0" />
           <span>Drag 3D</span>
         </span>
