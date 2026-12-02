@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import * as THREE from "three";
-import { Pause, Play, Rotate3D, Sparkles } from "lucide-react";
+import { Pause, Play, Rotate3D } from "lucide-react";
 
-export type SculptureMode = "helix" | "knot" | "petals";
+export type SculptureMode = "auto" | "helix" | "knot" | "petals";
 
 export interface WebGLShowcaseFilm {
   id: number;
@@ -59,24 +59,40 @@ export const WEBGL_HERO_FILMS: WebGLShowcaseFilm[] = [
   },
 ];
 
-export interface CinemaWebGLStageProps {
+function clamp01(v: number) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number) {
+  const t = clamp01((x - edge0) / Math.max(0.0001, edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+export interface PersistentCinemaWorld3DProps {
   mode: SculptureMode;
-  onModeChange?: (mode: SculptureMode) => void;
-  className?: string;
+  onModeChange: (mode: SculptureMode) => void;
+  activeChapterLabel?: string;
+  scrollPercent?: number;
 }
 
 /**
- * Real-time Three.js GPU WebGL 3D cinema sculpture stage:
- * - Physical iridescent clearcoat faceted core + chrome torus-knot film ribbon
- * - Concentric gimbal rings + curved 3D glass color petals
- * - 6 live TMDB movie poster textures mounted onto 3D beveled slabs orbiting in Z
- * - Scroll-scrubbed & pointer-drag camera rig with offscreen IntersectionObserver pausing
+ * Full-Viewport Persistent Three.js WebGL World (0% -> 100% Continuous Scroll Stage):
+ * - Act I (0-18%): Obsidian space + full iridescent sculpture & poster helix on right
+ * - Act II (18-42%): Studio Daylight White polarity shift + exploded 3D white faceted prism & ribbon on left
+ * - Act III (42-66%): Deep camera dive inside the 6-poster 3D cinema ring & color petal bloom
+ * - Act IV (66-86%): Isometric angled 3D rig framing the scroll-driven Vault timeline
+ * - Act V (86-100%): Centered cosmic closing orbital crown behind the CTA
  */
-export function CinemaWebGLStage({
+export function PersistentCinemaWorld3D({
   mode,
   onModeChange,
-  className = "",
-}: CinemaWebGLStageProps) {
+  activeChapterLabel = "ACT I • 3D STAGE",
+  scrollPercent = 0,
+}: PersistentCinemaWorld3DProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const [isPaused, setIsPaused] = React.useState(false);
@@ -87,7 +103,6 @@ export function CinemaWebGLStage({
     mode,
     isPaused: false,
     reducedMotion: false,
-    inView: true,
     pointerX: 0,
     pointerY: 0,
     dragYaw: 0,
@@ -95,7 +110,9 @@ export function CinemaWebGLStage({
     isDragging: false,
     lastX: 0,
     lastY: 0,
-    scrollRatio: 0,
+    targetScrollP: 0,
+    smoothScrollP: 0,
+    viewportW: 1440,
   });
 
   stateRef.current.mode = mode;
@@ -119,13 +136,36 @@ export function CinemaWebGLStage({
   }, []);
 
   React.useEffect(() => {
-    const onScroll = () => {
-      const h = Math.max(1, window.innerHeight);
-      stateRef.current.scrollRatio = Math.min(2.2, Math.max(0, (window.scrollY || 0) / h));
+    const updateScroll = () => {
+      const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      stateRef.current.targetScrollP = clamp01((window.scrollY || 0) / scrollable);
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const onPointerMoveWindow = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      stateRef.current.pointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      stateRef.current.pointerY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      if (stateRef.current.isDragging) {
+        const dx = e.clientX - stateRef.current.lastX;
+        const dy = e.clientY - stateRef.current.lastY;
+        stateRef.current.lastX = e.clientX;
+        stateRef.current.lastY = e.clientY;
+        stateRef.current.dragYaw += dx * 0.008;
+        stateRef.current.dragPitch += dy * 0.006;
+      }
+    };
+    const onPointerUpWindow = () => {
+      stateRef.current.isDragging = false;
+    };
+
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("pointermove", onPointerMoveWindow, { passive: true });
+    window.addEventListener("pointerup", onPointerUpWindow, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("pointermove", onPointerMoveWindow);
+      window.removeEventListener("pointerup", onPointerUpWindow);
+    };
   }, []);
 
   React.useEffect(() => {
@@ -137,7 +177,7 @@ export function CinemaWebGLStage({
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        alpha: true,
+        alpha: false,
         antialias: true,
         powerPreference: "high-performance",
       });
@@ -153,43 +193,45 @@ export function CinemaWebGLStage({
     }
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 70);
     camera.position.set(0, 0.15, 7.6);
+
+    const nightColor = new THREE.Color(0x050509);
+    const daylightColor = new THREE.Color(0xf4f6fa);
+    const twilightColor = new THREE.Color(0x07070e);
+    const currentBg = new THREE.Color(0x050509);
+    renderer.setClearColor(currentBg, 1);
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.24;
 
-    // Multi-hue cinematic studio light rig (White Key + Sapphire/Violet/Amber/Emerald rim lights)
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.75);
+    // Cinematic Studio Lighting Rig
+    const ambient = new THREE.AmbientLight(0xdbeafe, 0.9);
     scene.add(ambient);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
     keyLight.position.set(-4, 5, 6);
     scene.add(keyLight);
 
-    const cyanRim = new THREE.PointLight(0x38bdf8, 18, 18, 1.5);
-    cyanRim.position.set(4.5, 2.5, 3.2);
+    const cyanRim = new THREE.PointLight(0x38bdf8, 18, 22, 1.4);
+    cyanRim.position.set(4.5, 2.5, 3.5);
     scene.add(cyanRim);
 
-    const roseVioletRim = new THREE.PointLight(0xc084fc, 16, 18, 1.5);
-    roseVioletRim.position.set(-4.2, -2.5, 2.8);
-    scene.add(roseVioletRim);
+    const violetRim = new THREE.PointLight(0xc084fc, 16, 22, 1.4);
+    violetRim.position.set(-4.2, -2.5, 3.2);
+    scene.add(violetRim);
 
-    const emeraldWarmRim = new THREE.PointLight(0x00d878, 12, 16, 1.6);
-    emeraldWarmRim.position.set(2.8, -3.5, -2.2);
-    scene.add(emeraldWarmRim);
-
-    const amberHighlight = new THREE.PointLight(0xfbbf24, 10, 14, 1.6);
-    amberHighlight.position.set(0, 4.2, -2.5);
-    scene.add(amberHighlight);
+    const emeraldRim = new THREE.PointLight(0x00d878, 12, 18, 1.5);
+    emeraldRim.position.set(2.8, -3.5, -2.2);
+    scene.add(emeraldRim);
 
     const masterGroup = new THREE.Group();
     scene.add(masterGroup);
 
     const disposables: Array<{ dispose: () => void }> = [];
 
-    // 1. Central Iridescent Faceted Crystal Aperture Core (flatShading highlights crystal planes!)
+    // 1. Central Iridescent Faceted Crystal Aperture Core
     const coreGeo = new THREE.IcosahedronGeometry(0.96, 1);
     const coreMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
@@ -206,20 +248,19 @@ export function CinemaWebGLStage({
     masterGroup.add(coreMesh);
     disposables.push(coreGeo, coreMat);
 
-    // Chrome specular wireframe cage accenting the core facets
-    const wireGeo = new THREE.IcosahedronGeometry(1.06, 1);
+    const wireGeo = new THREE.IcosahedronGeometry(1.08, 1);
     const wireMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       wireframe: true,
       transparent: true,
-      opacity: 0.2,
+      opacity: 0.22,
     });
     const wireMesh = new THREE.Mesh(wireGeo, wireMat);
     masterGroup.add(wireMesh);
     disposables.push(wireGeo, wireMat);
 
-    // 2. Sculpted Glossy Metallic-Iridescent Torus-Knot Ribbon (TDA / objekt aesthetic)
-    const knotGeo = new THREE.TorusKnotGeometry(1.48, 0.068, 220, 28, 2, 3);
+    // 2. Sculpted Glossy Chrome-Iridescent Torus-Knot Cinema Ribbon
+    const knotGeo = new THREE.TorusKnotGeometry(1.5, 0.068, 220, 28, 2, 3);
     const knotMat = new THREE.MeshPhysicalMaterial({
       color: 0xe2e8f0,
       metalness: 0.72,
@@ -232,11 +273,11 @@ export function CinemaWebGLStage({
     masterGroup.add(knotMesh);
     disposables.push(knotGeo, knotMat);
 
-    // 3. Concentric Precision White / Platinum Gimbal Aperture Rings
+    // 3. Concentric Precision White / Sapphire / Violet Aperture Gimbal Rings
     const ringColors = [0xffffff, 0x38bdf8, 0xc084fc];
     const gimbals: THREE.Mesh[] = [];
     ringColors.forEach((col, i) => {
-      const rGeo = new THREE.TorusGeometry(2.15 + i * 0.28, 0.014, 16, 120);
+      const rGeo = new THREE.TorusGeometry(2.15 + i * 0.3, 0.014, 16, 120);
       const rMat = new THREE.MeshStandardMaterial({
         color: col,
         metalness: 0.85,
@@ -251,7 +292,7 @@ export function CinemaWebGLStage({
       disposables.push(rGeo, rMat);
     });
 
-    // 4. Organic Tapered 3D Sculpted Color Petals weaving around the ribbon
+    // 4. Organic Extruded 3D Bezier Color Petals
     const petalGroup = new THREE.Group();
     masterGroup.add(petalGroup);
     const petalPalette = [0x38bdf8, 0xc084fc, 0xfb7185, 0xfbbf24, 0x00d878, 0xffffff];
@@ -280,42 +321,40 @@ export function CinemaWebGLStage({
         clearcoat: 1,
         iridescence: 0.9,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.78,
         side: THREE.DoubleSide,
       });
       const pMesh = new THREE.Mesh(petalBaseGeo, pMat);
-      const a = (i / 8) * Math.PI * 2;
-      pMesh.position.set(Math.cos(a) * 1.95, Math.sin(a * 2) * 0.65, Math.sin(a) * 1.95);
-      pMesh.lookAt(0, 0, 0);
-      pMesh.rotateZ(0.5);
       petalGroup.add(pMesh);
       petals.push(pMesh);
       disposables.push(pMat);
     }
 
-    // 5. Real 3D Floating Movie Poster Slabs mapped in WebGL space
+    // 5. Real Always-Lit 3D Floating Movie Poster Slabs (Zero pitch-black backfaces!)
     const posterGroup = new THREE.Group();
     masterGroup.add(posterGroup);
     const loader = new THREE.TextureLoader();
-    const posterGeo = new THREE.PlaneGeometry(0.84, 1.26);
-    const backGeo = new THREE.BoxGeometry(0.88, 1.3, 0.035);
+    const posterGeo = new THREE.PlaneGeometry(0.86, 1.29);
+    const backGeo = new THREE.BoxGeometry(0.9, 1.33, 0.036);
     const backMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      metalness: 0.8,
+      color: 0x1e293b,
+      metalness: 0.75,
       roughness: 0.25,
     });
     disposables.push(posterGeo, backGeo, backMat);
 
     const posterCards: THREE.Group[] = [];
-    WEBGL_HERO_FILMS.forEach((film, idx) => {
+    WEBGL_HERO_FILMS.forEach((film) => {
       const card = new THREE.Group();
       const frame = new THREE.Mesh(backGeo, backMat);
       card.add(frame);
 
       const frontMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.35,
-        metalness: 0.1,
+        color: 0x334155,
+        roughness: 0.3,
+        metalness: 0.08,
+        emissive: 0x1e293b,
+        emissiveIntensity: 0.25,
       });
       disposables.push(frontMat);
 
@@ -323,45 +362,43 @@ export function CinemaWebGLStage({
         tex.colorSpace = THREE.SRGBColorSpace;
         frontMat.color.setHex(0xffffff);
         frontMat.map = tex;
+        frontMat.emissive.setHex(0xffffff);
+        frontMat.emissiveMap = tex;
+        frontMat.emissiveIntensity = 0.72; // Self-illuminated cleanly from all orbit angles!
         frontMat.needsUpdate = true;
         disposables.push(tex);
       });
 
       const front = new THREE.Mesh(posterGeo, frontMat);
-      front.position.z = 0.022;
+      front.position.z = 0.021;
       card.add(front);
 
-      const angle = (idx / WEBGL_HERO_FILMS.length) * Math.PI * 2;
-      card.position.set(
-        Math.cos(angle) * 2.55,
-        ((idx % 2 === 0 ? 1 : -1) * 0.45),
-        Math.sin(angle) * 2.55
-      );
-      card.lookAt(0, card.position.y * 0.2, 0);
-      card.rotateY(Math.PI);
+      const backPoster = new THREE.Mesh(posterGeo, frontMat);
+      backPoster.position.z = -0.021;
+      backPoster.rotation.y = Math.PI;
+      card.add(backPoster);
 
       posterGroup.add(card);
       posterCards.push(card);
     });
 
-    // 6. Floating Volumetric Cinema Dust Particles
-    const starCount = 320;
+    // 6. Floating Volumetric Spatial Starfield Motes
+    const starCount = 340;
     const starPositions = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
-      // Deterministic pseudo-random golden spiral distribution (zero SSR/CSR flicker)
       const t = (i + 0.5) / starCount;
       const incl = Math.acos(1 - 2 * t);
       const azim = Math.PI * (1 + Math.sqrt(5)) * i;
-      const r = 3.2 + (i % 7) * 0.45;
+      const r = 3.6 + (i % 8) * 0.52;
       starPositions[i * 3] = Math.sin(incl) * Math.cos(azim) * r;
-      starPositions[i * 3 + 1] = Math.sin(incl) * Math.sin(azim) * r * 0.8;
+      starPositions[i * 3 + 1] = Math.sin(incl) * Math.sin(azim) * r * 0.85;
       starPositions[i * 3 + 2] = Math.cos(incl) * r;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
     const starMat = new THREE.PointsMaterial({
       color: 0xf8fafc,
-      size: 0.032,
+      size: 0.036,
       transparent: true,
       opacity: 0.65,
     });
@@ -373,13 +410,14 @@ export function CinemaWebGLStage({
       const rect = container.getBoundingClientRect();
       const w = Math.max(280, rect.width);
       const h = Math.max(280, rect.height);
+      stateRef.current.viewportW = w;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer?.setSize(w, h, false);
     };
 
     let rafId: number | null = null;
-    let time = 0;
+    let idleTime = 0;
     let last = performance.now();
 
     const renderScene = (now: number) => {
@@ -387,55 +425,152 @@ export function CinemaWebGLStage({
       last = now;
 
       const s = stateRef.current;
-      const activeMotion = !s.isPaused && !s.reducedMotion && s.inView;
+      const activeMotion = !s.isPaused && !s.reducedMotion && document.visibilityState === "visible";
       if (activeMotion) {
-        time += dt;
+        idleTime += dt;
       }
 
-      const modeTargetKnotScale = s.mode === "knot" ? 1.18 : s.mode === "petals" ? 0.65 : 0.92;
-      const modeTargetPosterRadius = s.mode === "helix" ? 2.55 : s.mode === "knot" ? 2.9 : 2.35;
-      const modeTargetPetalScale = s.mode === "petals" ? 1.35 : 0.92;
+      // Silky 60fps lerp toward actual document scroll ratio (0..1)
+      s.smoothScrollP += (s.targetScrollP - s.smoothScrollP) * (s.reducedMotion ? 1 : 0.12);
+      const p = s.smoothScrollP;
+      const isDesktop = s.viewportW >= 1024;
 
-      knotMesh.scale.lerp(
-        new THREE.Vector3(modeTargetKnotScale, modeTargetKnotScale, modeTargetKnotScale),
-        0.08
-      );
-      petalGroup.scale.lerp(
-        new THREE.Vector3(modeTargetPetalScale, modeTargetPetalScale, modeTargetPetalScale),
-        0.08
-      );
+      // Polarity Color Choreography:
+      // 0..0.13 Obsidian Night -> 0.16..0.29 Daylight Studio White -> 0.33..1.0 Cosmic Twilight
+      const enterDaylight = smoothstep(0.12, 0.18, p);
+      const exitDaylight = 1 - smoothstep(0.26, 0.32, p);
+      const daylightAmount = clamp01(enterDaylight * exitDaylight);
 
-      // Scroll-scrubbed & pointer-driven camera + sculpture animation
-      const scrollSpin = s.scrollRatio * 1.65;
-      masterGroup.rotation.y = time * 0.24 + s.dragYaw + s.pointerX * 0.35 + scrollSpin;
-      masterGroup.rotation.x = 0.14 + s.dragPitch + s.pointerY * 0.22 - s.scrollRatio * 0.2;
+      if (p < 0.36) {
+        currentBg.copy(nightColor).lerp(daylightColor, daylightAmount);
+      } else {
+        currentBg.copy(twilightColor).lerp(daylightColor, daylightAmount);
+      }
+      renderer?.setClearColor(currentBg, 1);
 
-      coreMesh.rotation.x = time * 0.45;
-      coreMesh.rotation.y = -time * 0.38;
+      // Adjust key light & wire color seamlessly for Daylight vs Night contrast
+      ambient.intensity = lerp(0.9, 1.75, daylightAmount);
+      wireMat.color.setHex(daylightAmount > 0.5 ? 0x0f172a : 0xffffff);
+      wireMat.opacity = lerp(0.22, 0.28, daylightAmount);
+      starMat.color.setHex(daylightAmount > 0.5 ? 0x64748b : 0xf8fafc);
+      starMat.opacity = lerp(0.65, 0.28, daylightAmount);
+
+      // Continuous Spatial Sculpture Choreography keyed directly to Scroll P + Optional Override
+      let targetX = 0;
+      let targetY = 0;
+      let targetCamZ = 7.4;
+      let targetCamY = 0.15;
+      let posterRadius = 2.6;
+      let petalScale = 1.0;
+      let knotScale = 0.95;
+
+      if (isDesktop) {
+        if (p < 0.19) {
+          // Act I Hero: Sculpture framed majestically on the right
+          const t = smoothstep(0, 0.19, p);
+          targetX = lerp(1.95, -2.05, t);
+          targetY = lerp(0.05, 0.15, t);
+          targetCamZ = lerp(7.3, 6.8, t);
+          posterRadius = lerp(2.55, 2.9, t);
+          petalScale = lerp(0.95, 1.2, t);
+        } else if (p < 0.38) {
+          // Act II Daylight Whites: Sculpture floats on LEFT behind sticky white editorial cards
+          const t = smoothstep(0.19, 0.38, p);
+          targetX = lerp(-2.05, 0.0, t);
+          targetY = lerp(0.15, -0.2, t);
+          targetCamZ = lerp(6.8, 5.4, t);
+          posterRadius = lerp(2.9, 3.25, t);
+          petalScale = lerp(1.2, 1.35, t);
+          knotScale = lerp(1.05, 1.25, t);
+        } else if (p < 0.65) {
+          // Act III Spectrum Dive: Camera zooms straight INSIDE the orbital poster carousel
+          const t = smoothstep(0.38, 0.65, p);
+          targetX = lerp(0.0, 1.15, t);
+          targetY = lerp(-0.2, 0.2, t);
+          targetCamZ = lerp(5.4, 7.1, t);
+          targetCamY = lerp(0.15, 1.75, t);
+          posterRadius = lerp(3.25, 2.7, t);
+        } else if (p < 0.87) {
+          // Act IV Vault Atelier: Isometric aerial 3D view centered behind obsidian stack
+          const t = smoothstep(0.65, 0.87, p);
+          targetX = lerp(1.15, 0.25, t);
+          targetY = lerp(0.2, 0.0, t);
+          targetCamZ = lerp(7.1, 7.4, t);
+          targetCamY = lerp(1.75, 0.2, t);
+          posterRadius = lerp(2.7, 2.5, t);
+        } else {
+          // Act V Grand Portal Finale: Centered cosmic crown surrounding closing CTA
+          targetX = 0;
+          targetY = 0.05;
+          targetCamZ = 6.4;
+          targetCamY = 0.2;
+          posterRadius = 2.45;
+          petalScale = 1.18;
+        }
+      } else {
+        targetX = 0;
+        targetY = p < 0.14 ? -1.95 : -0.4;
+        targetCamZ = p < 0.14 ? 9.2 : 8.6;
+        posterRadius = 2.05;
+      }
+
+      // Respect Hero manual pill overrides gently when active
+      if (s.mode === "knot") {
+        knotScale = 1.22;
+        posterRadius += 0.3;
+      } else if (s.mode === "petals") {
+        knotScale = 0.68;
+        petalScale = 1.45;
+      }
+
+      masterGroup.position.x = lerp(masterGroup.position.x, targetX, 0.08);
+      masterGroup.position.y = lerp(masterGroup.position.y, targetY, 0.08);
+      camera.position.z = lerp(camera.position.z, targetCamZ, 0.08);
+      camera.position.y = lerp(camera.position.y, targetCamY, 0.08);
+      camera.lookAt(0, 0, 0);
+
+      knotMesh.scale.lerp(new THREE.Vector3(knotScale, knotScale, knotScale), 0.08);
+
+      // Continuous full-page scroll drives 3 full 360-deg turns + idle rotation
+      const scrollAngle = p * Math.PI * 5.2;
+      masterGroup.rotation.y = idleTime * 0.2 + s.dragYaw + s.pointerX * 0.28 + scrollAngle;
+      masterGroup.rotation.x = 0.14 + s.dragPitch + s.pointerY * 0.16 + Math.sin(p * Math.PI * 2) * 0.22;
+
+      coreMesh.rotation.x = idleTime * 0.35 + scrollAngle * 0.6;
+      coreMesh.rotation.y = -idleTime * 0.3 + scrollAngle * 0.4;
       wireMesh.rotation.copy(coreMesh.rotation);
-      knotMesh.rotation.z = time * 0.18 + s.scrollRatio * 0.6;
+      knotMesh.rotation.z = idleTime * 0.16 + p * Math.PI * 2.5;
 
       gimbals.forEach((g, idx) => {
-        g.rotation.x += activeMotion ? dt * (0.16 + idx * 0.08) : 0;
-        g.rotation.y += activeMotion ? dt * (0.12 - idx * 0.05) : 0;
+        g.rotation.x = 0.45 * (idx + 1) + idleTime * (0.14 + idx * 0.05) + scrollAngle * 0.25;
+        g.rotation.y = 0.35 * idx + idleTime * 0.1 - scrollAngle * 0.18;
       });
 
-      // Gently breathe orbiting 3D poster ring based on scroll & mode
+      // Petals bloom dynamically along scroll depth
+      petals.forEach((pm, i) => {
+        const a = (i / petals.length) * Math.PI * 2 + scrollAngle * 0.35;
+        const r = (1.85 + Math.sin(p * Math.PI * 3 + i) * 0.45) * petalScale;
+        pm.position.set(
+          Math.cos(a) * r,
+          Math.sin(a * 2 + p * 6) * 0.72,
+          Math.sin(a) * r
+        );
+        pm.scale.setScalar(petalScale);
+        pm.lookAt(0, 0, 0);
+        pm.rotateZ(0.5 + scrollAngle * 0.15);
+      });
+
+      // Orbiting 3D Movie Posters sweep gracefully with scroll
       posterCards.forEach((card, idx) => {
-        const angle = (idx / posterCards.length) * Math.PI * 2 + time * 0.12;
-        const radius = modeTargetPosterRadius + s.scrollRatio * 0.65;
+        const angle = (idx / posterCards.length) * Math.PI * 2 + idleTime * 0.11 + scrollAngle * 0.42;
         card.position.set(
-          Math.cos(angle) * radius,
-          Math.sin(angle * 2 + time * 0.5) * 0.42,
-          Math.sin(angle) * radius
+          Math.cos(angle) * posterRadius,
+          Math.sin(angle * 2 + idleTime * 0.4 + p * 4) * 0.45,
+          Math.sin(angle) * posterRadius
         );
         card.lookAt(0, card.position.y * 0.2, 0);
         card.rotateY(Math.PI);
       });
-
-      // Camera softly tracks scroll depth
-      camera.position.z = 7.45 - Math.min(1.6, s.scrollRatio * 1.15);
-      camera.position.y = 0.15 + s.scrollRatio * 0.35;
 
       renderer?.render(scene, camera);
     };
@@ -443,7 +578,7 @@ export function CinemaWebGLStage({
     const tick = (now: number) => {
       renderScene(now);
       const s = stateRef.current;
-      if (!s.isPaused && !s.reducedMotion && s.inView) {
+      if (!s.isPaused && !s.reducedMotion) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         rafId = null;
@@ -452,7 +587,7 @@ export function CinemaWebGLStage({
 
     const syncLoop = () => {
       const s = stateRef.current;
-      if (!s.isPaused && !s.reducedMotion && s.inView) {
+      if (!s.isPaused && !s.reducedMotion) {
         if (rafId === null) {
           last = performance.now();
           rafId = window.requestAnimationFrame(tick);
@@ -476,21 +611,17 @@ export function CinemaWebGLStage({
     });
     ro.observe(container);
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          stateRef.current.inView = entry.isIntersecting;
-          syncLoop();
-        }
-      },
-      { threshold: 0.02 }
-    );
-    io.observe(container);
+    const onScrollRender = () => {
+      if (stateRef.current.isPaused || stateRef.current.reducedMotion) {
+        renderScene(performance.now());
+      }
+    };
+    window.addEventListener("scroll", onScrollRender, { passive: true });
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       ro.disconnect();
-      io.disconnect();
+      window.removeEventListener("scroll", onScrollRender);
       disposables.forEach((d) => d.dispose());
       renderer?.dispose();
     };
@@ -500,86 +631,59 @@ export function CinemaWebGLStage({
     stateRef.current.isDragging = true;
     stateRef.current.lastX = e.clientX;
     stateRef.current.lastY = e.clientY;
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    stateRef.current.pointerX = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-    stateRef.current.pointerY = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-
-    if (stateRef.current.isDragging) {
-      const dx = e.clientX - stateRef.current.lastX;
-      const dy = e.clientY - stateRef.current.lastY;
-      stateRef.current.lastX = e.clientX;
-      stateRef.current.lastY = e.clientY;
-      stateRef.current.dragYaw += dx * 0.008;
-      stateRef.current.dragPitch += dy * 0.006;
-    }
-  };
-
-  const handlePointerUp = () => {
-    stateRef.current.isDragging = false;
-  };
-
-  const handlePointerLeave = () => {
-    stateRef.current.isDragging = false;
-    stateRef.current.pointerX = 0;
-    stateRef.current.pointerY = 0;
   };
 
   return (
-    <div
-      ref={containerRef}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerLeave}
-      className={`relative select-none touch-pan-y cursor-grab active:cursor-grabbing ${className}`}
-      role="region"
-      aria-label="Interactive Three.js 3D Cineaste Cinema Sculpture & Poster Orbit"
-    >
-      {webglFailed ? (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_60%_45%,rgba(56,189,248,0.22),rgba(168,85,247,0.18)_45%,transparent_75%)]"
-        />
-      ) : (
-        <canvas ref={canvasRef} className="block w-full h-full pointer-events-none" />
-      )}
-
-      {/* Minimal Floating 3D Sculpture Control Bar (Zero enclosing card box!) */}
-      <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex flex-wrap items-center justify-end gap-2 pointer-events-auto">
-        {onModeChange && (
-          <div className="inline-flex items-center p-1 rounded-full bg-black/55 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
-            {(
-              [
-                { id: "helix", label: "Poster Helix" },
-                { id: "knot", label: "Ribbon" },
-                { id: "petals", label: "Color Petals" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => onModeChange(opt.id)}
-                className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
-                  mode === opt.id
-                    ? "bg-white text-[#090D16] font-bold shadow-sm"
-                    : "text-white/75 hover:text-white"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+    <>
+      {/* Fixed Full-Viewport Three.js WebGL Canvas Layer spanning ALL 5 Acts */}
+      <div
+        ref={containerRef}
+        onPointerDown={handlePointerDown}
+        className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden"
+        aria-hidden="true"
+      >
+        {webglFailed ? (
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_65%_45%,rgba(56,189,248,0.22),rgba(192,132,252,0.16)_45%,#050509_80%)]" />
+        ) : (
+          <canvas ref={canvasRef} className="block w-full h-full" />
         )}
+      </div>
 
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-xl text-[11px] font-medium text-white/80">
+      {/* Persistent Floating Bottom-Right 3D Stage & Chapter Telemetry Pill Bar */}
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 flex flex-wrap items-center justify-end gap-2">
+        <span className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#090B12]/80 backdrop-blur-xl text-[10px] font-mono uppercase tracking-[0.18em] text-white/85 shadow-lg">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#00D878]" />
+          <span>{activeChapterLabel}</span>
+          <span className="text-white/45 tabular-nums">{String(scrollPercent).padStart(2, "0")}%</span>
+        </span>
+
+        <div className="inline-flex items-center p-1 rounded-full bg-[#090B12]/90 border border-white/10 backdrop-blur-xl shadow-lg">
+          {(
+            [
+              { id: "auto", label: "Auto Scroll 3D" },
+              { id: "helix", label: "Poster Helix" },
+              { id: "knot", label: "Ribbon" },
+              { id: "petals", label: "Petals" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onModeChange(opt.id)}
+              className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
+                mode === opt.id
+                  ? "bg-white text-[#090D16] font-bold shadow-sm"
+                  : "text-white/80 hover:text-white"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#090B12]/80 backdrop-blur-xl text-[11px] font-medium text-white/80 shadow-lg">
           <Rotate3D className="w-3.5 h-3.5 text-sky-400" />
-          <span>Drag 3D Space</span>
+          <span>Scroll &amp; Move</span>
         </span>
 
         {!reducedMotion && !webglFailed && (
@@ -587,7 +691,7 @@ export function CinemaWebGLStage({
             type="button"
             onClick={() => setIsPaused((p) => !p)}
             aria-label={isPaused ? "Play 3D sculpture animation" : "Pause 3D sculpture animation"}
-            className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-full bg-white/95 hover:bg-white text-[#090D16] text-[11px] font-bold shadow-lg transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-full bg-white/95 hover:bg-white text-[#090D16] text-[11px] font-bold shadow-lg transition cursor-pointer whitespace-nowrap"
           >
             {isPaused ? (
               <>
@@ -603,12 +707,6 @@ export function CinemaWebGLStage({
           </button>
         )}
       </div>
-
-      {/* Subtle Floating WebGL Specular Label Top-Right */}
-      <div className="pointer-events-none hidden lg:flex items-center gap-1.5 absolute top-5 right-6 text-[11px] font-mono uppercase tracking-[0.2em] text-white/50">
-        <Sparkles className="w-3 h-3 text-sky-300" />
-        <span>Real-Time WebGL • 6 Posters in 3D Orbit</span>
-      </div>
-    </div>
+    </>
   );
 }
