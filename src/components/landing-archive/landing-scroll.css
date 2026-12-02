@@ -1,0 +1,322 @@
+/* Cineaste 2.0 — Scroll-Driven 3D Choreography, Transparent Overlays & Editorial Polish */
+
+@property --inner-size {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --outer-size {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.landing-root {
+  background-color: transparent;
+  color: #f4f6fb;
+  overflow-x: clip;
+}
+
+.landing-perspective {
+  perspective: 1400px;
+}
+
+.landing-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Improved contrast editorial whisper background typography */
+.landing-giant-type {
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.16);
+  user-select: none;
+  pointer-events: none;
+}
+
+.landing-giant-type-light {
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(15, 23, 42, 0.14);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Chromatic Color-Petal Blending */
+.landing-petal-stage {
+  isolation: isolate;
+}
+
+.landing-color-petal {
+  position: relative;
+  border-radius: 62% 38% 58% 42% / 44% 56% 44% 56%;
+  mix-blend-mode: screen;
+  filter: blur(52px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.landing-petal-iridescent {
+  background: conic-gradient(
+    from 28deg at 50% 50% var(--in-oklch),
+    rgba(96, 165, 250, 0.36),
+    rgba(192, 132, 252, 0.34),
+    rgba(251, 113, 133, 0.3),
+    rgba(251, 191, 36, 0.25),
+    rgba(0, 216, 120, 0.28),
+    rgba(96, 165, 250, 0.36)
+  );
+}
+
+/* Sculpted Translucent Daylight Porcelain 3D Cards letting WebGL shine softly behind */
+.landing-ceramic-card {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(246, 248, 252, 0.84) 100%
+  );
+  color: #090b10;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 1px 0 rgba(15, 23, 42, 0.06),
+    0 34px 68px -20px rgba(15, 23, 42, 0.16),
+    0 12px 28px -10px rgba(15, 23, 42, 0.07);
+}
+
+.landing-white-pill {
+  background: linear-gradient(155deg, #ffffff 0%, #eef2f7 100%);
+  color: #090b10;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 14px 30px -10px rgba(255, 255, 255, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Frosted Twilight Glass Surface with thin specular inner highlight */
+.landing-glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(16, 18, 28, 0.72) 48%,
+    rgba(8, 9, 15, 0.9) 100%
+  );
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 28px 60px -18px rgba(0, 0, 0, 0.85);
+}
+
+/* Pointer-Tracking Spotlight Rim (MWG interactive-content-reveal) */
+.landing-spotlight-host {
+  position: relative;
+}
+
+.landing-spotlight-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(96, 165, 250, 0.55) 28%,
+    rgba(192, 132, 252, 0.4) 56%,
+    transparent 82%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+.landing-spotlight-host:hover .landing-spotlight-rim {
+  opacity: 1;
+}
+
+/* Top Iridescent Scroll Progress Hairline (MWG scroll-progress-indicator) */
+.landing-scroll-progress {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 2.5px;
+  z-index: 60;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+  background: linear-gradient(
+    90deg var(--in-oklch),
+    #60a5fa 0%,
+    #c084fc 30%,
+    #fb7185 58%,
+    #fbbf24 82%,
+    #00d878 100%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes landing-progress-grow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .landing-scroll-progress {
+      animation: landing-progress-grow auto linear both;
+      animation-timeline: scroll();
+    }
+  }
+}
+
+/* Native CSS Scroll-Driven 3D Animations across Acts II & III */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes landing-daylight-unfold {
+      from {
+        opacity: 0.45;
+        transform: perspective(1300px) rotateX(16deg) rotateY(-8deg) translateY(56px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(1300px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+      }
+    }
+
+    @keyframes landing-daylight-unfold-alt {
+      from {
+        opacity: 0.45;
+        transform: perspective(1300px) rotateX(16deg) rotateY(8deg) translateY(56px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(1300px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+      }
+    }
+
+    @keyframes landing-carousel-slide-pop {
+      0% {
+        transform: perspective(900px) scale(0.88) rotateY(10deg);
+        opacity: 0.72;
+      }
+      50% {
+        transform: perspective(900px) scale(1) rotateY(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: perspective(900px) scale(0.88) rotateY(-10deg);
+        opacity: 0.72;
+      }
+    }
+
+    .landing-slab-daylight-a {
+      animation: landing-daylight-unfold auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 36%;
+    }
+
+    .landing-slab-daylight-b {
+      animation: landing-daylight-unfold-alt auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 36%;
+    }
+
+    .landing-carousel-3d > * {
+      animation: landing-carousel-slide-pop auto linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+/* Smooth Ambient Petal Drift */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes landing-float-petal {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+    50% {
+      transform: translate3d(14px, -18px, 0) rotate(12deg) scale(1.06);
+    }
+  }
+
+  .landing-float-ambient {
+    animation: landing-float-petal 12s ease-in-out infinite;
+  }
+
+  .landing-float-ambient-alt {
+    animation: landing-float-petal 16s ease-in-out -5s infinite reverse;
+  }
+}
+
+/* Pausable Kinetic Typography Marquee (WCAG 2.2.2) */
+@keyframes landing-marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.landing-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-marquee-track {
+    animation: landing-marquee-scroll 38s linear infinite;
+  }
+
+  .landing-marquee-track.is-paused {
+    animation-play-state: paused;
+  }
+}
+
+.reduce-motion .landing-slab-daylight-a,
+.reduce-motion .landing-slab-daylight-b,
+.reduce-motion .landing-carousel-3d > *,
+.reduce-motion .landing-float-ambient,
+.reduce-motion .landing-float-ambient-alt,
+.reduce-motion .landing-marquee-track,
+.reduce-motion .landing-scroll-progress {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (forced-colors: active) {
+  .landing-glass-card,
+  .landing-ceramic-card,
+  .landing-white-pill {
+    background: Canvas;
+    color: CanvasText;
+    outline: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}
