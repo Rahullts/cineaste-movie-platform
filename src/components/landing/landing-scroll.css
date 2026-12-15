@@ -1,20 +1,24 @@
-/* Cineaste Editorial Monograph — Multi-Palette Scroll Architecture, Ink Typography & Motion */
+/* Cineaste Dark Cinema Monograph — Multi-Palette Nocturnal Stages & 3D Scroll Choreography */
 
 .cineaste-landing {
-  background-color: #0B0C10;
+  background-color: #08090F;
   color: #FAF8F5;
   overflow-x: clip;
-  --paper-ivory: #F4F0E8;
-  --paper-linen: #EAE5DA;
-  --paper-cream: #F7F3EA;
-  --paper-sand: #EFE9DD;
-  --ink-charcoal: #111115;
-  --ink-muted: #4A4945;
-  --vermilion: #C43118;
-  --brass-gold: #E2A83C;
-  --nocturne-darkroom: #141210;
-  --midnight-indigo: #0D1321;
-  --velvet-burgundy: #1A0D12;
+  color-scheme: dark;
+  --stage-obsidian: #08090F;
+  --stage-slate: #0D111A;
+  --stage-plum: #110D18;
+  --stage-darkroom: #141210;
+  --stage-indigo: #091320;
+  --stage-rose: #170E14;
+  --stage-petrol: #0A1417;
+  --stage-burgundy: #160C16;
+  --ink-ivory: #FAF8F5;
+  --ink-muted: #C8C3B8;
+  --gold: #E2A83C;
+  --crimson: #E04826;
+  --sapphire: #7DD3FC;
+  --coral: #FB7185;
 }
 
 .landing-perspective {
@@ -27,7 +31,7 @@
 
 /* Custom high-contrast accessible keyboard focus ring */
 .cineaste-landing :where(a, button, input, [tabindex="0"]):focus-visible {
-  outline: 2px solid #C43118;
+  outline: 2px solid #E2A83C;
   outline-offset: 3px;
 }
 
@@ -49,7 +53,7 @@
   display: none;
 }
 
-/* Top Multi-Tone Monograph Progress Hairline */
+/* Top Chromatic Scroll Progress Hairline */
 .landing-progress-track {
   position: fixed;
   inset-block-start: 0;
@@ -65,11 +69,11 @@
   height: 100%;
   transform-origin: 0 50%;
   transform: scaleX(0);
-  background: linear-gradient(90deg, #C43118 0%, #E2A83C 52%, #FAF8F5 100%);
+  background: linear-gradient(90deg, #E2A83C 0%, #FB7185 38%, #7DD3FC 72%, #A78BFA 100%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
     @keyframes cineaste-scroll-progress {
       from {
         transform: scaleX(0);
@@ -86,59 +90,197 @@
   }
 }
 
-/* Progressive Scroll-Triggered Reveal (Respects reduced-motion cleanly) */
+/* Pointer-Tracking Specular Rim Highlight on Dark Cinema Cards */
+.landing-spotlight-host {
+  position: relative;
+}
+
+.landing-spotlight-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 20;
+  background: radial-gradient(
+    260px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(250, 248, 245, 0.72) 0%,
+    rgba(226, 168, 60, 0.42) 32%,
+    rgba(125, 211, 252, 0.28) 60%,
+    transparent 85%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+@media (hover: hover) {
+  .landing-spotlight-host:hover .landing-spotlight-rim {
+    opacity: 1;
+  }
+}
+
+/* Ambient Color-Petal Stage Glows */
+.landing-petal-stage {
+  isolation: isolate;
+}
+
+.landing-color-glow {
+  pointer-events: none;
+  filter: blur(76px);
+  border-radius: 9999px;
+}
+
+/* Progressive Fallback Reveal for Older Browsers */
 .landing-reveal {
   opacity: 1;
   transform: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-reveal {
-    opacity: 0;
-    transform: translateY(20px);
-    transition:
-      opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  @supports not ((animation-timeline: view()) and (animation-range: 0% 100%)) {
+    .landing-reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition:
+        opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
-  .landing-reveal.is-revealed {
-    opacity: 1;
-    transform: translateY(0);
+    .landing-reveal.is-revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
 
-/* Native CSS Scroll-Driven Section Entry & Shelf Depth (MWG scroll-entry-exit-effects & carousel-slide-effects) */
+/* Native CSS Scroll-Driven 3D Choreography & Differential Parallax (MWG scrollytelling + parallax-scroll-effects) */
 @media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes cineaste-depth-settle {
+  @supports ((animation-timeline: view()) and (animation-range: 0% 100%)) {
+    /* Hero 3D Scroll Exit: tilts and pulls back cleanly as visitor scrolls downward */
+    @keyframes cineaste-hero-exit {
       from {
-        transform: perspective(1400px) rotateX(6deg) translateY(32px) scale(0.97);
-        opacity: 0.78;
-      }
-      to {
         transform: perspective(1400px) rotateX(0deg) translateY(0) scale(1);
         opacity: 1;
       }
+      to {
+        transform: perspective(1400px) rotateX(10deg) translateY(-28px) scale(0.94);
+        opacity: 0.72;
+      }
     }
 
-    .landing-scroll-settle {
-      animation: cineaste-depth-settle auto linear both;
+    .landing-hero-scroll-exit {
+      animation: cineaste-hero-exit auto linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 95%;
+    }
+
+    /* Opposing 3D Swing Entry (used on the 2 featured faces/cards in Visual Discovery, Watchlist & Diary) */
+    @keyframes cineaste-unfold-left {
+      from {
+        opacity: 0.25;
+        transform: perspective(1200px) rotateX(18deg) rotateY(-14deg) translateY(72px) scale(0.86);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(1200px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+      }
+    }
+
+    @keyframes cineaste-unfold-right {
+      from {
+        opacity: 0.25;
+        transform: perspective(1200px) rotateX(18deg) rotateY(14deg) translateY(72px) scale(0.86);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(1200px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+      }
+    }
+
+    .landing-unfold-left {
+      animation: cineaste-unfold-left auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 36%;
+    }
+
+    .landing-unfold-right {
+      animation: cineaste-unfold-right auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 36%;
+    }
+
+    /* Staggered 3D Card Rise across Visual Discovery Pins, Personal Library, Collections & Experience */
+    @keyframes cineaste-card-rise {
+      from {
+        opacity: 0.28;
+        transform: perspective(1100px) rotateX(14deg) translateY(60px) scale(0.90);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+      }
+    }
+
+    .landing-card-rise {
+      animation: cineaste-card-rise auto linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 32%;
     }
 
+    /* Differential Column Parallax inside Visual Discovery Masonry (Desktop md/lg+) */
+    @media (min-width: 768px) {
+      @keyframes cineaste-col-glide-up {
+        from {
+          transform: translateY(68px);
+        }
+        to {
+          transform: translateY(-48px);
+        }
+      }
+
+      @keyframes cineaste-col-glide-down {
+        from {
+          transform: translateY(-34px);
+        }
+        to {
+          transform: translateY(58px);
+        }
+      }
+
+      .landing-parallax-up {
+        animation: cineaste-col-glide-up auto linear both;
+        animation-timeline: view();
+        animation-range: entry 0% exit 100%;
+      }
+
+      .landing-parallax-down {
+        animation: cineaste-col-glide-down auto linear both;
+        animation-timeline: view();
+        animation-range: entry 0% exit 100%;
+      }
+    }
+
+    /* Inline Horizontal Carousel 3D Pop (Discover Shelf) */
     @keyframes cineaste-shelf-slide {
       0% {
-        transform: scale(0.95);
-        opacity: 0.82;
+        transform: perspective(900px) scale(0.88) rotateY(10deg);
+        opacity: 0.72;
       }
       50% {
-        transform: scale(1);
+        transform: perspective(900px) scale(1) rotateY(0deg);
         opacity: 1;
       }
       100% {
-        transform: scale(0.95);
-        opacity: 0.82;
+        transform: perspective(900px) scale(0.88) rotateY(-10deg);
+        opacity: 0.72;
       }
     }
 
@@ -149,7 +291,7 @@
   }
 }
 
-/* Modal <dialog> Mobile Navigation Drawer (MWG navigation-drawer) */
+/* Modal <dialog> Dark Navigation Drawer (MWG navigation-drawer) */
 .landing-mobile-drawer {
   inset: 0;
   width: auto;
@@ -161,15 +303,15 @@
   background: transparent;
   border: 0;
   overflow: visible;
-  color: #111115;
+  color: #FAF8F5;
 }
 
 .landing-mobile-drawer::backdrop {
-  background: rgba(11, 12, 16, 0.72);
-  backdrop-filter: blur(8px);
+  background: rgba(6, 7, 12, 0.78);
+  backdrop-filter: blur(10px);
 }
 
-/* Sculpted Photographic Print Shadow on Daylight & Nocturnal Artwork */
+/* Tactile Dark Frame Elevation */
 .landing-poster-surface {
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -178,17 +320,17 @@
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .landing-poster-surface:hover {
-    transform: translateY(-4px) scale(1.015);
+    transform: translateY(-5px) scale(1.018);
   }
 }
 
 /* Layered Collection Fan hover */
 .landing-collection-fan .fan-left {
-  transform: rotate(-7deg) translate(-18px, 6px);
+  transform: rotate(-8deg) translate(-20px, 8px);
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .landing-collection-fan .fan-right {
-  transform: rotate(7deg) translate(18px, 6px);
+  transform: rotate(8deg) translate(20px, 8px);
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .landing-collection-fan .fan-center {
@@ -198,12 +340,29 @@
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .landing-collection-fan:hover .fan-left {
-    transform: rotate(-11deg) translate(-28px, 2px) scale(1.02);
+    transform: rotate(-12deg) translate(-28px, 3px);
   }
   .landing-collection-fan:hover .fan-right {
-    transform: rotate(11deg) translate(28px, 2px) scale(1.02);
+    transform: rotate(12deg) translate(28px, 3px);
   }
   .landing-collection-fan:hover .fan-center {
     transform: translateY(-6px) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-scroll-exit,
+  .landing-unfold-left,
+  .landing-unfold-right,
+  .landing-card-rise,
+  .landing-parallax-up,
+  .landing-parallax-down,
+  .landing-shelf-focus > article,
+  .landing-reveal,
+  .landing-progress-fill {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 }

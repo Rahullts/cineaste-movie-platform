@@ -93,8 +93,19 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     [launchAuth]
   );
 
+  const handlePointerMove = React.useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const host = (e.target as HTMLElement | null)?.closest?.(".landing-spotlight-host") as HTMLElement | null;
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
+    host.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+    host.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+  }, []);
+
   return (
-    <div className="cineaste-landing min-h-screen relative selection:bg-[#C43118] selection:text-[#FAF8F5]">
+    <div
+      onPointerMove={handlePointerMove}
+      className="cineaste-landing min-h-screen relative selection:bg-[#E2A83C] selection:text-[#08090F]"
+    >
       <div className="landing-progress-track" aria-hidden="true">
         <div ref={progressFillRef} className="landing-progress-fill" />
       </div>

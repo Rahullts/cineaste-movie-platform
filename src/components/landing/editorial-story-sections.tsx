@@ -95,36 +95,44 @@ export function EditorialStorySections({
   return (
     <>
       {/* ================================================================
-          SECTION 6 — RATE, REVIEW & REMEMBER (CREAM ARCHIVAL JOURNAL #F7F3EA)
+          SECTION 6 — RATE, REVIEW & REMEMBER (NOCTURNAL ROSE-BURGUNDY #170E14)
          ================================================================ */}
       <section
         id="diary"
-        className="relative py-20 sm:py-28 bg-[#F7F3EA] text-[#111115] border-t border-[#111115]/10"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#170E14] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Printed Monograph Journal Entry */}
-          <div className="lg:col-span-7 space-y-6">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="landing-color-glow -top-16 right-1/4 absolute w-[440px] h-[440px] opacity-20"
+            style={{ background: "radial-gradient(circle, #FB7185 0%, transparent 72%)" }}
+          />
+        </div>
+
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          {/* Dark Nocturnal Film Diary Entry */}
+          <div className="lg:col-span-7 space-y-6 landing-unfold-left">
             <div className="space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C43118]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#FB7185]">
                 Plate V — Rate, Review &amp; Remember
               </p>
               <h2
-                className="text-[#111115] leading-[1.0]"
+                className="text-[#FAF8F5] leading-[1.0]"
                 style={{ fontSize: "clamp(2rem, 1.4rem + 2.2vw, 3.4rem)" }}
               >
                 <span className="block font-heading font-bold tracking-[-0.03em]">
                   EVERY FILM LEAVES
                 </span>
-                <span className="block font-cinematic italic font-medium text-[#111115]/85 mt-1">
+                <span className="block font-cinematic italic font-medium text-[#FB7185] mt-1">
                   SOMETHING BEHIND.
                 </span>
               </h2>
             </div>
 
-            <article className="landing-scroll-settle rounded-xl overflow-hidden bg-[#FAF8F5] border border-[#111115]/15 shadow-[0_28px_56px_-22px_rgba(17,17,21,0.2)]">
+            <article className="landing-spotlight-host rounded-xl overflow-hidden bg-[#20141C] border border-white/[0.1] shadow-[0_32px_64px_-22px_rgba(0,0,0,0.88)]">
+              <div className="landing-spotlight-rim" aria-hidden="true" />
               <Link
                 href={`/movie/${diaryLead.id}`}
-                className="relative block aspect-[16/9] w-full overflow-hidden bg-[#E5DFD3] group"
+                className="relative block aspect-[16/9] w-full overflow-hidden bg-[#1A1016] group"
               >
                 <img
                   src={buildImageUrl(diaryLead.backdropPath, "w780")}
@@ -140,10 +148,10 @@ export function EditorialStorySections({
                   }}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111115]/90 via-[#111115]/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#170E14]/95 via-[#170E14]/25 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E5DFD3]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C8C3B8]">
                       Illustrative Screening Entry • Nov 18
                     </p>
                     <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#FAF8F5]">
@@ -152,12 +160,12 @@ export function EditorialStorySections({
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span
-                      className="w-8 h-8 rounded-md bg-[#FAF8F5]/95 text-[#C43118] grid place-items-center"
+                      className="w-8 h-8 rounded-md bg-white/10 border border-white/15 text-[#FB7185] grid place-items-center"
                       aria-label="Favorited"
                     >
                       <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
                     </span>
-                    <span className="px-3 py-1.5 rounded-md bg-[#C43118] text-[#FAF8F5] text-xs font-bold inline-flex items-center gap-1">
+                    <span className="px-3 py-1.5 rounded-md bg-[#E04826] text-[#FAF8F5] text-xs font-bold inline-flex items-center gap-1">
                       <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>9.4</span>
                     </span>
@@ -166,15 +174,15 @@ export function EditorialStorySections({
               </Link>
 
               <div className="p-6 sm:p-8 space-y-4">
-                <blockquote className="font-editorial italic text-lg sm:text-xl text-[#111115]/90 leading-relaxed">
+                <blockquote className="font-editorial italic text-lg sm:text-xl text-[#FAF8F5]/90 leading-relaxed">
                   &ldquo;{diaryQuote}&rdquo;
                 </blockquote>
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#111115]/10 text-xs text-[#4A4945]">
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/[0.1] text-xs text-[#C8C3B8]">
                   <span>Logged in Private Screening Diary • Rewatch #2</span>
                   <button
                     type="button"
                     onClick={() => onAuth("signup")}
-                    className="text-[#C43118] font-bold hover:underline cursor-pointer"
+                    className="text-[#E2A83C] font-bold hover:underline cursor-pointer"
                   >
                     Start Your Movie Diary →
                   </button>
@@ -183,37 +191,37 @@ export function EditorialStorySections({
             </article>
           </div>
 
-          {/* Ink Screening Timeline Sample */}
-          <div className="lg:col-span-5 lg:pt-20 space-y-5">
-            <div className="flex items-center justify-between border-b border-[#111115]/15 pb-3">
-              <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#4A4945]">
+          {/* Luminous Screening Timeline Sample */}
+          <div className="lg:col-span-5 lg:pt-20 space-y-5 landing-unfold-right">
+            <div className="flex items-center justify-between border-b border-white/[0.12] pb-3">
+              <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#C8C3B8]">
                 Screening Timeline Sample
               </h3>
-              <span className="text-[11px] font-semibold text-[#C43118]">Private per account</span>
+              <span className="text-[11px] font-semibold text-[#FB7185]">Private per account</span>
             </div>
 
-            <ol className="relative space-y-6 pl-5 before:content-[''] before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-[#111115]/20">
+            <ol className="relative space-y-6 pl-5 before:content-[''] before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-white/20">
               {DIARY_TIMELINE_ENTRIES.map((entry, idx) => (
                 <li key={`${entry.title}-${idx}`} className="relative pl-4 space-y-1.5">
                   <span
                     aria-hidden="true"
-                    className={`absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-[#F7F3EA] ${
-                      entry.favorite ? "bg-[#C43118]" : "bg-[#111115]"
+                    className={`absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-[#170E14] ${
+                      entry.favorite ? "bg-[#FB7185]" : "bg-[#FAF8F5]"
                     }`}
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono uppercase tracking-widest text-[#4A4945]">
+                    <span className="text-[11px] font-mono uppercase tracking-widest text-[#C8C3B8]">
                       {entry.date}
                     </span>
-                    <span className="text-xs font-bold text-[#C43118] inline-flex items-center gap-1">
+                    <span className="text-xs font-bold text-[#E2A83C] inline-flex items-center gap-1">
                       <Star className="w-3 h-3 fill-current" aria-hidden="true" />
                       <span>{entry.score}</span>
                     </span>
                   </div>
-                  <h4 className="font-heading text-base font-bold text-[#111115]">
+                  <h4 className="font-heading text-base font-bold text-[#FAF8F5]">
                     {entry.title}
                   </h4>
-                  <p className="font-editorial text-sm text-[#4A4945] leading-relaxed">
+                  <p className="font-editorial text-sm text-[#C8C3B8] leading-relaxed">
                     {entry.note}
                   </p>
                 </li>
@@ -224,30 +232,37 @@ export function EditorialStorySections({
       </section>
 
       {/* ================================================================
-          SECTION 7 — YOUR COLLECTIONS, YOUR TASTE (SANDSTONE #EFE9DD)
+          SECTION 7 — YOUR COLLECTIONS, YOUR TASTE (DEEP PETROL OBSIDIAN #0A1417)
          ================================================================ */}
       <section
         id="collections"
-        className="relative py-20 sm:py-28 bg-[#EFE9DD] text-[#111115] border-t border-[#111115]/10"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#0A1417] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="landing-color-glow -bottom-16 -right-16 absolute w-[480px] h-[480px] opacity-25"
+            style={{ background: "radial-gradient(circle, #34D399 0%, transparent 72%)" }}
+          />
+        </div>
+
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C43118]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#34D399]">
                 Plate VI — Custom Collections
               </p>
               <h2
-                className="text-[#111115] leading-[1.0]"
+                className="text-[#FAF8F5] leading-[1.0]"
                 style={{ fontSize: "clamp(2rem, 1.4rem + 2.2vw, 3.4rem)" }}
               >
                 <span className="font-heading font-bold tracking-[-0.03em]">Your collections, </span>
-                <span className="font-cinematic italic font-medium text-[#111115]/85">
+                <span className="font-cinematic italic font-medium text-[#34D399]">
                   your taste.
                 </span>
               </h2>
             </div>
 
-            <p className="font-editorial text-sm sm:text-base text-[#4A4945] max-w-[40ch]">
+            <p className="font-editorial text-sm sm:text-base text-[#C8C3B8] max-w-[40ch]">
               Illustrative editorial shelves showing how your saved cinema gathers around mood,
               memory, and directors.
             </p>
@@ -264,12 +279,13 @@ export function EditorialStorySections({
                 <Link
                   key={col.title}
                   href="/discover"
-                  className={`landing-collection-fan group rounded-xl bg-[#FAF8F5] border border-[#111115]/10 hover:border-[#C43118]/45 p-6 sm:p-7 flex flex-col justify-between gap-8 transition-all shadow-[0_20px_44px_-20px_rgba(17,17,21,0.16)] ${
+                  className={`landing-card-rise landing-spotlight-host landing-collection-fan group rounded-xl bg-[#111E22] border border-white/[0.08] hover:border-[#34D399]/45 p-6 sm:p-7 flex flex-col justify-between gap-8 transition-all shadow-[0_24px_50px_-20px_rgba(0,0,0,0.88)] ${
                     isWideLast ? "sm:col-span-2 lg:col-span-2" : ""
                   }`}
                 >
+                  <div className="landing-spotlight-rim" aria-hidden="true" />
                   <div className="relative h-[190px] sm:h-[210px] flex items-center justify-center overflow-hidden pt-2">
-                    <div className="fan-left relative w-[104px] aspect-[2/3] rounded-md overflow-hidden shadow-xl bg-[#E5DFD3]">
+                    <div className="fan-left relative w-[104px] aspect-[2/3] rounded-md overflow-hidden shadow-xl bg-[#18282D]">
                       {leftPoster && (
                         <img
                           src={leftPoster}
@@ -280,7 +296,7 @@ export function EditorialStorySections({
                         />
                       )}
                     </div>
-                    <div className="fan-center relative z-10 w-[118px] aspect-[2/3] rounded-md overflow-hidden shadow-[0_24px_40px_rgba(17,17,21,0.45)] ring-1 ring-[#111115]/15 bg-[#E5DFD3]">
+                    <div className="fan-center relative z-10 w-[118px] aspect-[2/3] rounded-md overflow-hidden shadow-[0_24px_40px_rgba(0,0,0,0.65)] ring-1 ring-white/20 bg-[#18282D]">
                       {centerPoster && (
                         <img
                           src={centerPoster}
@@ -291,7 +307,7 @@ export function EditorialStorySections({
                         />
                       )}
                     </div>
-                    <div className="fan-right relative w-[104px] aspect-[2/3] rounded-md overflow-hidden shadow-xl bg-[#E5DFD3]">
+                    <div className="fan-right relative w-[104px] aspect-[2/3] rounded-md overflow-hidden shadow-xl bg-[#18282D]">
                       {rightPoster && (
                         <img
                           src={rightPoster}
@@ -306,15 +322,15 @@ export function EditorialStorySections({
 
                   <div className="flex items-end justify-between gap-4">
                     <div className="space-y-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C43118]">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#34D399]">
                         Example Shelf • Curated
                       </span>
-                      <h3 className="font-heading text-lg sm:text-xl font-bold text-[#111115] group-hover:text-[#C43118] transition-colors">
+                      <h3 className="font-heading text-lg sm:text-xl font-bold text-[#FAF8F5] group-hover:text-[#34D399] transition-colors">
                         {col.title}
                       </h3>
-                      <p className="text-xs text-[#4A4945]">{col.subtitle}</p>
+                      <p className="text-xs text-[#C8C3B8]">{col.subtitle}</p>
                     </div>
-                    <ArrowUpRight className="w-4 h-4 text-[#4A4945] group-hover:text-[#C43118] shrink-0 transition-colors" aria-hidden="true" />
+                    <ArrowUpRight className="w-4 h-4 text-[#C8C3B8] group-hover:text-[#34D399] shrink-0 transition-colors" aria-hidden="true" />
                   </div>
                 </Link>
               );
@@ -324,14 +340,14 @@ export function EditorialStorySections({
       </section>
 
       {/* ================================================================
-          SECTION 8 — THE CINEASTE EXPERIENCE (VELVET BURGUNDY 35MM STRIP #1A0D12)
+          SECTION 8 — THE CINEASTE EXPERIENCE (VELVET BURGUNDY 35MM STRIP #160C16)
          ================================================================ */}
       <section
         id="experience"
-        className="relative py-20 sm:py-28 bg-[#1A0D12] text-[#FAF8F5] border-t border-white/[0.08]"
+        className="relative py-20 sm:py-28 bg-[#160C16] text-[#FAF8F5] border-t border-white/[0.08]"
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
-          <div className="max-w-3xl space-y-3">
+          <div className="max-w-3xl space-y-3 landing-card-rise">
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E2A83C]">
               Plate VII — The Cineaste Flow
             </p>
@@ -345,9 +361,9 @@ export function EditorialStorySections({
             </h2>
           </div>
 
-          {/* Continuous 35mm Storyboard Strip Separated by Editorial Hairlines (No 6 Identical Boxes!) */}
+          {/* Continuous 35mm Storyboard Strip Separated by Editorial Hairlines */}
           <div className="border-y border-[#E2A83C]/30 divide-y md:divide-y-0 md:grid md:grid-cols-2 lg:grid-cols-6 lg:divide-x divide-white/[0.12]">
-            <div className="py-6 lg:px-5 first:pl-0 flex flex-col justify-between gap-5">
+            <div className="landing-card-rise py-6 lg:px-5 first:pl-0 flex flex-col justify-between gap-5">
               <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">01</div>
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Discover</p>
@@ -359,7 +375,7 @@ export function EditorialStorySections({
               <p className="text-xs text-[#D6D0C4]">Explore TMDB trending, acclaimed &amp; regional cinema.</p>
             </div>
 
-            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+            <div className="landing-card-rise py-6 lg:px-5 flex flex-col justify-between gap-5">
               <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">02</div>
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Save</p>
@@ -373,7 +389,7 @@ export function EditorialStorySections({
               <p className="text-xs text-[#D6D0C4]">Capture tips cleanly with zero duplicates.</p>
             </div>
 
-            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+            <div className="landing-card-rise py-6 lg:px-5 flex flex-col justify-between gap-5">
               <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">03</div>
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Organize</p>
@@ -385,7 +401,7 @@ export function EditorialStorySections({
               <p className="text-xs text-[#D6D0C4]">Group films by director, decade, or mood.</p>
             </div>
 
-            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+            <div className="landing-card-rise py-6 lg:px-5 flex flex-col justify-between gap-5">
               <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">04</div>
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Watch</p>
@@ -397,7 +413,7 @@ export function EditorialStorySections({
               <p className="text-xs text-[#D6D0C4]">Flip titles cleanly into your watched ledger.</p>
             </div>
 
-            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+            <div className="landing-card-rise py-6 lg:px-5 flex flex-col justify-between gap-5">
               <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">05</div>
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Rate</p>
@@ -413,7 +429,7 @@ export function EditorialStorySections({
               <p className="text-xs text-[#D6D0C4]">Record honest scores and mark favorites.</p>
             </div>
 
-            <div className="py-6 lg:px-5 last:pr-0 flex flex-col justify-between gap-5">
+            <div className="landing-card-rise py-6 lg:px-5 last:pr-0 flex flex-col justify-between gap-5">
               <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">06</div>
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Remember</p>
@@ -429,11 +445,11 @@ export function EditorialStorySections({
       </section>
 
       {/* ================================================================
-          SECTION 9 — FINAL CALL TO ACTION (DAYLIGHT IVORY CURTAIN #F4F0E8)
+          SECTION 9 — FINAL CALL TO ACTION (DARK NOCTURNAL FINALE #08090F)
          ================================================================ */}
       <section
         id="about"
-        className="relative py-24 sm:py-32 bg-[#F4F0E8] text-[#111115] border-t border-[#111115]/10 overflow-hidden"
+        className="relative py-24 sm:py-32 bg-[#08090F] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <img
@@ -441,29 +457,35 @@ export function EditorialStorySections({
             alt=""
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover opacity-15 sepia-[0.25]"
+            className="w-full h-full object-cover opacity-30 brightness-[0.65]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#F4F0E8] via-[#F4F0E8]/80 to-[#F4F0E8]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#08090F] via-[#08090F]/75 to-[#08090F]" />
+          <div
+            className="absolute inset-0 opacity-35"
+            style={{
+              background: "radial-gradient(ellipse at 50% 45%, rgba(226,168,60,0.28), transparent 64%)",
+            }}
+          />
         </div>
 
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 text-center space-y-7">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C43118]">
+        <div className="landing-card-rise relative z-10 max-w-4xl mx-auto px-4 sm:px-8 text-center space-y-7">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#E2A83C]">
             Your Personal Cinema Archive
           </p>
 
           <h2
-            className="text-[#111115] leading-[0.98]"
+            className="text-[#FAF8F5] leading-[0.98]"
             style={{ fontSize: "clamp(2.3rem, 1.55rem + 3vw, 4.45rem)" }}
           >
             <span className="block font-heading font-bold tracking-[-0.04em]">
               YOUR NEXT FAVORITE FILM
             </span>
-            <span className="block font-cinematic italic font-medium text-[#111115]/85 mt-1">
+            <span className="block font-cinematic italic font-medium text-[#E2A83C] mt-1">
               IS OUT THERE.
             </span>
           </h2>
 
-          <p className="font-editorial text-base sm:text-xl text-[#4A4945] max-w-[46ch] mx-auto">
+          <p className="font-editorial text-base sm:text-xl text-[#D6D0C4] max-w-[46ch] mx-auto">
             Make every movie count. Start building your personal cinema with Cineaste.
           </p>
 
@@ -471,15 +493,15 @@ export function EditorialStorySections({
             <button
               type="button"
               onClick={() => onAuth("signup")}
-              className="min-h-[48px] px-7 rounded-md bg-[#111115] hover:bg-[#C43118] text-[#FAF8F5] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-[0_16px_34px_-10px_rgba(17,17,21,0.38)]"
+              className="min-h-[48px] px-7 rounded-md bg-[#FAF8F5] hover:bg-white text-[#08090F] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-[0_18px_36px_-10px_rgba(255,255,255,0.26)]"
             >
               <span>Create Your Free Account</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4 text-[#E04826]" aria-hidden="true" />
             </button>
 
             <Link
               href="/discover"
-              className="min-h-[48px] px-6 rounded-md border border-[#111115]/30 hover:border-[#111115] text-[#111115] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              className="min-h-[48px] px-6 rounded-md border border-white/25 hover:border-[#E2A83C] text-[#FAF8F5] hover:text-[#E2A83C] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
             >
               <span>Explore Cineaste</span>
             </Link>
@@ -487,7 +509,7 @@ export function EditorialStorySections({
         </div>
       </section>
 
-      <footer className="relative border-t border-white/[0.08] bg-[#0B0C10] text-[#B8B3AA] py-10">
+      <footer className="relative border-t border-white/[0.08] bg-[#07080D] text-[#B8B3AA] py-10">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6 text-xs">
           <div className="flex items-center gap-3">
             <CineasteLogo size={20} showWordmark={true} forceLightWordmark={true} />

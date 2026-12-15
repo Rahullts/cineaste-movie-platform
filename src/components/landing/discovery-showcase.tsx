@@ -108,13 +108,19 @@ export function DiscoveryShowcase({
   return (
     <section
       id="discover-showcase"
-      className="relative py-20 sm:py-28 bg-[#0D1321] text-[#FAF8F5] border-t border-white/[0.08]"
+      className="landing-petal-stage relative py-20 sm:py-28 bg-[#091320] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-10">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="landing-color-glow top-1/4 -left-24 absolute w-[460px] h-[460px] opacity-25"
+          style={{ background: "radial-gradient(circle, #38BDF8 0%, transparent 72%)" }}
+        />
+      </div>
+      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-10">
         {/* Header & Category Navigation */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#93C5FD]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#7DD3FC]">
               Plate IV — Midnight Discovery Room
             </p>
             <h2
@@ -124,7 +130,7 @@ export function DiscoveryShowcase({
               <span className="block font-heading font-bold tracking-[-0.03em]">
                 THERE&apos;S ALWAYS ANOTHER FILM
               </span>
-              <span className="block font-cinematic italic font-medium text-[#93C5FD] mt-1">
+              <span className="block font-cinematic italic font-medium text-[#7DD3FC] mt-1">
                 TO FALL IN LOVE WITH.
               </span>
             </h2>
@@ -132,10 +138,10 @@ export function DiscoveryShowcase({
 
           <Link
             href="/discover"
-            className="self-start lg:self-end inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-md bg-[#FAF8F5] hover:bg-white text-xs font-semibold text-[#111115] transition whitespace-nowrap"
+            className="self-start lg:self-end inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-md bg-[#7DD3FC] hover:bg-[#38BDF8] text-xs font-semibold text-[#08090F] transition whitespace-nowrap"
           >
             <span>Open Live TMDB Discover</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#C43118]" aria-hidden="true" />
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -161,8 +167,8 @@ export function DiscoveryShowcase({
                   }}
                   className={`min-h-[38px] px-4 rounded-md text-xs font-medium transition cursor-pointer ${
                     active
-                      ? "bg-[#FAF8F5] text-[#111115] font-semibold shadow-sm"
-                      : "border border-white/15 text-[#D6D0C4] hover:border-[#93C5FD]/60 hover:text-[#FAF8F5]"
+                      ? "bg-[#7DD3FC] text-[#08090F] font-semibold shadow-sm"
+                      : "border border-white/15 text-[#D6D0C4] hover:border-[#7DD3FC]/60 hover:text-[#FAF8F5]"
                   }`}
                 >
                   {cat.label}
@@ -206,7 +212,8 @@ export function DiscoveryShowcase({
 
         {/* Lead Film Still Panel */}
         {leadMovie && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch rounded-xl overflow-hidden bg-[#141D31] border border-white/[0.1] shadow-2xl">
+          <div className="landing-card-rise landing-spotlight-host grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch rounded-xl overflow-hidden bg-[#101D30] border border-white/[0.1] shadow-2xl">
+            <div className="landing-spotlight-rim" aria-hidden="true" />
             <Link
               href={`/movie/${leadMovie.id}`}
               className="lg:col-span-7 relative aspect-[16/9] w-full overflow-hidden bg-[#182238] group"
@@ -315,9 +322,9 @@ export function DiscoveryShowcase({
                         <Film className="w-6 h-6 text-[#93C5FD]/40" aria-hidden="true" />
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#0D1321] via-[#0D1321]/45 to-transparent flex items-center justify-between text-[11px]">
+                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#091320] via-[#091320]/45 to-transparent flex items-center justify-between text-[11px]">
                       <span className="text-[#D6D0C4]">{movie.year}</span>
-                      <span className="px-2 py-0.5 rounded-sm bg-[#FAF8F5]/90 text-[#111115] font-semibold text-[10px]">
+                      <span className="px-2 py-0.5 rounded-sm bg-[#091320]/85 border border-white/20 text-[#7DD3FC] font-semibold text-[10px]">
                         {movie.language}
                       </span>
                     </div>

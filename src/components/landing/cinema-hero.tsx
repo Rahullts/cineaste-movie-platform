@@ -60,7 +60,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
       ref={stageRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setPointerOffset({ x: 0, y: 0 })}
-      className="relative min-h-[100svh] pt-20 pb-6 bg-[#0B0C10] text-[#FAF8F5] flex flex-col justify-between overflow-hidden"
+      className="relative min-h-[100svh] pt-20 pb-6 bg-[#0B0C10] text-[#FAF8F5] flex flex-col justify-between overflow-clip"
     >
       {/* Dynamic Film-Mood Full-Bleed Atmospheric Backdrop */}
       <div
@@ -141,8 +141,8 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
         </div>
       </div>
 
-      {/* Interactive Live-Color Spatial Poster Fan (Hover/Focus shifts hero atmosphere!) */}
-      <div className="relative z-10 max-w-[1160px] w-full mx-auto px-4 sm:px-8 mt-6 sm:mt-8">
+      {/* Interactive Live-Color Spatial Poster Fan (Hover/Focus shifts mood + Scroll tilts cleanly) */}
+      <div className="relative z-10 max-w-[1160px] w-full mx-auto px-4 sm:px-8 mt-6 sm:mt-8 landing-hero-scroll-exit">
         <div
           className="landing-perspective grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-5 items-end"
           style={{
@@ -204,13 +204,13 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
           })}
         </div>
 
-        {/* Seamless Ink-on-Paper Transition Scroll Indicator */}
+        {/* Seamless Cinema Scroll Cue */}
         <div className="pt-5 flex justify-center">
           <a
             href="#world-of-cinema"
             className="inline-flex flex-col items-center gap-1.5 text-[10px] uppercase tracking-[0.26em] text-[#D6D0C4] hover:text-[#FAF8F5] transition-colors"
           >
-            <span>Turn to Daylight Monograph</span>
+            <span>Scroll to Visual Discovery</span>
             <span className="block w-px h-5 bg-gradient-to-b from-[#E2A83C] to-transparent" aria-hidden="true" />
           </a>
         </div>
