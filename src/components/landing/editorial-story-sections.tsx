@@ -53,22 +53,22 @@ const COLLECTION_DEFINITIONS = [
   {
     title: "Weekend Thrillers",
     subtitle: "Rain-slicked mysteries, tension & late-night momentum",
-    indices: [4, 2, 5],
+    indices: [3, 4, 5],
   },
   {
     title: "Modern Masterpieces",
     subtitle: "Visionary soundscapes & uncompromising direction",
-    indices: [1, 3, 0],
+    indices: [6, 7, 8],
   },
   {
     title: "Indian Cinema Essentials",
     subtitle: "Landmark storytelling across Tamil, Malayalam, Telugu, Kannada & Hindi",
-    indices: [6, 7, 8],
+    indices: [9, 10, 11],
   },
   {
     title: "Films to Watch Someday",
     subtitle: "Patience-rewarding cinema held safely in queue",
-    indices: [9, 10, 11],
+    indices: [12, 13, 14],
   },
 ] as const;
 
@@ -95,33 +95,36 @@ export function EditorialStorySections({
   return (
     <>
       {/* ================================================================
-          SECTION 6 — RATE, REVIEW AND REMEMBER (FILM DIARY)
+          SECTION 6 — RATE, REVIEW & REMEMBER (CREAM ARCHIVAL JOURNAL #F7F3EA)
          ================================================================ */}
-      <section id="diary" className="relative py-20 sm:py-28 border-t border-white/[0.06]">
+      <section
+        id="diary"
+        className="relative py-20 sm:py-28 bg-[#F7F3EA] text-[#111115] border-t border-[#111115]/10"
+      >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Featured Film Journal Frame */}
+          {/* Printed Monograph Journal Entry */}
           <div className="lg:col-span-7 space-y-6">
             <div className="space-y-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#00D664]">
-                05 — Rate, Review &amp; Remember
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C43118]">
+                Plate V — Rate, Review &amp; Remember
               </p>
               <h2
-                className="text-[#F3F4F6] leading-[1.02]"
+                className="text-[#111115] leading-[1.0]"
                 style={{ fontSize: "clamp(2rem, 1.4rem + 2.2vw, 3.4rem)" }}
               >
                 <span className="block font-heading font-bold tracking-[-0.03em]">
                   EVERY FILM LEAVES
                 </span>
-                <span className="block font-cinematic italic font-medium text-[#F3F4F6]/90 mt-1">
+                <span className="block font-cinematic italic font-medium text-[#111115]/85 mt-1">
                   SOMETHING BEHIND.
                 </span>
               </h2>
             </div>
 
-            <article className="landing-scroll-settle rounded-2xl overflow-hidden bg-[#101118] border border-white/[0.07]">
+            <article className="landing-scroll-settle rounded-xl overflow-hidden bg-[#FAF8F5] border border-[#111115]/15 shadow-[0_28px_56px_-22px_rgba(17,17,21,0.2)]">
               <Link
                 href={`/movie/${diaryLead.id}`}
-                className="relative block aspect-[16/9] w-full overflow-hidden bg-[#161822] group"
+                className="relative block aspect-[16/9] w-full overflow-hidden bg-[#E5DFD3] group"
               >
                 <img
                   src={buildImageUrl(diaryLead.backdropPath, "w780")}
@@ -137,21 +140,24 @@ export function EditorialStorySections({
                   }}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#101118] via-[#101118]/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#111115]/90 via-[#111115]/20 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#9CA3AF]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E5DFD3]">
                       Illustrative Screening Entry • Nov 18
                     </p>
-                    <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#F3F4F6]">
+                    <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#FAF8F5]">
                       {diaryLead.title} ({diaryLead.year})
                     </h3>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="w-8 h-8 rounded-full bg-[#0A0B0F]/80 text-[#00D664] grid place-items-center" aria-label="Favorited">
+                    <span
+                      className="w-8 h-8 rounded-md bg-[#FAF8F5]/95 text-[#C43118] grid place-items-center"
+                      aria-label="Favorited"
+                    >
                       <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
                     </span>
-                    <span className="px-3 py-1.5 rounded-full bg-[#00D664] text-[#050806] text-xs font-bold inline-flex items-center gap-1">
+                    <span className="px-3 py-1.5 rounded-md bg-[#C43118] text-[#FAF8F5] text-xs font-bold inline-flex items-center gap-1">
                       <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>9.4</span>
                     </span>
@@ -160,15 +166,15 @@ export function EditorialStorySections({
               </Link>
 
               <div className="p-6 sm:p-8 space-y-4">
-                <blockquote className="font-editorial italic text-lg sm:text-xl text-[#F3F4F6]/90 leading-relaxed">
+                <blockquote className="font-editorial italic text-lg sm:text-xl text-[#111115]/90 leading-relaxed">
                   &ldquo;{diaryQuote}&rdquo;
                 </blockquote>
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/[0.06] text-xs text-[#9CA3AF]">
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#111115]/10 text-xs text-[#4A4945]">
                   <span>Logged in Private Screening Diary • Rewatch #2</span>
                   <button
                     type="button"
                     onClick={() => onAuth("signup")}
-                    className="text-[#00D664] font-semibold hover:underline cursor-pointer"
+                    className="text-[#C43118] font-bold hover:underline cursor-pointer"
                   >
                     Start Your Movie Diary →
                   </button>
@@ -177,37 +183,37 @@ export function EditorialStorySections({
             </article>
           </div>
 
-          {/* Right: Quiet Chronological Film Diary Timeline */}
+          {/* Ink Screening Timeline Sample */}
           <div className="lg:col-span-5 lg:pt-20 space-y-5">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9CA3AF]">
+            <div className="flex items-center justify-between border-b border-[#111115]/15 pb-3">
+              <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[#4A4945]">
                 Screening Timeline Sample
               </h3>
-              <span className="text-[11px] text-[#00D664]">Private per account</span>
+              <span className="text-[11px] font-semibold text-[#C43118]">Private per account</span>
             </div>
 
-            <ol className="relative space-y-6 pl-5 before:content-[''] before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-white/[0.1]">
+            <ol className="relative space-y-6 pl-5 before:content-[''] before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-[#111115]/20">
               {DIARY_TIMELINE_ENTRIES.map((entry, idx) => (
                 <li key={`${entry.title}-${idx}`} className="relative pl-4 space-y-1.5">
                   <span
                     aria-hidden="true"
-                    className={`absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-[#0A0B0F] ${
-                      entry.favorite ? "bg-[#00D664]" : "bg-[#9CA3AF]"
+                    className={`absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-[#F7F3EA] ${
+                      entry.favorite ? "bg-[#C43118]" : "bg-[#111115]"
                     }`}
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono uppercase tracking-widest text-[#9CA3AF]">
+                    <span className="text-[11px] font-mono uppercase tracking-widest text-[#4A4945]">
                       {entry.date}
                     </span>
-                    <span className="text-xs font-semibold text-[#00D664] inline-flex items-center gap-1">
+                    <span className="text-xs font-bold text-[#C43118] inline-flex items-center gap-1">
                       <Star className="w-3 h-3 fill-current" aria-hidden="true" />
                       <span>{entry.score}</span>
                     </span>
                   </div>
-                  <h4 className="font-heading text-base font-semibold text-[#F3F4F6]">
+                  <h4 className="font-heading text-base font-bold text-[#111115]">
                     {entry.title}
                   </h4>
-                  <p className="font-editorial text-sm text-[#9CA3AF] leading-relaxed">
+                  <p className="font-editorial text-sm text-[#4A4945] leading-relaxed">
                     {entry.note}
                   </p>
                 </li>
@@ -218,27 +224,30 @@ export function EditorialStorySections({
       </section>
 
       {/* ================================================================
-          SECTION 7 — YOUR COLLECTIONS, YOUR TASTE
+          SECTION 7 — YOUR COLLECTIONS, YOUR TASTE (SANDSTONE #EFE9DD)
          ================================================================ */}
-      <section id="collections" className="relative py-20 sm:py-28 border-t border-white/[0.06]">
+      <section
+        id="collections"
+        className="relative py-20 sm:py-28 bg-[#EFE9DD] text-[#111115] border-t border-[#111115]/10"
+      >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
-              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#00D664]">
-                06 — Custom Collections
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C43118]">
+                Plate VI — Custom Collections
               </p>
               <h2
-                className="text-[#F3F4F6] leading-[1.02]"
+                className="text-[#111115] leading-[1.0]"
                 style={{ fontSize: "clamp(2rem, 1.4rem + 2.2vw, 3.4rem)" }}
               >
                 <span className="font-heading font-bold tracking-[-0.03em]">Your collections, </span>
-                <span className="font-cinematic italic font-medium text-[#F3F4F6]/90">
+                <span className="font-cinematic italic font-medium text-[#111115]/85">
                   your taste.
                 </span>
               </h2>
             </div>
 
-            <p className="font-editorial text-sm sm:text-base text-[#9CA3AF] max-w-[40ch]">
+            <p className="font-editorial text-sm sm:text-base text-[#4A4945] max-w-[40ch]">
               Illustrative editorial shelves showing how your saved cinema gathers around mood,
               memory, and directors.
             </p>
@@ -255,24 +264,23 @@ export function EditorialStorySections({
                 <Link
                   key={col.title}
                   href="/discover"
-                  className={`landing-collection-fan group rounded-2xl bg-[#101118] border border-white/[0.06] hover:border-white/[0.14] p-6 sm:p-7 flex flex-col justify-between gap-8 transition-colors ${
+                  className={`landing-collection-fan group rounded-xl bg-[#FAF8F5] border border-[#111115]/10 hover:border-[#C43118]/45 p-6 sm:p-7 flex flex-col justify-between gap-8 transition-all shadow-[0_20px_44px_-20px_rgba(17,17,21,0.16)] ${
                     isWideLast ? "sm:col-span-2 lg:col-span-2" : ""
                   }`}
                 >
-                  {/* Layered Tri-Poster Visual Fan */}
                   <div className="relative h-[190px] sm:h-[210px] flex items-center justify-center overflow-hidden pt-2">
-                    <div className="fan-left relative w-[104px] aspect-[2/3] rounded-lg overflow-hidden shadow-xl bg-[#161822]">
+                    <div className="fan-left relative w-[104px] aspect-[2/3] rounded-md overflow-hidden shadow-xl bg-[#E5DFD3]">
                       {leftPoster && (
                         <img
                           src={leftPoster}
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover opacity-85"
+                          className="w-full h-full object-cover"
                         />
                       )}
                     </div>
-                    <div className="fan-center relative z-10 w-[118px] aspect-[2/3] rounded-lg overflow-hidden shadow-[0_24px_40px_rgba(0,0,0,0.9)] ring-1 ring-white/15 bg-[#161822]">
+                    <div className="fan-center relative z-10 w-[118px] aspect-[2/3] rounded-md overflow-hidden shadow-[0_24px_40px_rgba(17,17,21,0.45)] ring-1 ring-[#111115]/15 bg-[#E5DFD3]">
                       {centerPoster && (
                         <img
                           src={centerPoster}
@@ -283,14 +291,14 @@ export function EditorialStorySections({
                         />
                       )}
                     </div>
-                    <div className="fan-right relative w-[104px] aspect-[2/3] rounded-lg overflow-hidden shadow-xl bg-[#161822]">
+                    <div className="fan-right relative w-[104px] aspect-[2/3] rounded-md overflow-hidden shadow-xl bg-[#E5DFD3]">
                       {rightPoster && (
                         <img
                           src={rightPoster}
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover opacity-85"
+                          className="w-full h-full object-cover"
                         />
                       )}
                     </div>
@@ -298,15 +306,15 @@ export function EditorialStorySections({
 
                   <div className="flex items-end justify-between gap-4">
                     <div className="space-y-1">
-                      <span className="text-[10px] uppercase tracking-[0.2em] text-[#00D664]">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C43118]">
                         Example Shelf • Curated
                       </span>
-                      <h3 className="font-heading text-lg sm:text-xl font-semibold text-[#F3F4F6] group-hover:text-[#00D664] transition-colors">
+                      <h3 className="font-heading text-lg sm:text-xl font-bold text-[#111115] group-hover:text-[#C43118] transition-colors">
                         {col.title}
                       </h3>
-                      <p className="text-xs text-[#9CA3AF]">{col.subtitle}</p>
+                      <p className="text-xs text-[#4A4945]">{col.subtitle}</p>
                     </div>
-                    <ArrowUpRight className="w-4 h-4 text-[#9CA3AF] group-hover:text-[#00D664] shrink-0 transition-colors" aria-hidden="true" />
+                    <ArrowUpRight className="w-4 h-4 text-[#4A4945] group-hover:text-[#C43118] shrink-0 transition-colors" aria-hidden="true" />
                   </div>
                 </Link>
               );
@@ -316,17 +324,20 @@ export function EditorialStorySections({
       </section>
 
       {/* ================================================================
-          SECTION 8 — THE CINEASTE EXPERIENCE (CONNECTED FLOW)
+          SECTION 8 — THE CINEASTE EXPERIENCE (VELVET BURGUNDY 35MM STRIP #1A0D12)
          ================================================================ */}
-      <section id="experience" className="relative py-20 sm:py-28 border-t border-white/[0.06]">
+      <section
+        id="experience"
+        className="relative py-20 sm:py-28 bg-[#1A0D12] text-[#FAF8F5] border-t border-white/[0.08]"
+      >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
-          <div className="max-w-2xl space-y-3">
-            <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#00D664]">
-              07 — The Cineaste Flow
+          <div className="max-w-3xl space-y-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E2A83C]">
+              Plate VII — The Cineaste Flow
             </p>
             <h2
-              className="text-[#F3F4F6] leading-[1.03]"
-              style={{ fontSize: "clamp(1.95rem, 1.4rem + 2vw, 3.1rem)" }}
+              className="text-[#FAF8F5] leading-[1.04]"
+              style={{ fontSize: "clamp(1.9rem, 1.4rem + 1.9vw, 3rem)" }}
             >
               <span className="font-heading font-bold tracking-[-0.03em]">
                 DISCOVER → SAVE → ORGANIZE → WATCH → RATE → REMEMBER.
@@ -334,127 +345,133 @@ export function EditorialStorySections({
             </h2>
           </div>
 
-          {/* Connected Sequence Strip (Each stage shows a bespoke micro UI demonstration) */}
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className="hidden lg:block absolute top-1/2 -translate-y-1/2 inset-x-10 h-px bg-gradient-to-r from-[#00D664]/45 via-white/[0.14] to-[#00D664]/45 pointer-events-none"
-            />
-            <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5">
-            {/* Step 1: Discover */}
-            <div className="rounded-xl bg-[#101118] border border-white/[0.06] p-4 flex flex-col justify-between gap-4">
-              <div className="text-[11px] font-mono text-[#00D664]">01 • DISCOVER</div>
-              <div className="rounded-lg bg-[#0A0B0F] px-3 py-2 text-xs text-[#9CA3AF] flex items-center justify-between">
-                <span className="truncate">&ldquo;Tamil neo-noir&rdquo;</span>
-                <Compass className="w-3.5 h-3.5 text-[#00D664] shrink-0" aria-hidden="true" />
-              </div>
-              <p className="text-xs text-[#9CA3AF]">Explore TMDB trending, acclaimed &amp; regional cinema.</p>
-            </div>
-
-            {/* Step 2: Save */}
-            <div className="rounded-xl bg-[#101118] border border-white/[0.06] p-4 flex flex-col justify-between gap-4">
-              <div className="text-[11px] font-mono text-[#00D664]">02 • SAVE</div>
-              <div className="rounded-lg bg-[#0A0B0F] px-3 py-2 flex items-center justify-between text-xs">
-                <span className="text-[#F3F4F6] font-medium truncate">Blade Runner 2049</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00D664]/20 text-[#00D664] text-[10px] font-semibold">
-                  <Bookmark className="w-2.5 h-2.5" aria-hidden="true" /> Saved
-                </span>
-              </div>
-              <p className="text-xs text-[#9CA3AF]">Capture recommendations once with zero duplicates.</p>
-            </div>
-
-            {/* Step 3: Organize */}
-            <div className="rounded-xl bg-[#101118] border border-white/[0.06] p-4 flex flex-col justify-between gap-4">
-              <div className="text-[11px] font-mono text-[#00D664]">03 • ORGANIZE</div>
-              <div className="rounded-lg bg-[#0A0B0F] px-3 py-2 space-y-1">
-                <div className="text-[11px] font-medium text-[#F3F4F6]">Weekend Thrillers</div>
-                <div className="text-[10px] text-[#9CA3AF]">Custom Shelf • Sorted by Runtime</div>
-              </div>
-              <p className="text-xs text-[#9CA3AF]">Group titles cleanly by mood, decade, or shelf.</p>
-            </div>
-
-            {/* Step 4: Watch */}
-            <div className="rounded-xl bg-[#101118] border border-white/[0.06] p-4 flex flex-col justify-between gap-4">
-              <div className="text-[11px] font-mono text-[#00D664]">04 • WATCH</div>
-              <div className="rounded-lg bg-[#0A0B0F] px-3 py-2 flex items-center justify-between text-xs">
-                <span className="text-[#F3F4F6]">Queued → Watched</span>
-                <span className="w-6 h-6 rounded-full bg-[#00D664] text-[#050806] grid place-items-center">
-                  <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="text-xs text-[#9CA3AF]">One click moves any screening into your watched ledger.</p>
-            </div>
-
-            {/* Step 5: Rate */}
-            <div className="rounded-xl bg-[#101118] border border-white/[0.06] p-4 flex flex-col justify-between gap-4">
-              <div className="text-[11px] font-mono text-[#00D664]">05 • RATE</div>
-              <div className="rounded-lg bg-[#0A0B0F] px-3 py-2 flex items-center justify-between">
-                <div className="flex items-center gap-0.5 text-[#00D664]" aria-label="Rated 5 stars">
-                  {[0, 1, 2, 3, 4].map((n) => (
-                    <Star key={n} className="w-3 h-3 fill-current" aria-hidden="true" />
-                  ))}
+          {/* Continuous 35mm Storyboard Strip Separated by Editorial Hairlines (No 6 Identical Boxes!) */}
+          <div className="border-y border-[#E2A83C]/30 divide-y md:divide-y-0 md:grid md:grid-cols-2 lg:grid-cols-6 lg:divide-x divide-white/[0.12]">
+            <div className="py-6 lg:px-5 first:pl-0 flex flex-col justify-between gap-5">
+              <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">01</div>
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Discover</p>
+                <div className="border-b border-[#E2A83C]/50 pb-1.5 text-xs text-[#E5DFD3] flex items-center justify-between">
+                  <span>&ldquo;Tamil neo-noir&rdquo;</span>
+                  <Compass className="w-3.5 h-3.5 text-[#E2A83C]" aria-hidden="true" />
                 </div>
-                <span className="font-mono text-xs font-semibold text-[#F3F4F6]">9.5</span>
               </div>
-              <p className="text-xs text-[#9CA3AF]">Record honest scores and mark personal favorites.</p>
+              <p className="text-xs text-[#D6D0C4]">Explore TMDB trending, acclaimed &amp; regional cinema.</p>
             </div>
 
-            {/* Step 6: Remember */}
-            <div className="rounded-xl bg-[#101118] border border-white/[0.06] p-4 flex flex-col justify-between gap-4">
-              <div className="text-[11px] font-mono text-[#00D664]">06 • REMEMBER</div>
-              <div className="rounded-lg bg-[#0A0B0F] px-3 py-2 text-[11px] font-editorial italic text-[#F3F4F6]/85 truncate flex items-center gap-1.5">
-                <Check className="w-3 h-3 text-[#00D664] shrink-0" aria-hidden="true" />
-                <span>&ldquo;Unforgettable soundscape.&rdquo;</span>
+            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+              <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">02</div>
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Save</p>
+                <div className="flex items-center justify-between text-xs border-b border-white/15 pb-1.5">
+                  <span className="truncate text-[#FAF8F5]">Blade Runner 2049</span>
+                  <span className="inline-flex items-center gap-1 text-[#E2A83C] font-semibold shrink-0">
+                    <Bookmark className="w-3 h-3" aria-hidden="true" /> Queued
+                  </span>
+                </div>
               </div>
-              <p className="text-xs text-[#9CA3AF]">Rediscover why a film mattered months later.</p>
+              <p className="text-xs text-[#D6D0C4]">Capture tips cleanly with zero duplicates.</p>
             </div>
+
+            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+              <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">03</div>
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Organize</p>
+                <div className="border-l-2 border-[#E2A83C] pl-2.5 space-y-0.5">
+                  <p className="text-xs font-semibold text-[#FAF8F5]">Weekend Thrillers</p>
+                  <p className="text-[11px] text-[#D6D0C4]">Mood Shelf • Sorted</p>
+                </div>
+              </div>
+              <p className="text-xs text-[#D6D0C4]">Group films by director, decade, or mood.</p>
+            </div>
+
+            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+              <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">04</div>
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Watch</p>
+                <div className="flex items-center justify-between text-xs border-b border-white/15 pb-1.5">
+                  <span>Queued → Watched</span>
+                  <Play className="w-3.5 h-3.5 text-[#E2A83C] fill-current" aria-hidden="true" />
+                </div>
+              </div>
+              <p className="text-xs text-[#D6D0C4]">Flip titles cleanly into your watched ledger.</p>
+            </div>
+
+            <div className="py-6 lg:px-5 flex flex-col justify-between gap-5">
+              <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">05</div>
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Rate</p>
+                <div className="flex items-center justify-between text-xs border-b border-white/15 pb-1.5">
+                  <span className="flex items-center gap-0.5 text-[#E2A83C]" aria-label="5 stars">
+                    {[0, 1, 2, 3, 4].map((n) => (
+                      <Star key={n} className="w-3 h-3 fill-current" aria-hidden="true" />
+                    ))}
+                  </span>
+                  <span className="font-mono font-bold text-[#FAF8F5]">9.5</span>
+                </div>
+              </div>
+              <p className="text-xs text-[#D6D0C4]">Record honest scores and mark favorites.</p>
+            </div>
+
+            <div className="py-6 lg:px-5 last:pr-0 flex flex-col justify-between gap-5">
+              <div className="font-cinematic italic text-3xl text-[#E2A83C]/85">06</div>
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-widest uppercase text-[#FAF8F5]">Remember</p>
+                <p className="font-editorial italic text-xs text-[#E5DFD3] flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#E2A83C] shrink-0" aria-hidden="true" />
+                  <span>&ldquo;Unforgettable final act.&rdquo;</span>
+                </p>
+              </div>
+              <p className="text-xs text-[#D6D0C4]">Rediscover why each film mattered later.</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* ================================================================
-          SECTION 9 — FINAL CALL TO ACTION & CLEAN FOOTER
+          SECTION 9 — FINAL CALL TO ACTION (DAYLIGHT IVORY CURTAIN #F4F0E8)
          ================================================================ */}
-      <section id="about" className="relative py-24 sm:py-32 border-t border-white/[0.06] overflow-hidden">
-        {/* Atmospheric Background Image Strip fading into #0A0B0F */}
+      <section
+        id="about"
+        className="relative py-24 sm:py-32 bg-[#F4F0E8] text-[#111115] border-t border-[#111115]/10 overflow-hidden"
+      >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <img
             src={buildImageUrl(closingBackdrop.backdropPath, "w780")}
             alt=""
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover opacity-28 saturate-90"
+            className="w-full h-full object-cover opacity-15 sepia-[0.25]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/80 to-[#0A0B0F]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#F4F0E8] via-[#F4F0E8]/80 to-[#F4F0E8]" />
         </div>
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 text-center space-y-7">
-          <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#00D664]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C43118]">
             Your Personal Cinema Archive
           </p>
 
           <h2
-            className="text-[#F3F4F6] leading-[1.0]"
-            style={{ fontSize: "clamp(2.25rem, 1.55rem + 3vw, 4.4rem)" }}
+            className="text-[#111115] leading-[0.98]"
+            style={{ fontSize: "clamp(2.3rem, 1.55rem + 3vw, 4.45rem)" }}
           >
             <span className="block font-heading font-bold tracking-[-0.04em]">
               YOUR NEXT FAVORITE FILM
             </span>
-            <span className="block font-cinematic italic font-medium text-[#F3F4F6]/90 mt-1">
+            <span className="block font-cinematic italic font-medium text-[#111115]/85 mt-1">
               IS OUT THERE.
             </span>
           </h2>
 
-          <p className="font-editorial text-base sm:text-xl text-[#9CA3AF] max-w-[46ch] mx-auto">
+          <p className="font-editorial text-base sm:text-xl text-[#4A4945] max-w-[46ch] mx-auto">
             Make every movie count. Start building your personal cinema with Cineaste.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <button
               type="button"
               onClick={() => onAuth("signup")}
-              className="min-h-[46px] px-7 rounded-full bg-[#00D664] hover:bg-[#00BE58] text-[#050806] text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer shadow-[0_12px_32px_-8px_rgba(0,214,100,0.45)]"
+              className="min-h-[48px] px-7 rounded-md bg-[#111115] hover:bg-[#C43118] text-[#FAF8F5] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-[0_16px_34px_-10px_rgba(17,17,21,0.38)]"
             >
               <span>Create Your Free Account</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -462,7 +479,7 @@ export function EditorialStorySections({
 
             <Link
               href="/discover"
-              className="min-h-[46px] px-6 rounded-full bg-[#101118]/90 hover:bg-[#161822] text-[#F3F4F6] text-sm font-medium border border-white/[0.1] inline-flex items-center gap-2 transition"
+              className="min-h-[48px] px-6 rounded-md border border-[#111115]/30 hover:border-[#111115] text-[#111115] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
             >
               <span>Explore Cineaste</span>
             </Link>
@@ -470,48 +487,48 @@ export function EditorialStorySections({
         </div>
       </section>
 
-      <footer className="relative border-t border-white/[0.06] bg-[#0A0B0F] py-10">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-[#9CA3AF]">
+      <footer className="relative border-t border-white/[0.08] bg-[#0B0C10] text-[#B8B3AA] py-10">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6 text-xs">
           <div className="flex items-center gap-3">
             <CineasteLogo size={20} showWordmark={true} forceLightWordmark={true} />
             <span aria-hidden="true">•</span>
-            <span className="font-editorial italic text-sm text-[#F3F4F6]/80">
+            <span className="font-editorial italic text-sm text-[#FAF8F5]/85">
               Your Second Brain for Movies
             </span>
           </div>
 
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-6">
-            <a href="#experience" className="hover:text-[#F3F4F6] transition-colors">
+            <a href="#experience" className="hover:text-[#FAF8F5] transition-colors">
               About
             </a>
-            <Link href="/discover" className="hover:text-[#F3F4F6] transition-colors">
+            <Link href="/discover" className="hover:text-[#FAF8F5] transition-colors">
               Discover
             </Link>
             <button
               type="button"
               onClick={() => onAuth("signin")}
-              className="hover:text-[#F3F4F6] transition-colors cursor-pointer"
+              className="hover:text-[#FAF8F5] transition-colors cursor-pointer"
             >
               Sign in
             </button>
             <button
               type="button"
               onClick={() => onAuth("signup")}
-              className="hover:text-[#00D664] transition-colors cursor-pointer"
+              className="hover:text-[#E2A83C] transition-colors cursor-pointer"
             >
               Create account
             </button>
-            <Link href="/legal/privacy" className="hover:text-[#F3F4F6] transition-colors">
+            <Link href="/legal/privacy" className="hover:text-[#FAF8F5] transition-colors">
               Privacy
             </Link>
-            <Link href="/legal/terms" className="hover:text-[#F3F4F6] transition-colors">
+            <Link href="/legal/terms" className="hover:text-[#FAF8F5] transition-colors">
               Terms
             </Link>
             <a
               href="https://github.com/Rahullts/cineaste-movie-platform"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#F3F4F6] transition-colors inline-flex items-center gap-1"
+              className="hover:text-[#FAF8F5] transition-colors inline-flex items-center gap-1"
             >
               <span>GitHub</span>
               <ArrowUpRight className="w-3 h-3" aria-hidden="true" />

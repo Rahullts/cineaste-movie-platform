@@ -106,22 +106,25 @@ export function DiscoveryShowcase({
   const currentMeta = CATEGORIES.find((c) => c.id === activeCategory) || CATEGORIES[0];
 
   return (
-    <section id="discover-showcase" className="relative py-20 sm:py-28 border-t border-white/[0.06]">
+    <section
+      id="discover-showcase"
+      className="relative py-20 sm:py-28 bg-[#0D1321] text-[#FAF8F5] border-t border-white/[0.08]"
+    >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-10">
         {/* Header & Category Navigation */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#00D664]">
-              04 — Discovery Engine
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#93C5FD]">
+              Plate IV — Midnight Discovery Room
             </p>
             <h2
-              className="text-[#F3F4F6] leading-[1.02]"
+              className="text-[#FAF8F5] leading-[1.02]"
               style={{ fontSize: "clamp(2rem, 1.4rem + 2.2vw, 3.4rem)" }}
             >
               <span className="block font-heading font-bold tracking-[-0.03em]">
                 THERE&apos;S ALWAYS ANOTHER FILM
               </span>
-              <span className="block font-cinematic italic font-medium text-[#F3F4F6]/90 mt-1">
+              <span className="block font-cinematic italic font-medium text-[#93C5FD] mt-1">
                 TO FALL IN LOVE WITH.
               </span>
             </h2>
@@ -129,14 +132,14 @@ export function DiscoveryShowcase({
 
           <Link
             href="/discover"
-            className="self-start lg:self-end inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#101118] hover:bg-[#161822] text-xs font-medium text-[#F3F4F6] border border-white/[0.08] transition whitespace-nowrap"
+            className="self-start lg:self-end inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-md bg-[#FAF8F5] hover:bg-white text-xs font-semibold text-[#111115] transition whitespace-nowrap"
           >
             <span>Open Live TMDB Discover</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#00D664]" aria-hidden="true" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#C43118]" aria-hidden="true" />
           </Link>
         </div>
 
-        {/* Category Pills + Optional Indian Language Filter Strip */}
+        {/* Sharp Architectural Category Tabs + Indian Language Selector */}
         <div className="space-y-3">
           <div
             className="flex flex-wrap items-center gap-2"
@@ -156,10 +159,10 @@ export function DiscoveryShowcase({
                     setActiveCategory(cat.id);
                     if (shelfRef.current) shelfRef.current.scrollLeft = 0;
                   }}
-                  className={`min-h-[38px] px-4 rounded-full text-xs font-medium transition cursor-pointer ${
+                  className={`min-h-[38px] px-4 rounded-md text-xs font-medium transition cursor-pointer ${
                     active
-                      ? "bg-[#F3F4F6] text-[#0A0B0F] font-semibold shadow-sm"
-                      : "bg-[#101118] hover:bg-[#161822] text-[#9CA3AF] hover:text-[#F3F4F6] border border-white/[0.06]"
+                      ? "bg-[#FAF8F5] text-[#111115] font-semibold shadow-sm"
+                      : "border border-white/15 text-[#D6D0C4] hover:border-[#93C5FD]/60 hover:text-[#FAF8F5]"
                   }`}
                 >
                   {cat.label}
@@ -170,7 +173,7 @@ export function DiscoveryShowcase({
 
           {activeCategory === "indian" && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#9CA3AF] pr-1">
+              <span className="text-[11px] uppercase tracking-[0.18em] text-[#93C5FD] pr-1">
                 Regional Languages:
               </span>
               {INDIAN_LANGUAGES.map((lang) => {
@@ -181,10 +184,10 @@ export function DiscoveryShowcase({
                     type="button"
                     aria-pressed={active}
                     onClick={() => void selectIndianLanguage(lang.code)}
-                    className={`min-h-[32px] px-3 rounded-full text-xs font-medium transition cursor-pointer ${
+                    className={`min-h-[32px] px-3 rounded-md text-xs font-medium transition cursor-pointer ${
                       active
-                        ? "bg-[#00D664] text-[#050806] font-semibold"
-                        : "bg-[#161822] text-[#9CA3AF] hover:text-[#F3F4F6]"
+                        ? "bg-[#E2A83C] text-[#111115] font-semibold"
+                        : "border border-white/15 text-[#D6D0C4] hover:text-[#FAF8F5] hover:border-white/35"
                     }`}
                   >
                     {lang.label}
@@ -192,7 +195,7 @@ export function DiscoveryShowcase({
                 );
               })}
               {isLoadingLang && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-[#00D664] pl-1">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#E2A83C] pl-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   <span>Loading regional index…</span>
                 </span>
@@ -201,44 +204,51 @@ export function DiscoveryShowcase({
           )}
         </div>
 
-        {/* Editorial Lead Film Backdrop Still + Info Row */}
+        {/* Lead Film Still Panel */}
         {leadMovie && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch rounded-2xl overflow-hidden bg-[#101118] border border-white/[0.06]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch rounded-xl overflow-hidden bg-[#141D31] border border-white/[0.1] shadow-2xl">
             <Link
               href={`/movie/${leadMovie.id}`}
-              className="lg:col-span-7 relative aspect-[16/9] w-full overflow-hidden bg-[#161822] group"
+              className="lg:col-span-7 relative aspect-[16/9] w-full overflow-hidden bg-[#182238] group"
             >
               <img
-                src={buildImageUrl(leadMovie.backdropPath, "w1280")}
+                src={buildImageUrl(leadMovie.backdropPath, "w780")}
                 alt={`${leadMovie.title} widescreen still`}
-                loading="lazy"
+                loading={hasSwitchedTab ? "eager" : "lazy"}
                 decoding="async"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackUsed && leadMovie.posterPath) {
+                    img.dataset.fallbackUsed = "1";
+                    img.src = buildImageUrl(leadMovie.posterPath, "w500");
+                  }
+                }}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#101118]/75 hidden lg:block" />
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#141D31]/80 hidden lg:block" />
             </Link>
 
             <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-5">
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#00D664]">
+                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#E2A83C]">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{currentMeta.subtitle}</span>
                 </div>
-                <h3 className="font-heading text-2xl sm:text-3xl font-bold text-[#F3F4F6]">
+                <h3 className="font-heading text-2xl sm:text-3xl font-bold text-[#FAF8F5]">
                   {leadMovie.title}
                 </h3>
-                <p className="text-xs text-[#9CA3AF]">
+                <p className="text-xs text-[#93C5FD]">
                   {leadMovie.year} • {leadMovie.language} • {leadMovie.genres.slice(0, 3).join(" • ")}
                 </p>
-                <p className="font-editorial text-sm sm:text-base text-[#F3F4F6]/80 leading-relaxed line-clamp-3">
+                <p className="font-editorial text-sm sm:text-base text-[#D6D0C4] leading-relaxed line-clamp-3">
                   {leadMovie.overview}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/[0.06]">
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/[0.1]">
                 <Link
                   href={`/movie/${leadMovie.id}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00D664] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E2A83C] hover:underline"
                 >
                   <span>Inspect Film Details</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -249,7 +259,7 @@ export function DiscoveryShowcase({
                     type="button"
                     onClick={() => shelfRef.current?.scrollBy({ left: -340, behavior: "smooth" })}
                     aria-label="Scroll discovery shelf left"
-                    className="w-9 h-9 rounded-full bg-[#161822] hover:bg-white/[0.12] text-[#F3F4F6] grid place-items-center transition cursor-pointer"
+                    className="w-9 h-9 rounded-md border border-white/15 hover:bg-[#FAF8F5] hover:text-[#111115] text-[#FAF8F5] grid place-items-center transition cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -257,7 +267,7 @@ export function DiscoveryShowcase({
                     type="button"
                     onClick={() => shelfRef.current?.scrollBy({ left: 340, behavior: "smooth" })}
                     aria-label="Scroll discovery shelf right"
-                    className="w-9 h-9 rounded-full bg-[#161822] hover:bg-white/[0.12] text-[#F3F4F6] grid place-items-center transition cursor-pointer"
+                    className="w-9 h-9 rounded-md border border-white/15 hover:bg-[#FAF8F5] hover:text-[#111115] text-[#FAF8F5] grid place-items-center transition cursor-pointer"
                   >
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -267,7 +277,7 @@ export function DiscoveryShowcase({
           </div>
         )}
 
-        {/* Horizontal Snapping Cinema Shelf */}
+        {/* Horizontal Snapping Poster Shelf */}
         <div
           ref={shelfRef}
           tabIndex={0}
@@ -284,32 +294,39 @@ export function DiscoveryShowcase({
                 className="snap-start shrink-0 w-[165px] sm:w-[195px] group"
               >
                 <Link href={`/movie/${movie.id}`} className="block space-y-2.5">
-                  <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#101118] landing-poster-surface">
+                  <div className="relative aspect-[2/3] w-full rounded-lg overflow-hidden bg-[#182238] landing-poster-surface shadow-lg">
                     {posterUrl ? (
                       <img
                         src={posterUrl}
                         alt={`${movie.title} (${movie.year})`}
-                        loading={hasSwitchedTab ? "eager" : "lazy"}
+                        loading={hasSwitchedTab || indianLang !== "all" ? "eager" : "lazy"}
                         decoding="async"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallbackUsed && movie.backdropPath) {
+                            img.dataset.fallbackUsed = "1";
+                            img.src = buildImageUrl(movie.backdropPath, "w500");
+                          }
+                        }}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="w-full h-full grid place-items-center bg-[#161822]">
-                        <Film className="w-6 h-6 text-[#9CA3AF]/40" aria-hidden="true" />
+                      <div className="w-full h-full grid place-items-center bg-[#182238]">
+                        <Film className="w-6 h-6 text-[#93C5FD]/40" aria-hidden="true" />
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/40 to-transparent flex items-center justify-between text-[11px]">
-                      <span className="text-[#9CA3AF]">{movie.year}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-black/50 text-[#F3F4F6] text-[10px]">
+                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#0D1321] via-[#0D1321]/45 to-transparent flex items-center justify-between text-[11px]">
+                      <span className="text-[#D6D0C4]">{movie.year}</span>
+                      <span className="px-2 py-0.5 rounded-sm bg-[#FAF8F5]/90 text-[#111115] font-semibold text-[10px]">
                         {movie.language}
                       </span>
                     </div>
                   </div>
                   <div className="space-y-0.5 px-0.5">
-                    <h3 className="text-xs sm:text-sm font-medium text-[#F3F4F6] group-hover:text-[#00D664] transition-colors truncate">
+                    <h3 className="text-xs sm:text-sm font-semibold text-[#FAF8F5] group-hover:text-[#E2A83C] transition-colors truncate">
                       {movie.title}
                     </h3>
-                    <p className="text-[11px] text-[#9CA3AF] truncate">
+                    <p className="text-[11px] text-[#93C5FD]/85 truncate">
                       {movie.genres.slice(0, 2).join(" • ")}
                     </p>
                   </div>

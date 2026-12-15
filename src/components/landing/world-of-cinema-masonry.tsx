@@ -14,16 +14,16 @@ type FrameRatio = "2/3" | "16/9" | "4/5";
 
 const PIN_RATIOS: FrameRatio[] = ["2/3", "4/5", "16/9", "2/3", "4/5", "2/3", "16/9", "4/5", "2/3", "4/5"];
 const PIN_ANNOTATIONS = [
-  "35mm Poster",
+  "35mm Archival Print",
   "Portrait Study",
   "Widescreen Still",
   "Critic Pick",
-  "Midnight Tone",
-  "Global Archive",
+  "Midnight Study",
+  "World Cinema",
   "Theatrical Frame",
   "Regional Voice",
-  "Essential Release",
-  "Director Focus",
+  "Monograph Plate",
+  "Director Cut",
 ];
 
 export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonryProps) {
@@ -31,54 +31,57 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
   const staggeredPins = films.slice(2, 12);
 
   return (
-    <section id="world-of-cinema" className="relative py-20 sm:py-28 border-t border-white/[0.06]">
+    <section
+      id="world-of-cinema"
+      className="relative py-20 sm:py-28 bg-[#F4F0E8] text-[#111115] border-t border-[#111115]/10"
+    >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
-        {/* Editorial Magazine Masthead Row */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        {/* Daylight Magazine Issue Masthead Row */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#111115]/15">
           <div className="space-y-3 max-w-2xl">
-            <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#00D664]">
-              01 — A World of Cinema
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#C43118]">
+              Plate I — A World of Cinema
             </p>
             <h2
-              className="text-[#F3F4F6] leading-[1.02]"
-              style={{ fontSize: "clamp(2rem, 1.45rem + 2.2vw, 3.4rem)" }}
+              className="text-[#111115] leading-[1.0]"
+              style={{ fontSize: "clamp(2.1rem, 1.45rem + 2.3vw, 3.55rem)" }}
             >
               <span className="font-heading font-bold tracking-[-0.03em]">Visual discovery, </span>
-              <span className="font-cinematic italic font-medium text-[#F3F4F6]/90">
-                composed like a film journal.
+              <span className="font-cinematic italic font-medium text-[#111115]/85">
+                printed on bright film stock.
               </span>
             </h2>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <p className="font-editorial text-sm sm:text-base text-[#9CA3AF] max-w-[38ch]">
-              Move freely between theatrical posters, wide stills, and regional voices. Open any
-              frame to inspect cast, runtime, and trailers.
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            <p className="font-editorial text-sm sm:text-base text-[#4A4945] max-w-[38ch]">
+              Browse posters, widescreen cinematography stills, and international discoveries in an
+              editorial wall without visual noise.
             </p>
             <Link
               href="/discover"
-              className="shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#101118] hover:bg-[#161822] text-xs font-medium text-[#F3F4F6] border border-white/[0.08] transition whitespace-nowrap"
+              className="shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-md bg-[#111115] hover:bg-[#C43118] text-xs font-semibold text-[#FAF8F5] transition-colors whitespace-nowrap"
             >
               <span>Full Catalog</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[#00D664]" aria-hidden="true" />
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>
 
-        {/* Two Large Featured Editorial Widescreen Compositions */}
+        {/* Featured Editorial Widescreen Compositions */}
         {featuredPair.length === 2 && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {featuredPair.map((movie, idx) => {
               const spanClass = idx === 0 ? "lg:col-span-7" : "lg:col-span-5";
               const stillUrl = buildImageUrl(
                 idx === 0 ? movie.backdropPath : movie.posterPath,
-                idx === 0 ? "w1280" : "w780"
+                "w780"
               );
               const aspectClass = idx === 0 ? "aspect-[16/9]" : "aspect-[16/9] lg:aspect-[5/4]";
               return (
                 <article
                   key={`feat-${movie.id}`}
-                  className={`group relative rounded-2xl overflow-hidden bg-[#101118] landing-poster-surface ${spanClass}`}
+                  className={`group relative rounded-lg overflow-hidden bg-[#E5DFD3] shadow-[0_24px_50px_-18px_rgba(17,17,21,0.28)] landing-poster-surface ${spanClass}`}
                 >
                   <Link
                     href={`/movie/${movie.id}`}
@@ -87,7 +90,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                   >
                     <img
                       src={stillUrl}
-                      alt={`${movie.title} (${movie.year}) editorial artwork`}
+                      alt={`${movie.title} (${movie.year}) editorial frame`}
                       loading="lazy"
                       decoding="async"
                       onError={(e) => {
@@ -99,26 +102,24 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                       }}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/20 to-transparent" />
-                    <div className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-[#0A0B0F]/75 backdrop-blur-md text-[10px] uppercase tracking-[0.18em] text-[#00D664] font-medium">
-                      {idx === 0 ? "Featured Study • Widescreen" : "Featured Composition"}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#111115]/90 via-[#111115]/20 to-transparent" />
+                    <div className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-sm bg-[#FAF8F5]/95 text-[10px] uppercase tracking-[0.18em] text-[#111115] font-semibold shadow-sm">
+                      {idx === 0 ? "Featured Monograph • 16:9 Still" : "Archival Portrait"}
                     </div>
-                    <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-end justify-between gap-4">
-                      <div className="min-w-0">
-                        <h3 className="font-heading text-lg sm:text-2xl font-bold text-[#F3F4F6] group-hover:text-[#00D664] transition-colors truncate">
-                          {movie.title}
-                        </h3>
-                        <p className="text-xs text-[#9CA3AF]">
-                          {movie.year} • {movie.genres.slice(0, 2).join(" / ")}
-                        </p>
-                      </div>
+                    <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 pr-28">
+                      <h3 className="font-heading text-lg sm:text-2xl font-bold text-[#FAF8F5] truncate">
+                        {movie.title}
+                      </h3>
+                      <p className="text-xs text-[#E5DFD3]">
+                        {movie.year} • {movie.genres.slice(0, 2).join(" / ")}
+                      </p>
                     </div>
                   </Link>
                   <button
                     type="button"
                     onClick={() => onQuickSave(movie)}
                     aria-label={`Add ${movie.title} to watchlist`}
-                    className="absolute bottom-5 right-5 z-10 min-h-[34px] px-3.5 rounded-full bg-[#0A0B0F]/80 backdrop-blur-md hover:bg-[#00D664] hover:text-[#050806] text-xs font-medium text-[#F3F4F6] border border-white/[0.1] inline-flex items-center gap-1.5 transition cursor-pointer"
+                    className="absolute bottom-5 right-5 z-10 min-h-[34px] px-3.5 rounded-md bg-[#FAF8F5] hover:bg-[#C43118] text-[#111115] hover:text-[#FAF8F5] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
                   >
                     <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Save</span>
@@ -129,8 +130,8 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
           </div>
         )}
 
-        {/* True Multi-Column Pinterest Staggered Masonry (Zero vertical row gaps) */}
-        <div className="columns-2 md:columns-3 lg:columns-4 gap-4 sm:gap-6">
+        {/* Full-Bleed Multi-Column Pinterest Gallery (Zero boxed dark footers!) */}
+        <div className="columns-2 md:columns-3 lg:columns-4 gap-5">
           {staggeredPins.map((movie, idx) => {
             const ratio = PIN_RATIOS[idx % PIN_RATIOS.length];
             const isLandscape = ratio === "16/9";
@@ -144,7 +145,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
             return (
               <article
                 key={`pin-${movie.id}-${idx}`}
-                className="break-inside-avoid mb-4 sm:mb-6 group relative rounded-2xl overflow-hidden bg-[#101118] landing-poster-surface"
+                className="break-inside-avoid mb-5 group relative rounded-lg overflow-hidden bg-[#E5DFD3] shadow-[0_18px_36px_-14px_rgba(17,17,21,0.24)] landing-poster-surface"
               >
                 <Link
                   href={`/movie/${movie.id}`}
@@ -167,39 +168,35 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                     />
                   ) : (
-                    <div className="w-full h-full grid place-items-center bg-[#161822]">
-                      <Film className="w-6 h-6 text-[#9CA3AF]/40" aria-hidden="true" />
+                    <div className="w-full h-full grid place-items-center bg-[#DED8CA]">
+                      <Film className="w-6 h-6 text-[#4A4945]/50" aria-hidden="true" />
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/20 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
-                  <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#0A0B0F]/75 backdrop-blur-md text-[10px] font-medium uppercase tracking-[0.14em] text-[#9CA3AF]">
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111115]/90 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
+                  <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-sm bg-[#FAF8F5]/90 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#111115]">
                     {PIN_ANNOTATIONS[idx % PIN_ANNOTATIONS.length]}
                   </span>
-                </Link>
 
-                <div className="p-3.5 sm:p-4 flex items-end justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/movie/${movie.id}`}
-                      className="block font-heading text-xs sm:text-sm font-semibold text-[#F3F4F6] group-hover:text-[#00D664] transition-colors truncate"
-                    >
+                  <div className="absolute inset-x-0 bottom-0 p-3.5 pr-16">
+                    <p className="font-heading text-xs sm:text-sm font-bold text-[#FAF8F5] truncate">
                       {movie.title}
-                    </Link>
-                    <p className="text-[11px] text-[#9CA3AF] truncate">
+                    </p>
+                    <p className="text-[11px] text-[#E5DFD3] truncate">
                       {movie.year} • {movie.genres[0]}
                     </p>
                   </div>
+                </Link>
 
-                  <button
-                    type="button"
-                    onClick={() => onQuickSave(movie)}
-                    aria-label={`Add ${movie.title} to watchlist`}
-                    className="shrink-0 min-h-[32px] px-2.5 rounded-full bg-white/[0.06] hover:bg-[#00D664] hover:text-[#050806] text-[11px] font-medium text-[#F3F4F6] inline-flex items-center gap-1 transition cursor-pointer"
-                  >
-                    <Bookmark className="w-3 h-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Save</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onQuickSave(movie)}
+                  aria-label={`Add ${movie.title} to watchlist`}
+                  className="absolute bottom-3 right-3 z-10 min-h-[30px] px-2.5 rounded-md bg-[#FAF8F5]/95 hover:bg-[#C43118] text-[#111115] hover:text-[#FAF8F5] text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shadow"
+                >
+                  <Bookmark className="w-3 h-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Save</span>
+                </button>
               </article>
             );
           })}

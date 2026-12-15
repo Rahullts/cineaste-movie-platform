@@ -94,7 +94,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
   );
 
   return (
-    <div className="cineaste-landing min-h-screen relative selection:bg-[#00D664] selection:text-[#050806]">
+    <div className="cineaste-landing min-h-screen relative selection:bg-[#C43118] selection:text-[#FAF8F5]">
       <div className="landing-progress-track" aria-hidden="true">
         <div ref={progressFillRef} className="landing-progress-fill" />
       </div>
@@ -130,7 +130,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         <EditorialStorySections
           diaryLead={initialCatalog.diaryLead}
           collectionFilms={initialCatalog.collectionFilms}
-          closingBackdrop={initialCatalog.trending[2] || initialCatalog.heroBackdrop}
+          closingBackdrop={initialCatalog.collectionFilms[2] || initialCatalog.heroBackdrop}
           onAuth={launchAuth}
         />
       </main>
