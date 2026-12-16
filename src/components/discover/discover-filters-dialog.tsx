@@ -121,9 +121,9 @@ export function DiscoverFiltersDialog({
           setIsOpen((prev) => !prev);
         }}
         className={cn(
-          "relative transition-colors duration-150 active:scale-95 cursor-pointer group/filter",
+          "relative transition-colors duration-150 active:scale-95 cursor-pointer group/filter shrink-0",
           pill
-            ? "min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center rounded-lg shrink-0"
+            ? "inline-flex items-center justify-center rounded-full shrink-0"
             : cn(
                 "grid place-items-center",
                 compact
@@ -138,12 +138,14 @@ export function DiscoverFiltersDialog({
         <span
           className={cn(
             pill
-              ? "h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+              ? "h-11 px-3.5 sm:px-4 rounded-full inline-flex items-center gap-1.5 text-xs font-medium border transition-colors"
               : "w-full h-full rounded-full grid place-items-center relative transition-colors",
             isOpen || appliedCount > 0
-              ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+              ? pill
+                ? "bg-primary border-primary text-primary-foreground font-semibold shadow-sm"
+                : "bg-primary text-primary-foreground font-semibold shadow-sm"
               : pill
-                ? "bg-secondary group-hover/filter:bg-accent text-foreground"
+                ? "bg-card dark:bg-[#13151F] border-black/[0.08] dark:border-white/[0.08] group-hover/filter:bg-secondary text-foreground shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)]"
                 : "bg-secondary text-foreground group-hover/filter:bg-accent"
           )}
         >

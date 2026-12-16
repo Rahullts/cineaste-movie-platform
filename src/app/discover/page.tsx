@@ -86,7 +86,7 @@ const CINEPHILE_CATEGORIES: CategoryDef[] = [
   },
   {
     id: "sci_fi",
-    label: "Sci-Fi & Speculative",
+    label: "Sci-Fi Worlds",
     icon: Orbit,
     description: "Visionary worlds, philosophical futures, and cosmic mysteries.",
     genres: "878|14",
@@ -680,7 +680,7 @@ function DiscoverContent() {
 
   return (
     <AppShell>
-      <div className="-mt-3 sm:-mt-4 space-y-3 sm:space-y-4 pb-4">
+      <div className="-mt-1 sm:-mt-1.5 space-y-4 sm:space-y-5 pb-4">
         <AtlasHeroSearch
           artworkPool={trendingMovies}
           categories={CINEPHILE_CATEGORIES}

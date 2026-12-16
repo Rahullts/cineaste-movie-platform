@@ -73,7 +73,7 @@ function PinterestPinCard({
   const posterUrl = movie.poster_path
     ? movie.poster_path.startsWith("http")
       ? movie.poster_path
-      : `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=500`
+      : `/api/image?path=${encodeURIComponent(movie.poster_path)}&w=342`
     : null;
 
   const backdropUrl = movie.backdrop_path
@@ -123,7 +123,8 @@ function PinterestPinCard({
             <ProxiedImage
               src={mediaSrc}
               alt={movie.title}
-              loading={index < 30 ? "eager" : "lazy"}
+              loading={index < 24 ? "eager" : "lazy"}
+              fetchPriority={index < 8 ? "high" : undefined}
               className="block w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               fallback={
                 <div className="w-full h-full grid place-items-center bg-elevated text-muted-foreground">

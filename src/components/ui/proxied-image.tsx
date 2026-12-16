@@ -30,18 +30,33 @@ export function ProxiedImage({
   const imgRef = React.useRef<HTMLImageElement | null>(null);
   const [status, setStatus] = React.useState<"loading" | "loaded" | "error">("loading");
 
+  const syncFromElement = React.useCallback((el: HTMLImageElement | null) => {
+    if (!el || !src) return;
+    if (el.complete) {
+      setStatus(el.naturalWidth > 0 ? "loaded" : "error");
+    }
+  }, [src]);
+
   React.useEffect(() => {
     if (!src) {
       setStatus("error");
       return;
     }
     const el = imgRef.current;
-    if (el && el.complete && el.naturalWidth > 0) {
-      setStatus("loaded");
+    if (el && el.complete) {
+      setStatus(el.naturalWidth > 0 ? "loaded" : "error");
     } else {
       setStatus("loading");
     }
   }, [src]);
+
+  const setCombinedRef = React.useCallback(
+    (node: HTMLImageElement | null) => {
+      imgRef.current = node;
+      syncFromElement(node);
+    },
+    [syncFromElement]
+  );
 
   if (!src || status === "error") {
     return fallback ? <>{fallback}</> : null;
@@ -59,7 +74,7 @@ export function ProxiedImage({
         />
       )}
       <img
-        ref={imgRef}
+        ref={setCombinedRef}
         src={src}
         alt={alt}
         loading={loading}
