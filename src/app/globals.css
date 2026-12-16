@@ -15,11 +15,16 @@
 
   /* Cineaste Daylight Light Mode */
   --background: #F6F7FB;
+  --background-rgb: 246 247 251;
   --surface: #FFFFFF;
+  --surface-rgb: 255 255 255;
   --elevated: #ECEFF5;
+  --elevated-rgb: 236 239 245;
   --card: #FFFFFF;
+  --card-rgb: 255 255 255;
   --card-foreground: #111827;
   --popover: #FFFFFF;
+  --popover-rgb: 255 255 255;
   --popover-foreground: #111827;
   --primary: #00D664;
   --primary-rgb: 0 214 100;
@@ -28,18 +33,24 @@
   --primary-glow: rgba(0, 214, 100, 0.22);
   --primary-gradient: none;
   --secondary: #E9EDF5;
+  --secondary-rgb: 233 237 245;
   --secondary-foreground: #111827;
   --secondary-hover: #DDE3EE;
   --muted: #E9EDF5;
+  --muted-rgb: 233 237 245;
   --muted-foreground: #4B5563;
+  --muted-foreground-rgb: 75 85 99;
   --accent: #E2F8EC;
+  --accent-rgb: 226 248 236;
   --accent-foreground: #0B120E;
   --gold: #C97A00;
   --border: #E2E5EE;
+  --border-rgb: 226 229 238;
   --input: #DCE0EB;
   --ring: #00D664;
   --ring-rgb: 0 214 100;
   --foreground: #111827;
+  --foreground-rgb: 17 24 39;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #111827;
   --sidebar-muted: #4B5563;
@@ -60,11 +71,16 @@
   color-scheme: dark;
   /* Cineaste Deep Cinematic Dark Theme (Default) */
   --background: #0A0B0F;
+  --background-rgb: 10 11 15;
   --surface: #101118;
+  --surface-rgb: 16 17 24;
   --elevated: #161822;
+  --elevated-rgb: 22 24 34;
   --card: #101118;
+  --card-rgb: 16 17 24;
   --card-foreground: #F3F4F6;
   --popover: #141620;
+  --popover-rgb: 20 22 32;
   --popover-foreground: #F3F4F6;
   --primary: #00D664;
   --primary-rgb: 0 214 100;
@@ -73,18 +89,24 @@
   --primary-glow: rgba(0, 214, 100, 0.26);
   --primary-gradient: none;
   --secondary: #161822;
+  --secondary-rgb: 22 24 34;
   --secondary-foreground: #F3F4F6;
   --secondary-hover: #1E1F2A;
   --muted: #181A24;
+  --muted-rgb: 24 26 36;
   --muted-foreground: #9CA3AF;
+  --muted-foreground-rgb: 156 163 175;
   --accent: #1C1E2B;
+  --accent-rgb: 28 30 43;
   --accent-foreground: #F3F4F6;
   --gold: #FBBF24;
   --border: #1E1F2A;
+  --border-rgb: 30 31 42;
   --input: #1E1F2A;
   --ring: #00D664;
   --ring-rgb: 0 214 100;
   --foreground: #F3F4F6;
+  --foreground-rgb: 243 244 246;
   --sidebar: #0A0B0F;
   --sidebar-foreground: #F3F4F6;
   --sidebar-muted: #9CA3AF;
@@ -405,13 +427,19 @@ input[type="range"].cineaste-range::-moz-range-thumb {
 /* Real High-Contrast Mode Enhancement (WCAG 1.4.3 / 1.4.11) */
 .high-contrast.dark {
   --foreground: #FFFFFF;
+  --foreground-rgb: 255 255 255;
   --muted-foreground: #D1D5DB;
+  --muted-foreground-rgb: 209 213 219;
   --surface: #14161F;
+  --surface-rgb: 20 22 31;
   --elevated: #1D202D;
+  --elevated-rgb: 29 32 45;
 }
 .high-contrast:not(.dark) {
   --foreground: #030712;
+  --foreground-rgb: 3 7 18;
   --muted-foreground: #1F2937;
+  --muted-foreground-rgb: 31 41 55;
 }
 .high-contrast :is(a, button, input, select, textarea) {
   outline-offset: 2px;

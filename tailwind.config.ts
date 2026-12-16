@@ -13,15 +13,15 @@ const config: Config = {
         "3xl": "1920px",
       },
       colors: {
-        background: "var(--background)",
-        surface: "var(--surface)",
-        elevated: "var(--elevated)",
+        background: "rgb(var(--background-rgb) / <alpha-value>)",
+        surface: "rgb(var(--surface-rgb) / <alpha-value>)",
+        elevated: "rgb(var(--elevated-rgb) / <alpha-value>)",
         card: {
-          DEFAULT: "var(--card)",
+          DEFAULT: "rgb(var(--card-rgb) / <alpha-value>)",
           foreground: "var(--card-foreground)",
         },
         popover: {
-          DEFAULT: "var(--popover)",
+          DEFAULT: "rgb(var(--popover-rgb) / <alpha-value>)",
           foreground: "var(--popover-foreground)",
         },
         primary: {
@@ -31,16 +31,16 @@ const config: Config = {
           glow: "var(--primary-glow)",
         },
         secondary: {
-          DEFAULT: "var(--secondary)",
+          DEFAULT: "rgb(var(--secondary-rgb) / <alpha-value>)",
           foreground: "var(--secondary-foreground)",
           hover: "var(--secondary-hover)",
         },
         muted: {
-          DEFAULT: "var(--muted)",
-          foreground: "var(--muted-foreground)",
+          DEFAULT: "rgb(var(--muted-rgb) / <alpha-value>)",
+          foreground: "rgb(var(--muted-foreground-rgb) / <alpha-value>)",
         },
         accent: {
-          DEFAULT: "var(--accent)",
+          DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
           foreground: "var(--accent-foreground)",
         },
         destructive: {
@@ -52,10 +52,10 @@ const config: Config = {
           foreground: "#000000",
           muted: "rgba(251, 191, 36, 0.15)",
         },
-        border: "var(--border)",
+        border: "rgb(var(--border-rgb) / <alpha-value>)",
         input: "var(--input)",
         ring: "rgb(var(--ring-rgb) / <alpha-value>)",
-        foreground: "var(--foreground)",
+        foreground: "rgb(var(--foreground-rgb) / <alpha-value>)",
         sidebar: {
           DEFAULT: "var(--sidebar)",
           foreground: "var(--sidebar-foreground)",

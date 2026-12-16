@@ -116,11 +116,11 @@ export function CinemaSpotlightHero({
   const rawPoster = details?.poster_path || movie?.poster_path;
 
   const candidateBackdrops = React.useMemo(
-    () => buildImageCandidates(rawBackdrop, ["original", "w1280"]),
+    () => buildImageCandidates(rawBackdrop, ["w1280", "w780"]),
     [rawBackdrop]
   );
   const candidatePosters = React.useMemo(
-    () => buildImageCandidates(rawPoster, ["w780", "w500"]),
+    () => buildImageCandidates(rawPoster, ["w500", "w780"]),
     [rawPoster]
   );
 
@@ -128,6 +128,29 @@ export function CinemaSpotlightHero({
   const activePosterUrl = !posterExhausted
     ? candidatePosters[posterFallbackIdx] || candidatePosters[0] || null
     : null;
+
+  // Prefetch adjacent slide backdrops & posters so carousel Next/Prev switches without black flash
+  React.useEffect(() => {
+    if (!movies || movies.length <= 1) return;
+    const total = movies.length;
+    const neighborIndices = [(currentIndex + 1) % total, (currentIndex - 1 + total) % total];
+    const preloads: HTMLImageElement[] = [];
+    for (const idx of neighborIndices) {
+      const m = movies[idx];
+      if (!m) continue;
+      for (const candidate of [
+        ...buildImageCandidates(m.backdrop_path, ["w1280"]).slice(0, 1),
+        ...buildImageCandidates(m.poster_path, ["w500"]).slice(0, 1),
+      ]) {
+        const img = new window.Image();
+        img.src = candidate;
+        preloads.push(img);
+      }
+    }
+    return () => {
+      preloads.length = 0;
+    };
+  }, [movies, currentIndex]);
 
   const genresList: string[] = React.useMemo(() => {
     const source =
@@ -159,9 +182,9 @@ export function CinemaSpotlightHero({
       <section
         id="section-cinema-spotlight"
         aria-label="Cinema Spotlight Loading"
-        className="relative w-full min-h-[380px] sm:min-h-[410px] lg:min-h-[440px] flex flex-col justify-end overflow-hidden select-none bg-background"
+        className="relative w-full min-h-[430px] sm:min-h-[470px] lg:min-h-[520px] flex flex-col justify-end overflow-hidden select-none bg-background"
       >
-        <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-16 sm:pt-20 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
+        <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-28 pb-7 sm:pb-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
           <div className="flex-1 max-w-2xl space-y-3.5">
             {greeting && (
               <p
@@ -242,16 +265,19 @@ export function CinemaSpotlightHero({
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={() => setIsHovered(true)}
       onBlurCapture={() => setIsHovered(false)}
-      className="relative w-full min-h-[380px] sm:min-h-[410px] lg:min-h-[440px] flex flex-col justify-end overflow-hidden select-none bg-background"
+      className="relative w-full min-h-[430px] sm:min-h-[470px] lg:min-h-[520px] flex flex-col justify-end overflow-hidden select-none bg-background"
     >
-      {/* Full-Width High-Clarity Bright Backdrop Artwork (Unobstructed) */}
+      {/* Full-Width Crisp Backdrop Artwork (Proper Subject Framing) */}
       {activeBackdropUrl && (
         <div className="absolute inset-0 z-0">
           <img
+            key={`${movieTmdbId || "hero"}-${activeBackdropUrl}`}
             src={activeBackdropUrl}
             alt=""
             aria-hidden="true"
-            className="w-full h-full object-cover object-[center_28%] lg:object-[68%_28%] scale-[1.01] filter brightness-[1.03] contrast-[1.03] saturate-[1.08] transition-opacity duration-700 ease-out"
+            fetchPriority="high"
+            decoding="sync"
+            className="w-full h-full object-cover object-[center_14%] lg:object-[center_16%] filter brightness-[1.02] contrast-[1.03] saturate-[1.06] transition-opacity duration-500 ease-out"
             onError={() => {
               if (backdropFallbackIdx < candidateBackdrops.length - 1) {
                 setBackdropFallbackIdx((prev) => prev + 1);
@@ -261,14 +287,25 @@ export function CinemaSpotlightHero({
         </div>
       )}
 
-      {/* Localized Soft Vignette Behind Text + Smooth Band-Free Bottom Melt */}
+      {/* Subtle Top Scrim for TopNav Legibility over Bright Skies */}
+      <div
+        aria-hidden="true"
+        className="absolute top-0 inset-x-0 h-28 z-10 pointer-events-none"
+        style={{
+          background: isLight
+            ? "linear-gradient(to bottom, rgba(246, 247, 251, 0.72) 0%, rgba(246, 247, 251, 0.28) 55%, transparent 100%)"
+            : "linear-gradient(to bottom, rgba(10, 11, 15, 0.72) 0%, rgba(10, 11, 15, 0.28) 55%, transparent 100%)",
+        }}
+      />
+
+      {/* Localized Left Radial Vignette Behind Editorial Copy */}
       <div
         aria-hidden="true"
         className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "radial-gradient(ellipse 66% 78% at 15% 60%, rgba(246, 247, 251, 0.92) 0%, rgba(246, 247, 251, 0.65) 42%, rgba(246, 247, 251, 0.14) 74%, transparent 94%)"
-            : "radial-gradient(ellipse 66% 78% at 15% 60%, rgba(10, 11, 15, 0.88) 0%, rgba(10, 11, 15, 0.56) 44%, rgba(10, 11, 15, 0.14) 74%, transparent 94%)",
+            ? "radial-gradient(ellipse 68% 82% at 16% 62%, rgba(246, 247, 251, 0.92) 0%, rgba(246, 247, 251, 0.64) 44%, rgba(246, 247, 251, 0.14) 76%, transparent 96%)"
+            : "radial-gradient(ellipse 68% 82% at 16% 62%, rgba(10, 11, 15, 0.90) 0%, rgba(10, 11, 15, 0.58) 44%, rgba(10, 11, 15, 0.16) 76%, transparent 96%)",
         }}
       />
       <div
@@ -276,21 +313,24 @@ export function CinemaSpotlightHero({
         className="lg:hidden absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "linear-gradient(180deg, rgba(246, 247, 251, 0.04) 0%, rgba(246, 247, 251, 0.45) 42%, rgba(246, 247, 251, 0.82) 72%, rgba(246, 247, 251, 0.96) 100%)"
-            : "linear-gradient(180deg, rgba(10, 11, 15, 0.06) 0%, rgba(10, 11, 15, 0.46) 44%, rgba(10, 11, 15, 0.82) 74%, rgba(10, 11, 15, 0.98) 100%)",
+            ? "linear-gradient(180deg, rgba(246, 247, 251, 0.04) 0%, rgba(246, 247, 251, 0.45) 42%, rgba(246, 247, 251, 0.84) 74%, rgba(246, 247, 251, 0.98) 100%)"
+            : "linear-gradient(180deg, rgba(10, 11, 15, 0.06) 0%, rgba(10, 11, 15, 0.46) 44%, rgba(10, 11, 15, 0.84) 76%, rgba(10, 11, 15, 0.98) 100%)",
         }}
       />
+
+      {/* Seamless Multi-Stop Bottom Feather Melt (Zero Hard Black Line or Band) */}
       <div
         aria-hidden="true"
-        className="absolute bottom-0 inset-x-0 h-10 sm:h-12 z-10 pointer-events-none"
+        className="absolute bottom-0 inset-x-0 h-36 sm:h-48 z-10 pointer-events-none"
         style={{
-          background:
-            "linear-gradient(to top, var(--background) 0%, color-mix(in srgb, var(--background) 45%, transparent) 45%, transparent 100%)",
+          background: isLight
+            ? "linear-gradient(to top var(--in-oklab), #F6F7FB 0%, rgba(246, 247, 251, 0.82) 24%, rgba(246, 247, 251, 0.42) 54%, rgba(246, 247, 251, 0.12) 80%, transparent 100%)"
+            : "linear-gradient(to top var(--in-oklab), #0A0B0F 0%, rgba(10, 11, 15, 0.82) 24%, rgba(10, 11, 15, 0.42) 54%, rgba(10, 11, 15, 0.12) 80%, transparent 100%)",
         }}
       />
 
       {/* Balanced Desktop Two-Column Hero Content */}
-      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-16 sm:pt-20 pb-2 flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-10">
+      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-28 pb-7 sm:pb-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
         {/* Left Column: Sunlit Editorial Typography */}
         <div className="flex-1 min-w-0 max-w-2xl space-y-3 sm:space-y-3.5">
           {greeting && (
@@ -366,7 +406,7 @@ export function CinemaSpotlightHero({
                             "h-1.5 rounded-full transition-all duration-300 block",
                             isSelected
                               ? "w-4 bg-primary"
-                              : "w-1.5 bg-foreground/25 group-hover:bg-primary/60"
+                              : "w-1.5 bg-foreground/45 group-hover:bg-primary/80"
                           )}
                         />
                       </button>
@@ -559,6 +599,7 @@ export function CinemaSpotlightHero({
                 className="group relative block w-full aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] transition-transform duration-300 hover:scale-[1.02] cursor-pointer focus:outline-none"
               >
                 <img
+                  key={`${movieTmdbId || "poster"}-${activePosterUrl}`}
                   src={activePosterUrl}
                   alt={`${title} poster`}
                   className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.03]"

@@ -254,6 +254,7 @@ export function YourNextGreatWatchSection({
               editorialDashboard={true}
               strictRatingSource={true}
               enableWatchedAction={true}
+              prioritize={idx < 8}
               onOpenDetail={onOpenDetail}
               onToggleWatchlist={onToggleWatchlist}
               onToggleWatched={onToggleWatched}

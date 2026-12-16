@@ -72,10 +72,15 @@ function DashboardContent() {
 
   // Trending spotlight candidate pool for interactive multi-film carousel
   const [spotlightGlobalMovies, setSpotlightGlobalMovies] = React.useState<Movie[]>([]);
+  const [trendingSettled, setTrendingSettled] = React.useState(false);
   const [spotlightIndex, setSpotlightIndex] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
+    const fallbackTimer = setTimeout(() => {
+      if (!cancelled) setTrendingSettled(true);
+    }, 1500);
+
     tmdbFetch({ action: "trending", time_window: "week" })
       .then((res) => {
         if (!cancelled && res.results && res.results.length > 0) {
@@ -87,10 +92,15 @@ function DashboardContent() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(fallbackTimer);
+        if (!cancelled) setTrendingSettled(true);
+      });
 
     return () => {
       cancelled = true;
+      clearTimeout(fallbackTimer);
     };
   }, []);
 
@@ -151,6 +161,10 @@ function DashboardContent() {
       return spotlightGlobalMovies.slice(0, 6);
     }
 
+    if (!trendingSettled) {
+      return [];
+    }
+
     // Fallback curated showcase only when Watchlist is empty and TMDB trending is still loading/offline
     return [
       {
@@ -187,7 +201,7 @@ function DashboardContent() {
         poster_path: "/rt7cpEr1uP6RTZykBFhBTcRaKvG.jpg",
       },
     ];
-  }, [library.isLoaded, savedMovies, spotlightGlobalMovies]);
+  }, [library.isLoaded, savedMovies, spotlightGlobalMovies, trendingSettled]);
 
   const activeIndex = spotlightIndex % (spotlightCandidates.length || 1);
   const spotlightMovie = spotlightCandidates[activeIndex] || null;
@@ -359,7 +373,7 @@ function DashboardContent() {
       />
 
       {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-0 pt-0 -mt-1 space-y-2.5 sm:space-y-3 select-none relative z-20">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-0 pt-2 sm:pt-3 space-y-4 sm:space-y-5 select-none relative z-20">
         {/* Compact Borderless Capture & Taste Bar connected directly below hero */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 py-0">
           <div className="min-w-0">

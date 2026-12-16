@@ -283,7 +283,7 @@ export function MoviePosterCard({
                 onLoad={() => setIsImageLoaded(true)}
                 onError={handleImageError}
                 priority={prioritize && index < 2}
-                loading={prioritize && index < 2 ? "eager" : "lazy"}
+                loading={prioritize && index < 2 ? undefined : prioritize ? "eager" : "lazy"}
                 decoding="async"
               />
             </>
