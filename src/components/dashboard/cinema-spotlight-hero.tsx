@@ -271,7 +271,7 @@ export function CinemaSpotlightHero({
       {activeBackdropUrl && (
         <div className="absolute inset-0 z-0">
           <img
-            key={`${movieTmdbId || "hero"}-${activeBackdropUrl}`}
+            key={movieTmdbId || "hero"}
             src={activeBackdropUrl}
             alt=""
             aria-hidden="true"
@@ -599,7 +599,7 @@ export function CinemaSpotlightHero({
                 className="group relative block w-full aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] transition-transform duration-300 hover:scale-[1.02] cursor-pointer focus:outline-none"
               >
                 <img
-                  key={`${movieTmdbId || "poster"}-${activePosterUrl}`}
+                  key={movieTmdbId ? `poster-${movieTmdbId}` : "poster"}
                   src={activePosterUrl}
                   alt={`${title} poster`}
                   className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
