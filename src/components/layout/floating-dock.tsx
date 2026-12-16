@@ -49,8 +49,8 @@ export function FloatingDock() {
   ];
 
   const floatSurfaceClass = isLightMode
-    ? "bg-white/92 text-foreground/80 hover:text-foreground shadow-[0_12px_28px_-6px_rgba(10,11,15,0.18)]"
-    : "bg-[#101118]/92 text-foreground/85 hover:text-foreground shadow-[0_14px_32px_-6px_rgba(0,0,0,0.75)]";
+    ? "bg-white/90 text-foreground/85 hover:text-foreground border border-black/10 shadow-[0_12px_28px_-6px_rgba(10,11,15,0.18)]"
+    : "bg-[#101118]/90 text-foreground/90 hover:text-foreground border border-white/10 shadow-[0_14px_32px_-6px_rgba(0,0,0,0.75)]";
 
   return (
     <div className="md:hidden fixed bottom-4 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
@@ -68,7 +68,7 @@ export function FloatingDock() {
               aria-current={item.active ? "page" : undefined}
               title={item.label}
               className={cn(
-                "relative flex items-center justify-center w-12 h-12 rounded-full backdrop-blur-xl border-0 transition-all duration-200 active:scale-90",
+                "relative flex items-center justify-center w-12 h-12 rounded-full backdrop-blur-xl transition-all duration-200 active:scale-90",
                 item.active
                   ? "bg-primary text-primary-foreground shadow-[0_8px_22px_-4px_rgba(0,214,100,0.45)]"
                   : floatSurfaceClass
