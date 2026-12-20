@@ -372,23 +372,29 @@ function DashboardContent() {
         onDiscoverMore={handleDiscoverMore}
       />
 
-      {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-0 pt-2 sm:pt-3 space-y-4 sm:space-y-5 select-none relative z-20">
-        {/* Compact Borderless Capture & Taste Bar connected directly below hero */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 py-0">
-          <div className="min-w-0">
-            <p className="text-xs sm:text-[13px] font-medium text-muted-foreground">
-              {library.movies.length === 0 && !onboardingDone
-                ? "New to Cineaste? Set your cinema taste or capture a film recommendation in seconds."
-                : "Capture film tips from links & reels or tune your Personal Movie Intelligence."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+      {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS (gently overlaps hero fade like beta.cno.to) */}
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-6 -mt-8 sm:-mt-10 pt-0 space-y-8 sm:space-y-10 select-none relative z-20">
+        {/* Always first below Spotlight: Discovery Showcase */}
+        <YourNextGreatWatchSection
+          onOpenDetail={handleOpenDetail}
+          onToggleWatchlist={handleToggleWatchlist}
+          onToggleWatched={handleToggleWatchedIcon}
+          onToggleFavorite={handleToggleFavorite}
+        />
+
+        {/* Subtle Utility Strip (Capture Link & Taste Profile — secondary to content) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/90 glass-rim px-5 py-3.5">
+          <p className="text-xs sm:text-[13px] text-muted-foreground min-w-0">
+            {library.movies.length === 0 && !onboardingDone
+              ? "Set your cinema taste or capture a film link from Instagram, YouTube, or threads."
+              : "Capture a new recommendation link or refine your Personal Movie Intelligence."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               data-testid="dashboard-capture-btn"
               onClick={() => setIsCaptureOpen(true)}
-              className="h-9 px-4 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shadow-sm"
+              className="h-9 px-4 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>Capture Film Link</span>
@@ -398,21 +404,13 @@ function DashboardContent() {
               type="button"
               data-testid="dashboard-onboarding-btn"
               onClick={() => setIsOnboardingOpen(true)}
-              className="h-9 px-4 rounded-full bg-secondary/80 hover:bg-secondary text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="h-9 px-4 rounded-full bg-secondary hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-primary" />
               <span>{onboardingDone ? "Tune Taste Profile" : "Personalize Feed"}</span>
             </button>
           </div>
         </div>
-
-        {/* Always first below Spotlight: Discovery Showcase */}
-        <YourNextGreatWatchSection
-          onOpenDetail={handleOpenDetail}
-          onToggleWatchlist={handleToggleWatchlist}
-          onToggleWatched={handleToggleWatchedIcon}
-          onToggleFavorite={handleToggleFavorite}
-        />
 
         {/* Personal Section 1: Recently Added (shown only when saved movies exist) */}
         {(dashboardState === "saved_only" || dashboardState === "established") && (

@@ -160,17 +160,19 @@ export function YourNextGreatWatchSection({
       aria-label="Your Next Great Watch"
       className="space-y-2.5 sm:space-y-3 w-full select-none"
     >
-      {/* Unified Editorial Section Header */}
+      {/* Unified Editorial Section Header (beta.cno.to Accent Bar Rhythm) */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <Clapperboard className="w-[18px] h-[18px] text-primary shrink-0" strokeWidth={1.9} />
-            <h2 className="font-heading text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-[-0.015em] leading-snug text-foreground">
-              Your Next Great Watch
+            <span className="section-accent-bar" aria-hidden="true" />
+            <h2 className="font-heading text-lg sm:text-xl md:text-[1.4rem] font-bold tracking-[-0.02em] leading-snug text-foreground">
+              {activeCategory === "trending" ? "Top 10 Trending This Week" : "Your Next Great Watch"}
             </h2>
           </div>
-          <p className="text-xs sm:text-[13px] text-muted-foreground font-normal mt-0.5">
-            Handpicked films worth adding to your cinema journey.
+          <p className="text-xs sm:text-[13px] text-muted-foreground font-normal mt-0.5 pl-3.5">
+            {activeCategory === "trending"
+              ? "Widescreen picks drawing the strongest momentum right now."
+              : "Curated films ready to save to your personal cinema."}
           </p>
         </div>
 
@@ -228,20 +230,80 @@ export function YourNextGreatWatchSection({
         )}
       </div>
 
-      {/* Sculptural 3D Carousel or Matched Skeletons */}
+      {/* Alternating Shelf Geometry: 16:9 Top-10 Widescreen vs 2:3 Portrait Poster */}
       {isLoading && activeMovies.length === 0 ? (
-        <div className="flex items-start gap-3 sm:gap-4 lg:gap-5 overflow-hidden py-1">
-          {Array.from({ length: 7 }).map((_, i) => (
+        <div className="flex items-start gap-3.5 sm:gap-4 overflow-hidden py-1">
+          {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="w-[150px] sm:w-[170px] md:w-[182px] lg:w-[190px] xl:w-[202px] shrink-0 space-y-2.5 animate-pulse"
+              className={cn(
+                "shrink-0 space-y-2.5 animate-pulse",
+                activeCategory === "trending" || activeCategory === "popular"
+                  ? "w-[268px] sm:w-[304px]"
+                  : "w-[150px] sm:w-[170px] md:w-[182px] lg:w-[190px] xl:w-[202px]"
+              )}
             >
-              <div className="w-full aspect-[2/3] rounded-2xl bg-elevated" />
-              <div className="h-3.5 w-4/5 rounded bg-elevated" />
-              <div className="h-2.5 w-1/2 rounded bg-elevated" />
+              <div
+                className={cn(
+                  "w-full rounded-2xl bg-elevated",
+                  activeCategory === "trending" || activeCategory === "popular"
+                    ? "aspect-[16/9]"
+                    : "aspect-[2/3]"
+                )}
+              />
+              <div className="h-3.5 w-3/4 rounded bg-elevated" />
             </div>
           ))}
         </div>
+      ) : activeCategory === "trending" || activeCategory === "popular" ? (
+        <PosterCarousel>
+          {activeMovies.slice(0, activeCategory === "trending" ? 10 : 14).map((movie, idx) => {
+            const mId = movie.tmdb_id || movie.id;
+            const artPath = movie.backdrop_path || movie.poster_path;
+            const artUrl = artPath
+              ? `/api/image?path=${encodeURIComponent(artPath)}&w=780`
+              : null;
+            const year = movie.release_date ? movie.release_date.slice(0, 4) : "";
+            return (
+              <div
+                key={mId}
+                className="shrink-0 w-[272px] sm:w-[308px] group space-y-2"
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenDetail(movie)}
+                  className="relative block w-full aspect-[16/9] rounded-2xl overflow-hidden bg-elevated glass-rim cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  {artUrl && (
+                    <img
+                      src={artUrl}
+                      alt={movie.title}
+                      loading={idx < 5 ? "eager" : "lazy"}
+                      className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+                    />
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
+                </button>
+                <div className="flex items-center gap-2.5 px-1">
+                  {activeCategory === "trending" && (
+                    <span className="font-heading text-2xl font-black leading-none text-foreground/25 tabular-nums select-none">
+                      {idx + 1}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                      {movie.title}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground tabular-nums truncate">
+                      {year || "Cinema"}
+                      {movie.original_language ? ` · ${movie.original_language.toUpperCase()}` : ""}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </PosterCarousel>
       ) : (
         <PosterCarousel>
           {activeMovies.map((movie, idx) => (

@@ -319,14 +319,17 @@ export function MovieDossierDetails({
   };
 
   return (
-    <div className="space-y-11">
-      {/* 1. Editorial Synopsis */}
-      {overview && (
-        <section aria-label="Synopsis" className="max-w-3xl space-y-2.5">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-            Synopsis
-          </p>
-          <p className="font-editorial text-base sm:text-[17px] leading-[1.75] text-foreground/95">
+    <div className="space-y-12">
+      {/* 1. Extended Synopsis (only when hero 4-line clamp would truncate long text) */}
+      {overview && overview.trim().length > 260 && (
+        <section aria-label="Synopsis" className="max-w-3xl space-y-3">
+          <div className="flex items-center gap-2.5">
+            <span className="section-accent-bar" aria-hidden="true" />
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
+              Full Synopsis
+            </h2>
+          </div>
+          <p className="text-sm sm:text-base leading-[1.75] text-foreground/85">
             {displayedOverview}
           </p>
           {isLongOverview && (
@@ -334,7 +337,7 @@ export function MovieDossierDetails({
               type="button"
               aria-expanded={isOverviewExpanded}
               onClick={onToggleOverview}
-              className="min-h-[36px] sm:min-h-0 -my-1.5 sm:my-0 py-1.5 sm:py-0 text-xs font-medium text-primary hover:underline cursor-pointer inline-flex items-center"
+              className="min-h-[36px] sm:min-h-0 -my-1.5 sm:my-0 py-1.5 sm:py-0 text-xs font-semibold text-primary hover:underline cursor-pointer inline-flex items-center"
             >
               {isOverviewExpanded ? "Show less" : "Read full synopsis"}
             </button>
@@ -342,111 +345,18 @@ export function MovieDossierDetails({
         </section>
       )}
 
-      {/* 2. Structured Production Information (Borderless Editorial Ledger) */}
-      {productionFacts.length > 0 && (
-        <section aria-label="Production Information" className="space-y-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-            Production Dossier
-          </p>
-          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 p-5 sm:p-6 rounded-[26px] bg-card cinema-surface-soft border-0">
-            {productionFacts.map((fact) => (
-              <div key={fact.label} className="space-y-1">
-                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                  {fact.label}
-                </dt>
-                <dd className="text-sm font-medium text-foreground tabular-nums">
-                  {fact.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
-
-      {/* 3. Where to Watch */}
-      <section aria-label="Where to Watch" className="space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div className="space-y-0.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-              Availability ({regionCode})
-            </p>
-            <h2 className="font-heading text-lg sm:text-xl font-semibold text-foreground">
-              Where to Watch
-            </h2>
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            Regional catalog via TMDB &amp; JustWatch
-          </p>
-        </div>
-
-        {!hasProviders ? (
-          <div className="rounded-[24px] bg-card cinema-surface-soft border-0 p-5 flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
-            <Tv className="w-4 h-4 shrink-0 text-primary" />
-            <span>
-              No streaming, rental, or purchase listings are currently reported for {regionCode}.
-            </span>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {[
-              { label: "Stream", list: flatrate },
-              { label: "Rent", list: rent },
-              { label: "Purchase", list: buy },
-            ]
-              .filter((row) => row.list.length > 0)
-              .map((row) => (
-                <div
-                  key={row.label}
-                  className="rounded-[24px] bg-card cinema-surface-soft border-0 p-4 sm:p-5 space-y-2.5"
-                >
-                  <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    {row.label}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {row.list.slice(0, 6).map((p: any) => {
-                      const logoUrl = p.logo_path
-                        ? getTmdbImageUrl(p.logo_path, "w92")
-                        : null;
-                      return (
-                        <div
-                          key={p.provider_id || p.provider_name}
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-elevated border-0 text-xs text-foreground"
-                        >
-                          {logoUrl && (
-                            <span className="w-5 h-5 rounded-full overflow-hidden shrink-0">
-                              <ProxiedImage
-                                src={logoUrl}
-                                alt={p.provider_name}
-                                loading="lazy"
-                                className="w-full h-full object-cover"
-                              />
-                            </span>
-                          )}
-                          <span className="font-medium truncate max-w-[120px]">
-                            {p.provider_name}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-          </div>
-        )}
-      </section>
-
-      {/* 4. Cast & Crew */}
+      {/* 2. Cast & Crew (Primeflix Circular Cast Portraits + Cineaste Full Crew Directory) */}
       {isLoadingDetails && topCast.length === 0 && groupedCrew.length === 0 && (
         <section aria-label="Loading Cast and Crew" className="space-y-4">
-          <div className="space-y-1">
-            <div className="h-3 w-16 rounded bg-elevated animate-pulse" />
-            <div className="h-6 w-32 rounded bg-elevated animate-pulse" />
+          <div className="flex items-center gap-2.5">
+            <span className="section-accent-bar" aria-hidden="true" />
+            <div className="h-6 w-28 rounded bg-elevated animate-pulse" />
           </div>
-          <div className="flex gap-3.5 overflow-hidden">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="shrink-0 w-[132px] sm:w-[146px] space-y-2">
-                <div className="aspect-[2/3] rounded-2xl bg-elevated animate-pulse" />
-                <div className="h-3.5 w-24 mx-auto rounded bg-elevated animate-pulse" />
+          <div className="flex gap-4 overflow-hidden">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div key={idx} className="shrink-0 w-[120px] space-y-2.5">
+                <div className="w-[120px] h-[120px] rounded-full bg-elevated animate-pulse" />
+                <div className="h-3.5 w-20 mx-auto rounded bg-elevated animate-pulse" />
               </div>
             ))}
           </div>
@@ -455,11 +365,9 @@ export function MovieDossierDetails({
       {(topCast.length > 0 || groupedCrew.length > 0) && (
         <section aria-label="Cast and Crew" className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-                Credits
-              </p>
-              <h2 className="font-heading text-lg sm:text-xl font-semibold text-foreground">
+            <div className="flex items-center gap-2.5">
+              <span className="section-accent-bar" aria-hidden="true" />
+              <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
                 Cast &amp; Crew
               </h2>
             </div>
@@ -471,7 +379,7 @@ export function MovieDossierDetails({
                     type="button"
                     onClick={() => scrollCast("left")}
                     aria-label="Scroll cast left"
-                    className="w-8 h-8 rounded-full bg-card cinema-surface-soft border-0 text-muted-foreground hover:text-primary grid place-items-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-card glass-rim border-0 text-muted-foreground hover:text-primary grid place-items-center cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -479,7 +387,7 @@ export function MovieDossierDetails({
                     type="button"
                     onClick={() => scrollCast("right")}
                     aria-label="Scroll cast right"
-                    className="w-8 h-8 rounded-full bg-card cinema-surface-soft border-0 text-muted-foreground hover:text-primary grid place-items-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-card glass-rim border-0 text-muted-foreground hover:text-primary grid place-items-center cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -495,7 +403,7 @@ export function MovieDossierDetails({
                   className="min-h-[44px] sm:min-h-0 sm:h-8 px-3.5 rounded-full bg-secondary hover:bg-accent border-0 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>
-                    {showFullCastInline ? "Show Top Billed Cast" : `Show Full Cast (${fullCast.length})`}
+                    {showFullCastInline ? "Show Top Cast" : `Full Cast (${fullCast.length})`}
                   </span>
                   {showFullCastInline ? (
                     <ChevronUp className="w-3.5 h-3.5 text-primary" />
@@ -510,101 +418,99 @@ export function MovieDossierDetails({
                   type="button"
                   data-testid="view-all-cast-btn"
                   onClick={() => setIsCastModalOpen(true)}
-                  className="min-h-[44px] sm:min-h-0 sm:h-8 px-3.5 rounded-full bg-card cinema-surface-soft border-0 hover:bg-secondary text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 sm:h-8 px-3.5 rounded-full bg-card glass-rim border-0 hover:bg-secondary text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Users className="w-3.5 h-3.5 text-primary" />
-                  <span>View All Cast &amp; Crew</span>
+                  <span>All Credits</span>
                 </button>
               )}
             </div>
           </div>
 
           {topCast.length > 0 && !showFullCastInline && (
-            <div
-              ref={castScrollRef}
-              className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 scroll-smooth"
-            >
-              {topCast.map((actor, idx) => {
-                const profileUrl = actor.profile_path
-                  ? getTmdbImageUrl(actor.profile_path, "w185")
-                  : null;
-                const billing = String(idx + 1).padStart(2, "0");
-
-                const cardInner = (
-                  <div className="shrink-0 w-[132px] sm:w-[146px] group space-y-2.5 text-center transition-transform duration-200 hover:-translate-y-0.5">
-                    <div className="relative aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.55)]">
-                      <ProxiedImage
-                        src={profileUrl}
-                        alt={actor.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-300"
-                        fallback={
-                          <div className="w-full h-full grid place-items-center text-muted-foreground">
-                            <User className="w-6 h-6 opacity-40" />
-                          </div>
-                        }
-                      />
-                      <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#101118]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
-                        {billing}
-                      </span>
-                    </div>
-                    <div className="space-y-0.5 px-1">
-                      <p className="text-xs sm:text-[13px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                        {actor.name}
-                      </p>
-                      {actor.character && (
-                        <p className="text-[11px] text-muted-foreground truncate">
-                          {actor.character}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-
-                return actor.id ? (
-                  <Link key={`${actor.id}-${idx}`} href={`/person/${actor.id}`}>
-                    {cardInner}
-                  </Link>
-                ) : (
-                  <div key={`${actor.name}-${idx}`}>{cardInner}</div>
-                );
-              })}
-            </div>
-          )}
-
-          {fullCast.length > 0 && showFullCastInline && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
-                {fullCast.slice(0, inlineCastLimit).map((actor, idx) => {
+            <div className="relative">
+              <div
+                ref={castScrollRef}
+                className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 pr-8 scroll-smooth"
+              >
+                {topCast.map((actor, idx) => {
                   const profileUrl = actor.profile_path
                     ? getTmdbImageUrl(actor.profile_path, "w185")
                     : null;
-                  const billing = String(idx + 1).padStart(2, "0");
 
                   const cardInner = (
-                    <div className="group space-y-2 text-center transition-transform duration-200 hover:-translate-y-0.5">
-                      <div className="relative aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+                    <div className="shrink-0 w-[112px] sm:w-[124px] group space-y-2.5 text-center transition-transform duration-200 hover:-translate-y-0.5">
+                      <div className="relative w-[112px] h-[112px] sm:w-[124px] sm:h-[124px] mx-auto rounded-full overflow-hidden bg-elevated glass-rim shadow-[0_12px_28px_-10px_rgba(0,0,0,0.7)]">
                         <ProxiedImage
                           src={profileUrl}
                           alt={actor.name}
                           loading="lazy"
-                          className="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-300"
+                          className="w-full h-full object-cover object-top group-hover:scale-[1.06] transition-transform duration-300"
+                          fallback={
+                            <div className="w-full h-full grid place-items-center text-muted-foreground">
+                              <User className="w-7 h-7 opacity-40" />
+                            </div>
+                          }
+                        />
+                      </div>
+                      <div className="space-y-0.5 px-0.5">
+                        <p className="text-xs sm:text-[13px] font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                          {actor.name}
+                        </p>
+                        {actor.character && (
+                          <p className="text-[11px] text-muted-foreground line-clamp-1">
+                            {actor.character}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+
+                  return actor.id ? (
+                    <Link key={`${actor.id}-${idx}`} href={`/person/${actor.id}`}>
+                      {cardInner}
+                    </Link>
+                  ) : (
+                    <div key={`${actor.name}-${idx}`}>{cardInner}</div>
+                  );
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden sm:block absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-background to-transparent"
+              />
+            </div>
+          )}
+
+          {fullCast.length > 0 && showFullCastInline && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-x-4 gap-y-6">
+                {fullCast.slice(0, inlineCastLimit).map((actor, idx) => {
+                  const profileUrl = actor.profile_path
+                    ? getTmdbImageUrl(actor.profile_path, "w185")
+                    : null;
+
+                  const cardInner = (
+                    <div className="group space-y-2 text-center transition-transform duration-200 hover:-translate-y-0.5">
+                      <div className="relative aspect-square max-w-[116px] mx-auto rounded-full overflow-hidden bg-elevated glass-rim">
+                        <ProxiedImage
+                          src={profileUrl}
+                          alt={actor.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top group-hover:scale-[1.06] transition-transform duration-300"
                           fallback={
                             <div className="w-full h-full grid place-items-center text-muted-foreground">
                               <User className="w-6 h-6 opacity-40" />
                             </div>
                           }
                         />
-                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#101118]/90 text-[10px] font-semibold text-foreground tabular-nums shadow-sm">
-                          {billing}
-                        </span>
                       </div>
-                      <div className="space-y-0.5 px-1">
-                        <p className="text-xs font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                      <div className="space-y-0.5 px-0.5">
+                        <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-1">
                           {actor.name}
                         </p>
                         {actor.character && (
-                          <p className="text-[11px] text-muted-foreground truncate">
+                          <p className="text-[11px] text-muted-foreground line-clamp-1">
                             {actor.character}
                           </p>
                         )}
@@ -638,7 +544,7 @@ export function MovieDossierDetails({
 
           {/* Grouped Crew Directory (Accurate Departments & Exact Jobs) */}
           {groupedCrew.length > 0 && (
-            <div className="rounded-[24px] bg-card cinema-surface-soft p-5 sm:p-6 space-y-5">
+            <div className="rounded-[24px] bg-card glass-rim p-5 sm:p-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
                 {visibleCrewGroups.map((group) => {
                   const shownMembers = group.members.slice(0, 6);
@@ -723,38 +629,137 @@ export function MovieDossierDetails({
         </section>
       )}
 
-      {/* 5. More Like This Recommendations */}
+      {/* 3. Similar Films Horizontal Carousel (#similars — Primeflix Rhythm) */}
       {recommendationsList.length > 0 && (
-        <section aria-label="More Like This" className="space-y-4 pt-2 border-t border-border">
-          <div className="space-y-0.5 pt-2">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-              Related Cinema
-            </p>
-            <h2 className="font-heading text-lg sm:text-xl font-semibold text-foreground">
-              More Like This
+        <section id="similars" aria-label="More Like This" className="space-y-4 scroll-mt-24">
+          <div className="flex items-center gap-2.5">
+            <span className="section-accent-bar" aria-hidden="true" />
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
+              Similars
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {recommendationsList.map((rec, idx) => {
-              const rId = rec.tmdb_id || rec.id;
-              return (
-                <MoviePosterCard
-                  key={rId}
-                  movie={rec}
-                  variant="grid"
-                  index={idx}
-                  isWatchlist={Boolean(watchlistMap[rId])}
-                  isFavorite={Boolean(libraryMap[rId]?.is_favorite)}
-                  onOpenDetail={onOpenMovie}
-                  onToggleWatchlist={onToggleWatchlist}
-                  onToggleFavorite={onToggleFavorite}
-                />
-              );
-            })}
+          <div className="relative">
+            <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-2 pr-10 scroll-smooth">
+              {recommendationsList.map((rec, idx) => {
+                const rId = rec.tmdb_id || rec.id;
+                return (
+                  <div key={rId} className="shrink-0 w-[156px] sm:w-[176px]">
+                    <MoviePosterCard
+                      movie={rec}
+                      variant="grid"
+                      index={idx}
+                      isWatchlist={Boolean(watchlistMap[rId])}
+                      isFavorite={Boolean(libraryMap[rId]?.is_favorite)}
+                      onOpenDetail={onOpenMovie}
+                      onToggleWatchlist={onToggleWatchlist}
+                      onToggleFavorite={onToggleFavorite}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-background to-transparent"
+            />
           </div>
         </section>
       )}
+
+      {/* 4. Structured Production Dossier (Borderless OLED Surface) */}
+      {productionFacts.length > 0 && (
+        <section aria-label="Production Information" className="space-y-4">
+          <div className="flex items-center gap-2.5">
+            <span className="section-accent-bar" aria-hidden="true" />
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
+              Details &amp; Facts
+            </h2>
+          </div>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 p-5 sm:p-6 rounded-[24px] bg-card glass-rim border-0">
+            {productionFacts.map((fact) => (
+              <div key={fact.label} className="space-y-1">
+                <dt className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                  {fact.label}
+                </dt>
+                <dd className="text-sm font-medium text-foreground tabular-nums">
+                  {fact.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {/* 5. Where to Watch */}
+      <section aria-label="Where to Watch" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="section-accent-bar" aria-hidden="true" />
+            <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
+              Where to Watch ({regionCode})
+            </h2>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Regional catalog via TMDB &amp; JustWatch
+          </p>
+        </div>
+
+        {!hasProviders ? (
+          <div className="rounded-[24px] bg-card glass-rim border-0 p-5 flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
+            <Tv className="w-4 h-4 shrink-0 text-primary" />
+            <span>
+              No streaming, rental, or purchase listings are currently reported for {regionCode}.
+            </span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            {[
+              { label: "Stream", list: flatrate },
+              { label: "Rent", list: rent },
+              { label: "Purchase", list: buy },
+            ]
+              .filter((row) => row.list.length > 0)
+              .map((row) => (
+                <div
+                  key={row.label}
+                  className="rounded-[24px] bg-card glass-rim border-0 p-4 sm:p-5 space-y-2.5"
+                >
+                  <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                    {row.label}
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {row.list.slice(0, 6).map((p: any) => {
+                      const logoUrl = p.logo_path
+                        ? getTmdbImageUrl(p.logo_path, "w92")
+                        : null;
+                      return (
+                        <div
+                          key={p.provider_id || p.provider_name}
+                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-elevated border-0 text-xs text-foreground"
+                        >
+                          {logoUrl && (
+                            <span className="w-5 h-5 rounded-full overflow-hidden shrink-0">
+                              <ProxiedImage
+                                src={logoUrl}
+                                alt={p.provider_name}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                            </span>
+                          )}
+                          <span className="font-medium truncate max-w-[120px]">
+                            {p.provider_name}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+      </section>
 
       {/* Native <dialog> — Complete Cast & Crew Directory */}
       <dialog

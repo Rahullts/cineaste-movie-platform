@@ -58,7 +58,7 @@ export function FloatingDock() {
         "md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl transition-colors duration-200 px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]",
         isLightMode
           ? "bg-[#F6F7FB]/95 shadow-[0_-1px_0_rgba(10,11,15,0.08),0_-10px_24px_-12px_rgba(10,11,15,0.12)]"
-          : "bg-[#0A0B0F]/95 shadow-[0_-1px_0_rgba(255,255,255,0.08),0_-12px_28px_-12px_rgba(0,0,0,0.85)]"
+          : "bg-black/88 backdrop-blur-2xl saturate-150 shadow-[0_-1px_0_rgba(255,255,255,0.10),0_-12px_28px_-12px_rgba(0,0,0,0.9)]"
       )}
     >
       <nav

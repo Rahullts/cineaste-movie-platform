@@ -265,7 +265,7 @@ export function CinemaSpotlightHero({
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={() => setIsHovered(true)}
       onBlurCapture={() => setIsHovered(false)}
-      className="relative w-full min-h-[430px] sm:min-h-[470px] lg:min-h-[520px] flex flex-col justify-end overflow-hidden select-none bg-background"
+      className="relative w-full min-h-[66svh] sm:min-h-[72svh] lg:min-h-[80svh] flex flex-col justify-end overflow-hidden select-none bg-background"
     >
       {/* Full-Width Crisp Backdrop Artwork (Proper Subject Framing) */}
       {activeBackdropUrl && (
@@ -277,7 +277,7 @@ export function CinemaSpotlightHero({
             aria-hidden="true"
             fetchPriority="high"
             decoding="sync"
-            className="w-full h-full object-cover object-[center_14%] lg:object-[center_16%] filter brightness-[1.02] contrast-[1.03] saturate-[1.06] transition-opacity duration-500 ease-out"
+            className="w-full h-full object-cover object-[center_18%] lg:object-[center_20%] filter brightness-[1.0] contrast-[1.04] saturate-[1.08] transition-opacity duration-500 ease-out"
             onError={() => {
               if (backdropFallbackIdx < candidateBackdrops.length - 1) {
                 setBackdropFallbackIdx((prev) => prev + 1);
@@ -293,19 +293,19 @@ export function CinemaSpotlightHero({
         className="absolute top-0 inset-x-0 h-28 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "linear-gradient(to bottom, rgba(246, 247, 251, 0.72) 0%, rgba(246, 247, 251, 0.28) 55%, transparent 100%)"
-            : "linear-gradient(to bottom, rgba(10, 11, 15, 0.72) 0%, rgba(10, 11, 15, 0.28) 55%, transparent 100%)",
+            ? "linear-gradient(to bottom, rgba(246, 247, 251, 0.78) 0%, rgba(246, 247, 251, 0.28) 55%, transparent 100%)"
+            : "linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 100%)",
         }}
       />
 
-      {/* Localized Left Radial Vignette Behind Editorial Copy */}
+      {/* Directional Left-to-Right Scrim (beta.cno.to OLED hero clarity) */}
       <div
         aria-hidden="true"
         className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "radial-gradient(ellipse 68% 82% at 16% 62%, rgba(246, 247, 251, 0.92) 0%, rgba(246, 247, 251, 0.64) 44%, rgba(246, 247, 251, 0.14) 76%, transparent 96%)"
-            : "radial-gradient(ellipse 68% 82% at 16% 62%, rgba(10, 11, 15, 0.90) 0%, rgba(10, 11, 15, 0.58) 44%, rgba(10, 11, 15, 0.16) 76%, transparent 96%)",
+            ? "linear-gradient(to right, rgba(246, 247, 251, 0.92) 0%, rgba(246, 247, 251, 0.68) 38%, rgba(246, 247, 251, 0.16) 68%, transparent 100%)"
+            : "linear-gradient(to right, rgba(0, 0, 0, 0.90) 0%, rgba(0, 0, 0, 0.62) 38%, rgba(0, 0, 0, 0.14) 70%, transparent 100%)",
         }}
       />
       <div
@@ -313,24 +313,24 @@ export function CinemaSpotlightHero({
         className="lg:hidden absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "linear-gradient(180deg, rgba(246, 247, 251, 0.04) 0%, rgba(246, 247, 251, 0.45) 42%, rgba(246, 247, 251, 0.84) 74%, rgba(246, 247, 251, 0.98) 100%)"
-            : "linear-gradient(180deg, rgba(10, 11, 15, 0.06) 0%, rgba(10, 11, 15, 0.46) 44%, rgba(10, 11, 15, 0.84) 76%, rgba(10, 11, 15, 0.98) 100%)",
+            ? "linear-gradient(180deg, rgba(246, 247, 251, 0.04) 0%, rgba(246, 247, 251, 0.45) 42%, rgba(246, 247, 251, 0.86) 74%, rgba(246, 247, 251, 0.99) 100%)"
+            : "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.48) 44%, rgba(0, 0, 0, 0.86) 74%, rgba(0, 0, 0, 0.99) 100%)",
         }}
       />
 
-      {/* Seamless Multi-Stop Bottom Feather Melt (Zero Hard Black Line or Band) */}
+      {/* Seamless Multi-Stop Bottom Fade Melt into OLED #000 (Zero Hard Band) */}
       <div
         aria-hidden="true"
-        className="absolute bottom-0 inset-x-0 h-36 sm:h-48 z-10 pointer-events-none"
+        className="absolute bottom-0 inset-x-0 h-44 sm:h-56 z-10 pointer-events-none"
         style={{
           background: isLight
-            ? "linear-gradient(to top var(--in-oklab), #F6F7FB 0%, rgba(246, 247, 251, 0.82) 24%, rgba(246, 247, 251, 0.42) 54%, rgba(246, 247, 251, 0.12) 80%, transparent 100%)"
-            : "linear-gradient(to top var(--in-oklab), #0A0B0F 0%, rgba(10, 11, 15, 0.82) 24%, rgba(10, 11, 15, 0.42) 54%, rgba(10, 11, 15, 0.12) 80%, transparent 100%)",
+            ? "linear-gradient(to top var(--in-oklab), #F6F7FB 0%, rgba(246, 247, 251, 0.86) 28%, rgba(246, 247, 251, 0.40) 58%, rgba(246, 247, 251, 0.10) 82%, transparent 100%)"
+            : "linear-gradient(to top var(--in-oklab), #000000 0%, rgba(0, 0, 0, 0.86) 28%, rgba(0, 0, 0, 0.42) 58%, rgba(0, 0, 0, 0.10) 82%, transparent 100%)",
         }}
       />
 
-      {/* Balanced Desktop Two-Column Hero Content */}
-      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-28 pb-7 sm:pb-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
+      {/* Balanced Hero Content (beta.cno.to OLED Calm Composition) */}
+      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-32 pb-16 sm:pb-24 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
         {/* Left Column: Sunlit Editorial Typography */}
         <div className="flex-1 min-w-0 max-w-2xl space-y-3 sm:space-y-3.5">
           {greeting && (
@@ -356,76 +356,6 @@ export function CinemaSpotlightHero({
               <span className="inline-flex items-center gap-1 text-[11px] font-medium tracking-wide text-primary bg-primary/15 px-2.5 py-0.5 rounded-full">
                 In Watchlist
               </span>
-            )}
-
-            {movies && movies.length > 1 && (
-              <div
-                className="inline-flex items-center gap-1 bg-card/85 px-2 py-0.5 rounded-full backdrop-blur-md shadow-sm border-0"
-                role="region"
-                aria-label="Spotlight carousel navigation"
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowLeft") {
-                    e.preventDefault();
-                    onPrevMovie?.();
-                  } else if (e.key === "ArrowRight") {
-                    e.preventDefault();
-                    onNextMovie?.();
-                  }
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onPrevMovie?.();
-                  }}
-                  aria-label="Previous featured film"
-                  className="w-6 h-6 rounded-full hover:bg-secondary text-foreground/75 hover:text-primary grid place-items-center transition active:scale-90 cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-
-                <div className="flex items-center gap-0.5 px-0.5">
-                  {movies.map((m, idx) => {
-                    const isSelected = idx === currentIndex;
-                    return (
-                      <button
-                        key={m.tmdb_id || m.id || idx}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectIndex?.(idx);
-                        }}
-                        aria-label={`Select ${m.title || `Movie ${idx + 1}`}`}
-                        aria-current={isSelected ? "true" : undefined}
-                        title={m.title}
-                        className="h-6 px-1 grid place-items-center cursor-pointer group"
-                      >
-                        <span
-                          className={cn(
-                            "h-1.5 rounded-full transition-all duration-300 block",
-                            isSelected
-                              ? "w-4 bg-primary"
-                              : "w-1.5 bg-foreground/45 group-hover:bg-primary/80"
-                          )}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNextMovie?.();
-                  }}
-                  aria-label="Next featured film"
-                  className="w-6 h-6 rounded-full hover:bg-secondary text-foreground/75 hover:text-primary grid place-items-center transition active:scale-90 cursor-pointer"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
             )}
           </div>
 
@@ -588,60 +518,63 @@ export function CinemaSpotlightHero({
           </div>
         </div>
 
-        {/* Right Column (Desktop): Clean Normal 2:3 Portrait Movie Poster (Zero Stacked Halos, Zero 3D) */}
+        {/* Right Column (Desktop): Clean Poster Anchor (Reduced Chrome) */}
         {activePosterUrl && (
-          <div className="hidden lg:flex flex-col items-center shrink-0 pb-1 gap-3.5">
-            <div className="relative w-[192px] xl:w-[220px] flex items-center justify-center py-1">
-              <button
-                type="button"
-                onClick={() => onOpenDetail(activeMovie)}
-                aria-label={`Open ${title} details`}
-                className="group relative block w-full aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] transition-transform duration-300 hover:scale-[1.02] cursor-pointer focus:outline-none"
-              >
-                <img
-                  key={movieTmdbId ? `poster-${movieTmdbId}` : "poster"}
-                  src={activePosterUrl}
-                  alt={`${title} poster`}
-                  className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  onError={() => {
-                    if (posterFallbackIdx < candidatePosters.length - 1) {
-                      setPosterFallbackIdx((prev) => prev + 1);
-                    } else {
-                      setPosterExhausted(true);
-                    }
-                  }}
-                />
-              </button>
-            </div>
-
-            {movies && movies.length > 1 && (
-              <div className="flex items-center justify-between w-full px-2 text-xs text-foreground/80">
-                <button
-                  type="button"
-                  onClick={onPrevMovie}
-                  aria-label="Previous featured film"
-                  className="px-3 py-1 rounded-full bg-card/85 hover:bg-card hover:text-primary inline-flex items-center gap-1 transition text-[11px] font-medium cursor-pointer shadow-sm backdrop-blur-md"
-                >
-                  <ChevronLeft className="w-3 h-3" />
-                  <span>Prev</span>
-                </button>
-                <span className="text-[10px] font-mono tracking-wider opacity-75 tabular-nums bg-card/80 px-2.5 py-0.5 rounded-full backdrop-blur-md">
-                  {String(currentIndex + 1).padStart(2, "0")} / {String(movies.length).padStart(2, "0")}
-                </span>
-                <button
-                  type="button"
-                  onClick={onNextMovie}
-                  aria-label="Next featured film"
-                  className="px-3 py-1 rounded-full bg-card/85 hover:bg-card hover:text-primary inline-flex items-center gap-1 transition text-[11px] font-medium cursor-pointer shadow-sm backdrop-blur-md"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="w-3 h-3" />
-                </button>
-              </div>
-            )}
+          <div className="hidden lg:flex flex-col items-center shrink-0 pb-1">
+            <button
+              type="button"
+              onClick={() => onOpenDetail(activeMovie)}
+              aria-label={`Open ${title} details`}
+              className="group relative block w-[184px] xl:w-[210px] aspect-[2/3] rounded-2xl overflow-hidden bg-elevated glass-rim border-0 shadow-[0_28px_64px_-14px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-[1.03] cursor-pointer focus:outline-none"
+            >
+              <img
+                key={movieTmdbId ? `poster-${movieTmdbId}` : "poster"}
+                src={activePosterUrl}
+                alt={`${title} poster`}
+                className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                onError={() => {
+                  if (posterFallbackIdx < candidatePosters.length - 1) {
+                    setPosterFallbackIdx((prev) => prev + 1);
+                  } else {
+                    setPosterExhausted(true);
+                  }
+                }}
+              />
+            </button>
           </div>
         )}
       </div>
+
+      {/* Centered Frosted Glass Carousel Pill Dots (beta.cno.to Anchor) */}
+      {movies && movies.length > 1 && (
+        <div className="absolute bottom-10 sm:bottom-12 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-black/50 backdrop-blur-xl glass-rim">
+          {movies.map((m, idx) => {
+            const isSelected = idx === currentIndex;
+            return (
+              <button
+                key={`dot-${m.tmdb_id || m.id || idx}`}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectIndex?.(idx);
+                }}
+                aria-label={`Show slide ${idx + 1}: ${m.title || "film"}`}
+                aria-current={isSelected ? "true" : undefined}
+                className="h-5 px-0.5 grid place-items-center cursor-pointer"
+              >
+                <span
+                  className={cn(
+                    "h-1.5 rounded-full transition-all duration-300 block",
+                    isSelected
+                      ? "w-5 bg-white"
+                      : "w-1.5 bg-white/35 hover:bg-white/65"
+                  )}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, Check, ChevronLeft, ChevronRight, Film, Heart, Plus, Sparkles, Calendar, Star } from "lucide-react";
+import { Bookmark, Check, ChevronLeft, ChevronRight, Compass, Film, Heart, Info, Plus, Shuffle, Sparkles, Calendar, Star } from "lucide-react";
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { filterSafePublicMovies } from "@/lib/content-safety";
@@ -453,108 +453,424 @@ export function DefaultDiscoverPinterestBoard({
   onToggleFavorite,
   onSelectCategory,
 }: DefaultDiscoverBoardProps) {
+  const trendingStripRef = React.useRef<HTMLDivElement>(null);
+  const gemsStripRef = React.useRef<HTMLDivElement>(null);
   const indianStripRef = React.useRef<HTMLDivElement>(null);
   const comingSoonStripRef = React.useRef<HTMLDivElement>(null);
+  const [spotlightCursor, setSpotlightCursor] = React.useState(0);
+
   const scrollStrip = (ref: React.RefObject<HTMLDivElement | null>, dir: "left" | "right") => {
     ref.current?.scrollBy({ left: dir === "left" ? -520 : 520, behavior: "smooth" });
   };
 
+  const safeTrendingMovies = React.useMemo(() => filterSafePublicMovies(trendingMovies), [trendingMovies]);
+  const safeAcclaimedMovies = React.useMemo(() => filterSafePublicMovies(acclaimedMovies), [acclaimedMovies]);
+  const safeHiddenGemsMovies = React.useMemo(() => filterSafePublicMovies(hiddenGemsMovies), [hiddenGemsMovies]);
+  const safeSciFiMovies = React.useMemo(() => filterSafePublicMovies(sciFiMovies), [sciFiMovies]);
+  const safeAdrenalineMovies = React.useMemo(() => filterSafePublicMovies(adrenalineMovies), [adrenalineMovies]);
+  const safeBeyondMovies = React.useMemo(() => filterSafePublicMovies(beyondMovies), [beyondMovies]);
+  const safePersonalizedRecs = React.useMemo(() => filterSafePublicMovies(personalizedRecs), [personalizedRecs]);
   const safeIndianMovies = React.useMemo(() => filterSafePublicMovies(indianMovies), [indianMovies]);
   const safeComingSoonMovies = React.useMemo(() => filterSafePublicMovies(comingSoonMovies), [comingSoonMovies]);
 
-  // Interleave diverse streams into a rich, balanced, deduplicated Pinterest discovery wall
-  const curatedWallItems = React.useMemo<PinterestPinItem[]>(() => {
+  // Curated single-focus feature pool (reduces Hick's Law choice paralysis on arrival)
+  const spotlightPool = React.useMemo<Movie[]>(() => {
     const seen = new Set<number>();
-    const streams: { list: Movie[]; kicker: string; anchor?: string }[] = [];
-
-    if (personalizedAnchor && personalizedRecs.length > 0) {
-      streams.push({
-        list: filterSafePublicMovies(personalizedRecs).slice(0, 6),
-        kicker: "For You",
-        anchor: `Inspired by ${personalizedAnchor.title}`,
-      });
+    const pool: Movie[] = [];
+    for (const m of [
+      ...safePersonalizedRecs,
+      ...safeAcclaimedMovies,
+      ...safeTrendingMovies,
+      ...safeHiddenGemsMovies,
+    ]) {
+      const id = Number(m?.tmdb_id || m?.id);
+      if (!id || seen.has(id) || !m.backdrop_path || !m.overview) continue;
+      seen.add(id);
+      pool.push(m);
+      if (pool.length >= 10) break;
     }
-    streams.push({ list: filterSafePublicMovies(trendingMovies), kicker: "Trending" });
-    streams.push({ list: filterSafePublicMovies(acclaimedMovies), kicker: "Acclaimed" });
-    streams.push({ list: filterSafePublicMovies(hiddenGemsMovies), kicker: "Hidden Gem" });
-    streams.push({ list: safeIndianMovies, kicker: "Indian Wave" });
-    streams.push({ list: filterSafePublicMovies(sciFiMovies), kicker: "Speculative" });
-    streams.push({ list: filterSafePublicMovies(adrenalineMovies), kicker: "High Velocity" });
-    streams.push({ list: filterSafePublicMovies(beyondMovies), kicker: "Fresh Horizon" });
+    return pool;
+  }, [safePersonalizedRecs, safeAcclaimedMovies, safeTrendingMovies, safeHiddenGemsMovies]);
 
-    const mixed: PinterestPinItem[] = [];
-    const maxLen = Math.max(1, ...streams.map((s) => s.list.length));
-    for (let round = 0; round < maxLen && mixed.length < 24; round++) {
-      for (const stream of streams) {
-        const m = stream.list[round];
-        if (!m) continue;
-        const id = m.tmdb_id || m.id;
-        if (!id || seen.has(id) || (!m.poster_path && !m.backdrop_path)) continue;
-        seen.add(id);
-        mixed.push({
-          movie: m,
-          kicker: stream.kicker,
-          anchorReason: stream.anchor,
+  const activeSpotlight = spotlightPool.length > 0 ? spotlightPool[spotlightCursor % spotlightPool.length] : null;
+  const spotlightId = activeSpotlight ? Number(activeSpotlight.tmdb_id || activeSpotlight.id) : 0;
+  const spotlightInWatchlist = Boolean(spotlightId && watchlistMap[spotlightId]);
+  const spotlightGenreNames = activeSpotlight?.genre_ids
+    ? activeSpotlight.genre_ids
+        .map((gid) => TMDB_GENRES.find((g) => g.id === gid)?.name)
+        .filter((n): n is string => Boolean(n))
+        .slice(0, 3)
+    : [];
+
+  // 4 Intent-Driven Mood Portals using UNIQUE live artwork (zero duplicate posters)
+  const moodPortals = React.useMemo(() => {
+    const usedIds = new Set<number>();
+    const pickUnique = (lists: Movie[][]): Movie | null => {
+      for (const list of lists) {
+        const match = list.find((m) => {
+          const mid = Number(m?.tmdb_id || m?.id);
+          return mid && !usedIds.has(mid) && Boolean(m.backdrop_path || m.poster_path);
         });
-        if (mixed.length >= 24) break;
+        if (match) {
+          usedIds.add(Number(match.tmdb_id || match.id));
+          return match;
+        }
       }
-    }
-    return mixed;
-  }, [
-    personalizedAnchor,
-    personalizedRecs,
-    trendingMovies,
-    acclaimedMovies,
-    hiddenGemsMovies,
-    safeIndianMovies,
-    sciFiMovies,
-    adrenalineMovies,
-    beyondMovies,
-  ]);
+      return null;
+    };
+    return [
+      {
+        category: "critically_acclaimed",
+        title: "Acclaimed Classics",
+        subtitle: "Enduring cinema worth your full attention",
+        movie: pickUnique([safeAcclaimedMovies, safeTrendingMovies]),
+      },
+      {
+        category: "sci_fi",
+        title: "Sci-Fi Worlds",
+        subtitle: "Cosmic futures & speculative scale",
+        movie: pickUnique([safeSciFiMovies, safeTrendingMovies]),
+      },
+      {
+        category: "mind_bending",
+        title: "Noir & Labyrinth",
+        subtitle: "Twists, tension & neon mystery",
+        movie: pickUnique([safeAdrenalineMovies, safeBeyondMovies, safeHiddenGemsMovies]),
+      },
+      {
+        category: "indian_cinema",
+        title: "Indian New Wave",
+        subtitle: "Tamil, Malayalam, Telugu, Hindi & Kannada",
+        movie: pickUnique([safeIndianMovies, safeHiddenGemsMovies]),
+      },
+    ];
+  }, [safeAcclaimedMovies, safeSciFiMovies, safeAdrenalineMovies, safeBeyondMovies, safeHiddenGemsMovies, safeIndianMovies, safeTrendingMovies]);
 
   return (
     <div className="space-y-12">
-      {/* 1. Primary Pinterest Discovery Waterfall Wall */}
-      <section aria-label="Cinema Discovery Wall" className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-primary shrink-0" />
-            <h2 className="font-heading font-semibold text-base sm:text-lg text-foreground">
-              {personalizedAnchor && personalizedRecs.length > 0
-                ? `Curated for Your Taste & Global Cinema`
-                : "Global Visual Feed"}
+      {/* 1. Single-Focus Editorial Feature ("Tonight's Curated Pick" — reduces choice overload) */}
+      {isLoading && !activeSpotlight ? (
+        <div className="w-full h-[320px] sm:h-[380px] rounded-[28px] bg-elevated animate-pulse" />
+      ) : activeSpotlight ? (
+        <section
+          aria-label="Tonight's Curated Pick"
+          className="relative w-full min-h-[320px] sm:min-h-[380px] rounded-[28px] overflow-hidden bg-card glass-rim flex items-end shadow-[0_24px_60px_-18px_rgba(0,0,0,0.85)]"
+        >
+          {activeSpotlight.backdrop_path && (
+            <ProxiedImage
+              src={`/api/image?path=${encodeURIComponent(activeSpotlight.backdrop_path)}&w=1280`}
+              alt=""
+              loading="eager"
+              wrapperClassName="absolute inset-0 pointer-events-none"
+              className="w-full h-full object-cover object-[center_22%] opacity-60 sm:opacity-72"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-black/20" />
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/95 via-black/50 to-transparent" />
+
+          <div className="relative z-10 w-full p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="max-w-2xl space-y-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  {personalizedAnchor && safePersonalizedRecs.includes(activeSpotlight)
+                    ? `Picked from ${personalizedAnchor.title}`
+                    : "Tonight's Curated Pick"}
+                </span>
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] leading-[1.08] text-white">
+                {activeSpotlight.title}
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-white/80 tabular-nums">
+                {typeof activeSpotlight.vote_average === "number" && activeSpotlight.vote_average > 0 && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-white">
+                    <Star className="w-3.5 h-3.5 text-[#FFD60A] fill-[#FFD60A]" />
+                    {activeSpotlight.vote_average.toFixed(1)}
+                  </span>
+                )}
+                {activeSpotlight.release_date && (
+                  <span className="inline-flex items-center gap-2.5">
+                    <span className="w-1 h-1 rounded-full bg-white/40" aria-hidden="true" />
+                    {formatYear(activeSpotlight.release_date)}
+                  </span>
+                )}
+                {spotlightGenreNames.length > 0 && (
+                  <span className="inline-flex items-center gap-2.5">
+                    <span className="w-1 h-1 rounded-full bg-white/40" aria-hidden="true" />
+                    {spotlightGenreNames.join(" · ")}
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs sm:text-sm text-white/80 leading-relaxed line-clamp-2 max-w-xl">
+                {activeSpotlight.overview}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onToggleWatchlist(activeSpotlight)}
+                  aria-pressed={spotlightInWatchlist}
+                  className={cn(
+                    "h-10 px-5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition cursor-pointer",
+                    spotlightInWatchlist
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-white text-black hover:bg-white/90"
+                  )}
+                >
+                  {spotlightInWatchlist ? <Check className="w-4 h-4 stroke-[2.5]" /> : <Bookmark className="w-4 h-4" />}
+                  <span>{spotlightInWatchlist ? "In Watchlist" : "Add to Watchlist"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenDetail(activeSpotlight)}
+                  className="h-10 px-5 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-xl text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                >
+                  <Info className="w-4 h-4" />
+                  <span>Open Details</span>
+                </button>
+
+                {spotlightPool.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSpotlightCursor((c) => (c + 1) % spotlightPool.length)}
+                    className="h-10 px-4 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-xl text-white/85 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" />
+                    <span>Next Pick</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 2. Guided Mood Portals (4 calm entry cards instead of a noisy 24-poster halo wall) */}
+      <section aria-label="Explore by Mood" className="space-y-4">
+        <div className="flex items-center gap-2.5">
+          <span className="section-accent-bar" aria-hidden="true" />
+          <div>
+            <h2 className="font-heading font-bold text-lg sm:text-xl text-foreground">
+              Explore by Mood
             </h2>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onSelectCategory("critically_acclaimed")}
-            className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-          >
-            Browse Critiques →
-          </button>
         </div>
 
-        <PinterestMasonryGrid
-          items={curatedWallItems}
-          isLoading={isLoading && curatedWallItems.length === 0}
-          watchlistMap={watchlistMap}
-          libraryMap={libraryMap}
-          onOpenDetail={onOpenDetail}
-          onToggleWatchlist={onToggleWatchlist}
-          onToggleFavorite={onToggleFavorite}
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          {moodPortals.map((portal) => {
+            const artPath = portal.movie?.backdrop_path || portal.movie?.poster_path;
+            const artUrl = artPath
+              ? `/api/image?path=${encodeURIComponent(artPath)}&w=780`
+              : null;
+            return (
+              <button
+                key={portal.category}
+                type="button"
+                onClick={() => onSelectCategory(portal.category)}
+                className="group relative aspect-[16/9] rounded-2xl overflow-hidden bg-card glass-rim text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {artUrl && (
+                  <ProxiedImage
+                    src={artUrl}
+                    alt=""
+                    loading="eager"
+                    wrapperClassName="absolute inset-0 pointer-events-none"
+                    className="w-full h-full object-cover object-center opacity-60 transition-transform duration-500 group-hover:scale-[1.07] group-hover:opacity-75"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/45 to-black/15" />
+                <div className="relative z-10 h-full p-4 flex flex-col justify-end space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-primary text-[10px] font-semibold uppercase tracking-[0.14em]">
+                    <Compass className="w-3 h-3" />
+                    <span>Explore</span>
+                  </div>
+                  <p className="font-heading text-base font-bold text-white leading-tight group-hover:text-primary transition-colors">
+                    {portal.title}
+                  </p>
+                  <p className="text-[11px] text-white/75 line-clamp-1">
+                    {portal.subtitle}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
-      {/* 2. Interactive Indian Regional Wave Strip (Pure 2:3 Posters + Borderless Lang Switcher) */}
+      {/* 3. Top 10 Trending This Week (16:9 Widescreen Strip — beta.cno.to visual pacing) */}
+      {safeTrendingMovies.length > 0 && (
+        <section aria-label="Top 10 Trending This Week" className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="section-accent-bar" aria-hidden="true" />
+              <h2 className="font-heading font-bold text-lg sm:text-xl text-foreground">
+                Top 10 Trending This Week
+              </h2>
+            </div>
+            <div className="hidden sm:flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollStrip(trendingStripRef, "left")}
+                aria-label="Scroll Trending left"
+                className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollStrip(trendingStripRef, "right")}
+                aria-label="Scroll Trending right"
+                className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="relative">
+            <div ref={trendingStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pr-10 scroll-smooth">
+              {safeTrendingMovies.slice(0, 10).map((m, idx) => {
+                const id = m.tmdb_id || m.id;
+                const artPath = m.backdrop_path || m.poster_path;
+                const artUrl = artPath
+                  ? `/api/image?path=${encodeURIComponent(artPath)}&w=780`
+                  : null;
+                const yr = formatYear(m.release_date);
+                return (
+                  <article
+                    key={id}
+                    data-testid="movie-card"
+                    data-movie-id={id}
+                    onClick={() => onOpenDetail(m)}
+                    className="w-[264px] sm:w-[300px] shrink-0 space-y-2 group cursor-pointer"
+                  >
+                    <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-elevated glass-rim">
+                      {artUrl && (
+                        <ProxiedImage
+                          src={artUrl}
+                          alt={m.title}
+                          loading="eager"
+                          className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.06]"
+                        />
+                      )}
+                      <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
+                    </div>
+                    <div className="flex items-center gap-2.5 px-1">
+                      <span className="font-heading text-2xl font-black leading-none text-foreground/25 tabular-nums select-none">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                          {m.title}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          {yr !== "--" ? yr : "Cinema"}
+                          {typeof m.vote_average === "number" && m.vote_average > 0 ? ` · ★ ${m.vote_average.toFixed(1)}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-background to-transparent"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* 4. Hidden Gems Worth Uncovering (2:3 Poster Strip) */}
+      {safeHiddenGemsMovies.length > 0 && (
+        <section aria-label="Hidden Gems" className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="section-accent-bar" aria-hidden="true" />
+              <h2 className="font-heading font-bold text-lg sm:text-xl text-foreground">
+                Hidden Gems Worth Uncovering
+              </h2>
+            </div>
+            <div className="hidden sm:flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollStrip(gemsStripRef, "left")}
+                aria-label="Scroll Hidden Gems left"
+                className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollStrip(gemsStripRef, "right")}
+                aria-label="Scroll Hidden Gems right"
+                className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="relative">
+            <div ref={gemsStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pr-10 scroll-smooth">
+              {safeHiddenGemsMovies.slice(0, 12).map((m) => {
+                const id = m.tmdb_id || m.id;
+                const posterUrl = m.poster_path
+                  ? `/api/image?path=${encodeURIComponent(m.poster_path)}&w=342`
+                  : null;
+                const yr = formatYear(m.release_date);
+                return (
+                  <article
+                    key={id}
+                    onClick={() => onOpenDetail(m)}
+                    className="w-[152px] sm:w-[172px] shrink-0 space-y-2 group cursor-pointer"
+                  >
+                    <div className="relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-elevated glass-rim">
+                      {posterUrl ? (
+                        <ProxiedImage
+                          src={posterUrl}
+                          alt={m.title}
+                          loading="eager"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full grid place-items-center text-muted-foreground">
+                          <Film className="w-6 h-6 opacity-40" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="px-0.5">
+                      <p className="font-heading text-xs font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                        {m.title}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground tabular-nums">
+                        {yr !== "--" ? yr : "Film"}
+                        {typeof m.vote_average === "number" && m.vote_average > 0 ? ` · ★ ${m.vote_average.toFixed(1)}` : ""}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-background to-transparent"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* 5. Interactive Indian Regional Wave Strip (Pure 2:3 Posters + Borderless Lang Switcher) */}
       {(safeIndianMovies.length > 0 || isLoadingIndian) && (
         <section aria-label="Indian Cinema Focus" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                Regional Voices
-              </p>
-              <h2 className="font-heading font-semibold text-lg text-foreground">
+            <div className="flex items-center gap-2.5">
+              <span className="section-accent-bar" aria-hidden="true" />
+              <h2 className="font-heading font-bold text-lg sm:text-xl text-foreground">
                 Indian Cinema Spotlight
               </h2>
             </div>

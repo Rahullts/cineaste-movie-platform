@@ -21,6 +21,7 @@ import {
   LayoutGrid,
   List,
   Plus,
+  Shuffle,
   Sparkles,
   Star,
   Upload,
@@ -167,6 +168,7 @@ function LibraryContent() {
   const [isFiltersOpen, setIsFiltersOpen] = React.useState<boolean>(false);
   const [searchTerm, setSearchTerm] = React.useState<string>("");
   const [filters, setFilters] = React.useState<FilterState>(INITIAL_FILTER_STATE);
+  const [upNextCursor, setUpNextCursor] = React.useState<number>(0);
 
   // Default Watched tab sorting to Recently Watched cleanly
   React.useEffect(() => {
@@ -1090,28 +1092,17 @@ function LibraryContent() {
           className="pointer-events-none !mt-0 absolute -top-12 left-1/4 w-[min(80vw,640px)] h-44 rounded-full bg-primary/[0.05] blur-[100px]"
         />
 
-        {/* Compact Borderless Typographic Stats Strip (Strictly Real User Metrics) */}
+        {/* Calm 3-Pillar Library Metrics (Reduced Cognitive Load) */}
         <section
           aria-label="Library Statistics"
-          className="flex flex-wrap items-baseline gap-x-6 gap-y-2.5 pt-0.5 pb-1 text-xs sm:text-[13px] tabular-nums"
+          className="flex flex-wrap items-center gap-x-8 gap-y-2.5 pt-0.5 pb-1 text-xs sm:text-[13px] tabular-nums"
         >
-          <button
-            type="button"
-            onClick={() => handleTabChange("all-films")}
-            className="text-left group cursor-pointer"
-          >
-            <span className="font-heading text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
-              {stats.totalMovies}
-            </span>{" "}
-            <span className="text-muted-foreground">Total Movies</span>
-          </button>
-
           <button
             type="button"
             onClick={() => handleTabChange("watched")}
             className="text-left group cursor-pointer"
           >
-            <span className="font-heading text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
+            <span className="font-heading text-xl sm:text-2xl font-bold text-foreground group-hover:text-primary transition-colors">
               {stats.watchedCount}
             </span>{" "}
             <span className="text-muted-foreground">Watched</span>
@@ -1122,37 +1113,15 @@ function LibraryContent() {
             onClick={() => handleTabChange("watchlist")}
             className="text-left group cursor-pointer"
           >
-            <span className="font-heading text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
+            <span className="font-heading text-xl sm:text-2xl font-bold text-foreground group-hover:text-primary transition-colors">
               {stats.watchlistCount}
             </span>{" "}
-            <span className="text-muted-foreground">Watchlist</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("favorites")}
-            className="text-left group cursor-pointer"
-          >
-            <span className="font-heading text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
-              {stats.favoritesCount}
-            </span>{" "}
-            <span className="text-muted-foreground">Favorites</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("collections")}
-            className="text-left group cursor-pointer"
-          >
-            <span className="font-heading text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
-              {stats.collectionsCount}
-            </span>{" "}
-            <span className="text-muted-foreground">Collections</span>
+            <span className="text-muted-foreground">In Watchlist</span>
           </button>
 
           {totalWatchDurationLabel && (
             <div>
-              <span className="font-heading text-lg sm:text-xl font-bold text-primary">
+              <span className="font-heading text-xl sm:text-2xl font-bold text-primary">
                 {totalWatchDurationLabel}
               </span>{" "}
               <span className="text-muted-foreground">Watch Time</span>
@@ -1160,20 +1129,10 @@ function LibraryContent() {
           )}
 
           {stats.averagePersonalRating !== null && (
-            <div>
-              <span className="font-heading text-lg sm:text-xl font-bold text-amber-400">
-                {stats.averagePersonalRating}/10
-              </span>{" "}
-              <span className="text-muted-foreground">Avg Rating</span>
-            </div>
-          )}
-
-          {stats.addedThisMonth !== null && stats.addedThisMonth > 0 && (
-            <div>
-              <span className="font-heading text-lg sm:text-xl font-bold text-foreground">
-                {stats.addedThisMonth}
-              </span>{" "}
-              <span className="text-muted-foreground">Added This Month</span>
+            <div className="ml-auto hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-card glass-rim text-xs">
+              <Star className="w-3.5 h-3.5 text-[#FFD60A] fill-[#FFD60A]" />
+              <span className="font-bold text-foreground">{stats.averagePersonalRating}/10</span>
+              <span className="text-muted-foreground">Avg</span>
             </div>
           )}
         </section>
@@ -1188,13 +1147,13 @@ function LibraryContent() {
           </div>
         )}
 
-        {/* Single-Row Borderless Editorial Navigation Strip with Shape Indicator + Mobile Scroll Cue */}
+        {/* Frosted Glass Segmented Navigation Pill (beta.cno.to Aesthetic) */}
         <div className="relative">
           <nav
             aria-label="Library Sections"
             className="overflow-x-auto no-scrollbar pr-8 lg:pr-0"
           >
-            <div className="flex flex-nowrap items-center gap-1 sm:gap-2 min-w-max">
+            <div className="inline-flex flex-nowrap items-center gap-1 p-1.5 rounded-full bg-card/85 glass-rim backdrop-blur-xl min-w-max">
             {LIBRARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
@@ -1207,36 +1166,30 @@ function LibraryContent() {
                   onClick={() => handleTabChange(tab.key)}
                   data-testid={`library-tab-${tab.key}`}
                   className={cn(
-                    "relative min-h-[44px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer",
+                    "relative min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer",
                     isActive
-                      ? "text-foreground font-semibold"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                   )}
                 >
                   <Icon
                     className={cn(
                       "w-3.5 h-3.5 shrink-0",
-                      isActive ? "text-primary" : "text-muted-foreground"
+                      isActive ? "text-primary-foreground" : "text-muted-foreground"
                     )}
                   />
                   <span>{tab.label}</span>
                   {count !== null && (
                     <span
                       className={cn(
-                        "text-[11px] px-1.5 py-0.5 rounded-full tabular-nums",
+                        "text-[10px] px-1.5 py-0.5 rounded-full tabular-nums",
                         isActive
-                          ? "bg-primary/15 text-primary font-semibold"
-                          : "bg-secondary/75 text-muted-foreground"
+                          ? "bg-black/15 text-primary-foreground font-bold"
+                          : "bg-secondary text-muted-foreground"
                       )}
                     >
                       {count}
                     </span>
-                  )}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-2.5 bottom-0 h-[2.5px] rounded-full bg-primary"
-                    />
                   )}
                 </button>
               );
@@ -1249,19 +1202,16 @@ function LibraryContent() {
         />
         </div>
 
-        {/* OVERVIEW HUB */}
+        {/* OVERVIEW HUB (Decision-First OLED Cinema Layout) */}
         {activeTab === "overview" && (
-          <div className="space-y-8">
-            {library.movies.length > 0 &&
-              renderCommandToolbar(
-                hasActiveFilters
-                  ? processedAllMovies.length
-                  : watchlistMovies.length,
-                {
-                  allowStatusFilter: hasActiveFilters,
-                  hideTrayStatusFilter: false,
-                }
-              )}
+          <div className="space-y-9">
+            {/* Show compact command toolbar on Overview only when filtering/searching */}
+            {hasActiveFilters &&
+              library.movies.length > 0 &&
+              renderCommandToolbar(processedAllMovies.length, {
+                allowStatusFilter: true,
+                hideTrayStatusFilter: false,
+              })}
 
             {/* When user searches or filters from Overview, show matching films across archive immediately */}
             {hasActiveFilters ? (
@@ -1286,16 +1236,97 @@ function LibraryContent() {
               renderEmptyArchive("overview", false)
             ) : (
               <>
-                {/* 1. Up Next in Watchlist */}
+                {/* 0. Decision-First "Up Next Tonight" Spotlight Card */}
+                {processedWatchlistMovies.length > 0 && (() => {
+                  const pick = processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length];
+                  const pickArt = pick.backdrop_path || pick.poster_path;
+                  const pickArtUrl = pickArt ? getTmdbImageUrl(pickArt, "w1280") : null;
+                  const pickYear = formatYear(pick.release_date);
+                  return (
+                    <section
+                      aria-label="Up Next Tonight"
+                      className="relative w-full min-h-[240px] sm:min-h-[290px] rounded-[26px] overflow-hidden bg-card glass-rim flex items-end shadow-[0_20px_54px_-16px_rgba(0,0,0,0.85)]"
+                    >
+                      {pickArtUrl && (
+                        <ProxiedImage
+                          src={pickArtUrl}
+                          alt=""
+                          loading="eager"
+                          wrapperClassName="absolute inset-0 pointer-events-none"
+                          className="w-full h-full object-cover object-[center_22%] opacity-60 sm:opacity-70"
+                          fallback={
+                            pick.backdrop_path && pick.poster_path ? (
+                              <ProxiedImage
+                                src={getTmdbImageUrl(pick.poster_path, "w780")}
+                                alt=""
+                                loading="eager"
+                                wrapperClassName="absolute inset-0 pointer-events-none"
+                                className="w-full h-full object-cover object-[center_20%] opacity-45 blur-[1px]"
+                              />
+                            ) : null
+                          }
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/72 to-black/20" />
+                      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
+
+                      <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col gap-3 max-w-2xl">
+                        <span className="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+                          <Sparkles className="w-3 h-3" />
+                          Up Next Tonight
+                        </span>
+                        <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white tracking-[-0.02em] leading-tight">
+                          {pick.title}
+                        </h2>
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-white/80 tabular-nums">
+                          {pickYear && pickYear !== "--" && <span>{pickYear}</span>}
+                          {pick.runtime ? <span>· {formatRuntime(pick.runtime)}</span> : null}
+                          {getMovieLanguageLabel(getMovieLanguageCode(pick)) ? (
+                            <span>· {getMovieLanguageLabel(getMovieLanguageCode(pick))}</span>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenMovieDetail(pick)}
+                            className="h-10 px-5 rounded-full bg-white text-black hover:bg-white/90 text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                          >
+                            <span>Open Film</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleWatched(pick)}
+                            className="h-10 px-4 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-xl text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Eye className="w-4 h-4" />
+                            <span>Mark Watched</span>
+                          </button>
+                          {processedWatchlistMovies.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setUpNextCursor((c) => (c + 1) % processedWatchlistMovies.length)}
+                              className="h-10 px-4 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-xl text-white/85 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Shuffle className="w-3.5 h-3.5" />
+                              <span>Pick Another</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </section>
+                  );
+                })()}
+
+                {/* 1. Watchlist Queue */}
                 <section aria-label="Up Next in Watchlist" className="space-y-4">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <h2 className="font-heading text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-                        Up Next in Watchlist
-                      </h2>
-                      <p className="text-xs text-muted-foreground">
-                        Queued titles ready for your next screening.
-                      </p>
+                    <div className="flex items-center gap-2.5">
+                      <span className="section-accent-bar" aria-hidden="true" />
+                      <div>
+                        <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight text-foreground">
+                          Watchlist Queue
+                        </h2>
+                      </div>
                     </div>
                     {watchlistMovies.length > 0 && (
                       <button
@@ -1337,13 +1368,11 @@ function LibraryContent() {
                 {overviewRecentWatched.length > 0 && (
                   <section aria-label="Recent Screenings" className="space-y-3.5">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="space-y-0.5">
-                        <h2 className="font-heading text-lg sm:text-xl font-semibold tracking-tight text-foreground">
+                      <div className="flex items-center gap-2.5">
+                        <span className="section-accent-bar" aria-hidden="true" />
+                        <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight text-foreground">
                           Recent Screenings
                         </h2>
-                        <p className="text-xs text-muted-foreground">
-                          Films you have watched, with ratings and personal impressions.
-                        </p>
                       </div>
                       <button
                         type="button"
