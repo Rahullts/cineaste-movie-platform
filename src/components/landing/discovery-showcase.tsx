@@ -148,7 +148,7 @@ export function DiscoveryShowcase({
         {/* Sharp Architectural Category Tabs + Indian Language Selector */}
         <div className="space-y-3">
           <div
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-nowrap overflow-x-auto landing-no-scrollbar items-center gap-2 pb-1"
             role="tablist"
             aria-label="Discovery film categories"
           >
@@ -165,7 +165,7 @@ export function DiscoveryShowcase({
                     setActiveCategory(cat.id);
                     if (shelfRef.current) shelfRef.current.scrollLeft = 0;
                   }}
-                  className={`min-h-[38px] px-4 rounded-md text-xs font-medium transition cursor-pointer ${
+                  className={`shrink-0 whitespace-nowrap min-h-[38px] px-4 rounded-md text-xs font-medium transition cursor-pointer ${
                     active
                       ? "bg-[#7DD3FC] text-[#08090F] font-semibold shadow-sm"
                       : "border border-white/15 text-[#D6D0C4] hover:border-[#7DD3FC]/60 hover:text-[#FAF8F5]"

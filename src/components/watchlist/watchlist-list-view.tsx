@@ -79,10 +79,18 @@ export function WatchlistListView({
         const StatusIcon = status.icon;
         const langCode = getMovieLanguageCode(movie);
         const langLabel = getMovieLanguageLabel(langCode);
-        const watchedDateLabel =
-          movie.status === "watched" && movie.watched_date
-            ? movie.watched_date.slice(0, 10)
-            : null;
+        const watchedDateLabel = (() => {
+          if (movie.status !== "watched" || !movie.watched_date) return null;
+          const iso = movie.watched_date.slice(0, 10);
+          const parsed = new Date(`${iso}T00:00:00`);
+          if (isNaN(parsed.getTime())) return iso;
+          return parsed.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          });
+        })();
+        const displayYear = formatYear(movie.release_date);
 
         const posterUrl = !failedImages[mId]
           ? getTmdbImageUrl(movie.poster_path, "w185")
@@ -127,9 +135,11 @@ export function WatchlistListView({
                 <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover/row:text-primary transition-colors truncate">
                   {movie.title}
                 </h3>
-                <span className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
-                  {formatYear(movie.release_date)}
-                </span>
+                {displayYear && displayYear !== "--" && (
+                  <span className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
+                    {displayYear}
+                  </span>
+                )}
                 {movie.runtime ? (
                   <span className="text-xs text-muted-foreground hidden sm:inline tabular-nums">
                     • {formatRuntime(movie.runtime)}

@@ -168,6 +168,15 @@ function LibraryContent() {
   const [searchTerm, setSearchTerm] = React.useState<string>("");
   const [filters, setFilters] = React.useState<FilterState>(INITIAL_FILTER_STATE);
 
+  // Default Watched tab sorting to Recently Watched cleanly
+  React.useEffect(() => {
+    if (activeTab === "watched" && sortBy === "recent") {
+      setSortBy("recent_watched");
+    } else if (activeTab !== "watched" && sortBy === "recent_watched") {
+      setSortBy("recent");
+    }
+  }, [activeTab]);
+
   // Collections modals state
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editingCollection, setEditingCollection] = React.useState<Collection | null>(null);
@@ -297,29 +306,36 @@ function LibraryContent() {
     };
   }, [watchedMovies]);
 
+  const activeTabSourceMovies = React.useMemo(() => {
+    if (activeTab === "watchlist") return watchlistMovies;
+    if (activeTab === "watched") return watchedMovies;
+    if (activeTab === "favorites") return favoriteMovies;
+    return library.movies;
+  }, [activeTab, watchlistMovies, watchedMovies, favoriteMovies, library.movies]);
+
   const availableGenres = React.useMemo(() => {
     const set = new Set<string>();
-    for (const m of library.movies) {
+    for (const m of activeTabSourceMovies) {
       for (const name of getMovieGenreNames(m)) set.add(name);
     }
     return Array.from(set).sort();
-  }, [library.movies]);
+  }, [activeTabSourceMovies]);
 
   const availableYears = React.useMemo(() => {
     const set = new Set<string>();
-    for (const m of library.movies) {
+    for (const m of activeTabSourceMovies) {
       if (m.release_date) {
         const yr = m.release_date.slice(0, 4);
         if (yr) set.add(yr);
       }
     }
     return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [library.movies]);
+  }, [activeTabSourceMovies]);
 
   const { availableLanguages, hasIndianCinema } = React.useMemo(() => {
     const counts = new Map<string, number>();
     let indian = false;
-    for (const m of library.movies) {
+    for (const m of activeTabSourceMovies) {
       const code = getMovieLanguageCode(m);
       if (!code) continue;
       counts.set(code, (counts.get(code) || 0) + 1);
@@ -334,7 +350,7 @@ function LibraryContent() {
       }))
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
     return { availableLanguages: list, hasIndianCinema: indian };
-  }, [library.movies]);
+  }, [activeTabSourceMovies]);
 
   const hasActiveFilters = React.useMemo(
     () =>
@@ -1172,12 +1188,13 @@ function LibraryContent() {
           </div>
         )}
 
-        {/* Single-Row Borderless Editorial Navigation Strip with Shape Indicator (WCAG 1.4.1 Underline) */}
-        <nav
-          aria-label="Library Sections"
-          className="overflow-x-auto no-scrollbar"
-        >
-          <div className="flex flex-nowrap items-center gap-1 sm:gap-2 min-w-max">
+        {/* Single-Row Borderless Editorial Navigation Strip with Shape Indicator + Mobile Scroll Cue */}
+        <div className="relative">
+          <nav
+            aria-label="Library Sections"
+            className="overflow-x-auto no-scrollbar pr-8 lg:pr-0"
+          >
+            <div className="flex flex-nowrap items-center gap-1 sm:gap-2 min-w-max">
             {LIBRARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
@@ -1226,6 +1243,11 @@ function LibraryContent() {
             })}
           </div>
         </nav>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none lg:hidden absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent"
+        />
+        </div>
 
         {/* OVERVIEW HUB */}
         {activeTab === "overview" && (
@@ -1651,7 +1673,9 @@ function LibraryContent() {
                   <span className="font-semibold text-foreground">
                     {watchedMovies.length}
                   </span>{" "}
-                  <span className="text-muted-foreground">Screenings Logged</span>
+                  <span className="text-muted-foreground">
+                    {watchedMovies.length === 1 ? "Screening Logged" : "Screenings Logged"}
+                  </span>
                 </div>
                 {watchedSummaryStats.watchTimeLabel && (
                   <div>

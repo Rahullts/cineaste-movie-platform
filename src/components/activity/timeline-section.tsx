@@ -44,6 +44,7 @@ interface TimelineSectionProps {
   movies: Movie[];
   activities: TimelineActivity[];
   collections?: Collection[];
+  showInsights?: boolean;
   onOpenDetail: (movie: Movie) => void;
   onNavigateToImport: () => void;
 }
@@ -200,6 +201,7 @@ export function TimelineSection({
   movies,
   activities,
   collections = [],
+  showInsights = true,
   onOpenDetail,
   onNavigateToImport,
 }: TimelineSectionProps) {
@@ -236,7 +238,7 @@ export function TimelineSection({
           tmdb_id: movieId,
           poster_path: act.poster_path || matched?.poster_path,
           release_date: matched?.release_date,
-          occurred_at: act.occurred_at,
+          occurred_at: act.occurred_at || "",
           rating: act.rating,
           review: act.review,
           movie: matched || (movieId ? { id: movieId, tmdb_id: movieId, title: act.title, poster_path: act.poster_path } : undefined),
@@ -289,7 +291,11 @@ export function TimelineSection({
     });
 
     // 3. Chronological Sort: strictly newest first with original timestamps
-    events.sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime());
+    const toEpoch = (iso: string) => {
+      const t = Date.parse(iso);
+      return Number.isFinite(t) ? t : 0;
+    };
+    events.sort((a, b) => toEpoch(b.occurred_at) - toEpoch(a.occurred_at));
     return events;
   }, [activities, movies, movieMap]);
 
@@ -297,7 +303,7 @@ export function TimelineSection({
   const availableYears = React.useMemo(() => {
     const years = new Set<string>();
     consolidatedEvents.forEach((ev) => {
-      const y = ev.occurred_at.slice(0, 4);
+      const y = (ev.occurred_at || "").slice(0, 4);
       if (y && !isNaN(Number(y)) && y.length === 4) years.add(y);
     });
     return Array.from(years).sort((a, b) => b.localeCompare(a));
@@ -307,7 +313,7 @@ export function TimelineSection({
   const filteredEvents = React.useMemo(() => {
     return consolidatedEvents.filter((ev) => {
       if (filterType !== "all" && ev.type !== filterType) return false;
-      if (selectedYear !== "all" && !ev.occurred_at.startsWith(selectedYear)) return false;
+      if (selectedYear !== "all" && !(ev.occurred_at || "").startsWith(selectedYear)) return false;
       return true;
     });
   }, [consolidatedEvents, filterType, selectedYear]);
@@ -355,26 +361,30 @@ export function TimelineSection({
 
   return (
     <div className="space-y-8">
-      <MemoryInsights
-        movies={movies}
-        collections={collections}
-        activities={activities}
-        onOpenMovie={onOpenDetail}
-      />
+      {showInsights && (
+        <MemoryInsights
+          movies={movies}
+          collections={collections}
+          activities={activities}
+          onOpenMovie={onOpenDetail}
+        />
+      )}
 
       {/* 4-Card Personal Cinema Journey Statistics Ribbon (Borderless Tonal) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Screenings Logged
+              {journeyStats.screenings === 1 ? "Screening Logged" : "Screenings Logged"}
             </span>
             <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
           </div>
           <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
             {journeyStats.screenings}
           </p>
-          <p className="text-[11px] text-muted-foreground">completed screenings</p>
+          <p className="text-[11px] text-muted-foreground">
+            {journeyStats.screenings === 1 ? "completed screening" : "completed screenings"}
+          </p>
         </div>
 
         <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
@@ -460,7 +470,8 @@ export function TimelineSection({
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="h-8 px-2.5 rounded-full bg-elevated border-0 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer"
+              aria-label="Filter timeline by year"
+              className="h-8 px-3 py-0 leading-8 rounded-full bg-elevated border-0 text-xs text-foreground align-middle focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer"
             >
               <option value="all">All Years</option>
               {availableYears.map((yr) => (
@@ -602,7 +613,7 @@ export function TimelineSection({
                             >
                               {event.title}
                             </h4>
-                            {releaseYear && (
+                            {releaseYear && releaseYear !== "--" && (
                               <span className="text-xs text-muted-foreground font-mono">
                                 ({releaseYear})
                               </span>

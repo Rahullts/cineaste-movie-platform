@@ -50,7 +50,11 @@ export default function BillingPage() {
 
   // Interactive KYC & Payment Authorization Studio Form State
   const [method, setMethod] = React.useState<"upi" | "bank_mandate">("upi");
-  const [kycFullName, setKycFullName] = React.useState(user.display_name || "");
+  const [kycFullName, setKycFullName] = React.useState(
+    isAuthenticated && user.display_name && !/guest/i.test(user.display_name)
+      ? user.display_name
+      : ""
+  );
   const [kycPan, setKycPan] = React.useState("");
   const [kycDob, setKycDob] = React.useState("");
   const [kycCity, setKycCity] = React.useState("");
@@ -387,7 +391,7 @@ export default function BillingPage() {
                   {user.subscription.status}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-secondary text-muted-foreground text-[10px] font-mono uppercase">
-                  {gatewayMode === "live" ? "Live Gateway" : "Sandbox Mandate Mode"}
+                  {gatewayMode === "live" ? "Live Billing" : "Preview Mode — No Real Charge"}
                 </span>
               </div>
               <h2 className="font-heading text-2xl font-bold text-foreground">
@@ -556,7 +560,7 @@ export default function BillingPage() {
                 Verify KYC &amp; Authorize {CINEASTE_PLANS[selectedPlanForCheckout].name} Mandate
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                Only masked PAN (`AB•••••12F`) and masked account digits (`••••1234`) are retained. Password / PIN authentication is required before activating a mandate.
+                Only masked PAN (AB•••••12F) and masked account digits (••••1234) are retained. Password / PIN authentication is required before activating a mandate.
               </p>
             </div>
             <span className="px-3.5 py-1.5 rounded-full bg-secondary text-xs font-mono text-foreground shrink-0 self-start sm:self-auto">
@@ -564,6 +568,27 @@ export default function BillingPage() {
             </span>
           </div>
 
+          {!isAuthenticated ? (
+            <div className="rounded-2xl bg-elevated/80 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5 max-w-xl">
+                <p className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-primary shrink-0" />
+                  <span>Sign in to manage membership &amp; payment authorization</span>
+                </p>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  You&apos;re browsing in Local Guest Mode. Sign in or create a free Cineaste account before linking identity details or previewing a paid plan. No real bank charge is made in preview mode.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openAuthModal("signin")}
+                className="h-11 px-6 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer shrink-0"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>Sign In to Continue</span>
+              </button>
+            </div>
+          ) : (
           <form onSubmit={handleAuthorizeSubmit} className="space-y-7">
             {/* Step 1: Identity KYC Verification */}
             <fieldset className="space-y-4">
@@ -864,7 +889,7 @@ export default function BillingPage() {
                   <strong className="text-foreground">
                     {CINEASTE_PLANS[selectedPlanForCheckout].name} (₹{computeAmountInr(selectedPlanForCheckout)})
                   </strong>
-                  . {gatewayMode === "sandbox" && "(Running in Sandbox Verification Mode — no live bank debit without payment processor keys.)"}
+                  . {gatewayMode === "sandbox" && "(Preview mode — no live charge or bank debit will occur.)"}
                 </span>
               </label>
             </fieldset>
@@ -894,6 +919,7 @@ export default function BillingPage() {
               </span>
             </div>
           </form>
+          )}
         </section>
 
         {/* Authorization History & Downloadable Receipts */}

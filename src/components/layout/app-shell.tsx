@@ -107,7 +107,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Dynamic Route Content - Full Viewport Width (no fixed dock occlusion on desktop) */}
       <main
         className={cn(
-          "flex-1 w-full max-w-full min-w-0 pb-20 md:pb-12",
+          "flex-1 w-full max-w-full min-w-0 pb-24 md:pb-12",
           isFullBleed
             ? "px-0 pt-0 -mt-16"
             : "px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5"
@@ -117,7 +117,7 @@ export function AppShell({ children }: AppShellProps) {
       </main>
 
       {/* Footer — clean editorial hairline */}
-      <footer className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-6 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-7 border-t border-border text-xs text-muted-foreground">
+      <footer className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-6 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-7 border-t border-border text-xs text-muted-foreground">
         <div className="flex flex-wrap items-center justify-between gap-y-3">
           <div className="flex items-center gap-2">
             <span>&copy; {new Date().getFullYear()} Cineaste</span>

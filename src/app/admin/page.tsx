@@ -252,7 +252,7 @@ const DEFAULT_MODERATION: ModerationItem[] = [
 type TabId = "analytics" | "users" | "featured" | "announcements" | "flags" | "moderation";
 
 export default function AdminPage() {
-  const { user, isAdmin } = useUser();
+  const { user, isAdmin, openAuthModal } = useUser();
   const library = useLibrary();
 
   const [activeTab, setActiveTab] = React.useState<TabId>("analytics");
@@ -339,7 +339,14 @@ export default function AdminPage() {
           <p className="text-sm text-muted-foreground leading-relaxed">
             You don&apos;t have administrative access to this page. Please return to the dashboard or log in with an authorized administrator account.
           </p>
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => openAuthModal("signin")}
+              className="h-10 px-5 rounded-full bg-secondary hover:bg-accent text-foreground font-semibold text-xs inline-flex items-center gap-2 transition cursor-pointer"
+            >
+              Sign In
+            </button>
             <Link
               href="/dashboard"
               className="h-10 px-5 rounded-full bg-primary text-black font-bold text-xs inline-flex items-center gap-2 hover:bg-primary/90 transition"

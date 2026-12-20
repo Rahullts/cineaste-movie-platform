@@ -54,7 +54,7 @@ const CATEGORIES: CategoryConfig[] = [
     label: "Hidden Gems",
     icon: Compass,
     payload: { action: "discover", sort_by: "vote_average.desc", min_votes: 400, max_votes: 1600, page: 1 },
-    viewAllHref: "/discover",
+    viewAllHref: "/discover?category=hidden_gems",
   },
   {
     key: "popular",

@@ -1,5 +1,6 @@
 import { BASE44_PROXY_URL, getTmdbCache, setTmdbCache } from "@/lib/tmdb-server";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
+import { filterSafePublicMovies } from "@/lib/content-safety";
 import type { Movie } from "@/types";
 
 export interface LandingMovieItem {
@@ -257,7 +258,7 @@ async function fetchProxySlice(payload: Record<string, any>, cacheKey: string): 
     });
     if (!res.ok) return [];
     const data = await res.json();
-    const rawList = Array.isArray(data?.results) ? data.results : [];
+    const rawList = filterSafePublicMovies(Array.isArray(data?.results) ? data.results : []);
     const normalized = rawList
       .map(normalizeLandingMovie)
       .filter((x: LandingMovieItem | null): x is LandingMovieItem => Boolean(x));
@@ -277,16 +278,16 @@ export function buildImageUrl(path: string | null | undefined, width: "w342" | "
 }
 
 export async function getLandingCatalog(): Promise<LandingCatalogBundle> {
-  const CACHE_KEY = "landing:ssr:catalog:v1";
+  const CACHE_KEY = "landing:ssr:catalog:v2";
   const cached = getTmdbCache<LandingCatalogBundle>(CACHE_KEY);
   if (cached) return cached;
 
   const [trendingRaw, acclaimedRaw, hiddenRaw, upcomingRaw, indianRaw] = await Promise.all([
-    fetchProxySlice({ action: "trending", window: "week", page: 1 }, "landing:trending"),
-    fetchProxySlice({ action: "discover", sort_by: "vote_average.desc", min_votes: 4500, page: 1 }, "landing:acclaimed"),
-    fetchProxySlice({ action: "discover", sort_by: "vote_average.desc", min_votes: 120, max_votes: 900, page: 1 }, "landing:hidden"),
-    fetchProxySlice({ action: "upcoming", page: 1 }, "landing:upcoming"),
-    fetchProxySlice({ action: "discover", language: "ta|ml|te|kn|hi", sort_by: "popularity.desc", min_votes: 40, page: 1 }, "landing:indian"),
+    fetchProxySlice({ action: "trending", window: "week", page: 1, include_adult: false }, "landing:v2:trending"),
+    fetchProxySlice({ action: "discover", sort_by: "vote_average.desc", min_votes: 4500, page: 1, include_adult: false }, "landing:v2:acclaimed"),
+    fetchProxySlice({ action: "discover", sort_by: "vote_average.desc", min_votes: 120, max_votes: 900, page: 1, include_adult: false }, "landing:v2:hidden"),
+    fetchProxySlice({ action: "upcoming", page: 1, include_adult: false }, "landing:v2:upcoming"),
+    fetchProxySlice({ action: "discover", language: "ta|ml|te|kn|hi", sort_by: "popularity.desc", min_votes: 40, page: 1, include_adult: false }, "landing:v2:indian"),
   ]);
 
   const trending = dedupeItems(trendingRaw, VERIFIED_CURATED_SEED, 12);

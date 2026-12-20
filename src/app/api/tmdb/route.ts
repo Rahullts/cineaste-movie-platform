@@ -3,11 +3,15 @@ import {
   BASE44_PROXY_URL,
   getTmdbCache,
   setTmdbCache,
+  fetchBase44Proxy,
   fetchMovieCredits,
   fetchMovieDetailsWithCredits,
   fetchPersonProfile,
   fetchPersonCreditsOnly,
+  hasDirectTmdbCredentials,
+  searchOfficialTmdbPeople,
 } from "@/lib/tmdb-server";
+import { filterSafePublicMovies } from "@/lib/content-safety";
 
 const CURATED_MOVIES = [
   {
@@ -576,7 +580,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const ranked = Array.from(mergedMap.values())
+      const ranked = filterSafePublicMovies(Array.from(mergedMap.values()))
         .filter((m) => (vibe.hasIntent ? (Number(m.vote_count) || 0) >= 10 || Boolean(m.poster_path) : true))
         .sort((a, b) => scoreVibeMatch(b, rawQuery, vibe.genreIds) - scoreVibeMatch(a, rawQuery, vibe.genreIds))
         .slice(0, 24);
@@ -608,7 +612,7 @@ export async function POST(request: Request) {
       if (detRes.ok && detRes.data) {
         const combined = [...(detRes.data?.recommendations || []), ...(detRes.data?.similar || [])];
         const seenIds = new Set<number>();
-        const uniqueRecs = combined.filter((m: any) => {
+        const uniqueRecs = filterSafePublicMovies(combined).filter((m: any) => {
           const mId = Number(m?.tmdb_id || m?.id);
           if (!mId || mId === Number(payload.id) || seenIds.has(mId)) return false;
           seenIds.add(mId);
@@ -626,169 +630,351 @@ export async function POST(request: Request) {
       return NextResponse.json({ page: 1, total_pages: 1, total_results: 0, results: [] });
     }
 
-    // Enhance standard `search` cleanly with Genre matching + live Person matching
+    // Enhance standard `search` cleanly with Genre matching + live Person matching + safe filtering
     if (payload.action === "search" && payload.query) {
       const qRaw = String(payload.query).trim();
       const qLower = qRaw.toLowerCase();
+      const qTokens = qLower.split(/\s+/).filter(Boolean);
+      const wantsDoc = /\b(making|documentary|doc|behind the scenes|featurette|interview)\b/i.test(qRaw);
       const matchedGenre = GENRES_LIST.find(
         (g) =>
           g.name.toLowerCase() === qLower ||
           (qLower === "sci-fi" || qLower === "science fiction" ? g.id === 878 : false)
       );
 
+      const safeSearchPayload = { ...payload, include_adult: false };
       const searchJobs: Promise<any>[] = [
-        fetch(BASE44_PROXY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(7500),
-        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        fetch(BASE44_PROXY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "trendingPeople", window: "week" }),
-          signal: AbortSignal.timeout(5000),
-        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetchBase44Proxy<any>(safeSearchPayload, 8000).then((r) => (r.ok ? r.data : null)),
+        fetchBase44Proxy<any>({ action: "trendingPeople", window: "week" }, 5000).then((r) => (r.ok ? r.data : null)),
+        fetchBase44Proxy<any>({ action: "trendingPeople", window: "day" }, 5000).then((r) => (r.ok ? r.data : null)),
       ];
+
+      if (hasDirectTmdbCredentials()) {
+        searchJobs.push(searchOfficialTmdbPeople(qRaw).then((r) => (r.ok ? { results: r.data } : null)));
+      }
 
       if (matchedGenre) {
         searchJobs.push(
-          fetch(BASE44_PROXY_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+          fetchBase44Proxy<any>(
+            {
               action: "discover",
               with_genres: String(matchedGenre.id),
               sort_by: "popularity.desc",
+              include_adult: false,
               page: payload.page || 1,
-            }),
-            signal: AbortSignal.timeout(7500),
-          }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+            },
+            7500
+          ).then((r) => (r.ok ? r.data : null))
         );
       }
 
-      const [titleData, peopleData, genreData] = await Promise.all(searchJobs);
-      const mergedMovies = new Map<number, any>();
+      const settledSearch = await Promise.all(searchJobs);
+      const titleData = settledSearch[0];
+      const weekPeopleData = settledSearch[1];
+      const dayPeopleData = settledSearch[2];
+      let cursor = 3;
+      const officialPeopleData = hasDirectTmdbCredentials() ? settledSearch[cursor++] : null;
+      const genreData = matchedGenre ? settledSearch[cursor] : null;
 
-      // If user explicitly queried a genre name, lead with live discover genre films first
+      const mergedMovies = new Map<number, any>();
+      const addMovie = (item: any) => {
+        const id = Number(item?.tmdb_id || item?.id);
+        if (!id || mergedMovies.has(id) || !item?.title) return;
+        mergedMovies.set(id, item);
+      };
+
       for (const source of [genreData?.results, titleData?.results]) {
         if (!Array.isArray(source)) continue;
-        for (const item of source) {
-          const id = Number(item?.tmdb_id || item?.id);
-          if (id && !mergedMovies.has(id)) mergedMovies.set(id, item);
+        for (const item of source) addMovie(item);
+      }
+
+      const peopleMap = new Map<number, { id: number; name: string; profile_path: string | null; known_for_department: string }>();
+      const addPerson = (p: any) => {
+        const pid = Number(p?.id);
+        if (!pid || !p?.name || peopleMap.has(pid)) return;
+        peopleMap.set(pid, {
+          id: pid,
+          name: String(p.name),
+          profile_path: p.profile_path || null,
+          known_for_department: String(p.known_for_department || ""),
+        });
+      };
+
+      // 1. Official TMDB /search/person matches (when direct TMDB credentials exist)
+      if (Array.isArray(officialPeopleData?.results)) {
+        for (const p of officialPeopleData.results.slice(0, 6)) {
+          addPerson(p);
+          if (Array.isArray(p.known_for)) {
+            for (const kf of p.known_for) {
+              if (kf?.title) addMovie(kf);
+            }
+          }
+        }
+        // Pull verified movie credits for the top matched filmmaker/actor
+        const topOfficialPerson = officialPeopleData.results[0];
+        if (topOfficialPerson?.id) {
+          const creditsRes = await fetchPersonCreditsOnly(Number(topOfficialPerson.id), "movie_credits");
+          if (creditsRes.ok && creditsRes.data) {
+            const dept = String(topOfficialPerson.known_for_department || "").toLowerCase();
+            const primary = dept === "acting" ? creditsRes.data.cast : [...creditsRes.data.crew, ...creditsRes.data.cast];
+            for (const m of primary.sort((a: any, b: any) => (b.vote_count || 0) - (a.vote_count || 0)).slice(0, 24)) {
+              addMovie(m);
+            }
+          }
         }
       }
 
-      const matchingPeople: any[] = [];
-      if (Array.isArray(peopleData?.results)) {
+      // 2. Match trendingPeople (week + day)
+      for (const peopleData of [weekPeopleData, dayPeopleData]) {
+        if (!Array.isArray(peopleData?.results)) continue;
         for (const p of peopleData.results) {
           if (p?.name && String(p.name).toLowerCase().includes(qLower)) {
-            matchingPeople.push({
-              id: p.id,
-              name: p.name,
-              profile_path: p.profile_path || null,
-              known_for_department: p.known_for_department || "",
-            });
+            addPerson(p);
             if (Array.isArray(p.known_for)) {
               for (const kf of p.known_for) {
-                const kid = Number(kf?.tmdb_id || kf?.id);
-                if (kid && kf?.title && !mergedMovies.has(kid)) {
-                  mergedMovies.set(kid, kf);
-                }
+                if (kf?.title) addMovie(kf);
               }
+            }
+          }
+        }
+      }
+
+      // 3. Inspect real TMDB credits of top movie hits to surface real Directors & Lead Cast
+      //    (e.g. searching "Oppenheimer" returns Christopher Nolan, Cillian Murphy, Emily Blunt...)
+      const sortedTitleHits = Array.isArray(titleData?.results)
+        ? [...titleData.results]
+            .filter((m: any) => m?.id || m?.tmdb_id)
+            .sort((a: any, b: any) => (Number(b?.vote_count) || 0) - (Number(a?.vote_count) || 0))
+        : [];
+      const topHit = sortedTitleHits[0];
+      const topHitTitleLower = String(topHit?.title || "").toLowerCase();
+      const isDirectTitleHit = Boolean(topHit && (topHitTitleLower === qLower || (topHitTitleLower.includes(qLower) && (Number(topHit.vote_count) || 0) >= 200)));
+
+      let attemptedTopHitId = 0;
+      if (peopleMap.size < 6 && topHit) {
+        const hitId = Number(topHit.tmdb_id || topHit.id);
+        attemptedTopHitId = hitId;
+        const detRes = await fetchMovieDetailsWithCredits(hitId);
+        if (detRes.ok && detRes.data) {
+          const detDirectors = Array.isArray(detRes.data.directors) ? detRes.data.directors : [];
+          const detWriters = Array.isArray(detRes.data.writers) ? detRes.data.writers : [];
+          const detCast = Array.isArray(detRes.data.cast) ? detRes.data.cast : [];
+          for (const person of [...detDirectors, ...detWriters, ...detCast.slice(0, 10)]) {
+            const pName = String(person?.name || "").toLowerCase();
+            if (isDirectTitleHit || (pName && pName.includes(qLower))) {
+              addPerson({
+                id: person.id,
+                name: person.name,
+                profile_path: person.profile_path || null,
+                known_for_department: person.department || (person.character ? "Acting" : "Crew"),
+              });
+            }
+          }
+        }
+      }
+
+      // 4. For multi-word person/filmmaker queries in proxy-only mode (e.g. "Christopher Nolan"),
+      //    cross-check live TMDB credits of top title hits and high-vote catalog films to recover
+      //    real person IDs and verified feature films (never hardcoded movie-to-person mappings).
+      const hasNameTokenMatchInPeople = Array.from(peopleMap.values()).some((p) => {
+        const nm = p.name.toLowerCase();
+        return nm === qLower || qTokens.every((t) => nm.includes(t));
+      });
+      if (
+        !hasDirectTmdbCredentials() &&
+        !isDirectTitleHit &&
+        qTokens.length >= 2 &&
+        !matchedGenre &&
+        !wantsDoc &&
+        (peopleMap.size === 0 || hasNameTokenMatchInPeople)
+      ) {
+        const probeIds = new Set<number>();
+        for (const m of sortedTitleHits.slice(0, 3)) {
+          const mid = Number(m?.tmdb_id || m?.id);
+          if (mid && mid !== attemptedTopHitId) probeIds.add(mid);
+        }
+        // Check all high-vote curated seed films via live/cached TMDB credit lookups
+        const highVoteCurated = [...CURATED_MOVIES]
+          .filter((cm) => cm.vote_count >= 1000)
+          .sort((a, b) => b.vote_count - a.vote_count);
+        for (const cm of highVoteCurated) {
+          probeIds.add(cm.tmdb_id);
+        }
+
+        // Batch in groups of 4 to avoid upstream TMDB 429 bursts on cold cache
+        const idsToProbe = Array.from(probeIds);
+        const probeResults: PromiseSettledResult<Awaited<ReturnType<typeof fetchMovieDetailsWithCredits>>>[] = [];
+        for (let i = 0; i < idsToProbe.length; i += 4) {
+          const batch = await Promise.allSettled(
+            idsToProbe.slice(i, i + 4).map((mid) => fetchMovieDetailsWithCredits(mid))
+          );
+          probeResults.push(...batch);
+        }
+
+        const matchedPersonIds = new Set<number>();
+        for (const settled of probeResults) {
+          if (settled.status !== "fulfilled" || !settled.value.ok || !settled.value.data) continue;
+          const d = settled.value.data;
+          const allPeople = [
+            ...(Array.isArray(d.directors) ? d.directors.map((p: any) => ({ ...p, _dept: "Directing" })) : []),
+            ...(Array.isArray(d.writers) ? d.writers.map((p: any) => ({ ...p, _dept: "Writing" })) : []),
+            ...(Array.isArray(d.cast) ? d.cast.slice(0, 15).map((p: any) => ({ ...p, _dept: "Acting" })) : []),
+          ];
+          const found = allPeople.find((p: any) => {
+            const nm = String(p?.name || "").toLowerCase();
+            return nm && (nm === qLower || qTokens.every((t) => nm.includes(t)));
+          });
+          if (found) {
+            matchedPersonIds.add(Number(found.id));
+            if (!peopleMap.has(Number(found.id))) {
+              addPerson({
+                id: found.id,
+                name: found.name,
+                profile_path: found.profile_path || null,
+                known_for_department: found._dept || found.department || "",
+              });
+            }
+            addMovie(d);
+          }
+        }
+
+        // Also enrich with the top matched person's real profile & verified non-documentary credits
+        const primaryPersonId = Array.from(matchedPersonIds)[0];
+        if (primaryPersonId) {
+          const pRes = await fetchPersonProfile(primaryPersonId, false);
+          if (pRes.ok && pRes.data) {
+            peopleMap.set(primaryPersonId, {
+              id: pRes.data.id,
+              name: pRes.data.name,
+              profile_path: pRes.data.profile_path,
+              known_for_department: pRes.data.known_for_department || "",
+            });
+            for (const c of [...(pRes.data.crewCredits || []), ...(pRes.data.castCredits || [])]) {
+              if (c?.title) addMovie(c);
             }
           }
         }
       }
 
       // If user queried a multi-word keyword/mood that yielded few title hits, enrich with live discover intent
-      if (mergedMovies.size < 4) {
+      if (mergedMovies.size < 4 && peopleMap.size === 0) {
         const vibe = parseAiVibePrompt(qRaw);
         if (vibe.genreIds.length > 0 || vibe.language || vibe.year) {
-          try {
-            const vibeRes = await fetch(BASE44_PROXY_URL, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "discover",
-                with_genres: vibe.genreIds.length > 0 ? vibe.genreIds.join("|") : undefined,
-                language: vibe.language,
-                year: vibe.year,
-                min_votes: vibe.minVotes ?? 80,
-                sort_by: "popularity.desc",
-                page: 1,
-              }),
-              signal: AbortSignal.timeout(6500),
-            });
-            if (vibeRes.ok) {
-              const vj = await vibeRes.json();
-              for (const item of vj?.results || []) {
-                const id = Number(item?.tmdb_id || item?.id);
-                if (id && !mergedMovies.has(id)) mergedMovies.set(id, item);
-              }
-            }
-          } catch {}
+          const vibeRes = await fetchBase44Proxy<any>(
+            {
+              action: "discover",
+              with_genres: vibe.genreIds.length > 0 ? vibe.genreIds.join("|") : undefined,
+              language: vibe.language,
+              year: vibe.year,
+              min_votes: vibe.minVotes ?? 80,
+              sort_by: "popularity.desc",
+              include_adult: false,
+              page: 1,
+            },
+            6500
+          );
+          if (vibeRes.ok && vibeRes.data) {
+            for (const item of vibeRes.data?.results || []) addMovie(item);
+          }
         }
       }
 
-      if (mergedMovies.size > 0 || matchingPeople.length > 0) {
+      const matchingPeople = Array.from(peopleMap.values()).slice(0, 8);
+      const isPersonSearch = matchingPeople.some((p) => p.name.toLowerCase().includes(qLower)) && !isDirectTitleHit;
+
+      const rankedMovies = filterSafePublicMovies(Array.from(mergedMovies.values())).sort((a, b) => {
+        const aTitle = String(a?.title || "").toLowerCase();
+        const bTitle = String(b?.title || "").toLowerCase();
+        const aExact = aTitle === qLower ? 1 : 0;
+        const bExact = bTitle === qLower ? 1 : 0;
+        if (bExact !== aExact) return bExact - aExact;
+
+        const aIsDoc = !wantsDoc && (Array.isArray(a?.genre_ids) ? a.genre_ids.includes(99) : false);
+        const bIsDoc = !wantsDoc && (Array.isArray(b?.genre_ids) ? b.genre_ids.includes(99) : false);
+        const aLowMeta = !wantsDoc && (/making of|behind the scenes|featurette|\binside\b/i.test(aTitle) || (Number(a?.vote_count) || 0) < 25);
+        const bLowMeta = !wantsDoc && (/making of|behind the scenes|featurette|\binside\b/i.test(bTitle) || (Number(b?.vote_count) || 0) < 25);
+
+        if (isPersonSearch) {
+          const aScore = (aIsDoc ? -1000 : 0) + (aLowMeta ? -600 : 0) + Math.log10(Math.max(1, Number(a?.vote_count) || 1)) * 180 + (Number(a?.popularity) || 0);
+          const bScore = (bIsDoc ? -1000 : 0) + (bLowMeta ? -600 : 0) + Math.log10(Math.max(1, Number(b?.vote_count) || 1)) * 180 + (Number(b?.popularity) || 0);
+          return bScore - aScore;
+        }
+        return (Number(b?.vote_count) || 0) * 0.01 + (Number(b?.popularity) || 0) - ((Number(a?.vote_count) || 0) * 0.01 + (Number(a?.popularity) || 0));
+      });
+
+      if (rankedMovies.length > 0 || matchingPeople.length > 0) {
         const searchPayload = {
           page: titleData?.page || 1,
           total_pages: Math.max(1, titleData?.total_pages || 1),
-          total_results: Math.max(mergedMovies.size, titleData?.total_results || 0),
-          results: Array.from(mergedMovies.values()),
-          people: matchingPeople.slice(0, 6),
+          total_results: Math.max(rankedMovies.length, titleData?.total_results || 0),
+          results: rankedMovies,
+          people: matchingPeople,
         };
         setTmdbCache(cacheKey, searchPayload);
         return NextResponse.json(searchPayload);
       }
+
+      // Avoid issuing a duplicate upstream search request when the primary search already executed
+      // (including after upstream retries failed); fall back to safe local matches instead.
+      if (titleData) {
+        return NextResponse.json({
+          page: titleData?.page || 1,
+          total_pages: 1,
+          total_results: 0,
+          results: [],
+          people: [],
+        });
+      }
+      const fallbackSearchMatches = filterSafePublicMovies(CURATED_MOVIES).filter(
+        (m) => m.title.toLowerCase().includes(qLower) || m.overview.toLowerCase().includes(qLower)
+      );
+      return NextResponse.json({
+        page: payload.page || 1,
+        total_pages: 1,
+        total_results: fallbackSearchMatches.length,
+        results: fallbackSearchMatches,
+        people: [],
+      });
     }
 
-    // Attempt remote upstream fetch with retry on transient timeout/5xx for single-item lookups
-    const maxAttempts = payload.action === "details" ? 2 : 1;
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 7500);
+    // Attempt remote upstream fetch with proper 429 retry/status preservation
+    const safePayload =
+      payload.action === "discover" || payload.action === "search" || payload.action === "trending" || payload.action === "upcoming"
+        ? { ...payload, include_adult: false }
+        : payload;
 
-        const response = await fetch(BASE44_PROXY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          signal: controller.signal,
-        });
-
-        clearTimeout(timeoutId);
-
-        if (response.ok) {
-          const data = await response.json();
-          if (data && (Array.isArray(data.results) || Array.isArray(data.genres) || data.title)) {
-            setTmdbCache(cacheKey, data);
-            return NextResponse.json(data);
-          }
-        }
-      } catch {
-        // Retry once on transient details fetch failure, otherwise fall through
+    const upstreamRes = await fetchBase44Proxy<any>(safePayload, 8000);
+    if (upstreamRes.ok && upstreamRes.data) {
+      const rawData = upstreamRes.data;
+      if (Array.isArray(rawData.results) || Array.isArray(rawData.genres) || rawData.title) {
+        const sanitized = Array.isArray(rawData.results)
+          ? {
+              ...rawData,
+              results: payload.action === "trendingPeople" ? rawData.results : filterSafePublicMovies(rawData.results),
+            }
+          : rawData;
+        setTmdbCache(cacheKey, sanitized);
+        return NextResponse.json(sanitized);
       }
     }
 
     if (payload.action === "details") {
       return NextResponse.json(
-        { error: "Unable to fetch film details from catalog upstream right now." },
-        { status: 502 }
+        { error: upstreamRes.error || "Unable to fetch film details from catalog upstream right now." },
+        { status: upstreamRes.status || 502 }
       );
     }
 
     if (payload.action === "trendingPeople") {
-      return NextResponse.json({ results: [] });
+      return NextResponse.json({ results: [] }, { status: upstreamRes.status === 429 ? 429 : 200 });
     }
 
-    // Fallback logic to guarantee a rich 200 OK response with real movies
-    let fallbackResults = [...CURATED_MOVIES];
+    // Fallback logic to guarantee a rich 200 OK response with real safe movies
+    let fallbackResults = filterSafePublicMovies([...CURATED_MOVIES]);
 
     if (payload.action === "search" && payload.query) {
       const q = payload.query.toLowerCase().trim();
-      fallbackResults = CURATED_MOVIES.filter(
+      fallbackResults = filterSafePublicMovies(CURATED_MOVIES).filter(
         (m) =>
           m.title.toLowerCase().includes(q) ||
           m.overview.toLowerCase().includes(q)
@@ -798,7 +984,7 @@ export async function POST(request: Request) {
         .split(/[|,]/)
         .map((g: string) => Number(g.trim()))
         .filter((n: number) => !isNaN(n));
-      const filtered = CURATED_MOVIES.filter(
+      const filtered = filterSafePublicMovies(CURATED_MOVIES).filter(
         (m) => m.genre_ids && targetGenreIds.some((g: number) => m.genre_ids.includes(g))
       );
       if (filtered.length > 0) fallbackResults = filtered;
@@ -811,6 +997,7 @@ export async function POST(request: Request) {
       total_pages: 1,
       total_results: fallbackResults.length,
       results: fallbackResults,
+      ...(upstreamRes.status === 429 ? { rateLimited: true } : {}),
     };
 
     return NextResponse.json(fallbackResponse);
@@ -819,8 +1006,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       page: 1,
       total_pages: 1,
-      total_results: CURATED_MOVIES.length,
-      results: CURATED_MOVIES,
+      total_results: filterSafePublicMovies(CURATED_MOVIES).length,
+      results: filterSafePublicMovies(CURATED_MOVIES),
     });
   }
 }

@@ -2,18 +2,50 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Lock, CheckCircle2, AlertCircle, ArrowLeft, KeyRound } from "lucide-react";
+import { Lock, CheckCircle2, AlertCircle, ArrowLeft, KeyRound, Eye, EyeOff } from "lucide-react";
 import { getBrowserClient, getSupabaseConfig } from "@/lib/supabase/client";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+  const [hasRecoveryContext, setHasRecoveryContext] = React.useState<boolean | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
 
   const config = React.useMemo(() => getSupabaseConfig(), []);
   const isConfigured = config.isConfigured;
+
+  React.useEffect(() => {
+    if (!isConfigured || typeof window === "undefined") {
+      setHasRecoveryContext(null);
+      return;
+    }
+    const hash = window.location.hash || "";
+    const search = window.location.search || "";
+    const hasTokenInUrl =
+      hash.includes("access_token=") ||
+      hash.includes("type=recovery") ||
+      search.includes("code=") ||
+      search.includes("type=recovery");
+    if (hasTokenInUrl) {
+      setHasRecoveryContext(true);
+      return;
+    }
+    const supabase = getBrowserClient();
+    if (!supabase) {
+      setHasRecoveryContext(false);
+      return;
+    }
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setHasRecoveryContext(Boolean(data?.session));
+      })
+      .catch(() => setHasRecoveryContext(false));
+  }, [isConfigured]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +121,23 @@ export default function ResetPasswordPage() {
           </div>
         )}
 
+        {hasRecoveryContext === false && isConfigured && (
+          <div
+            role="status"
+            className="mb-5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-semibold text-amber-300">
+                Recovery Link Required
+              </p>
+              <p className="text-[11px] leading-relaxed text-amber-200/90">
+                No active password-recovery token or session was detected. Please open the reset link sent to your email address to update your password.
+              </p>
+            </div>
+          </div>
+        )}
+
         {errorMsg && (
           <div className="mb-5 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -119,13 +168,21 @@ export default function ResetPasswordPage() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#71717a] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
                   placeholder="Enter new password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-[#18191d] border border-[#27272a] rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:border-[#00D664]"
+                  className="w-full bg-[#18191d] border border-[#27272a] rounded-xl pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:border-[#00D664]"
                 />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide new password" : "Show new password"}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#71717a] hover:text-white cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
@@ -136,13 +193,21 @@ export default function ResetPasswordPage() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#71717a] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showConfirmPassword ? "text" : "password"}
                   required
                   placeholder="Confirm new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-[#18191d] border border-[#27272a] rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:border-[#00D664]"
+                  className="w-full bg-[#18191d] border border-[#27272a] rounded-xl pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:border-[#00D664]"
                 />
+                <button
+                  type="button"
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#71717a] hover:text-white cursor-pointer"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

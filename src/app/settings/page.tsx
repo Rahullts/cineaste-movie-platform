@@ -124,8 +124,8 @@ function SwitchToggle({
     >
       <span
         className={cn(
-          "w-5.5 h-5.5 rounded-full bg-white shadow-sm transition-transform duration-200",
-          checked ? "translate-x-5" : "translate-x-0"
+          "block w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+          checked ? "translate-x-[22px]" : "translate-x-0"
         )}
       />
     </button>
@@ -134,7 +134,7 @@ function SwitchToggle({
 
 function SettingsContent() {
   const { theme, setTheme } = useTheme();
-  const { user, updateSettings, resetUserData, retryProfileSetup, isAuthenticated } = useUser();
+  const { user, updateSettings, resetUserData, retryProfileSetup, isAuthenticated, openAuthModal } = useUser();
   const library = useLibrary();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -675,8 +675,12 @@ function SettingsContent() {
                 className={cn(
                   "min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-2 border-0 transition-all cursor-pointer shrink-0",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-sm font-semibold"
-                    : "bg-secondary/65 hover:bg-secondary text-muted-foreground hover:text-foreground"
+                    ? tab.id === "danger"
+                      ? "bg-rose-600 text-white shadow-sm font-semibold"
+                      : "bg-primary text-primary-foreground shadow-sm font-semibold"
+                    : tab.id === "danger"
+                      ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300"
+                      : "bg-secondary/65 hover:bg-secondary text-muted-foreground hover:text-foreground"
                 )}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -897,7 +901,7 @@ function SettingsContent() {
               <div className="space-y-0.5">
                 <h3 className="text-base font-bold text-foreground">Interface Layout Density</h3>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Applies spacing density live across views (`data-density="compact"`).
+                  Applies comfortable or compact spacing across every view.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1081,7 +1085,7 @@ function SettingsContent() {
               <div>
                 <p className="text-base font-semibold text-foreground">Profile Visibility</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Saved directly to `user_preferences.profile_visibility`.
+                  Choose who can view your profile and curated film activity.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1200,7 +1204,28 @@ function SettingsContent() {
               </div>
             </div>
 
-            {/* Real Password Update + Reset Email */}
+            {/* Real Password Update + Reset Email (Authenticated accounts only) */}
+            {!isAuthenticated ? (
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 max-w-xl">
+                  <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-primary" />
+                    <span>Account Security &amp; Sessions</span>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    You&apos;re using Local Guest Mode. Sign in with Email or Google to manage your password, active sessions, and payment authorization.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("signin")}
+                  className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:brightness-110 transition cursor-pointer shrink-0"
+                >
+                  Sign In
+                </button>
+              </div>
+            ) : (
+            <>
             <form
               onSubmit={handlePasswordChangeSubmit}
               className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4"
@@ -1347,6 +1372,8 @@ function SettingsContent() {
                 </div>
               )}
             </div>
+            </>
+            )}
           </section>
         )}
 
@@ -1361,7 +1388,7 @@ function SettingsContent() {
                   Interface Language
                 </label>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Sets `&lt;html lang&gt;` and saves preference in Supabase `profiles.language`.
+                  Choose the display language saved to your Cineaste preferences.
                 </p>
               </div>
               <select
@@ -1382,7 +1409,7 @@ function SettingsContent() {
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Reduce Motion</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Applies `.reduce-motion` live across animations and smooth scroll transitions.
+                  Minimize animations and smooth scroll transitions across the app.
                 </p>
               </div>
               <SwitchToggle
@@ -1396,7 +1423,7 @@ function SettingsContent() {
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">High Contrast Text</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Applies `.high-contrast` mode elevating text contrast &amp; surface separation.
+                  Increase text legibility and separation between surfaces.
                 </p>
               </div>
               <SwitchToggle
@@ -1497,7 +1524,7 @@ function SettingsContent() {
                     Encrypt your entire film archive locally with PBKDF2-SHA256 (120k rounds) + AES-256-GCM before downloading. Your passphrase never leaves your browser.
                   </p>
                 </div>
-                <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-primary/15 text-primary font-semibold self-start sm:self-auto">
+                <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-primary/15 text-primary font-semibold whitespace-nowrap shrink-0 self-start sm:self-auto">
                   WebCrypto AES-256-GCM
                 </span>
               </div>
@@ -1505,7 +1532,7 @@ function SettingsContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="space-y-3 p-4 rounded-2xl bg-elevated/70">
                   <label htmlFor="enc-passphrase" className="text-xs font-semibold text-foreground block">
-                    Export Encrypted `.cinevault.json`
+                    Export Encrypted .cinevault.json Backup
                   </label>
                   <input
                     id="enc-passphrase"
@@ -1637,7 +1664,9 @@ function SettingsContent() {
                 <div className="space-y-1">
                   <p className="text-base font-bold text-foreground">Reset Cinema Vault Data</p>
                   <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-                    Permanently deletes all movies, watched dates, ratings, collections &amp; activity logs from your local cache AND Supabase cloud tables while keeping your login account.
+                    {isAuthenticated
+                      ? "Permanently deletes all movies, watched dates, ratings, collections & activity logs from your local cache and cloud account while keeping your login."
+                      : "Clears your locally saved movies, ratings, collections, and activity history in this browser."}
                   </p>
                 </div>
                 <button
@@ -1649,21 +1678,39 @@ function SettingsContent() {
                 </button>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-base font-bold text-foreground">Delete Account &amp; Profile</p>
-                  <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-                    Deletes your Supabase profile, preferences, vault records, signs out, and wipes all scoped local caches.
-                  </p>
+              {isAuthenticated ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-base font-bold text-foreground">Delete Account &amp; Profile</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+                      Permanently deletes your profile, preferences, and vault records, signs you out, and clears local caches.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openDeleteModal}
+                    className="h-10 px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0"
+                  >
+                    Delete Account
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={openDeleteModal}
-                  className="h-10 px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0"
-                >
-                  Delete Account
-                </button>
-              </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-rose-500/15">
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-foreground">Cloud Account Deletion</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+                      You&apos;re browsing in Local Guest Mode without a cloud account. Sign in if you need to delete an existing Cineaste account.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal("signin")}
+                    className="h-9 px-4 rounded-full bg-secondary hover:bg-accent text-foreground text-xs font-semibold transition cursor-pointer shrink-0"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              )}
             </div>
           </section>
         )}

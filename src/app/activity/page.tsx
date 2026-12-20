@@ -13,26 +13,33 @@ import { AddToCollectionDialog } from "@/components/library/add-to-collection-di
 import { CollectionDetailSheet } from "@/components/library/collection-detail-sheet";
 import type { Movie, Collection } from "@/types";
 
-type ActivityTab = "import" | "collections" | "timeline";
+type ActivityTab = "overview" | "timeline" | "collections" | "import";
 
 function ActivityHubContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const library = useLibrary();
 
-  // Active Tab state synced with URL ?tab=import|collections|timeline
+  // Active Tab state synced with URL ?tab=overview|timeline|collections|import
   const tabParam = searchParams.get("tab");
   const activeTab: ActivityTab =
     tabParam === "import"
       ? "import"
       : tabParam === "collections"
       ? "collections"
-      : "timeline";
+      : tabParam === "timeline"
+      ? "timeline"
+      : "overview";
 
   const handleTabChange = (tab: ActivityTab) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", tab);
-    router.replace(`/activity?${params.toString()}`, { scroll: false });
+    if (tab === "overview") {
+      params.delete("tab");
+    } else {
+      params.set("tab", tab);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/activity?${qs}` : "/activity", { scroll: false });
   };
 
   const handleOpenMovieDetail = (movie: Movie) => {
@@ -119,13 +126,43 @@ function ActivityHubContent() {
           </p>
         </div>
 
-        {/* Unified 3-Tab Segmented Internal Navigation */}
-        <div className="flex items-center p-1 rounded-2xl bg-card dark:bg-[#141520] shadow-inner">
-          {/* Tab 1: Import */}
+        {/* Unified Segmented Internal Navigation */}
+        <div className="flex items-center flex-wrap gap-1 p-1 rounded-2xl bg-card dark:bg-[#141520] shadow-inner">
+          {/* Tab 0: Activity Overview */}
           <button
             type="button"
+            aria-current={activeTab === "overview" ? "page" : undefined}
+            onClick={() => handleTabChange("overview")}
+            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+              activeTab === "overview"
+                ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
+                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+            }`}
+          >
+            <span>Activity</span>
+          </button>
+
+          {/* Tab 1: Timeline */}
+          <button
+            type="button"
+            aria-current={activeTab === "timeline" ? "page" : undefined}
+            onClick={() => handleTabChange("timeline")}
+            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+              activeTab === "timeline"
+                ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
+                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Timeline</span>
+          </button>
+
+          {/* Tab 2: Import */}
+          <button
+            type="button"
+            aria-current={activeTab === "import" ? "page" : undefined}
             onClick={() => handleTabChange("import")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "import"
                 ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
                 : "text-muted-foreground hover:text-foreground hover:bg-white/5"
@@ -135,11 +172,12 @@ function ActivityHubContent() {
             <span>Import</span>
           </button>
 
-          {/* Tab 2: Collections (Identified with Gem icon) */}
+          {/* Tab 3: Collections (Identified with Gem icon) */}
           <button
             type="button"
+            aria-current={activeTab === "collections" ? "page" : undefined}
             onClick={() => handleTabChange("collections")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "collections"
                 ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
                 : "text-muted-foreground hover:text-foreground hover:bg-white/5"
@@ -156,20 +194,6 @@ function ActivityHubContent() {
             >
               {library.collections.length}
             </span>
-          </button>
-
-          {/* Tab 3: Timeline */}
-          <button
-            type="button"
-            onClick={() => handleTabChange("timeline")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
-              activeTab === "timeline"
-                ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-            }`}
-          >
-            <Calendar className="w-4 h-4" />
-            <span>Timeline</span>
           </button>
         </div>
       </div>
@@ -201,12 +225,13 @@ function ActivityHubContent() {
         />
       </div>
 
-      {/* Main Tab 3: Timeline Section */}
-      <div className={activeTab === "timeline" ? "block" : "hidden"}>
+      {/* Main Tab 3: Activity Overview (with MemoryInsights) & Focused Timeline */}
+      <div className={activeTab === "overview" || activeTab === "timeline" ? "block" : "hidden"}>
         <TimelineSection
           movies={library.movies}
           activities={library.activities}
           collections={library.collections}
+          showInsights={activeTab === "overview"}
           onOpenDetail={handleOpenMovieDetail}
           onNavigateToImport={() => handleTabChange("import")}
         />

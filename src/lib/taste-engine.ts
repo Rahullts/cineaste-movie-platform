@@ -219,12 +219,12 @@ export function buildReasonForRecommendation(
     const sharedGenre = sharedGenreId ? GENRE_ID_TO_NAME.get(sharedGenreId) : null;
     if (anchorMovie.rating && anchorMovie.rating >= 8) {
       return sharedGenre
-        ? `Because you rated ${anchorMovie.title} ${anchorMovie.rating}/10 • ${sharedGenre}`
-        : `Because you rated ${anchorMovie.title} ${anchorMovie.rating}/10`;
+        ? `${sharedGenre} • Rated ${anchorMovie.rating}/10`
+        : `Rated ${anchorMovie.title} ${anchorMovie.rating}/10`;
     }
     return sharedGenre
-      ? `Because you watched ${anchorMovie.title} • ${sharedGenre}`
-      : `Similar tone to ${anchorMovie.title}`;
+      ? `${sharedGenre} • Like ${anchorMovie.title}`
+      : `Similar to ${anchorMovie.title}`;
   }
 
   const matchedGenre = taste.topGenres.find((g) => candGenres.includes(g.id));

@@ -709,7 +709,7 @@ export function LandingArchivePage({
                 </button>
               </div>
 
-              <div className="overflow-hidden py-3 border-y border-white/10">
+              <div className="overflow-hidden py-3.5 px-3 rounded-2xl bg-[#06070D]/85 backdrop-blur-xl border border-white/10 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.8)]">
                 <div className={`landing-marquee-track items-center ${marqueePaused ? "is-paused" : ""}`}>
                   {[...CINEMA_WAVES, ...CINEMA_WAVES].map((wave, idx) => (
                     <Link

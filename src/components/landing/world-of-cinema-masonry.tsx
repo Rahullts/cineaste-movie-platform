@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowUpRight, Bookmark, Film } from "lucide-react";
 import { buildImageUrl, type LandingMovieItem } from "@/lib/landing-catalog";
+import { filterSafePublicMovies } from "@/lib/content-safety";
 
 interface WorldOfCinemaMasonryProps {
   films: LandingMovieItem[];
@@ -21,38 +22,37 @@ const PIN_COLUMNS: MasonryColumnDef[] = [
   {
     parallaxClass: "landing-parallax-up",
     items: [
-      { pinIndex: 0, ratio: "16/9", annotation: "Widescreen Still" },
+      { pinIndex: 0, ratio: "4/5", annotation: "Widescreen Still" },
       { pinIndex: 4, ratio: "4/5", annotation: "Midnight Study" },
-      { pinIndex: 8, ratio: "16/9", annotation: "Monograph Plate" },
     ],
   },
   {
     parallaxClass: "landing-parallax-down",
     items: [
       { pinIndex: 1, ratio: "2/3", annotation: "35mm Archival Print" },
-      { pinIndex: 5, ratio: "4/5", annotation: "World Cinema" },
+      { pinIndex: 5, ratio: "16/9", annotation: "World Cinema" },
     ],
   },
   {
     parallaxClass: "landing-parallax-up",
     items: [
       { pinIndex: 2, ratio: "16/9", annotation: "Theatrical Frame" },
-      { pinIndex: 6, ratio: "4/5", annotation: "Critic Pick" },
-      { pinIndex: 9, ratio: "16/9", annotation: "Director Cut" },
+      { pinIndex: 6, ratio: "2/3", annotation: "Critic Pick" },
     ],
   },
   {
     parallaxClass: "landing-parallax-down",
     items: [
-      { pinIndex: 3, ratio: "2/3", annotation: "Portrait Study" },
-      { pinIndex: 7, ratio: "2/3", annotation: "Regional Voice" },
+      { pinIndex: 3, ratio: "4/5", annotation: "Portrait Study" },
+      { pinIndex: 7, ratio: "4/5", annotation: "Regional Voice" },
     ],
   },
 ];
 
 export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonryProps) {
-  const featuredPair = films.slice(0, 2);
-  const staggeredPins = films.slice(2, 12);
+  const safeFilms = filterSafePublicMovies(films);
+  const featuredPair = safeFilms.slice(0, 2);
+  const staggeredPins = safeFilms.slice(2, 12);
 
   return (
     <section

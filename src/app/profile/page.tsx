@@ -294,8 +294,12 @@ export default function ProfilePage() {
 
                 <p className="text-xs sm:text-sm text-muted-foreground">
                   @{handle || "guest"}
-                  {user.email ? ` • ${user.email}` : " • Local Vault"}
-                  {user.member_since ? ` • Member since ${user.member_since}` : ""}
+                  {user.email ? ` • ${user.email}` : " • Local Guest Mode"}
+                  {isAuthenticated && user.member_since
+                    ? ` • Member since ${user.member_since}`
+                    : !isAuthenticated
+                    ? " • Sign in to sync across devices"
+                    : ""}
                 </p>
 
                 {bio && (
@@ -342,9 +346,12 @@ export default function ProfilePage() {
               return (
                 <div
                   key={stat.label}
-                  className="px-4 py-3 rounded-2xl bg-background/55 backdrop-blur-md space-y-0.5"
+                  className={cn(
+                    "px-4 py-3 rounded-2xl bg-background/55 backdrop-blur-md space-y-0.5",
+                    stat.label === "Screen Time" && "col-span-2 sm:col-span-1"
+                  )}
                 >
-                  <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                     <Icon className={cn("w-3.5 h-3.5", stat.accent)} />
                     <span>{stat.label}</span>
                   </div>
@@ -371,7 +378,9 @@ export default function ProfilePage() {
                   Public Collector Identity
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Synced cleanly with Supabase `profiles` &amp; personalized feed taste calibration.
+                  {isAuthenticated
+                    ? "Synced with your Cineaste profile and personalized feed recommendations."
+                    : "Stored locally in Guest Mode until you sign in to sync across devices."}
                 </p>
               </div>
               {isSavedNotice && (

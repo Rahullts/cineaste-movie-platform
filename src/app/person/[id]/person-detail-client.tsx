@@ -70,6 +70,19 @@ const DEPARTMENT_DISPLAY_ORDER = [
   "Visual Effects",
 ];
 
+function formatIsoDateLong(raw?: string | null): string | null {
+  if (!raw) return null;
+  const iso = raw.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return raw;
+  const d = new Date(`${iso}T00:00:00`);
+  if (isNaN(d.getTime())) return raw;
+  return d.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 function getFriendlyDepartmentLabel(dept: string): string {
   if (dept === "Directing") return "Directing";
   if (dept === "Writing") return "Writing";
@@ -199,13 +212,16 @@ export default function PersonDetailClient({ id }: { id: string }) {
   }, [person?.id, castCredits.length, crewCredits.length, defaultSelectedRole]);
 
   const filterOptions = React.useMemo(() => {
-    const opts: { id: string; label: string; count: number }[] = [
-      {
+    const opts: { id: string; label: string; count: number }[] = [];
+    const hasBothCastAndCrew = castCredits.length > 0 && crewCredits.length > 0;
+    const hasMultiDeptCrew = crewDepartments.length > 1;
+    if (hasBothCastAndCrew || hasMultiDeptCrew) {
+      opts.push({
         id: "all",
         label: "All Credits",
         count: mergeCreditsByMovie([...crewCredits, ...castCredits]).length,
-      },
-    ];
+      });
+    }
     if (castCredits.length > 0) {
       opts.push({
         id: "acting",
@@ -213,7 +229,7 @@ export default function PersonDetailClient({ id }: { id: string }) {
         count: mergeCreditsByMovie(castCredits).length,
       });
     }
-    if (crewCredits.length > 0 && crewDepartments.length > 1) {
+    if (crewCredits.length > 0 && hasMultiDeptCrew) {
       opts.push({
         id: "crew",
         label: "All Crew",
@@ -404,8 +420,8 @@ export default function PersonDetailClient({ id }: { id: string }) {
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-primary" />
                 <span>
-                  Born {person.birthday}
-                  {person.deathday ? ` • Died ${person.deathday}` : ""}
+                  Born {formatIsoDateLong(person.birthday)}
+                  {person.deathday ? ` • Died ${formatIsoDateLong(person.deathday)}` : ""}
                 </span>
               </span>
             )}
@@ -464,7 +480,7 @@ export default function PersonDetailClient({ id }: { id: string }) {
           <AlertCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <p className="text-foreground font-medium">
-              Complete {person.known_for_department || "Crew"} filmography unavailable from keyless proxy
+              Partial {person.known_for_department || "Crew"} filmography
             </p>
             <p className="text-xs leading-relaxed">
               {person.creditsMeta.notice}
@@ -487,6 +503,8 @@ export default function PersonDetailClient({ id }: { id: string }) {
               <MoviePosterCard
                 key={`kf-${m.tmdb_id || m.id}-${idx}`}
                 movie={m}
+                index={idx}
+                prioritize={true}
                 variant="grid"
                 editorialDashboard={true}
                 strictRatingSource={true}
@@ -516,7 +534,7 @@ export default function PersonDetailClient({ id }: { id: string }) {
               Filmography
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Accurate TMDB credits verified by person ID ({person.id}).
+              Verified credits from the film catalog.
             </p>
           </div>
 

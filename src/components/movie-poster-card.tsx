@@ -348,7 +348,7 @@ export function MoviePosterCard({
             )}
           </div>
 
-          {/* Clean Borderless Floating Action Circles */}
+          {/* Clean Borderless Floating Action Circles — reveal on hover/focus so poster art stays unobstructed */}
           {showActions && (
             <div
               onClick={(e) => {
@@ -357,9 +357,7 @@ export function MoviePosterCard({
               }}
               className={cn(
                 "hidden md:flex items-center gap-1.5 absolute top-2.5 right-2.5 z-20 transition-opacity duration-200",
-                activeWatchlist || activeFavorite
-                  ? "opacity-100"
-                  : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
               )}
             >
               {enableWatchedAction && (
@@ -449,7 +447,11 @@ export function MoviePosterCard({
         </h3>
 
         <div className="flex items-center justify-between gap-2 text-xs font-sans font-medium tabular-nums text-muted-foreground">
-          <span className="shrink-0">{releaseYear || "—"}</span>
+          {releaseYear && releaseYear !== "--" ? (
+            <span className="shrink-0">{releaseYear}</span>
+          ) : (
+            <span className="shrink-0 text-[11px] opacity-70">Year TBA</span>
+          )}
 
           <div className="flex items-center gap-1.5 min-w-0 truncate">
             {resolvedPersonalRating !== null && (
@@ -475,7 +477,7 @@ export function MoviePosterCard({
         {recommendationReason && (
           <p
             title={recommendationReason}
-            className="text-[11px] font-medium text-primary/90 truncate leading-tight"
+            className="text-[11px] font-medium text-primary/90 line-clamp-2 leading-snug"
           >
             {recommendationReason}
           </p>
@@ -538,7 +540,7 @@ export function MoviePosterCard({
               onClick={handleFavoriteClick}
               aria-pressed={activeFavorite}
               aria-label={activeFavorite ? "Remove from Favorites" : "Add to Favorites"}
-              className="flex-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition group/mfv"
+              className="flex-1 min-h-[44px] min-w-[36px] flex items-center justify-center rounded-lg active:scale-95 transition group/mfv"
             >
               <span
                 className={cn(
@@ -551,6 +553,21 @@ export function MoviePosterCard({
                 <Heart className={cn("w-3.5 h-3.5 stroke-[1.75]", activeFavorite && "fill-current")} />
               </span>
             </button>
+
+            {onAddToCollection && (
+              <button
+                type="button"
+                data-testid="card-mobile-collection-btn"
+                onClick={handleAddToCollectionClick}
+                aria-label="Add to Collection"
+                title="Add to Collection"
+                className="flex-1 min-h-[44px] min-w-[36px] flex items-center justify-center rounded-lg active:scale-95 transition group/mcol"
+              >
+                <span className="w-full h-8 rounded-lg grid place-items-center transition-colors bg-secondary text-foreground group-hover/mcol:bg-accent">
+                  <FolderPlus className="w-3.5 h-3.5 stroke-[1.75]" />
+                </span>
+              </button>
+            )}
           </div>
         )}
       </div>

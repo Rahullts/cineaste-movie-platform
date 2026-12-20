@@ -18,6 +18,7 @@ import {
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { BrandedSelect } from "@/components/ui/branded-select";
+import { formatRuntime } from "@/lib/utils";
 import {
   INDIAN_LANGUAGE_SET,
   getMovieLanguageCode,
@@ -402,7 +403,7 @@ export function FavoritesSection({
                   <p className="text-xs text-muted-foreground truncate tabular-nums">
                     {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
                     {langLabel ? ` • ${langLabel}` : ""}
-                    {movie.runtime ? ` • ${movie.runtime}m` : ""}
+                    {movie.runtime ? ` • ${formatRuntime(movie.runtime)}` : ""}
                   </p>
                 </div>
               </div>
@@ -445,7 +446,7 @@ export function FavoritesSection({
                       {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
                       {langLabel ? ` • ${langLabel}` : ""}
                       {movie.director ? ` • Dir. ${movie.director}` : ""}
-                      {movie.runtime ? ` • ${movie.runtime}m` : ""}
+                      {movie.runtime ? ` • ${formatRuntime(movie.runtime)}` : ""}
                     </p>
                   </div>
                 </div>

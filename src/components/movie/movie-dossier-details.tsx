@@ -648,7 +648,7 @@ export function MovieDossierDetails({
                       <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground block">
                         {group.role}
                       </span>
-                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5 text-xs sm:text-sm">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5 text-xs sm:text-sm">
                         {shownMembers.map((m, i) => {
                           const showJobTag =
                             group.key !== "director" &&
@@ -657,24 +657,25 @@ export function MovieDossierDetails({
                           const jobText = showJobTag ? m.jobs.slice(0, 2).join(" / ") : null;
 
                           return (
-                            <React.Fragment key={`${group.key}-${m.id}-${i}`}>
-                              <span className="inline-flex items-baseline gap-1">
-                                <Link
-                                  href={`/person/${m.id}`}
-                                  className="font-medium text-foreground hover:text-primary underline decoration-border underline-offset-4 transition-colors"
-                                >
-                                  {m.name}
-                                </Link>
-                                {jobText && (
-                                  <span className="text-[11px] text-muted-foreground">
-                                    ({jobText})
-                                  </span>
-                                )}
-                              </span>
+                            <span
+                              key={`${group.key}-${m.id}-${i}`}
+                              className="inline"
+                            >
+                              <Link
+                                href={`/person/${m.id}`}
+                                className="font-medium text-foreground hover:text-primary underline decoration-border underline-offset-4 transition-colors"
+                              >
+                                {m.name}
+                              </Link>
+                              {jobText && (
+                                <span className="text-[11px] text-muted-foreground ml-1">
+                                  ({jobText})
+                                </span>
+                              )}
                               {i < shownMembers.length - 1 && (
                                 <span className="text-muted-foreground">,</span>
                               )}
-                            </React.Fragment>
+                            </span>
                           );
                         })}
                         {hiddenCount > 0 && (
@@ -770,12 +771,12 @@ export function MovieDossierDetails({
               <p className="text-[11px] uppercase tracking-[0.14em] text-[#35D18A] font-medium">
                 Full Production Credits
               </p>
-              <h1
+              <h2
                 id="cast-crew-dialog-title"
                 className="font-heading text-base sm:text-lg font-semibold truncate text-[#E9E7DE]"
               >
                 {movie?.title}
-              </h1>
+              </h2>
             </div>
             <button
               type="button"

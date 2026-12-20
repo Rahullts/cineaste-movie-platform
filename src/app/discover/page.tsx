@@ -37,6 +37,7 @@ import {
 } from "@/lib/constants/discover-filters";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { RECENT_SEARCHES_STORAGE_KEY } from "@/lib/constants";
+import { filterSafePublicMovies } from "@/lib/content-safety";
 import { useLibrary } from "@/lib/library-store";
 import { tmdbAiSearch, tmdbFetch } from "@/lib/tmdb-service";
 import { useVoiceSearch } from "@/lib/use-voice-search";
@@ -133,7 +134,7 @@ const CINEPHILE_CATEGORIES: CategoryDef[] = [
 function dedupeMovies(items: Movie[], limit?: number): Movie[] {
   const seen = new Set<number>();
   const out: Movie[] = [];
-  for (const m of items) {
+  for (const m of filterSafePublicMovies(items)) {
     const id = Number(m?.tmdb_id || m?.id);
     if (!id || seen.has(id) || !m.poster_path) continue;
     seen.add(id);
@@ -935,7 +936,7 @@ function DiscoverContent() {
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-card border-0 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer self-start sm:self-auto"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>All Index</span>
+                <span>Back to All</span>
               </button>
             </div>
 

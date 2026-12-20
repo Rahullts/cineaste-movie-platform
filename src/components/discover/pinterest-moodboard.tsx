@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, Check, Film, Heart, Plus, Sparkles, Calendar, Star } from "lucide-react";
+import { Bookmark, Check, ChevronLeft, ChevronRight, Film, Heart, Plus, Sparkles, Calendar, Star } from "lucide-react";
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
+import { filterSafePublicMovies } from "@/lib/content-safety";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -452,29 +453,38 @@ export function DefaultDiscoverPinterestBoard({
   onToggleFavorite,
   onSelectCategory,
 }: DefaultDiscoverBoardProps) {
-  // Interleave diverse streams into a rich, deduplicated Pinterest discovery wall
+  const indianStripRef = React.useRef<HTMLDivElement>(null);
+  const comingSoonStripRef = React.useRef<HTMLDivElement>(null);
+  const scrollStrip = (ref: React.RefObject<HTMLDivElement | null>, dir: "left" | "right") => {
+    ref.current?.scrollBy({ left: dir === "left" ? -520 : 520, behavior: "smooth" });
+  };
+
+  const safeIndianMovies = React.useMemo(() => filterSafePublicMovies(indianMovies), [indianMovies]);
+  const safeComingSoonMovies = React.useMemo(() => filterSafePublicMovies(comingSoonMovies), [comingSoonMovies]);
+
+  // Interleave diverse streams into a rich, balanced, deduplicated Pinterest discovery wall
   const curatedWallItems = React.useMemo<PinterestPinItem[]>(() => {
     const seen = new Set<number>();
     const streams: { list: Movie[]; kicker: string; anchor?: string }[] = [];
 
     if (personalizedAnchor && personalizedRecs.length > 0) {
       streams.push({
-        list: personalizedRecs.slice(0, 6),
+        list: filterSafePublicMovies(personalizedRecs).slice(0, 6),
         kicker: "For You",
         anchor: `Inspired by ${personalizedAnchor.title}`,
       });
     }
-    streams.push({ list: trendingMovies, kicker: "Trending" });
-    streams.push({ list: acclaimedMovies, kicker: "Acclaimed" });
-    streams.push({ list: hiddenGemsMovies, kicker: "Hidden Gem" });
-    streams.push({ list: indianMovies, kicker: "Indian Wave" });
-    streams.push({ list: sciFiMovies, kicker: "Speculative" });
-    streams.push({ list: adrenalineMovies, kicker: "High Velocity" });
-    streams.push({ list: beyondMovies, kicker: "Fresh Horizon" });
+    streams.push({ list: filterSafePublicMovies(trendingMovies), kicker: "Trending" });
+    streams.push({ list: filterSafePublicMovies(acclaimedMovies), kicker: "Acclaimed" });
+    streams.push({ list: filterSafePublicMovies(hiddenGemsMovies), kicker: "Hidden Gem" });
+    streams.push({ list: safeIndianMovies, kicker: "Indian Wave" });
+    streams.push({ list: filterSafePublicMovies(sciFiMovies), kicker: "Speculative" });
+    streams.push({ list: filterSafePublicMovies(adrenalineMovies), kicker: "High Velocity" });
+    streams.push({ list: filterSafePublicMovies(beyondMovies), kicker: "Fresh Horizon" });
 
     const mixed: PinterestPinItem[] = [];
     const maxLen = Math.max(1, ...streams.map((s) => s.list.length));
-    for (let round = 0; round < maxLen && mixed.length < 30; round++) {
+    for (let round = 0; round < maxLen && mixed.length < 24; round++) {
       for (const stream of streams) {
         const m = stream.list[round];
         if (!m) continue;
@@ -486,7 +496,7 @@ export function DefaultDiscoverPinterestBoard({
           kicker: stream.kicker,
           anchorReason: stream.anchor,
         });
-        if (mixed.length >= 30) break;
+        if (mixed.length >= 24) break;
       }
     }
     return mixed;
@@ -496,7 +506,7 @@ export function DefaultDiscoverPinterestBoard({
     trendingMovies,
     acclaimedMovies,
     hiddenGemsMovies,
-    indianMovies,
+    safeIndianMovies,
     sciFiMovies,
     adrenalineMovies,
     beyondMovies,
@@ -537,7 +547,7 @@ export function DefaultDiscoverPinterestBoard({
       </section>
 
       {/* 2. Interactive Indian Regional Wave Strip (Pure 2:3 Posters + Borderless Lang Switcher) */}
-      {(indianMovies.length > 0 || isLoadingIndian) && (
+      {(safeIndianMovies.length > 0 || isLoadingIndian) && (
         <section aria-label="Indian Cinema Focus" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -549,38 +559,59 @@ export function DefaultDiscoverPinterestBoard({
               </h2>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-              {INDIAN_REGIONAL_TABS.map((lang) => {
-                const active = indianLang === lang.code;
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onSelectIndianLang(lang.code)}
-                    className={cn(
-                      "min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium border-0 transition-all cursor-pointer shrink-0",
-                      active
-                        ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                        : "bg-secondary/70 hover:bg-secondary text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {lang.label}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 min-w-0">
+                {INDIAN_REGIONAL_TABS.map((lang) => {
+                  const active = indianLang === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelectIndianLang(lang.code)}
+                      className={cn(
+                        "min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium border-0 transition-all cursor-pointer shrink-0",
+                        active
+                          ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                          : "bg-secondary/70 hover:bg-secondary text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {lang.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="hidden sm:flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => scrollStrip(indianStripRef, "left")}
+                  aria-label="Scroll Indian Cinema left"
+                  className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollStrip(indianStripRef, "right")}
+                  aria-label="Scroll Indian Cinema right"
+                  className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 
-          {isLoadingIndian && indianMovies.length === 0 ? (
+          {isLoadingIndian && safeIndianMovies.length === 0 ? (
             <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div key={idx} className="w-[152px] sm:w-[172px] aspect-[2/3] rounded-2xl bg-elevated animate-pulse shrink-0" />
               ))}
             </div>
           ) : (
-            <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-              {indianMovies.slice(0, 14).map((m) => {
+            <div className="relative">
+              <div ref={indianStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pr-8 scroll-smooth">
+                {safeIndianMovies.slice(0, 14).map((m) => {
                 const id = m.tmdb_id || m.id;
                 const posterUrl = m.poster_path
                   ? `/api/image?path=${encodeURIComponent(m.poster_path)}&w=342`
@@ -674,13 +705,18 @@ export function DefaultDiscoverPinterestBoard({
                   </article>
                 );
               })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden sm:block absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-background to-transparent"
+              />
             </div>
           )}
         </section>
       )}
 
       {/* 3. Upcoming Theatrical Calendar (Compact Borderless 2:3 Strip) */}
-      {comingSoonMovies.length > 0 && (
+      {safeComingSoonMovies.length > 0 && (
         <section aria-label="Upcoming Releases" className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -689,10 +725,29 @@ export function DefaultDiscoverPinterestBoard({
                 Arriving Soon
               </h2>
             </div>
+            <div className="hidden sm:flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollStrip(comingSoonStripRef, "left")}
+                aria-label="Scroll Arriving Soon left"
+                className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollStrip(comingSoonStripRef, "right")}
+                aria-label="Scroll Arriving Soon right"
+                className="w-8 h-8 rounded-full bg-secondary hover:bg-accent text-foreground grid place-items-center cursor-pointer transition-colors"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-            {comingSoonMovies.slice(0, 12).map((m) => {
+          <div className="relative">
+            <div ref={comingSoonStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-2 pr-8 scroll-smooth">
+              {safeComingSoonMovies.slice(0, 12).map((m) => {
               const id = m.tmdb_id || m.id;
               const posterUrl = m.poster_path
                 ? `/api/image?path=${encodeURIComponent(m.poster_path)}&w=342`
@@ -728,6 +783,11 @@ export function DefaultDiscoverPinterestBoard({
                 </div>
               );
             })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-background to-transparent"
+            />
           </div>
         </section>
       )}

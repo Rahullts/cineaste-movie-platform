@@ -53,13 +53,21 @@ export function FloatingDock() {
     : "bg-[#101118]/90 text-foreground/90 hover:text-foreground border border-white/10 shadow-[0_14px_32px_-6px_rgba(0,0,0,0.75)]";
 
   return (
-    <div className="md:hidden fixed bottom-4 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
+    <div
+      className={cn(
+        "md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl transition-colors duration-200 px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]",
+        isLightMode
+          ? "bg-[#F6F7FB]/95 shadow-[0_-1px_0_rgba(10,11,15,0.08),0_-10px_24px_-12px_rgba(10,11,15,0.12)]"
+          : "bg-[#0A0B0F]/95 shadow-[0_-1px_0_rgba(255,255,255,0.08),0_-12px_28px_-12px_rgba(0,0,0,0.85)]"
+      )}
+    >
       <nav
         aria-label="Mobile Navigation"
-        className="pointer-events-auto flex items-center gap-4"
+        className="mx-auto max-w-sm flex items-center justify-around gap-2"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
+          const shortLabel = item.label === "My Library" ? "Library" : item.label;
           return (
             <Link
               key={item.href}
@@ -68,19 +76,16 @@ export function FloatingDock() {
               aria-current={item.active ? "page" : undefined}
               title={item.label}
               className={cn(
-                "relative flex items-center justify-center w-12 h-12 rounded-full backdrop-blur-xl transition-all duration-200 active:scale-90",
+                "relative flex-1 min-w-0 min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-full transition-all duration-200 active:scale-95",
                 item.active
-                  ? "bg-primary text-primary-foreground shadow-[0_8px_22px_-4px_rgba(0,214,100,0.45)]"
+                  ? "bg-primary text-primary-foreground shadow-[0_6px_18px_-4px_rgba(0,214,100,0.45)]"
                   : floatSurfaceClass
               )}
             >
-              <Icon size={20} />
-              {item.active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-primary"
-                />
-              )}
+              <Icon size={18} />
+              <span className="text-[10px] font-semibold leading-none tracking-[0.01em] truncate max-w-full">
+                {shortLabel}
+              </span>
             </Link>
           );
         })}

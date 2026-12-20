@@ -135,12 +135,52 @@ async function fetchOfficialTmdb<T = any>(
   return { ok: false, status: 502, error: "Unable to reach TMDB." };
 }
 
+export function hasDirectTmdbCredentials(): boolean {
+  return getTmdbCredentials().hasDirectCredentials;
+}
+
+function classifyProxyError(errorText: string, detailText?: string): number {
+  const combined = `${errorText} ${detailText || ""}`.toLowerCase();
+  if (combined.includes("429") || combined.includes("too many requests") || combined.includes("rate limit")) {
+    return 429;
+  }
+  if (combined.includes("timeout") || combined.includes("timed out")) {
+    return 504;
+  }
+  if (combined.includes("not found") || /\b404\b/.test(combined)) {
+    return 404;
+  }
+  if (/\b50[0234]\b/.test(combined) || combined.includes("upstream") || combined.includes("unavailable")) {
+    return 502;
+  }
+  return 502;
+}
+
+export async function searchOfficialTmdbPeople(query: string): Promise<UpstreamResult<any[]>> {
+  const trimmed = query.trim();
+  if (!trimmed) return { ok: true, status: 200, data: [] };
+  const res = await fetchOfficialTmdb<{ results?: any[] }>("/search/person", {
+    query: trimmed,
+    include_adult: "false",
+    language: "en-US",
+    page: 1,
+  });
+  if (!res.ok || !res.data) {
+    return { ok: false, status: res.status, error: res.error };
+  }
+  return {
+    ok: true,
+    status: 200,
+    data: Array.isArray(res.data.results) ? res.data.results : [],
+  };
+}
+
 export async function fetchBase44Proxy<T = any>(
   payload: Record<string, any>,
   timeoutMs: number = 10000
 ): Promise<UpstreamResult<T>> {
   let lastErr: UpstreamResult<T> = { ok: false, status: 502, error: "Catalog proxy unavailable." };
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(BASE44_PROXY_URL, {
         method: "POST",
@@ -148,12 +188,31 @@ export async function fetchBase44Proxy<T = any>(
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(timeoutMs),
       });
+      if (res.status === 429) {
+        lastErr = { ok: false, status: 429, error: "Catalog rate limit reached. Please retry in a moment." };
+        if (attempt < 2) {
+          const retrySec = Number(res.headers.get("retry-after") || "1");
+          const waitMs = Math.min(2400, Math.max(600, (Number.isFinite(retrySec) ? retrySec : 1) * 900 * (attempt + 1)));
+          await new Promise((r) => setTimeout(r, waitMs));
+          continue;
+        }
+        return lastErr;
+      }
       if (res.status === 404) {
         return { ok: false, status: 404, error: "Record not found." };
       }
       if (!res.ok) {
-        lastErr = { ok: false, status: 502, error: `Catalog proxy error (${res.status}).` };
-        continue;
+        const status = res.status >= 500 ? 502 : res.status;
+        lastErr = { ok: false, status, error: `Catalog proxy error (${res.status}).` };
+        // Do not retry non-429 4xx client errors
+        if (res.status < 500) {
+          return lastErr;
+        }
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+          continue;
+        }
+        return lastErr;
       }
       const json = await res.json().catch(() => null);
       if (!json || typeof json !== "object") {
@@ -161,15 +220,29 @@ export async function fetchBase44Proxy<T = any>(
         continue;
       }
       if (json.error) {
-        return { ok: false, status: 404, error: String(json.error) };
+        const errStr = String(json.error);
+        const detailStr = typeof json.detail === "string" ? json.detail : "";
+        const status = classifyProxyError(errStr, detailStr);
+        if (status === 429) {
+          lastErr = { ok: false, status: 429, error: "Catalog rate limit reached. Please retry shortly." };
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 850 * (attempt + 1)));
+            continue;
+          }
+          return lastErr;
+        }
+        return { ok: false, status, error: errStr };
       }
       return { ok: true, status: 200, data: json as T };
     } catch (err: any) {
       lastErr = {
         ok: false,
-        status: 502,
+        status: err?.name === "TimeoutError" ? 504 : 502,
         error: err?.name === "TimeoutError" ? "Catalog proxy request timed out." : "Network error contacting catalog proxy.",
       };
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+      }
     }
   }
   return lastErr;
@@ -683,7 +756,7 @@ export async function fetchPersonProfile(
       ...(!hasCrewCredits && dept && dept !== "Acting"
         ? {
             notice:
-              "Upstream catalog proxy returned acting appearances only and omitted non-acting crew credits. Configure TMDB_API_KEY (or TMDB_READ_ACCESS_TOKEN) on the server for complete TMDB crew filmographies (/person/{id}/movie_credits).",
+              "Showing available acting and documentary appearances. Additional behind-the-camera credits are currently unavailable from the catalog provider.",
           }
         : {}),
     },

@@ -492,20 +492,22 @@ export function InteractiveColorPetalShowcase({
                 href={`/movie/${film.id}`}
                 className="relative block aspect-[2/3] w-full rounded-[18px] overflow-hidden bg-[#0F121D] shadow-2xl"
               >
-                <img
-                  src={film.poster}
-                  alt={film.title}
-                  loading="eager"
-                  decoding="async"
-                  onError={(e) => {
-                    const el = e.currentTarget;
-                    if (!el.dataset.retried) {
-                      el.dataset.retried = "1";
-                      el.src = `${film.poster}&retry=1`;
-                    }
-                  }}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+                {film.poster ? (
+                  <img
+                    src={film.poster}
+                    alt={film.title}
+                    loading="eager"
+                    decoding="async"
+                    onError={(e) => {
+                      const el = e.currentTarget;
+                      if (!el.dataset.retried) {
+                        el.dataset.retried = "1";
+                        el.src = `${film.poster}&retry=1`;
+                      }
+                    }}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                ) : null}
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/95 via-black/45 to-transparent flex items-center justify-between text-[11px]">
                   <span className="font-mono text-white/90">{film.year}</span>
                   <span className="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-md font-semibold text-white">

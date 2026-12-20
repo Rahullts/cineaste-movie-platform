@@ -178,14 +178,14 @@ export function MovieEditorialHero({
                 </span>
               )}
               {movie.runtime > 0 && (
-                <>
-                  <span>•</span>
+                <span className="inline-flex items-center gap-2.5">
+                  <span aria-hidden="true">•</span>
                   <span>{formatRuntime(movie.runtime)}</span>
-                </>
+                </span>
               )}
               {directorName && (
-                <>
-                  <span>•</span>
+                <span className="inline-flex items-center gap-2.5">
+                  <span aria-hidden="true">•</span>
                   <span>
                     Directed by{" "}
                     {directorPersonId ? (
@@ -199,18 +199,18 @@ export function MovieEditorialHero({
                       <span className="text-foreground font-medium">{directorName}</span>
                     )}
                   </span>
-                </>
+                </span>
               )}
               {genreList.length > 0 && (
-                <>
-                  <span>•</span>
+                <span className="inline-flex items-center gap-2.5">
+                  <span aria-hidden="true" className="hidden sm:inline">•</span>
                   <span>{genreList.join(", ")}</span>
-                </>
+                </span>
               )}
             </div>
 
-            {/* Short Synopsis Excerpt */}
-            {movie?.overview && (
+            {/* Teaser excerpt only when overview is substantially longer than the synopsis lead */}
+            {movie?.overview && movie.overview.trim().length > 260 && (
               <p className="text-xs sm:text-sm text-foreground/80 max-w-2xl leading-relaxed line-clamp-2">
                 {movie.overview}
               </p>

@@ -63,7 +63,7 @@ export function TopNav({
 
   const [scrolled, setScrolled] = React.useState(false);
   React.useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 12);
+    const handleScroll = () => setScrolled(window.scrollY > 4);
     window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
@@ -270,12 +270,18 @@ export function TopNav({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none pointer-events-none border-0 transition-colors duration-200",
+        "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none border-0 transition-all duration-200",
         scrolled
           ? isLightMode
-            ? "bg-gradient-to-b from-[#F6F7FB]/95 via-[#F6F7FB]/75 to-transparent"
-            : "bg-gradient-to-b from-[#0A0B0F]/95 via-[#0A0B0F]/75 to-transparent"
-          : "bg-transparent"
+            ? "pointer-events-auto bg-[#F6F7FB]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(10,11,15,0.08),0_8px_24px_-12px_rgba(10,11,15,0.12)]"
+            : "pointer-events-auto bg-[#0A0B0F]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(255,255,255,0.07),0_8px_24px_-12px_rgba(0,0,0,0.65)]"
+          : isFullBleed
+            ? isLightMode
+              ? "pointer-events-none bg-gradient-to-b from-[#F6F7FB]/75 via-[#F6F7FB]/35 to-transparent"
+              : "pointer-events-none bg-gradient-to-b from-[#0A0B0F]/70 via-[#0A0B0F]/30 to-transparent"
+            : isLightMode
+              ? "pointer-events-auto bg-[#F6F7FB]/95 backdrop-blur-md"
+              : "pointer-events-auto bg-[#0A0B0F]/95 backdrop-blur-md"
       )}
     >
       {/* Left Cluster: Bare Floating Logo + Discover & My Library */}

@@ -121,8 +121,8 @@ export function AtlasHeroSearch({
               }}
               placeholder={
                 isAiMode
-                  ? "Describe a mood, color, or era..."
-                  : "Search films, directors, moods..."
+                  ? "Describe a mood or era..."
+                  : "Search films or people..."
               }
               className="flex-1 min-w-0 bg-transparent text-xs sm:text-[13px] text-foreground placeholder:text-muted-foreground outline-none border-0"
             />

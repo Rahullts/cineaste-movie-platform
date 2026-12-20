@@ -633,6 +633,31 @@ export function PersistentCinemaWorld3D({
     stateRef.current.lastY = e.clientY;
   };
 
+  const [footerLift, setFooterLift] = React.useState(0);
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    let raf = 0;
+    const syncLift = () => {
+      raf = 0;
+      const footer = document.querySelector("footer");
+      if (!footer) return;
+      const rect = footer.getBoundingClientRect();
+      const overlap = Math.max(0, Math.round(window.innerHeight - rect.top + 8));
+      setFooterLift((prev) => (prev === overlap ? prev : overlap));
+    };
+    const onScrollOrResize = () => {
+      if (!raf) raf = window.requestAnimationFrame(syncLift);
+    };
+    syncLift();
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize);
+    return () => {
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
     <>
       {/* Fixed Full-Viewport Three.js WebGL Canvas Layer spanning ALL 5 Acts */}
@@ -649,19 +674,22 @@ export function PersistentCinemaWorld3D({
         )}
       </div>
 
-      {/* Persistent Floating Bottom-Right 3D Stage & Chapter Telemetry Pill Bar */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 flex flex-wrap items-center justify-end gap-2">
-        <span className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#090B12]/80 backdrop-blur-xl text-[10px] font-mono uppercase tracking-[0.18em] text-white/85 shadow-lg">
+      {/* Persistent Single-Row Bottom-Right 3D Control Dock (lifts cleanly above footer) */}
+      <div
+        style={{ bottom: `calc(1rem + env(safe-area-inset-bottom, 0px) + ${footerLift}px)` }}
+        className="fixed right-3 sm:right-6 z-30 flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 max-w-[calc(100vw-1.5rem)] overflow-x-auto no-scrollbar transition-[bottom] duration-75"
+      >
+        <span className="hidden md:inline-flex shrink-0 items-center gap-2 px-3 py-1.5 rounded-full bg-[#090B12]/90 backdrop-blur-xl text-[10px] font-mono uppercase tracking-[0.18em] text-white/90 shadow-lg">
           <span className="w-1.5 h-1.5 rounded-full bg-[#00D878]" />
           <span>{activeChapterLabel}</span>
-          <span className="text-white/45 tabular-nums">{String(scrollPercent).padStart(2, "0")}%</span>
+          <span className="text-white/55 tabular-nums">{String(scrollPercent).padStart(2, "0")}%</span>
         </span>
 
-        <div className="inline-flex items-center p-1 rounded-full bg-[#090B12]/90 border border-white/10 backdrop-blur-xl shadow-lg">
+        <div className="inline-flex shrink-0 items-center p-1 rounded-full bg-[#090B12]/95 border border-white/15 backdrop-blur-xl shadow-lg">
           {(
             [
-              { id: "auto", label: "Auto Scroll 3D" },
-              { id: "helix", label: "Poster Helix" },
+              { id: "auto", label: "Auto" },
+              { id: "helix", label: "Helix" },
               { id: "knot", label: "Ribbon" },
               { id: "petals", label: "Petals" },
             ] as const
@@ -670,10 +698,11 @@ export function PersistentCinemaWorld3D({
               key={opt.id}
               type="button"
               onClick={() => onModeChange(opt.id)}
-              className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
+              title={opt.id === "auto" ? "Auto Scroll 3D" : opt.id === "helix" ? "Poster Helix" : opt.label}
+              className={`px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
                 mode === opt.id
                   ? "bg-white text-[#090D16] font-bold shadow-sm"
-                  : "text-white/80 hover:text-white"
+                  : "text-white/85 hover:text-white"
               }`}
             >
               {opt.label}
@@ -681,7 +710,7 @@ export function PersistentCinemaWorld3D({
           ))}
         </div>
 
-        <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#090B12]/80 backdrop-blur-xl text-[11px] font-medium text-white/80 shadow-lg">
+        <span className="hidden lg:inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#090B12]/90 backdrop-blur-xl text-[11px] font-medium text-white/85 shadow-lg">
           <Rotate3D className="w-3.5 h-3.5 text-sky-400" />
           <span>Scroll &amp; Move</span>
         </span>
@@ -691,17 +720,17 @@ export function PersistentCinemaWorld3D({
             type="button"
             onClick={() => setIsPaused((p) => !p)}
             aria-label={isPaused ? "Play 3D sculpture animation" : "Pause 3D sculpture animation"}
-            className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-full bg-white/95 hover:bg-white text-[#090D16] text-[11px] font-bold shadow-lg transition cursor-pointer whitespace-nowrap"
+            className="inline-flex shrink-0 items-center gap-1.5 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-full bg-white/95 hover:bg-white text-[#090D16] text-[10px] sm:text-[11px] font-bold shadow-lg transition cursor-pointer whitespace-nowrap"
           >
             {isPaused ? (
               <>
                 <Play className="w-3 h-3 fill-current" />
-                <span>Play 3D</span>
+                <span className="hidden sm:inline">Play 3D</span>
               </>
             ) : (
               <>
                 <Pause className="w-3 h-3 fill-current" />
-                <span>Pause 3D</span>
+                <span className="hidden sm:inline">Pause 3D</span>
               </>
             )}
           </button>
