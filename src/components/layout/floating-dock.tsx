@@ -49,16 +49,16 @@ export function FloatingDock() {
   ];
 
   const floatSurfaceClass = isLightMode
-    ? "bg-white/90 text-foreground/85 hover:text-foreground border border-black/10 shadow-[0_12px_28px_-6px_rgba(10,11,15,0.18)]"
-    : "bg-[#1D232A]/95 text-foreground/95 hover:text-foreground border border-white/10 shadow-[0_14px_32px_-6px_rgba(5,8,12,0.55)]";
+    ? "bg-white/95 text-foreground/80 hover:text-foreground border border-black/10 shadow-[0_10px_24px_-8px_rgba(17,19,22,0.16)]"
+    : "bg-[#171A1F]/95 text-foreground/85 hover:text-foreground border border-white/10 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.55)]";
 
   return (
     <div
       className={cn(
         "md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl transition-colors duration-200 px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]",
         isLightMode
-          ? "bg-[#F7F7F4]/95 shadow-[0_-1px_0_rgba(20,24,28,0.08),0_-10px_24px_-12px_rgba(20,24,28,0.12)]"
-          : "bg-[#14181C]/95 backdrop-blur-2xl saturate-150 shadow-[0_-1px_0_rgba(255,255,255,0.10),0_-12px_28px_-12px_rgba(5,8,12,0.6)]"
+          ? "bg-[#F6F6F4]/95 shadow-[0_-1px_0_rgba(17,19,22,0.08),0_-10px_24px_-12px_rgba(17,19,22,0.10)]"
+          : "bg-[#111316]/95 backdrop-blur-2xl saturate-150 shadow-[0_-1px_0_rgba(255,255,255,0.08),0_-12px_28px_-12px_rgba(0,0,0,0.65)]"
       )}
     >
       <nav
@@ -78,7 +78,7 @@ export function FloatingDock() {
               className={cn(
                 "relative flex-1 min-w-0 min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-full transition-all duration-200 active:scale-95",
                 item.active
-                  ? "bg-primary text-primary-foreground shadow-[0_6px_18px_-4px_rgba(229,185,76,0.35)]"
+                  ? "bg-primary text-primary-foreground shadow-[0_6px_18px_-6px_rgba(0,0,0,0.45)]"
                   : floatSurfaceClass
               )}
             >

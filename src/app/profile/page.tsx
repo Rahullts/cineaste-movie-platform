@@ -363,7 +363,7 @@ export default function ProfilePage() {
                 icon: Clock,
                 label: "Screen Time",
                 val: totalMinutes > 0 ? `${totalHours}h` : watchedFilms.length > 0 ? "Calculating" : "0h",
-                accent: "text-amber-400",
+                accent: "text-foreground",
               },
             ].map((stat) => {
               const Icon = stat.icon;
@@ -580,7 +580,7 @@ export default function ProfilePage() {
             <div className="p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-400 grid place-items-center shrink-0">
+                  <span className="w-9 h-9 rounded-2xl bg-elevated text-foreground grid place-items-center shrink-0">
                     <Trophy className="w-4 h-4" />
                   </span>
                   <div>

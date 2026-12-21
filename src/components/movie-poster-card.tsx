@@ -322,7 +322,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-rating-badge"
                 title="Verified IMDb Rating"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/90 dark:bg-[#101118]/90 backdrop-blur-md text-amber-600 dark:text-amber-300 shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/95 dark:bg-[#111316]/90 backdrop-blur-md text-foreground shadow-sm border border-white/10"
               >
                 <Star className="w-2.5 h-2.5 fill-current stroke-none" />
                 <span>IMDb {imdbScore}</span>

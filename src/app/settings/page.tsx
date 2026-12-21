@@ -623,7 +623,7 @@ function SettingsContent() {
                 <span
                   className={cn(
                     "w-2 h-2 rounded-full",
-                    isAuthenticated ? "bg-primary animate-pulse" : "bg-amber-400"
+                    isAuthenticated ? "bg-foreground" : "bg-muted-foreground"
                   )}
                 />
                 {isAuthenticated ? "Cloud Sync Active" : "Local Guest Vault"}
@@ -714,16 +714,16 @@ function SettingsContent() {
                     id: "dark" as Theme,
                     label: "Cinema Dark",
                     icon: Moon,
-                    desc: "Warm #14181C cinema charcoal canvas inspired by Letterboxd & IMDb",
-                    bgClass: "bg-[#14181C] text-[#F4F6F8]",
-                    previewBar: "bg-primary/50",
+                    desc: "Neutral #111316 gallery charcoal inspired by MUBI & Letterboxd",
+                    bgClass: "bg-[#111316] text-[#F2F4F7]",
+                    previewBar: "bg-primary/55",
                   },
                   {
                     id: "light" as Theme,
                     label: "Daylight Light",
                     icon: Sun,
-                    desc: "Warm paper studio surface for bright daylight reading",
-                    bgClass: "bg-[#F7F7F4] text-[#14181C]",
+                    desc: "Neutral #F6F6F4 editorial paper surface for daylight reading",
+                    bgClass: "bg-[#F6F6F4] text-[#111316]",
                     previewBar: "bg-primary/35",
                   },
                   {
@@ -731,7 +731,7 @@ function SettingsContent() {
                     label: "System Auto",
                     icon: Laptop,
                     desc: "Matches your Windows / macOS appearance",
-                    bgClass: "bg-gradient-to-r from-[#14181C] via-[#28303A] to-[#F7F7F4] text-white",
+                    bgClass: "bg-gradient-to-r from-[#111316] via-[#20252C] to-[#F6F6F4] text-white",
                     previewBar: "bg-primary/45",
                   },
                 ].map((t) => {
@@ -774,10 +774,10 @@ function SettingsContent() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-foreground">
-                    Cinema Accent Color
+                    Interface Accent
                   </h3>
                   <p className="text-xs sm:text-sm text-muted-foreground">
-                    {ACCENT_PALETTES.length} restrained palettes modeled on IMDb, Letterboxd, JustWatch &amp; MUBI.
+                    Monochrome Ivory lets posters lead; switch only if you want a subtle tint.
                   </p>
                 </div>
                 <span className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground self-start sm:self-auto shadow-sm">
@@ -1530,7 +1530,7 @@ function SettingsContent() {
               <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
                 <div className="space-y-1.5">
                   <p className="text-base font-bold text-foreground flex items-center gap-2">
-                    <Trash2 className="w-4 h-4 text-amber-400" />
+                    <Trash2 className="w-4 h-4 text-foreground" />
                     Clear Search Cache &amp; Force Sync
                   </p>
                   <p className="text-xs sm:text-sm text-muted-foreground">

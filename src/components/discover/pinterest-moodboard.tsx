@@ -158,7 +158,7 @@ function PinterestPinCard({
             {imdbScore ? (
               <span
                 data-testid="card-rating-badge"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-black/70 backdrop-blur-md text-amber-300"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-black/75 backdrop-blur-md text-white border border-white/10"
               >
                 <Star className="w-2.5 h-2.5 fill-current stroke-none" />
                 <span>IMDb {imdbScore}</span>
@@ -434,26 +434,98 @@ function DirectTmdbImg({
 }
 
 /**
- * JustWatch × Letterboxd Visual Poster Card
- * - ALL Watchlist / Save / Favorite actions stay cleanly INSIDE the poster frame on laptop, tablet & mobile
- * - Zero bounce, zero card lift, zero zoom, zero external button rows
+ * Minimal In-Frame Action Buttons (shared across posters, stills & editorial cards)
+ * Guarantees Watchlist / Save / Favorite sit strictly INSIDE the artwork frame on every viewport.
+ */
+function InFrameActions({
+  movie,
+  inWatchlist,
+  inFavorite,
+  onToggleWatchlist,
+  onToggleFavorite,
+  alwaysVisible = false,
+  compact = false,
+}: {
+  movie: Movie;
+  inWatchlist: boolean;
+  inFavorite: boolean;
+  onToggleWatchlist: (movie: Movie) => void;
+  onToggleFavorite: (movie: Movie) => void;
+  alwaysVisible?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "absolute inset-x-0 bottom-0 z-20 p-2 sm:p-2.5 flex items-center gap-1.5 bg-gradient-to-t from-black/90 via-black/45 to-transparent transition-opacity duration-200",
+        alwaysVisible
+          ? "opacity-100"
+          : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+      )}
+    >
+      <button
+        type="button"
+        data-testid="card-watchlist-btn"
+        aria-label={inWatchlist ? `Remove ${movie.title} from Watchlist` : `Add ${movie.title} to Watchlist`}
+        aria-pressed={inWatchlist}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleWatchlist(movie);
+        }}
+        className={cn(
+          "flex-1 min-w-0 inline-flex items-center justify-center gap-1 rounded-full font-semibold transition-colors cursor-pointer backdrop-blur-md",
+          compact ? "h-7 px-2 text-[10.5px]" : "h-8 px-2.5 text-[11px]",
+          inWatchlist
+            ? "bg-white text-[#111316]"
+            : "bg-black/60 text-white border border-white/25 hover:bg-white hover:text-[#111316]"
+        )}
+      >
+        {inWatchlist ? <Check className="w-3 h-3 shrink-0 stroke-[2.6]" /> : <Plus className="w-3 h-3 shrink-0 stroke-[2.4]" />}
+        <span className="truncate">{inWatchlist ? "Saved" : "Watchlist"}</span>
+      </button>
+      <button
+        type="button"
+        data-testid="card-favorite-btn"
+        aria-label={inFavorite ? `Unfavorite ${movie.title}` : `Favorite ${movie.title}`}
+        aria-pressed={inFavorite}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleFavorite(movie);
+        }}
+        className={cn(
+          "shrink-0 rounded-full grid place-items-center transition-colors cursor-pointer backdrop-blur-md border",
+          compact ? "w-7 h-7" : "w-8 h-8",
+          inFavorite
+            ? "bg-rose-500 text-white border-rose-500"
+            : "bg-black/60 text-white border-white/25 hover:bg-white/20"
+        )}
+      >
+        <Heart className={cn("w-3.5 h-3.5", inFavorite && "fill-current")} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Pure Monochrome Poster Card (MUBI / Criterion gallery style)
+ * - Zero bouncing hover zoom, zero yellow/green badges, actions live inside artwork frame
  */
 function DiscoverPosterCard({
   movie,
-  rank,
   inWatchlist,
   inFavorite,
   onOpenDetail,
   onToggleWatchlist,
   onToggleFavorite,
+  className,
 }: {
   movie: Movie;
-  rank?: number;
   inWatchlist: boolean;
   inFavorite: boolean;
   onOpenDetail: (movie: Movie) => void;
   onToggleWatchlist: (movie: Movie) => void;
   onToggleFavorite: (movie: Movie) => void;
+  className?: string;
 }) {
   const yr = formatYear(movie.release_date);
   const rating =
@@ -469,233 +541,640 @@ function DiscoverPosterCard({
         if ((e.target as HTMLElement)?.closest("button, a")) return;
         onOpenDetail(movie);
       }}
-      className="group w-[148px] sm:w-[162px] lg:w-[172px] shrink-0 space-y-1.5 cursor-pointer"
+      className={cn("group flex flex-col gap-2 cursor-pointer shrink-0", className || "w-[144px] sm:w-[162px]")}
     >
-      <div className="relative w-full aspect-[2/3] rounded-md overflow-hidden bg-elevated border border-border/70 transition-colors duration-150 group-hover:border-foreground/40">
-        <button
-          type="button"
-          onClick={() => onOpenDetail(movie)}
-          aria-label={`Open ${movie.title}`}
-          className="block w-full h-full cursor-pointer focus:outline-none"
-        >
-          <DirectTmdbImg
-            path={movie.poster_path}
-            size="w342"
-            alt={movie.title}
-            loading="eager"
-            className="w-full h-full object-cover"
-            fallback={
-              <div className="w-full h-full grid place-items-center text-muted-foreground">
-                <Film className="w-5 h-5 opacity-40" />
-              </div>
-            }
-          />
-        </button>
-
-        {/* Subtle Rank Badge (Top-Left, Trending Shelf Only) */}
-        {typeof rank === "number" && (
-          <span className="pointer-events-none absolute top-2 left-2 z-10 min-w-[22px] h-5 px-1.5 rounded bg-[#14181C]/90 text-[11px] font-bold text-[#F5C518] grid place-items-center tabular-nums border border-white/10">
-            {rank}
-          </span>
-        )}
-
-        {/* Active Saved / Favorite Marker (visible when idle if saved; swaps to bottom tray on hover) */}
-        {(inWatchlist || inFavorite) && (
-          <div className="pointer-events-none absolute top-2 right-2 z-10 flex items-center gap-1 md:group-hover:opacity-0 transition-opacity duration-150">
-            {inFavorite && (
-              <span className="w-5 h-5 rounded bg-rose-500 text-white grid place-items-center">
-                <Heart className="w-2.5 h-2.5 fill-current" />
-              </span>
-            )}
-            {inWatchlist && (
-              <span className="w-5 h-5 rounded bg-primary text-primary-foreground grid place-items-center">
-                <Check className="w-3 h-3 stroke-[2.5]" />
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* In-Poster Action Tray — ALWAYS inside the poster frame across mobile, minimized & desktop */}
-        <div
-          className={cn(
-            "absolute inset-x-0 bottom-0 z-20 p-1.5 bg-[#0F1317]/90 border-t border-white/10 flex items-center gap-1 transition-opacity duration-150",
-            "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
-          )}
-        >
-          <button
-            type="button"
-            data-testid="card-watchlist-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleWatchlist(movie);
-            }}
-            aria-pressed={inWatchlist}
-            aria-label={inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-            className={cn(
-              "flex-1 h-7 px-2 rounded text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap",
-              inWatchlist
-                ? "bg-primary text-primary-foreground"
-                : "bg-white text-[#14181C] hover:bg-primary hover:text-primary-foreground"
-            )}
-          >
-            {inWatchlist ? (
-              <>
-                <Check className="w-3 h-3 stroke-[2.5]" />
-                <span>Saved</span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-3 h-3 stroke-[2.5]" />
-                <span>Watchlist</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            data-testid="card-favorite-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleFavorite(movie);
-            }}
-            aria-pressed={inFavorite}
-            aria-label={inFavorite ? "Remove from Favorites" : "Add to Favorites"}
-            className={cn(
-              "w-7 h-7 rounded grid place-items-center transition-colors cursor-pointer shrink-0",
-              inFavorite
-                ? "bg-rose-500 text-white"
-                : "bg-white/15 hover:bg-rose-500 text-white"
-            )}
-          >
-            <Heart className={cn("w-3 h-3", inFavorite && "fill-current")} />
-          </button>
-        </div>
+      <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-elevated border border-border/60 dark:border-white/[0.08]">
+        <DirectTmdbImg
+          path={movie.poster_path}
+          size="w342"
+          alt={movie.title}
+          className="w-full h-full object-cover object-top"
+          fallback={
+            <div className="w-full h-full grid place-items-center text-muted-foreground p-3 text-center">
+              <Film className="w-6 h-6 opacity-40" />
+            </div>
+          }
+        />
+        <InFrameActions
+          movie={movie}
+          inWatchlist={inWatchlist}
+          inFavorite={inFavorite}
+          onToggleWatchlist={onToggleWatchlist}
+          onToggleFavorite={onToggleFavorite}
+          compact
+        />
       </div>
-
-      {/* Pure Minimal Title & Year/Score Caption (Zero Buttons Outside Poster!) */}
-      <div className="px-0.5 space-y-0.5 min-w-0">
-        <p className="text-[12.5px] font-semibold text-foreground leading-snug line-clamp-1 group-hover:text-primary transition-colors">
+      <div className="min-w-0 space-y-0.5 px-0.5">
+        <p className="text-[13px] font-medium text-foreground truncate leading-snug group-hover:opacity-75 transition-opacity">
           {movie.title}
         </p>
         <p className="text-[11px] text-muted-foreground tabular-nums truncate">
-          {yr !== "--" ? yr : "TBA"}
-          {rating ? (
-            <>
-              {" · "}
-              <Star className="w-2.5 h-2.5 inline -mt-0.5 text-[#F5C518] fill-[#F5C518]" />{" "}
-              {rating}
-            </>
-          ) : null}
+          {yr && yr !== "--" ? yr : "Film"}
+          {rating ? ` · ★ ${rating}` : ""}
         </p>
       </div>
     </article>
   );
 }
 
-function PosterShelfSection({
-  title,
-  subtitle,
+/**
+ * Band 1: Full-Bleed Widescreen Featured Spotlight (MUBI × Apple TV Editorial Stage)
+ */
+function FeaturedSpotlightHero({
   movies,
-  ranked = false,
-  isLoading = false,
+  watchlistMap,
+  libraryMap,
+  onOpenDetail,
+  onToggleWatchlist,
+  onToggleFavorite,
+}: {
+  movies: Movie[];
+  watchlistMap: Record<number, Movie>;
+  libraryMap: Record<number, Movie>;
+  onOpenDetail: (movie: Movie) => void;
+  onToggleWatchlist: (movie: Movie) => void;
+  onToggleFavorite: (movie: Movie) => void;
+}) {
+  const [activeIdx, setActiveIdx] = React.useState(0);
+  if (movies.length === 0) {
+    return <div className="w-full h-[380px] sm:h-[460px] rounded-2xl bg-elevated animate-pulse" />;
+  }
+  const safeIdx = activeIdx % movies.length;
+  const active = movies[safeIdx];
+  const activeId = active.tmdb_id || active.id;
+  const inWatchlist = Boolean(watchlistMap[activeId]);
+  const inFavorite = Boolean(libraryMap[activeId]?.is_favorite);
+  const yr = formatYear(active.release_date);
+  const genres = resolvePinGenres(active, 3);
+  const rating =
+    typeof active.vote_average === "number" && active.vote_average > 0
+      ? active.vote_average.toFixed(1)
+      : null;
+
+  return (
+    <section
+      aria-label="Featured Spotlight"
+      className="relative w-full min-h-[400px] sm:min-h-[450px] lg:min-h-[500px] rounded-2xl overflow-hidden bg-[#14171B] border border-white/[0.08] flex flex-col justify-end"
+    >
+      {/* Full-bleed film backdrop */}
+      <DirectTmdbImg
+        key={activeId}
+        path={active.backdrop_path || active.poster_path}
+        size="w1280"
+        alt=""
+        loading="eager"
+        className="absolute inset-0 w-full h-full object-cover object-[center_24%] transition-opacity duration-500"
+        fallback={<div className="absolute inset-0 bg-[#14171B]" />}
+      />
+
+      {/* Editorial charcoal gradient scrims so text stays ultra-crisp */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D0F12] via-[#0D0F12]/45 to-[#0D0F12]/20"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0D0F12]/90 via-[#0D0F12]/45 to-transparent"
+      />
+
+      {/* Top editorial counter */}
+      <div className="relative z-10 flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-7 mb-auto">
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-white/80">
+          Spotlight · {String(safeIdx + 1).padStart(2, "0")} / {String(movies.length).padStart(2, "0")}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label="Previous spotlight film"
+            onClick={() => setActiveIdx((p) => (p - 1 + movies.length) % movies.length)}
+            className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/20 text-white border border-white/15 backdrop-blur-md grid place-items-center transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next spotlight film"
+            onClick={() => setActiveIdx((p) => (p + 1) % movies.length)}
+            className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/20 text-white border border-white/15 backdrop-blur-md grid place-items-center transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom split: copy + CTAs on left, film selector thumbnails on right */}
+      <div className="relative z-10 px-5 pb-5 sm:px-8 sm:pb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="max-w-xl space-y-3">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-white/75 tabular-nums">
+            {yr && yr !== "--" && <span>{yr}</span>}
+            {genres.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{genres.join(" / ")}</span>
+              </>
+            )}
+            {rating && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 text-white">
+                  <Star className="w-3 h-3 fill-white stroke-none" />
+                  {rating}
+                </span>
+              </>
+            )}
+          </div>
+
+          <h2 className="font-heading text-3xl sm:text-5xl font-bold tracking-[-0.035em] leading-[1.04] text-white">
+            {active.title}
+          </h2>
+
+          {active.overview && (
+            <p className="text-xs sm:text-sm text-white/80 leading-relaxed line-clamp-2 max-w-lg">
+              {active.overview}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onOpenDetail(active)}
+              className="h-10 px-5 rounded-full bg-white text-[#111316] hover:bg-white/90 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <span>Explore Film</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleWatchlist(active)}
+              className={cn(
+                "h-10 px-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md border",
+                inWatchlist
+                  ? "bg-white/25 text-white border-white/40"
+                  : "bg-black/45 text-white border-white/20 hover:bg-white/15"
+              )}
+            >
+              {inWatchlist ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              <span>{inWatchlist ? "In Watchlist" : "Watchlist"}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={inFavorite ? `Unfavorite ${active.title}` : `Favorite ${active.title}`}
+              onClick={() => onToggleFavorite(active)}
+              className={cn(
+                "h-10 w-10 rounded-full grid place-items-center transition-colors cursor-pointer backdrop-blur-md border",
+                inFavorite
+                  ? "bg-rose-500 text-white border-rose-500"
+                  : "bg-black/45 text-white border-white/20 hover:bg-white/15"
+              )}
+            >
+              <Heart className={cn("w-4 h-4", inFavorite && "fill-current")} />
+            </button>
+          </div>
+        </div>
+
+        {/* Selector thumbnail strip */}
+        <div
+          aria-label="Spotlight Film Selector"
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 shrink-0"
+        >
+          {movies.map((m, idx) => {
+            const isActive = idx === safeIdx;
+            return (
+              <button
+                key={m.tmdb_id || m.id}
+                type="button"
+                aria-label={`Preview ${m.title}`}
+                aria-pressed={isActive}
+                onClick={() => setActiveIdx(idx)}
+                className={cn(
+                  "relative w-16 sm:w-20 aspect-[16/10] rounded-lg overflow-hidden shrink-0 cursor-pointer transition-all border",
+                  isActive
+                    ? "border-white opacity-100 ring-1 ring-white/50"
+                    : "border-white/15 opacity-55 hover:opacity-90"
+                )}
+              >
+                <DirectTmdbImg
+                  path={m.backdrop_path || m.poster_path}
+                  size="w342"
+                  alt={m.title}
+                  className="w-full h-full object-cover"
+                  fallback={<div className="w-full h-full bg-[#20252C]" />}
+                />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Band 2: Asymmetric Editorial Triple Feature (1 large 16:10 + 2 side landscape notes)
+ */
+function EditorialTripleFeature({
+  movies,
   watchlistMap,
   libraryMap,
   onOpenDetail,
   onToggleWatchlist,
   onToggleFavorite,
   onViewAll,
-  headerSlot,
 }: {
-  title: string;
-  subtitle?: string;
   movies: Movie[];
-  ranked?: boolean;
-  isLoading?: boolean;
   watchlistMap: Record<number, Movie>;
   libraryMap: Record<number, Movie>;
   onOpenDetail: (movie: Movie) => void;
   onToggleWatchlist: (movie: Movie) => void;
   onToggleFavorite: (movie: Movie) => void;
-  onViewAll?: () => void;
-  headerSlot?: React.ReactNode;
+  onViewAll: () => void;
 }) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const scroll = (dir: "left" | "right") =>
-    ref.current?.scrollBy({ left: dir === "left" ? -560 : 560, behavior: "smooth" });
-
-  if (!isLoading && movies.length === 0) return null;
+  if (movies.length < 3) return null;
+  const [lead, ...rest] = movies;
+  const side = rest.slice(0, 2);
+  const leadId = lead.tmdb_id || lead.id;
+  const leadGenres = resolvePinGenres(lead, 2);
 
   return (
-    <section aria-label={title} className="space-y-3.5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 border-b border-border pb-2.5">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-[-0.02em] text-foreground">
-              {title}
-            </h2>
-            {onViewAll && (
-              <button
-                type="button"
-                onClick={onViewAll}
-                className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-0.5 cursor-pointer transition-colors"
-              >
-                <span>All</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </button>
+    <section aria-label="Editor's Picks" className="space-y-4">
+      <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+            Curated Selection
+          </p>
+          <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
+            Editor&apos;s Triple Feature
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+        >
+          <span>Full selection</span>
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        {/* Large left editorial still */}
+        <article
+          data-testid="movie-card"
+          data-movie-id={leadId}
+          onClick={(e) => {
+            if ((e.target as HTMLElement)?.closest("button, a")) return;
+            onOpenDetail(lead);
+          }}
+          className="group lg:col-span-7 relative min-h-[280px] sm:min-h-[340px] rounded-2xl overflow-hidden bg-elevated border border-border/60 dark:border-white/[0.08] cursor-pointer flex flex-col justify-end"
+        >
+          <DirectTmdbImg
+            path={lead.backdrop_path || lead.poster_path}
+            size="w1280"
+            alt={lead.title}
+            className="absolute inset-0 w-full h-full object-cover object-center"
+            fallback={<div className="absolute inset-0 bg-elevated" />}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"
+          />
+          <div className="relative z-10 p-5 sm:p-6 pb-14 sm:pb-16 space-y-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/70">
+              {formatYear(lead.release_date) || "Essential"}
+              {leadGenres.length > 0 ? ` · ${leadGenres.join(" · ")}` : ""}
+            </span>
+            <h3 className="font-heading text-2xl sm:text-3xl font-bold text-white tracking-[-0.025em] leading-tight">
+              {lead.title}
+            </h3>
+            {lead.overview && (
+              <p className="text-xs sm:text-sm text-white/75 line-clamp-2 max-w-lg leading-relaxed">
+                {lead.overview}
+              </p>
             )}
           </div>
-          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+          <InFrameActions
+            movie={lead}
+            inWatchlist={Boolean(watchlistMap[leadId])}
+            inFavorite={Boolean(libraryMap[leadId]?.is_favorite)}
+            onToggleWatchlist={onToggleWatchlist}
+            onToggleFavorite={onToggleFavorite}
+            alwaysVisible
+          />
+        </article>
+
+        {/* 2 stacked horizontal editorial stills */}
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-5">
+          {side.map((m) => {
+            const id = m.tmdb_id || m.id;
+            const genres = resolvePinGenres(m, 2);
+            return (
+              <article
+                key={id}
+                data-testid="movie-card"
+                data-movie-id={id}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement)?.closest("button, a")) return;
+                  onOpenDetail(m);
+                }}
+                className="group relative min-h-[160px] flex-1 rounded-2xl overflow-hidden bg-elevated border border-border/60 dark:border-white/[0.08] cursor-pointer flex flex-col justify-end"
+              >
+                <DirectTmdbImg
+                  path={m.backdrop_path || m.poster_path}
+                  size="w780"
+                  alt={m.title}
+                  className="absolute inset-0 w-full h-full object-cover object-center"
+                  fallback={<div className="absolute inset-0 bg-elevated" />}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"
+                />
+                <div className="relative z-10 p-4 pb-12 space-y-1">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/70">
+                    {formatYear(m.release_date) || "Pick"}
+                    {genres.length > 0 ? ` · ${genres[0]}` : ""}
+                  </p>
+                  <h3 className="font-heading text-lg font-bold text-white leading-tight truncate">
+                    {m.title}
+                  </h3>
+                </div>
+                <InFrameActions
+                  movie={m}
+                  inWatchlist={Boolean(watchlistMap[id])}
+                  inFavorite={Boolean(libraryMap[id]?.is_favorite)}
+                  onToggleWatchlist={onToggleWatchlist}
+                  onToggleFavorite={onToggleFavorite}
+                  compact
+                />
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Band 3: Architectural Ranked Top 10 (giant ghosted editorial numerals, ZERO yellow circles)
+ */
+function RankedTopTenShelf({
+  movies,
+  isLoading,
+  watchlistMap,
+  libraryMap,
+  onOpenDetail,
+  onToggleWatchlist,
+  onToggleFavorite,
+}: {
+  movies: Movie[];
+  isLoading: boolean;
+  watchlistMap: Record<number, Movie>;
+  libraryMap: Record<number, Movie>;
+  onOpenDetail: (movie: Movie) => void;
+  onToggleWatchlist: (movie: Movie) => void;
+  onToggleFavorite: (movie: Movie) => void;
+}) {
+  const railRef = React.useRef<HTMLDivElement>(null);
+  const scrollRail = (dir: number) => {
+    railRef.current?.scrollBy({ left: dir * 680, behavior: "smooth" });
+  };
+
+  return (
+    <section aria-label="Top 10 Trending" className="space-y-4">
+      <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+            Daily Global Chart
+          </p>
+          <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
+            Top 10 Trending
+          </h2>
+        </div>
+        <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            aria-label="Scroll Top 10 left"
+            onClick={() => scrollRail(-1)}
+            className="w-8 h-8 rounded-full bg-elevated hover:bg-accent text-foreground border border-border grid place-items-center transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Scroll Top 10 right"
+            onClick={() => scrollRail(1)}
+            className="w-8 h-8 rounded-full bg-elevated hover:bg-accent text-foreground border border-border grid place-items-center transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div ref={railRef} className="flex items-start gap-5 sm:gap-7 overflow-x-auto no-scrollbar pb-2">
+        {isLoading && movies.length === 0
+          ? Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="flex items-end gap-1 shrink-0">
+                <div className="w-10 h-16 bg-elevated/60 rounded animate-pulse" />
+                <div className="w-[144px] aspect-[2/3] rounded-xl bg-elevated animate-pulse" />
+              </div>
+            ))
+          : movies.slice(0, 10).map((movie, idx) => {
+              const id = movie.tmdb_id || movie.id;
+              return (
+                <div key={id} className="flex items-end shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className="font-heading text-[64px] sm:text-[82px] font-black leading-[0.82] tracking-[-0.06em] text-foreground/[0.14] select-none pr-1.5 pb-6 tabular-nums"
+                  >
+                    {idx + 1}
+                  </span>
+                  <DiscoverPosterCard
+                    movie={movie}
+                    inWatchlist={Boolean(watchlistMap[id])}
+                    inFavorite={Boolean(libraryMap[id]?.is_favorite)}
+                    onOpenDetail={onOpenDetail}
+                    onToggleWatchlist={onToggleWatchlist}
+                    onToggleFavorite={onToggleFavorite}
+                    className="w-[138px] sm:w-[154px]"
+                  />
+                </div>
+              );
+            })}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Band 4: Indian Cinema Spotlight (widescreen lead card + horizontal poster rail + monochrome language tabs)
+ */
+function IndianCinemaSpotlight({
+  movies,
+  activeLang,
+  isLoading,
+  watchlistMap,
+  libraryMap,
+  onSelectLang,
+  onOpenDetail,
+  onToggleWatchlist,
+  onToggleFavorite,
+  onViewAll,
+}: {
+  movies: Movie[];
+  activeLang: string;
+  isLoading: boolean;
+  watchlistMap: Record<number, Movie>;
+  libraryMap: Record<number, Movie>;
+  onSelectLang: (code: string) => void;
+  onOpenDetail: (movie: Movie) => void;
+  onToggleWatchlist: (movie: Movie) => void;
+  onToggleFavorite: (movie: Movie) => void;
+  onViewAll: () => void;
+}) {
+  const railRef = React.useRef<HTMLDivElement>(null);
+  const lead = movies[0] || null;
+  const rest = movies.slice(1, 14);
+  const leadId = lead ? lead.tmdb_id || lead.id : 0;
+
+  return (
+    <section aria-label="Indian Cinema" className="space-y-4">
+      <div className="flex flex-col gap-3 border-b border-border pb-3">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+              Regional Spotlight
+            </p>
+            <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
+              Indian Cinema
+            </h2>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onViewAll}
+              className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <span>All films</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+            <div className="hidden sm:flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Scroll Indian Cinema left"
+                onClick={() => railRef.current?.scrollBy({ left: -560, behavior: "smooth" })}
+                className="w-7 h-7 rounded-full bg-elevated hover:bg-accent text-foreground border border-border grid place-items-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Scroll Indian Cinema right"
+                onClick={() => railRef.current?.scrollBy({ left: 560, behavior: "smooth" })}
+                className="w-7 h-7 rounded-full bg-elevated hover:bg-accent text-foreground border border-border grid place-items-center transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 min-w-0">
-          {headerSlot}
-          <div className="hidden sm:flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => scroll("left")}
-              aria-label={`Scroll ${title} left`}
-              className="w-7 h-7 rounded bg-card border border-border hover:border-foreground/40 text-foreground grid place-items-center cursor-pointer transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scroll("right")}
-              aria-label={`Scroll ${title} right`}
-              className="w-7 h-7 rounded bg-card border border-border hover:border-foreground/40 text-foreground grid place-items-center cursor-pointer transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+        <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
+          {INDIAN_REGIONAL_TABS.map((lang) => {
+            const active = activeLang === lang.code;
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectLang(lang.code)}
+                className={cn(
+                  "pb-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border-b-2 -mb-[13px]",
+                  active
+                    ? "border-primary text-foreground font-semibold"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {lang.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {isLoading && movies.length === 0 ? (
-        <div className="flex gap-3.5 overflow-x-auto no-scrollbar">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="w-[148px] sm:w-[162px] lg:w-[172px] aspect-[2/3] rounded-md bg-elevated animate-pulse shrink-0"
-            />
-          ))}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-4 h-[260px] rounded-2xl bg-elevated animate-pulse" />
+          <div className="lg:col-span-8 flex gap-4 overflow-hidden">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="w-[144px] aspect-[2/3] rounded-xl bg-elevated animate-pulse shrink-0" />
+            ))}
+          </div>
         </div>
       ) : (
-        <div ref={ref} className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1 scroll-smooth">
-          {movies.map((m, idx) => {
-            const id = Number(m.tmdb_id || m.id);
-            return (
-              <DiscoverPosterCard
-                key={id || idx}
-                movie={m}
-                rank={ranked ? idx + 1 : undefined}
-                inWatchlist={Boolean(id && watchlistMap[id])}
-                inFavorite={Boolean(id && libraryMap[id]?.is_favorite)}
-                onOpenDetail={onOpenDetail}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {lead && (
+            <article
+              data-testid="movie-card"
+              data-movie-id={leadId}
+              onClick={(e) => {
+                if ((e.target as HTMLElement)?.closest("button, a")) return;
+                onOpenDetail(lead);
+              }}
+              className="group lg:col-span-4 relative min-h-[250px] lg:min-h-full rounded-2xl overflow-hidden bg-elevated border border-border/60 dark:border-white/[0.08] cursor-pointer flex flex-col justify-end"
+            >
+              <DirectTmdbImg
+                path={lead.backdrop_path || lead.poster_path}
+                size="w780"
+                alt={lead.title}
+                className="absolute inset-0 w-full h-full object-cover object-center"
+                fallback={<div className="absolute inset-0 bg-elevated" />}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"
+              />
+              <div className="relative z-10 p-5 pb-14 space-y-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/75">
+                  Featured · {formatYear(lead.release_date) || "India"}
+                </span>
+                <h3 className="font-heading text-2xl font-bold text-white leading-tight">
+                  {lead.title}
+                </h3>
+                {lead.overview && (
+                  <p className="text-xs text-white/75 line-clamp-2 leading-relaxed">
+                    {lead.overview}
+                  </p>
+                )}
+              </div>
+              <InFrameActions
+                movie={lead}
+                inWatchlist={Boolean(watchlistMap[leadId])}
+                inFavorite={Boolean(libraryMap[leadId]?.is_favorite)}
                 onToggleWatchlist={onToggleWatchlist}
                 onToggleFavorite={onToggleFavorite}
+                alwaysVisible
               />
-            );
-          })}
+            </article>
+          )}
+
+          <div ref={railRef} className="lg:col-span-8 flex items-start gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar pb-1">
+            {rest.map((movie) => {
+              const id = movie.tmdb_id || movie.id;
+              return (
+                <DiscoverPosterCard
+                  key={id}
+                  movie={movie}
+                  inWatchlist={Boolean(watchlistMap[id])}
+                  inFavorite={Boolean(libraryMap[id]?.is_favorite)}
+                  onOpenDetail={onOpenDetail}
+                  onToggleWatchlist={onToggleWatchlist}
+                  onToggleFavorite={onToggleFavorite}
+                  className="w-[138px] sm:w-[152px]"
+                />
+              );
+            })}
+          </div>
         </div>
       )}
     </section>
@@ -703,11 +1182,188 @@ function PosterShelfSection({
 }
 
 /**
- * JustWatch × Letterboxd Visual Discovery Hub
- * - Dense, calm poster-first browsing (zero redundant hero banner, zero bouncing hover)
- * - Every Watchlist & Favorite button stays strictly INSIDE the poster frame on desktop & mobile
+ * Band 5: Visual Mood & Genre Discovery Bento (real backdrop photography, zero colored gradients)
+ */
+function MoodDiscoveryBento({
+  tiles,
+  onSelectCategory,
+}: {
+  tiles: { id: string; title: string; subtitle: string; backdrop?: string | null }[];
+  onSelectCategory: (id: string) => void;
+}) {
+  return (
+    <section aria-label="Explore by Mood" className="space-y-4">
+      <div className="border-b border-border pb-3">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+          Curated Chapters
+        </p>
+        <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
+          Explore by Mood &amp; World
+        </h2>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {tiles.map((tile) => (
+          <button
+            key={tile.id}
+            type="button"
+            onClick={() => onSelectCategory(tile.id)}
+            className="group relative aspect-[16/9] rounded-2xl overflow-hidden bg-elevated border border-border/60 dark:border-white/[0.08] text-left cursor-pointer flex items-end p-5"
+          >
+            {tile.backdrop && (
+              <DirectTmdbImg
+                path={tile.backdrop}
+                size="w780"
+                alt=""
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover object-center opacity-70 group-hover:opacity-90 transition-opacity duration-300"
+                fallback={<div className="absolute inset-0 bg-elevated" />}
+              />
+            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/15"
+            />
+            <div className="relative z-10 w-full flex items-end justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <h3 className="font-heading text-lg font-bold text-white tracking-[-0.02em] leading-tight">
+                  {tile.title}
+                </h3>
+                <p className="text-xs text-white/75 line-clamp-1">{tile.subtitle}</p>
+              </div>
+              <span className="w-8 h-8 rounded-full bg-white/15 group-hover:bg-white text-white group-hover:text-[#111316] grid place-items-center shrink-0 transition-colors">
+                <ArrowUpRight className="w-4 h-4" />
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Band 6: Arriving Soon Widescreen Cinema Stills (16:9 landscape stills break poster monotony)
+ */
+function ArrivingSoonStills({
+  movies,
+  watchlistMap,
+  libraryMap,
+  onOpenDetail,
+  onToggleWatchlist,
+  onToggleFavorite,
+}: {
+  movies: Movie[];
+  watchlistMap: Record<number, Movie>;
+  libraryMap: Record<number, Movie>;
+  onOpenDetail: (movie: Movie) => void;
+  onToggleWatchlist: (movie: Movie) => void;
+  onToggleFavorite: (movie: Movie) => void;
+}) {
+  const railRef = React.useRef<HTMLDivElement>(null);
+  if (movies.length === 0) return null;
+
+  return (
+    <section aria-label="Arriving Soon" className="space-y-4">
+      <div className="flex items-end justify-between gap-4 border-b border-border pb-3">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+            Upcoming Theatrical Slate
+          </p>
+          <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
+            Arriving Soon
+          </h2>
+        </div>
+        <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            aria-label="Scroll Arriving Soon left"
+            onClick={() => railRef.current?.scrollBy({ left: -640, behavior: "smooth" })}
+            className="w-8 h-8 rounded-full bg-elevated hover:bg-accent text-foreground border border-border grid place-items-center transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Scroll Arriving Soon right"
+            onClick={() => railRef.current?.scrollBy({ left: 640, behavior: "smooth" })}
+            className="w-8 h-8 rounded-full bg-elevated hover:bg-accent text-foreground border border-border grid place-items-center transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div ref={railRef} className="flex items-start gap-4 overflow-x-auto no-scrollbar pb-1">
+        {movies.slice(0, 12).map((movie) => {
+          const id = movie.tmdb_id || movie.id;
+          const releaseLabel = movie.release_date
+            ? (() => {
+                try {
+                  const d = new Date(movie.release_date);
+                  return isNaN(d.getTime())
+                    ? formatYear(movie.release_date)
+                    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                } catch {
+                  return formatYear(movie.release_date);
+                }
+              })()
+            : "Coming Soon";
+          return (
+            <article
+              key={id}
+              data-testid="movie-card"
+              data-movie-id={id}
+              onClick={(e) => {
+                if ((e.target as HTMLElement)?.closest("button, a")) return;
+                onOpenDetail(movie);
+              }}
+              className="group w-[264px] sm:w-[304px] shrink-0 space-y-2 cursor-pointer"
+            >
+              <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden bg-elevated border border-border/60 dark:border-white/[0.08]">
+                <DirectTmdbImg
+                  path={movie.backdrop_path || movie.poster_path}
+                  size="w780"
+                  alt={movie.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover object-center"
+                  fallback={
+                    <div className="w-full h-full grid place-items-center text-muted-foreground">
+                      <Film className="w-6 h-6 opacity-40" />
+                    </div>
+                  }
+                />
+                <InFrameActions
+                  movie={movie}
+                  inWatchlist={Boolean(watchlistMap[id])}
+                  inFavorite={Boolean(libraryMap[id]?.is_favorite)}
+                  onToggleWatchlist={onToggleWatchlist}
+                  onToggleFavorite={onToggleFavorite}
+                  compact
+                />
+              </div>
+              <div className="space-y-0.5 px-0.5">
+                <p className="text-[13px] font-medium text-foreground truncate group-hover:opacity-75 transition-opacity">
+                  {movie.title}
+                </p>
+                <p className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                  {releaseLabel}
+                </p>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Default Discover Editorial Hub (MUBI × Apple TV × Criterion × Letterboxd)
+ * Replaces 6 monotonous poster rows with 6 visually distinct editorial bands.
+ * Zero neon green, zero loud orange, zero hover bounce, zero external button rows.
  */
 export function DefaultDiscoverPinterestBoard({
+  personalizedRecs,
   trendingMovies,
   acclaimedMovies,
   hiddenGemsMovies,
@@ -715,6 +1371,7 @@ export function DefaultDiscoverPinterestBoard({
   indianLang,
   onSelectIndianLang,
   beyondMovies,
+  beyondSubtitle,
   sciFiMovies,
   adrenalineMovies,
   comingSoonMovies,
@@ -731,32 +1388,99 @@ export function DefaultDiscoverPinterestBoard({
   const safeAcclaimed = React.useMemo(() => filterSafePublicMovies(acclaimedMovies), [acclaimedMovies]);
   const safeGems = React.useMemo(() => filterSafePublicMovies(hiddenGemsMovies), [hiddenGemsMovies]);
   const safeIndian = React.useMemo(() => filterSafePublicMovies(indianMovies), [indianMovies]);
+  const safeBeyond = React.useMemo(() => filterSafePublicMovies(beyondMovies), [beyondMovies]);
   const safeSciFi = React.useMemo(() => filterSafePublicMovies(sciFiMovies), [sciFiMovies]);
   const safeAdrenaline = React.useMemo(() => filterSafePublicMovies(adrenalineMovies), [adrenalineMovies]);
-  const safeBeyond = React.useMemo(() => filterSafePublicMovies(beyondMovies), [beyondMovies]);
   const safeComingSoon = React.useMemo(() => filterSafePublicMovies(comingSoonMovies), [comingSoonMovies]);
+  const safePersonalized = React.useMemo(() => filterSafePublicMovies(personalizedRecs), [personalizedRecs]);
 
-  const popularThisWeek = React.useMemo(() => {
-    const trendingIds = new Set(safeTrending.slice(0, 10).map((m) => Number(m.tmdb_id || m.id)));
+  const spotlightFilms = React.useMemo(() => {
+    const pool = [...safePersonalized, ...safeAcclaimed, ...safeTrending];
     const seen = new Set<number>();
-    return [...safeAdrenaline, ...safeSciFi, ...safeBeyond, ...safeAcclaimed]
-      .filter((m) => {
-        const id = Number(m.tmdb_id || m.id);
-        if (!id || seen.has(id) || trendingIds.has(id) || !m.poster_path) return false;
-        seen.add(id);
-        return true;
-      })
-      .sort((a, b) => Number((b as any).popularity || 0) - Number((a as any).popularity || 0))
-      .slice(0, 16);
-  }, [safeTrending, safeAdrenaline, safeSciFi, safeBeyond, safeAcclaimed]);
+    const picks: Movie[] = [];
+    for (const m of pool) {
+      const id = Number(m.tmdb_id || m.id);
+      if (!m.backdrop_path || seen.has(id)) continue;
+      seen.add(id);
+      picks.push(m);
+      if (picks.length >= 5) break;
+    }
+    return picks.length > 0 ? picks : safeTrending.slice(0, 5);
+  }, [safePersonalized, safeAcclaimed, safeTrending]);
+
+  const editorialTriple = React.useMemo(() => {
+    const spotlightIds = new Set(spotlightFilms.map((m) => Number(m.tmdb_id || m.id)));
+    const pool = [...safeAcclaimed, ...safeGems, ...safeBeyond];
+    const seen = new Set<number>();
+    const out: Movie[] = [];
+    for (const m of pool) {
+      const id = Number(m.tmdb_id || m.id);
+      if (spotlightIds.has(id) || seen.has(id) || !m.backdrop_path) continue;
+      seen.add(id);
+      out.push(m);
+      if (out.length >= 3) break;
+    }
+    return out.length >= 3 ? out : safeAcclaimed.slice(0, 3);
+  }, [spotlightFilms, safeAcclaimed, safeGems, safeBeyond]);
+
+  const moodTiles = React.useMemo(() => {
+    const used = new Set<string>();
+    const pickUnique = (lists: (Movie[] | undefined)[]) => {
+      for (const list of lists) {
+        if (!list) continue;
+        for (const m of list) {
+          if (m?.backdrop_path && !used.has(m.backdrop_path)) {
+            used.add(m.backdrop_path);
+            return m.backdrop_path;
+          }
+        }
+      }
+      return undefined;
+    };
+    return [
+      {
+        id: "critically_acclaimed",
+        title: "Critically Acclaimed",
+        subtitle: "Highest-rated classics & modern essentials",
+        backdrop: pickUnique([safeAcclaimed.slice(1), safeAcclaimed, safeTrending]),
+      },
+      {
+        id: "hidden_gems",
+        title: "Hidden Gems",
+        subtitle: "Underseen festival & cult discoveries",
+        backdrop: pickUnique([safeGems, safeAcclaimed]),
+      },
+      {
+        id: "sci_fi",
+        title: "Sci-Fi Worlds",
+        subtitle: "Speculative cinema & vast horizons",
+        backdrop: pickUnique([safeSciFi, safeTrending]),
+      },
+      {
+        id: "adrenaline",
+        title: "High Velocity",
+        subtitle: "Precision thrillers & kinetic action",
+        backdrop: pickUnique([safeAdrenaline, safeTrending]),
+      },
+      {
+        id: "blockbusters",
+        title: "Widescreen Epics",
+        subtitle: "Grand theatrical spectacles & auteur picks",
+        backdrop: pickUnique([safeBeyond, safeTrending, safeAcclaimed]),
+      },
+      {
+        id: "indian_cinema",
+        title: "Indian Cinema",
+        subtitle: "Tamil, Hindi, Malayalam, Telugu & more",
+        backdrop: pickUnique([safeIndian.slice(1), safeIndian]),
+      },
+    ];
+  }, [safeAcclaimed, safeGems, safeSciFi, safeAdrenaline, safeBeyond, safeIndian, safeTrending]);
 
   return (
-    <div className="space-y-9 pb-8">
-      <PosterShelfSection
-        title="Popular This Week"
-        subtitle="Most saved & discussed films right now"
-        movies={popularThisWeek}
-        isLoading={isLoading}
+    <div className="space-y-12 sm:space-y-14 pb-10">
+      <FeaturedSpotlightHero
+        movies={spotlightFilms}
         watchlistMap={watchlistMap}
         libraryMap={libraryMap}
         onOpenDetail={onOpenDetail}
@@ -764,60 +1488,8 @@ export function DefaultDiscoverPinterestBoard({
         onToggleFavorite={onToggleFavorite}
       />
 
-      <PosterShelfSection
-        title="Top 10 Trending"
-        subtitle="Daily global momentum chart"
-        movies={safeTrending.slice(0, 10)}
-        ranked={true}
-        isLoading={isLoading}
-        watchlistMap={watchlistMap}
-        libraryMap={libraryMap}
-        onOpenDetail={onOpenDetail}
-        onToggleWatchlist={onToggleWatchlist}
-        onToggleFavorite={onToggleFavorite}
-      />
-
-      <PosterShelfSection
-        title="Indian Cinema"
-        subtitle="Tamil, Hindi, Malayalam, Telugu, Kannada & more"
-        movies={safeIndian.slice(0, 16)}
-        isLoading={isLoadingIndian}
-        watchlistMap={watchlistMap}
-        libraryMap={libraryMap}
-        onOpenDetail={onOpenDetail}
-        onToggleWatchlist={onToggleWatchlist}
-        onToggleFavorite={onToggleFavorite}
-        onViewAll={() => onSelectCategory("indian_cinema")}
-        headerSlot={
-          <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar py-0.5 min-w-0">
-            {INDIAN_REGIONAL_TABS.map((lang) => {
-              const active = indianLang === lang.code;
-              return (
-                <button
-                  key={lang.code}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelectIndianLang(lang.code)}
-                  className={cn(
-                    "pb-1 text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border-b-2",
-                    active
-                      ? "border-primary text-foreground font-semibold"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {lang.label}
-                </button>
-              );
-            })}
-          </div>
-        }
-      />
-
-      <PosterShelfSection
-        title="Critically Acclaimed"
-        subtitle="Consensus classics & highest-rated essentials"
-        movies={safeAcclaimed.slice(0, 16)}
-        isLoading={isLoading}
+      <EditorialTripleFeature
+        movies={editorialTriple}
         watchlistMap={watchlistMap}
         libraryMap={libraryMap}
         onOpenDetail={onOpenDetail}
@@ -826,24 +1498,33 @@ export function DefaultDiscoverPinterestBoard({
         onViewAll={() => onSelectCategory("critically_acclaimed")}
       />
 
-      <PosterShelfSection
-        title="Hidden Gems"
-        subtitle="Underseen festival & cult discoveries"
-        movies={safeGems.slice(0, 16)}
+      <RankedTopTenShelf
+        movies={safeTrending}
         isLoading={isLoading}
         watchlistMap={watchlistMap}
         libraryMap={libraryMap}
         onOpenDetail={onOpenDetail}
         onToggleWatchlist={onToggleWatchlist}
         onToggleFavorite={onToggleFavorite}
-        onViewAll={() => onSelectCategory("hidden_gems")}
       />
 
-      <PosterShelfSection
-        title="Arriving Soon"
-        subtitle="Upcoming theatrical releases to queue early"
-        movies={safeComingSoon.slice(0, 14)}
-        isLoading={isLoading}
+      <IndianCinemaSpotlight
+        movies={safeIndian}
+        activeLang={indianLang}
+        isLoading={isLoadingIndian}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onSelectLang={onSelectIndianLang}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+        onViewAll={() => onSelectCategory("indian_cinema")}
+      />
+
+      <MoodDiscoveryBento tiles={moodTiles} onSelectCategory={onSelectCategory} />
+
+      <ArrivingSoonStills
+        movies={safeComingSoon}
         watchlistMap={watchlistMap}
         libraryMap={libraryMap}
         onOpenDetail={onOpenDetail}

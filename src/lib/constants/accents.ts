@@ -9,65 +9,73 @@ export interface AccentPaletteDef {
   glow: string;
   /** High-contrast foreground paired against this accent (>= 4.5:1 WCAG AA) */
   fg: string;
+  /** Optional Daylight Light Mode override so monochrome white stays crisp dark ink on light paper */
+  lightHex?: string;
+  lightHover?: string;
+  lightFg?: string;
 }
 
 /**
- * Curated Real-Cinema Accent Suite
- * Inspired by IMDb, Letterboxd, JustWatch, MUBI & Criterion — zero neon green or loud gradients.
+ * Editorial Cinema UI Modes
+ * Default is pure MUBI / Criterion monochrome (posters supply 100% of the color).
+ * Optional accents stay muted and restrained — zero neon green, zero loud orange takeover.
  */
 export const ACCENT_PALETTES: AccentPaletteDef[] = [
   {
-    id: "cinema_gold",
-    name: "Cinema Gold",
+    id: "mubi_ivory",
+    name: "Monochrome Ivory",
     category: "solid",
-    hex: "#E5B94C",
-    hover: "#F0C65A",
-    glow: "rgba(229, 185, 76, 0.24)",
-    fg: "#14181C",
+    hex: "#F2F4F7",
+    hover: "#FFFFFF",
+    glow: "rgba(242, 244, 247, 0.14)",
+    fg: "#111316",
+    lightHex: "#14171A",
+    lightHover: "#262B31",
+    lightFg: "#FFFFFF",
+  },
+  {
+    id: "silver_nitrate",
+    name: "Silver Nitrate",
+    category: "solid",
+    hex: "#CBD5E1",
+    hover: "#E2E8F0",
+    glow: "rgba(203, 213, 225, 0.16)",
+    fg: "#0F172A",
+    lightHex: "#334155",
+    lightHover: "#1E293B",
+    lightFg: "#FFFFFF",
   },
   {
     id: "letterboxd_sky",
-    name: "Letterboxd Sky",
+    name: "Slate Sky",
     category: "solid",
-    hex: "#40BCF4",
-    hover: "#5BC7F7",
-    glow: "rgba(64, 188, 244, 0.24)",
-    fg: "#0B1117",
-  },
-  {
-    id: "mubi_ivory",
-    name: "MUBI Ivory",
-    category: "solid",
-    hex: "#E5E7EB",
-    hover: "#FFFFFF",
-    glow: "rgba(229, 231, 235, 0.20)",
-    fg: "#14181C",
-  },
-  {
-    id: "criterion_amber",
-    name: "Projector Amber",
-    category: "solid",
-    hex: "#F59E0B",
-    hover: "#FBBF24",
-    glow: "rgba(245, 158, 11, 0.24)",
-    fg: "#14181C",
-  },
-  {
-    id: "festival_crimson",
-    name: "Festival Crimson",
-    category: "solid",
-    hex: "#E11D48",
-    hover: "#F43F5E",
-    glow: "rgba(225, 29, 72, 0.24)",
-    fg: "#FFFFFF",
+    hex: "#60A5FA",
+    hover: "#93C5FD",
+    glow: "rgba(96, 165, 250, 0.18)",
+    fg: "#0B111A",
+    lightHex: "#1D4ED8",
+    lightHover: "#1E40AF",
+    lightFg: "#FFFFFF",
   },
   {
     id: "studio_cobalt",
-    name: "Studio Cobalt",
+    name: "Indigo Dusk",
     category: "solid",
-    hex: "#6366F1",
-    hover: "#818CF8",
-    glow: "rgba(99, 102, 241, 0.24)",
+    hex: "#818CF8",
+    hover: "#A5B4FC",
+    glow: "rgba(129, 140, 248, 0.18)",
+    fg: "#0B0F1A",
+    lightHex: "#4338CA",
+    lightHover: "#3730A3",
+    lightFg: "#FFFFFF",
+  },
+  {
+    id: "filmhouse_rose",
+    name: "Filmhouse Crimson",
+    category: "solid",
+    hex: "#E11D48",
+    hover: "#F43F5E",
+    glow: "rgba(225, 29, 72, 0.20)",
     fg: "#FFFFFF",
   },
 ];
@@ -84,8 +92,8 @@ export function hexToRgbChannels(hex: string): string {
     const b = parseInt(clean[2] + clean[2], 16);
     return `${r} ${g} ${b}`;
   }
-  const r = parseInt(clean.slice(0, 2), 16) || 229;
-  const g = parseInt(clean.slice(2, 4), 16) || 185;
-  const b = parseInt(clean.slice(4, 6), 16) || 76;
+  const r = parseInt(clean.slice(0, 2), 16) || 242;
+  const g = parseInt(clean.slice(2, 4), 16) || 244;
+  const b = parseInt(clean.slice(4, 6), 16) || 247;
   return `${r} ${g} ${b}`;
 }

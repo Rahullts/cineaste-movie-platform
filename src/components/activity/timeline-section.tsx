@@ -141,7 +141,7 @@ function FiveStarReadout({ rating10 }: { rating10: number }) {
   const roundedUp = starsOutOf5 - full >= 0.75 ? full + 1 : full;
   return (
     <span className="inline-flex items-center gap-1" aria-label={`Rated ${rating10} out of 10`}>
-      <span className="inline-flex items-center gap-0.5 text-[#F5C518]">
+      <span className="inline-flex items-center gap-0.5 text-foreground">
         {Array.from({ length: 5 }).map((_, i) => {
           const filled = i < roundedUp;
           const half = !filled && hasHalf && i === full;
@@ -150,7 +150,7 @@ function FiveStarReadout({ rating10 }: { rating10: number }) {
               key={i}
               className={cn(
                 "w-3 h-3",
-                filled ? "fill-[#F5C518] text-[#F5C518]" : half ? "fill-[#F5C518]/50 text-[#F5C518]" : "text-border"
+                filled ? "fill-foreground text-foreground" : half ? "fill-foreground/45 text-foreground/70" : "text-border"
               )}
             />
           );
@@ -465,7 +465,7 @@ export function TimelineSection({
               ) : null}
               {stats.avg ? (
                 <>
-                  {" "}· <strong className="font-semibold text-[#F5C518]">★ {stats.avg}</strong> avg
+                  {" "}· <strong className="font-semibold text-foreground">★ {stats.avg}</strong> avg
                 </>
               ) : null}
             </p>
@@ -684,7 +684,7 @@ export function TimelineSection({
                           {lead.title}
                         </p>
                         {typeof lead.rating === "number" && lead.rating > 0 && (
-                          <p className="text-[10px] text-[#F5C518] tabular-nums mt-0.5">
+                          <p className="text-[10px] text-foreground/85 tabular-nums mt-0.5">
                             ★ {lead.rating}/10
                           </p>
                         )}
@@ -732,7 +732,7 @@ export function TimelineSection({
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
                     <span>{shortDate}</span>
                     {typeof ev.rating === "number" && ev.rating > 0 ? (
-                      <span className="text-[#F5C518] font-medium">★ {ev.rating}/10</span>
+                      <span className="text-foreground font-medium">★ {ev.rating}/10</span>
                     ) : (
                       <span>{EVENT_LABEL[ev.type] || "Logged"}</span>
                     )}
@@ -756,7 +756,7 @@ export function TimelineSection({
                     {group.entries.length} {group.entries.length === 1 ? "entry" : "entries"}
                   </span>
                   {group.avgRating && (
-                    <span className="text-[#F5C518] font-semibold">★ {group.avgRating} avg</span>
+                    <span className="text-foreground font-semibold">★ {group.avgRating} avg</span>
                   )}
                 </div>
               </div>

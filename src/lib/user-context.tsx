@@ -40,7 +40,7 @@ const LEGACY_USER_STORAGE_KEY = "cineaste:user_profile:v1";
 
 const DEFAULT_SETTINGS: UserSettings = {
   theme: "dark",
-  accent: "cinema_gold",
+  accent: "mubi_ivory",
   density: "comfortable",
   autoplay_trailers: true,
   rating_system: "stars5",
@@ -309,7 +309,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           subscription,
           settings: {
             theme: (prefs?.theme as any) || "dark",
-            accent: prefs?.accent_color || "cinema_gold",
+            accent: prefs?.accent_color || "mubi_ivory",
             density: (prefs?.interface_density as any) || "comfortable",
             autoplay_trailers: prefs?.autoplay_trailers ?? true,
             rating_system: (prefs?.rating_system as any) || "stars5",
@@ -451,26 +451,40 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   // Synchronize CSS custom properties and accessibility attributes with active user settings
   React.useEffect(() => {
     if (typeof window === "undefined" || !user?.settings) return;
-    const rawAccent = user.settings?.accent || "cinema_gold";
-    // Migrate legacy neon green or retired palettes cleanly to Cinema Gold
-    const accent = ACCENT_MAP[rawAccent] || ACCENT_MAP.cinema_gold;
-    const rgbChannels = hexToRgbChannels(accent.hex);
+    const rawAccent = user.settings?.accent || "mubi_ivory";
+    // Migrate legacy neon green, gold/orange, or retired palettes cleanly to Monochrome Ivory
+    const accent = ACCENT_MAP[rawAccent] || ACCENT_MAP.mubi_ivory;
     const root = document.documentElement;
-    root.style.setProperty("--primary", accent.hex);
-    root.style.setProperty("--primary-rgb", rgbChannels);
-    root.style.setProperty("--primary-foreground", accent.fg);
-    root.style.setProperty("--ring", accent.hex);
-    root.style.setProperty("--ring-rgb", rgbChannels);
-    root.style.setProperty("--primary-hover", accent.hover);
-    root.style.setProperty("--primary-glow", accent.glow);
 
-    if (accent.gradient) {
-      root.style.setProperty("--primary-gradient", accent.gradient);
-      root.setAttribute("data-accent-type", "gradient");
-    } else {
-      root.style.setProperty("--primary-gradient", "none");
-      root.removeAttribute("data-accent-type");
-    }
+    const applyAccent = () => {
+      const isDark = root.classList.contains("dark");
+      const activeHex = !isDark && accent.lightHex ? accent.lightHex : accent.hex;
+      const activeHover = !isDark && accent.lightHover ? accent.lightHover : accent.hover;
+      const activeFg = !isDark && accent.lightFg ? accent.lightFg : accent.fg;
+      const rgbChannels = hexToRgbChannels(activeHex);
+
+      root.style.setProperty("--primary", activeHex);
+      root.style.setProperty("--primary-rgb", rgbChannels);
+      root.style.setProperty("--primary-foreground", activeFg);
+      root.style.setProperty("--ring", activeHex);
+      root.style.setProperty("--ring-rgb", rgbChannels);
+      root.style.setProperty("--primary-hover", activeHover);
+      root.style.setProperty("--primary-glow", accent.glow);
+
+      if (accent.gradient) {
+        root.style.setProperty("--primary-gradient", accent.gradient);
+        root.setAttribute("data-accent-type", "gradient");
+      } else {
+        root.style.setProperty("--primary-gradient", "none");
+        root.removeAttribute("data-accent-type");
+      }
+    };
+
+    applyAccent();
+
+    // Keep Light/Dark mode contrast synchronized when user switches surface mode
+    const observer = new MutationObserver(() => applyAccent());
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
 
     root.lang = user.settings?.language || "en";
 
@@ -491,6 +505,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.removeAttribute("data-density");
     }
+
+    return () => observer.disconnect();
   }, [user?.settings]);
 
   const saveUserLocal = (updated: UserProfile) => {
