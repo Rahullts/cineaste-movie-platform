@@ -1454,7 +1454,7 @@ function LibraryContent() {
                               <button
                                 type="button"
                                 onClick={() => handleOpenMovieDetail(pick)}
-                                className="h-9 px-4.5 rounded-full bg-white text-[#111316] hover:bg-white/90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                className="h-9 px-5 rounded-full bg-white text-[#111316] hover:bg-white/90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                               >
                                 <span>Open Film</span>
                               </button>
