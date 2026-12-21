@@ -278,10 +278,10 @@ export function TopNav({
           : isFullBleed
             ? isLightMode
               ? "pointer-events-none bg-gradient-to-b from-[#F6F7FB]/75 via-[#F6F7FB]/35 to-transparent"
-              : "pointer-events-none bg-gradient-to-b from-[#141923]/65 via-[#141923]/22 to-transparent"
+              : "pointer-events-none bg-gradient-to-b from-[#141923]/65 via-[#141923]/20 to-transparent"
             : isLightMode
               ? "pointer-events-auto bg-[#F6F7FB]/95 backdrop-blur-md"
-              : "pointer-events-auto bg-[#141923]/92 backdrop-blur-xl"
+              : "pointer-events-auto bg-[#141923]/95 backdrop-blur-xl"
       )}
     >
       {/* Left Cluster: Bare Floating Logo + Discover & My Library */}

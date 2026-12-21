@@ -144,7 +144,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                       }}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#141923]/86 via-[#141923]/24 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#141923]/85 via-[#141923]/25 to-transparent" />
                     <div className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-sm bg-[#08090F]/80 backdrop-blur-md border border-white/15 text-[10px] uppercase tracking-[0.18em] text-[#E2A83C] font-semibold">
                       {idx === 0 ? "Featured Monograph • 16:9 Still" : "Archival Portrait"}
                     </div>
@@ -223,7 +223,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                         </div>
                       )}
 
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#141923]/86 via-[#141923]/18 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#141923]/85 via-[#141923]/20 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
                       <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-sm bg-[#08090F]/80 backdrop-blur-md border border-white/15 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#7DD3FC]">
                         {item.annotation}
                       </span>

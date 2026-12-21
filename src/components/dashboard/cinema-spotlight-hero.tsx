@@ -1,15 +1,16 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Bookmark,
   Check,
+  Compass,
   Info,
   Star,
   Clock,
   Eye,
   Heart,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -410,39 +411,35 @@ export function CinemaSpotlightHero({
             </p>
           )}
 
-          {/* Borderless Action Pills Row */}
-          <div className="pt-1.5 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {/* Compact Icon-Forward Action Row */}
+          <div className="pt-1.5 sm:pt-2 flex flex-wrap items-center gap-2">
+            <Link
+              href="/discover"
+              data-testid="dashboard-explore-movies-btn"
+              className="h-9 sm:h-10 px-4 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition active:scale-[0.98] shadow-md whitespace-nowrap"
+            >
+              <Compass className="w-4 h-4 stroke-[2]" />
+              <span>Explore Movies</span>
+            </Link>
+
             <button
               type="button"
               onClick={() => onToggleWatchlist(activeMovie)}
               aria-pressed={isWatchlist}
+              aria-label={isWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+              title={isWatchlist ? "In Watchlist" : "Add to Watchlist"}
               className={cn(
-                "h-10 sm:h-11 px-5 sm:px-6 rounded-full text-[13px] sm:text-sm font-semibold tracking-[-0.01em] inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer shadow-md",
+                "h-9 w-9 sm:h-10 sm:w-10 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
                 isWatchlist
-                  ? "bg-card text-primary hover:bg-secondary"
-                  : "bg-primary hover:brightness-110 text-primary-foreground shadow-primary/25"
+                  ? "bg-primary/20 text-primary ring-1 ring-primary/40"
+                  : "bg-card/90 hover:bg-card text-foreground hover:text-primary"
               )}
             >
               {isWatchlist ? (
-                <>
-                  <Check className="w-4 h-4 stroke-[2.2]" />
-                  <span>In Watchlist</span>
-                </>
+                <Check className="w-4 h-4 stroke-[2.2]" />
               ) : (
-                <>
-                  <Bookmark className="w-4 h-4 stroke-[2]" />
-                  <span>Add to Watchlist</span>
-                </>
+                <Bookmark className="w-4 h-4 stroke-[1.9]" />
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenDetail(activeMovie)}
-              className="h-10 sm:h-11 px-5 rounded-full bg-card/90 hover:bg-card text-foreground font-medium text-[13px] sm:text-sm inline-flex items-center gap-2 transition active:scale-[0.98] cursor-pointer backdrop-blur-md shadow-sm"
-            >
-              <Info className="w-4 h-4 stroke-[1.8]" />
-              <span>Explore Movie</span>
             </button>
 
             {onMarkWatchedRequest && (
@@ -451,9 +448,9 @@ export function CinemaSpotlightHero({
                 onClick={() => onMarkWatchedRequest(activeMovie)}
                 aria-pressed={isWatched}
                 aria-label={isWatched ? "Remove from Watched" : "Mark as Watched"}
-                title={isWatched ? "Watched • Click to Unwatch" : "Mark as Watched"}
+                title={isWatched ? "Watched" : "Mark as Watched"}
                 className={cn(
-                  "h-10 w-10 sm:h-11 sm:w-11 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
+                  "h-9 w-9 sm:h-10 sm:w-10 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
                   isWatched
                     ? "bg-primary text-primary-foreground"
                     : "bg-card/90 hover:bg-card text-foreground hover:text-primary"
@@ -468,10 +465,10 @@ export function CinemaSpotlightHero({
                 type="button"
                 onClick={() => onToggleFavorite(activeMovie)}
                 aria-pressed={isFavorite}
-                aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-                title={isFavorite ? "Favorited • Click to Remove" : "Favorite"}
+                aria-label={isFavorite ? "Remove from Favorites" : "Mark as Favorite"}
+                title={isFavorite ? "Favorited" : "Mark as Favorite"}
                 className={cn(
-                  "h-10 w-10 sm:h-11 sm:w-11 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
+                  "h-9 w-9 sm:h-10 sm:w-10 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
                   isFavorite
                     ? "bg-rose-500 text-white"
                     : "bg-card/90 hover:bg-card text-foreground hover:text-rose-500"
@@ -483,11 +480,12 @@ export function CinemaSpotlightHero({
 
             <button
               type="button"
-              onClick={handleScrollDown}
-              className="hidden sm:inline-flex items-center gap-1.5 ml-1 px-3 py-2 rounded-full bg-card/70 hover:bg-card text-xs font-medium text-foreground/85 hover:text-primary transition cursor-pointer backdrop-blur-md shadow-sm"
+              onClick={() => onOpenDetail(activeMovie)}
+              aria-label={`View ${title} details`}
+              title="Film Details"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-card/90 hover:bg-card text-foreground hover:text-primary grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm"
             >
-              <span>Discover More</span>
-              <ChevronDown className="w-3.5 h-3.5 stroke-[2]" />
+              <Info className="w-4 h-4 stroke-[1.9]" />
             </button>
           </div>
         </div>

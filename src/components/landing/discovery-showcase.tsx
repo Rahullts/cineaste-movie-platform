@@ -322,7 +322,7 @@ export function DiscoveryShowcase({
                         <Film className="w-6 h-6 text-[#93C5FD]/40" aria-hidden="true" />
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#132238] via-[#132238]/38 to-transparent flex items-center justify-between text-[11px]">
+                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#132238] via-[#132238]/40 to-transparent flex items-center justify-between text-[11px]">
                       <span className="text-[#D6D0C4]">{movie.year}</span>
                       <span className="px-2 py-0.5 rounded-sm bg-[#132238]/85 border border-white/20 text-[#7DD3FC] font-semibold text-[10px]">
                         {movie.language}

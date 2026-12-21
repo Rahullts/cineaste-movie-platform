@@ -148,7 +148,7 @@ export function EditorialStorySections({
                   }}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#261823]/88 via-[#261823]/22 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#261823]/90 via-[#261823]/20 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C8C3B8]">

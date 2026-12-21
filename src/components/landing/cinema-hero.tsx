@@ -82,7 +82,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
             className="w-full h-full object-cover opacity-40 saturate-[1.08] brightness-[0.78] transition-all duration-700"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#141923]/72 via-[#141923]/38 to-[#141923]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#141923]/75 via-[#141923]/40 to-[#141923]" />
         <div
           className="absolute inset-0 transition-all duration-700"
           style={{

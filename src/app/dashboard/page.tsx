@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Compass, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { CinemaSpotlightHero } from "@/components/dashboard/cinema-spotlight-hero";
-import { YourNextGreatWatchSection } from "@/components/dashboard/your-next-great-watch-section";
-import { RecentlyAddedSection } from "@/components/dashboard/recently-added-section";
 import { RecentlyWatchedSection } from "@/components/dashboard/recently-watched-section";
 import { BecauseYouWatchedSection } from "@/components/dashboard/because-you-watched-section";
 import { MovieRatingModal } from "@/components/dashboard/movie-rating-modal";
@@ -371,28 +371,39 @@ function DashboardContent() {
         onDiscoverMore={handleDiscoverMore}
       />
 
-      {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS (stacked beta.cno.to shelves overlapping hero fade) */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-6 -mt-12 sm:-mt-16 pt-0 space-y-10 sm:space-y-12 select-none relative z-20">
-        {/* Always first below Spotlight: Stacked Editorial Shelves */}
-        <YourNextGreatWatchSection
-          onOpenDetail={handleOpenDetail}
-          onToggleWatchlist={handleToggleWatchlist}
-          onToggleWatched={handleToggleWatchedIcon}
-          onToggleFavorite={handleToggleFavorite}
-        />
-
-        {/* Personal Section 1: Recently Added (shown only when saved movies exist) */}
-        {(dashboardState === "saved_only" || dashboardState === "established") && (
-          <RecentlyAddedSection
-            movies={savedMovies}
-            onOpenDetail={handleOpenDetail}
-            onToggleWatchlist={handleToggleWatchlist}
-            onToggleWatched={handleToggleWatchedIcon}
-            onToggleFavorite={handleToggleFavorite}
-          />
+      {/* 2. PERSONAL CINEMA SECTIONS (Strictly Recently Watched + Because You Watched) */}
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-10 -mt-10 sm:-mt-12 pt-0 space-y-10 sm:space-y-12 select-none relative z-20">
+        {watchedMovies.length === 0 && dashboardState === "new_user" && (
+          <div className="rounded-2xl bg-card/85 glass-rim p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-heading text-lg font-bold text-foreground">
+                Start Your Personal Feed
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+                Mark a film as watched or save a favorite to unlock your Recently Watched shelf and tailored Because You Watched recommendations.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href="/discover"
+                className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Explore Movies</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+                className="h-9 px-4 rounded-full bg-secondary hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Quick Add</span>
+              </button>
+            </div>
+          </div>
         )}
 
-        {/* Personal Section 2: Recently Watched (shown only when watched records exist) */}
+        {/* Personal Section 1: Recently Watched */}
         {(dashboardState === "watched_only" || dashboardState === "established") && (
           <RecentlyWatchedSection
             movies={watchedMovies}
@@ -403,7 +414,7 @@ function DashboardContent() {
           />
         )}
 
-        {/* Personal Section 3: Personal Movie Intelligence (derived from real library + taste signals) */}
+        {/* Personal Section 2: Because You Watched */}
         {dashboardState !== "new_user" && (
           <BecauseYouWatchedSection
             movies={library.movies}

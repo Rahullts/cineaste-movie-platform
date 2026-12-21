@@ -50,7 +50,7 @@ export function FloatingDock() {
 
   const floatSurfaceClass = isLightMode
     ? "bg-white/90 text-foreground/85 hover:text-foreground border border-black/10 shadow-[0_12px_28px_-6px_rgba(10,11,15,0.18)]"
-    : "bg-[#1D2432]/92 text-foreground/95 hover:text-foreground border border-white/15 shadow-[0_14px_32px_-6px_rgba(5,8,15,0.55)]";
+    : "bg-[#1D2432]/95 text-foreground/95 hover:text-foreground border border-white/15 shadow-[0_14px_32px_-6px_rgba(5,8,15,0.55)]";
 
   return (
     <div
@@ -58,7 +58,7 @@ export function FloatingDock() {
         "md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl transition-colors duration-200 px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]",
         isLightMode
           ? "bg-[#F6F7FB]/95 shadow-[0_-1px_0_rgba(10,11,15,0.08),0_-10px_24px_-12px_rgba(10,11,15,0.12)]"
-          : "bg-[#141923]/92 backdrop-blur-2xl saturate-150 shadow-[0_-1px_0_rgba(255,255,255,0.12),0_-12px_28px_-12px_rgba(5,8,15,0.6)]"
+          : "bg-[#141923]/95 backdrop-blur-2xl saturate-150 shadow-[0_-1px_0_rgba(255,255,255,0.10),0_-12px_28px_-12px_rgba(5,8,15,0.6)]"
       )}
     >
       <nav

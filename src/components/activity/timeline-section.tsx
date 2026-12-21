@@ -1,25 +1,20 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
-  Calendar,
-  Film,
   Bookmark,
+  Calendar,
   CheckCircle2,
-  Eye,
   Clock,
-  TrendingUp,
-  Upload,
-  ArrowRight,
+  Eye,
+  Film,
   Heart,
-  Star,
-  FolderHeart,
-  Link2,
   MessageSquare,
+  Star,
+  Upload,
 } from "lucide-react";
-import { formatYear } from "@/lib/utils";
+import { formatYear, cn } from "@/lib/utils";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { formatWatchDuration } from "@/lib/library-metadata";
 import { MemoryInsights } from "./memory-insights";
@@ -37,6 +32,7 @@ interface TimelineEvent {
   occurred_at: string;
   rating?: number;
   review?: string;
+  is_favorite?: boolean;
   movie?: Movie;
 }
 
@@ -49,145 +45,43 @@ interface TimelineSectionProps {
   onNavigateToImport: () => void;
 }
 
-const DEFAULT_JOURNEY_STYLE = {
-  label: "Vault Activity",
-  description: "Recorded personal cinema event",
-  icon: Film,
-  color: "text-primary",
-  badgeStyle: "bg-primary/15 text-primary border-0",
-  dotStyle: "bg-primary ring-primary/30 shadow-[0_0_10px_var(--primary)]",
+const EVENT_BADGE: Record<string, { label: string; className: string }> = {
+  watched: { label: "Watched", className: "bg-primary/15 text-primary" },
+  added: { label: "Watchlist", className: "bg-indigo-500/15 text-indigo-300" },
+  viewed: { label: "Viewed", className: "bg-sky-500/15 text-sky-300" },
+  favorited: { label: "Favorite", className: "bg-rose-500/15 text-rose-300" },
+  rated: { label: "Rated", className: "bg-amber-500/15 text-amber-300" },
+  reviewed: { label: "Review", className: "bg-primary/15 text-primary" },
+  collected: { label: "Collected", className: "bg-purple-500/15 text-purple-300" },
+  created_collection: { label: "Collection", className: "bg-purple-500/15 text-purple-300" },
+  collection_created: { label: "Collection", className: "bg-purple-500/15 text-purple-300" },
+  imported: { label: "Imported", className: "bg-cyan-500/15 text-cyan-300" },
 };
 
-const JOURNEY_CONFIG: Record<
-  string,
-  {
-    label: string;
-    description: string;
-    icon: React.ComponentType<{ className?: string }>;
-    color: string;
-    badgeStyle: string;
-    dotStyle: string;
-  }
-> = {
-  watched: {
-    label: "Marked as Watched",
-    description: "Completed screening logged in personal vault",
-    icon: CheckCircle2,
-    color: "text-primary",
-    badgeStyle: "bg-primary/15 text-primary border-0",
-    dotStyle: "bg-primary ring-primary/30 shadow-[0_0_10px_var(--primary)]",
-  },
-  added: {
-    label: "Added to Watchlist",
-    description: "Saved to personal queue for future screening",
-    icon: Bookmark,
-    color: "text-indigo-400",
-    badgeStyle: "bg-indigo-500/15 text-indigo-300 border-0",
-    dotStyle: "bg-indigo-400 ring-indigo-400/30 shadow-[0_0_10px_rgba(129,140,248,0.5)]",
-  },
-  viewed: {
-    label: "Movie Opened",
-    description: "Explored movie details, synopsis & credits",
-    icon: Eye,
-    color: "text-cyan-400",
-    badgeStyle: "bg-cyan-500/15 text-cyan-300 border-0",
-    dotStyle: "bg-cyan-400 ring-cyan-400/30 shadow-[0_0_10px_rgba(34,211,238,0.5)]",
-  },
-  favorited: {
-    label: "Added to Favorites",
-    description: "Highlighted among personal all-time favorites",
-    icon: Heart,
-    color: "text-rose-400",
-    badgeStyle: "bg-rose-500/15 text-rose-300 border-0",
-    dotStyle: "bg-rose-400 ring-rose-400/30 shadow-[0_0_10px_rgba(244,63,94,0.5)]",
-  },
-  rated: {
-    label: "Rated Film",
-    description: "Logged a personal score out of 10",
-    icon: Star,
-    color: "text-amber-400",
-    badgeStyle: "bg-amber-500/15 text-amber-300 border-0",
-    dotStyle: "bg-amber-400 ring-amber-400/30 shadow-[0_0_10px_rgba(251,191,36,0.5)]",
-  },
-  reviewed: {
-    label: "Wrote Screening Notes",
-    description: "Captured personal review reflections",
-    icon: MessageSquare,
-    color: "text-primary",
-    badgeStyle: "bg-primary/15 text-primary border-0",
-    dotStyle: "bg-primary ring-primary/30 shadow-[0_0_10px_var(--primary)]",
-  },
-  collected: {
-    label: "Added to Collection",
-    description: "Curated into a themed personal shelf",
-    icon: FolderHeart,
-    color: "text-purple-400",
-    badgeStyle: "bg-purple-500/15 text-purple-300 border-0",
-    dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
-  },
-  created_collection: {
-    label: "Created Collection",
-    description: "Opened a new custom film shelf",
-    icon: FolderHeart,
-    color: "text-purple-400",
-    badgeStyle: "bg-purple-500/15 text-purple-300 border-0",
-    dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
-  },
-  collection_created: {
-    label: "Created Collection",
-    description: "Opened a new custom film shelf",
-    icon: FolderHeart,
-    color: "text-purple-400",
-    badgeStyle: "bg-purple-500/15 text-purple-300 border-0",
-    dotStyle: "bg-purple-400 ring-purple-400/30 shadow-[0_0_10px_rgba(192,132,252,0.5)]",
-  },
-  imported: {
-    label: "Imported Archive",
-    description: "Synchronized historical film log",
-    icon: Link2,
-    color: "text-sky-400",
-    badgeStyle: "bg-sky-500/15 text-sky-300 border-0",
-    dotStyle: "bg-sky-400 ring-sky-400/30 shadow-[0_0_10px_rgba(56,189,248,0.5)]",
-  },
-};
-
-/**
- * Format day-by-day headings: "Today", "Yesterday", or "24 October 2026"
- */
-function formatTimelineDayHeading(dateKey: string): string {
-  if (!dateKey || dateKey === "unknown") return "Earlier Timeline";
-
-  const todayStr = new Date().toISOString().split("T")[0];
-  const yesterdayDate = new Date();
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterdayStr = yesterdayDate.toISOString().split("T")[0];
-
-  if (dateKey === todayStr) return "Today";
-  if (dateKey === yesterdayStr) return "Yesterday";
-
+function parseDayParts(dateKey: string): { day: string; weekday: string; monthKey: string; monthLabel: string } {
   const parts = dateKey.split("-").map(Number);
   if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
+      return {
+        day: String(parts[2]).padStart(2, "0"),
+        weekday: d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase(),
+        monthKey: `${parts[0]}-${String(parts[1]).padStart(2, "0")}`,
+        monthLabel: d.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+      };
     }
   }
-
-  return dateKey;
+  return {
+    day: "—",
+    weekday: "",
+    monthKey: "earlier",
+    monthLabel: "Earlier Entries",
+  };
 }
 
-/**
- * Format time of event (e.g. "10:45 AM") if timestamp is not a midnight/fallback date
- */
 function formatEventTime(isoString: string): string | null {
   if (!isoString) return null;
-  if (isoString.endsWith("T12:00:00Z") || isoString.endsWith("T00:00:00Z")) {
-    return null; // Date-only import, omit artificial time
-  }
+  if (isoString.endsWith("T12:00:00Z") || isoString.endsWith("T00:00:00Z")) return null;
   try {
     const d = new Date(isoString);
     if (isNaN(d.getTime())) return null;
@@ -197,6 +91,11 @@ function formatEventTime(isoString: string): string | null {
   }
 }
 
+/**
+ * Editorial Month-Grouped Movie Diary Ledger
+ * Clean Letterboxd-inspired calendar rows: Day numeral | Compact Poster | Title & Year |
+ * Actual Rating / Heart / Review Excerpt | Event Badge — zero bloated KPI cards or boilerplate text.
+ */
 export function TimelineSection({
   movies,
   activities,
@@ -217,18 +116,15 @@ export function TimelineSection({
     return map;
   }, [movies]);
 
-  // Consolidate all real journey & diary events using stored timestamps
   const consolidatedEvents = React.useMemo(() => {
     const events: TimelineEvent[] = [];
     const seen = new Set<string>();
 
-    // 1. Explicit activities from library store
     activities.forEach((act) => {
       const movieId = act.tmdb_id;
       const matched = movieId ? movieMap.get(movieId) : undefined;
       const dateKey = act.occurred_at ? act.occurred_at.split("T")[0] : "";
       const dedupKey = `${act.type}-${movieId || act.title}-${dateKey}`;
-
       if (!seen.has(dedupKey)) {
         seen.add(dedupKey);
         events.push({
@@ -239,21 +135,24 @@ export function TimelineSection({
           poster_path: act.poster_path || matched?.poster_path,
           release_date: matched?.release_date,
           occurred_at: act.occurred_at || "",
-          rating: act.rating,
-          review: act.review,
-          movie: matched || (movieId ? { id: movieId, tmdb_id: movieId, title: act.title, poster_path: act.poster_path } : undefined),
+          rating: act.rating ?? matched?.rating,
+          review: act.review ?? matched?.review,
+          is_favorite: Boolean(matched?.is_favorite),
+          movie:
+            matched ||
+            (movieId
+              ? { id: movieId, tmdb_id: movieId, title: act.title, poster_path: act.poster_path }
+              : undefined),
         });
       }
     });
 
-    // 2. Movie Vault records (Preserve original stored dates for saved and watched films)
     movies.forEach((m) => {
       const mId = m.tmdb_id || m.id;
       if (!mId) return;
 
-      // Watched Journey Events
       if (m.status === "watched" && m.watched_date) {
-        const dateKey = m.watched_date;
+        const dateKey = m.watched_date.slice(0, 10);
         const dedupKey = `watched-${mId}-${dateKey}`;
         if (!seen.has(dedupKey)) {
           seen.add(dedupKey);
@@ -265,14 +164,16 @@ export function TimelineSection({
             poster_path: m.poster_path,
             release_date: m.release_date,
             occurred_at: m.watched_at || `${dateKey}T12:00:00Z`,
+            rating: m.rating,
+            review: m.review,
+            is_favorite: Boolean(m.is_favorite),
             movie: m,
           });
         }
       }
 
-      // Added to Watchlist Journey Events (Original created date)
       if (m.created_date) {
-        const dateKey = m.created_date.split("T")[0];
+        const dateKey = m.created_date.slice(0, 10);
         const dedupKey = `added-${mId}-${dateKey}`;
         if (!seen.has(dedupKey)) {
           seen.add(dedupKey);
@@ -284,13 +185,14 @@ export function TimelineSection({
             poster_path: m.poster_path,
             release_date: m.release_date,
             occurred_at: m.created_date,
+            rating: m.rating,
+            is_favorite: Boolean(m.is_favorite),
             movie: m,
           });
         }
       }
     });
 
-    // 3. Chronological Sort: strictly newest first with original timestamps
     const toEpoch = (iso: string) => {
       const t = Date.parse(iso);
       return Number.isFinite(t) ? t : 0;
@@ -299,68 +201,56 @@ export function TimelineSection({
     return events;
   }, [activities, movies, movieMap]);
 
-  // Extract valid years for selector
   const availableYears = React.useMemo(() => {
     const years = new Set<string>();
     consolidatedEvents.forEach((ev) => {
-      const y = (ev.occurred_at || "").slice(0, 4);
-      if (y && !isNaN(Number(y)) && y.length === 4) years.add(y);
+      const yr = ev.occurred_at?.slice(0, 4);
+      if (yr && /^\d{4}$/.test(yr)) years.add(yr);
     });
     return Array.from(years).sort((a, b) => b.localeCompare(a));
   }, [consolidatedEvents]);
 
-  // Apply filters (Event Type & Year)
   const filteredEvents = React.useMemo(() => {
     return consolidatedEvents.filter((ev) => {
       if (filterType !== "all" && ev.type !== filterType) return false;
-      if (selectedYear !== "all" && !(ev.occurred_at || "").startsWith(selectedYear)) return false;
+      if (selectedYear !== "all" && ev.occurred_at?.slice(0, 4) !== selectedYear) return false;
       return true;
     });
   }, [consolidatedEvents, filterType, selectedYear]);
 
-  // Group by Day (Day-by-Day format)
-  const groupedByDate = React.useMemo(() => {
-    const groups: { dateKey: string; dateHeading: string; events: TimelineEvent[] }[] = [];
-    const map = new Map<string, TimelineEvent[]>();
-
-    filteredEvents.forEach((ev) => {
-      const dateKey = ev.occurred_at ? ev.occurred_at.split("T")[0] : "unknown";
-      if (!map.has(dateKey)) {
-        map.set(dateKey, []);
-        groups.push({
-          dateKey,
-          dateHeading: formatTimelineDayHeading(dateKey),
-          events: map.get(dateKey)!,
-        });
+  const groupedByMonth = React.useMemo(() => {
+    const map = new Map<
+      string,
+      { monthKey: string; monthLabel: string; entries: (TimelineEvent & { day: string; weekday: string })[] }
+    >();
+    for (const ev of filteredEvents) {
+      const dateKey = ev.occurred_at ? ev.occurred_at.split("T")[0] : "";
+      const { day, weekday, monthKey, monthLabel } = parseDayParts(dateKey);
+      let bucket = map.get(monthKey);
+      if (!bucket) {
+        bucket = { monthKey, monthLabel, entries: [] };
+        map.set(monthKey, bucket);
       }
-      map.get(dateKey)!.push(ev);
-    });
-
-    return groups;
+      bucket.entries.push({ ...ev, day, weekday });
+    }
+    return Array.from(map.values());
   }, [filteredEvents]);
 
-  // Journey Statistics (computed strictly from verified runtime metadata)
-  const journeyStats = React.useMemo(() => {
-    const watchedList = movies.filter((m) => m.status === "watched");
-    const totalScreenings = watchedList.length;
-    const totalMinutes = watchedList.reduce(
-      (acc, m) => acc + (typeof m.runtime === "number" && m.runtime > 0 ? m.runtime : 0),
-      0
-    );
-    const watchlistQueue = movies.filter(
-      (m) => m.status === "want" || m.status === "watching" || !m.status
-    ).length;
-
+  const stats = React.useMemo(() => {
+    const watched = movies.filter((m) => m.status === "watched");
+    const totalMinutes = watched.reduce((sum, m) => sum + (Number(m.runtime) || 0), 0);
+    const activeDays = new Set(
+      consolidatedEvents.map((ev) => ev.occurred_at?.slice(0, 10)).filter(Boolean)
+    ).size;
     return {
-      screenings: totalScreenings,
-      watchTimeLabel: formatWatchDuration(totalMinutes > 0 ? totalMinutes : null) || "—",
-      watchlistQueue,
-      activeDays: groupedByDate.length,
+      screenings: watched.length,
+      watchTimeLabel: formatWatchDuration(totalMinutes > 0 ? totalMinutes : null),
+      activeDays,
     };
-  }, [movies, groupedByDate]);
+  }, [movies, consolidatedEvents]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {showInsights && (
         <MemoryInsights
           movies={movies}
@@ -370,71 +260,11 @@ export function TimelineSection({
         />
       )}
 
-      {/* 4-Card Personal Cinema Journey Statistics Ribbon (Borderless Tonal) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              {journeyStats.screenings === 1 ? "Screening Logged" : "Screenings Logged"}
-            </span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-          </div>
-          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
-            {journeyStats.screenings}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {journeyStats.screenings === 1 ? "completed screening" : "completed screenings"}
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Watch Time Screened
-            </span>
-            <Clock className="w-3.5 h-3.5 text-primary" />
-          </div>
-          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
-            {journeyStats.watchTimeLabel}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {journeyStats.watchTimeLabel === "—" ? "add runtime metadata" : "total runtime screened"}
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Queue in Watchlist
-            </span>
-            <Bookmark className="w-3.5 h-3.5 text-indigo-400" />
-          </div>
-          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
-            {journeyStats.watchlistQueue}
-          </p>
-          <p className="text-[11px] text-muted-foreground">awaiting discovery</p>
-        </div>
-
-        <div className="p-4 rounded-2xl border-0 bg-card cinema-surface-soft space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Journey Days
-            </span>
-            <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
-          </div>
-          <p className="text-xl sm:text-2xl font-heading font-bold text-foreground tabular-nums">
-            {journeyStats.activeDays}
-          </p>
-          <p className="text-[11px] text-muted-foreground">days on cinema chronicle</p>
-        </div>
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="p-3 sm:p-4 rounded-2xl border-0 bg-card cinema-surface-soft flex flex-wrap items-center justify-between gap-3">
-        {/* Type Filter Pills */}
+      {/* Minimal Single-Row Summary & Filter Toolbar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl bg-card/85 glass-rim px-4 sm:px-5 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: "all", label: "All Events" },
+            { id: "all", label: "All" },
             { id: "watched", label: "Watched", icon: CheckCircle2 },
             { id: "added", label: "Watchlist", icon: Bookmark },
             { id: "favorited", label: "Favorites", icon: Heart },
@@ -442,18 +272,20 @@ export function TimelineSection({
             { id: "reviewed", label: "Reviews", icon: MessageSquare },
             { id: "viewed", label: "Viewed", icon: Eye },
           ].map((tab) => {
-            const isCur = filterType === tab.id;
+            const active = filterType === tab.id;
             const TabIcon = tab.icon;
             return (
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setFilterType(tab.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
-                  isCur
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/70"
-                }`}
+                className={cn(
+                  "h-8 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer",
+                  active
+                    ? "bg-primary text-primary-foreground font-semibold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-elevated"
+                )}
               >
                 {TabIcon && <TabIcon className="w-3 h-3" />}
                 <span>{tab.label}</span>
@@ -462,188 +294,214 @@ export function TimelineSection({
           })}
         </div>
 
-        {/* Year Selector */}
-        {availableYears.length > 0 && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Calendar className="w-3.5 h-3.5 text-primary" />
-            <span>Year:</span>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              aria-label="Filter timeline by year"
-              className="h-8 px-3 py-0 leading-8 rounded-full bg-elevated border-0 text-xs text-foreground align-middle focus:outline-none focus:ring-2 focus:ring-primary/35 cursor-pointer"
-            >
-              <option value="all">All Years</option>
-              {availableYears.map((yr) => (
-                <option key={yr} value={yr}>
-                  {yr}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground tabular-nums">
+          <span>
+            <strong className="text-foreground font-semibold">{stats.screenings}</strong>{" "}
+            {stats.screenings === 1 ? "film" : "films"} logged
+          </span>
+          {stats.watchTimeLabel && (
+            <span>
+              <strong className="text-foreground font-semibold">{stats.watchTimeLabel}</strong>{" "}
+              watched
+            </span>
+          )}
+          {stats.activeDays > 0 && (
+            <span>
+              <strong className="text-foreground font-semibold">{stats.activeDays}</strong>{" "}
+              {stats.activeDays === 1 ? "day" : "days"}
+            </span>
+          )}
+          {availableYears.length > 0 && (
+            <div className="inline-flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-primary" />
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                aria-label="Filter diary by year"
+                className="h-8 px-2.5 rounded-full bg-elevated border-0 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+              >
+                <option value="all">All Years</option>
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Timeline Stream: Day-by-Day Journey Spine */}
-      {groupedByDate.length === 0 ? (
-        <div className="py-16 text-center rounded-3xl border-0 bg-card cinema-surface-soft p-8 space-y-4">
-          <span className="w-14 h-14 rounded-2xl bg-primary/15 border-0 grid place-items-center text-primary mx-auto">
-            <Film className="w-7 h-7" />
+      {/* Empty State */}
+      {groupedByMonth.length === 0 ? (
+        <div className="py-14 px-6 text-center rounded-2xl bg-card/85 glass-rim space-y-4">
+          <span className="w-12 h-12 rounded-full bg-primary/15 text-primary grid place-items-center mx-auto">
+            <Film className="w-6 h-6" />
           </span>
-          <div className="space-y-1.5 max-w-md mx-auto">
+          <div className="space-y-1 max-w-md mx-auto">
             <h3 className="font-heading text-lg font-bold text-foreground">
               {filterType !== "all" || selectedYear !== "all"
-                ? "No matching cinema journey events"
-                : "Your Personal Cinema Journey is Empty"}
+                ? "No diary entries match this filter"
+                : "Your Movie Diary is Empty"}
             </h3>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               {filterType !== "all" || selectedYear !== "all"
-                ? "Try adjusting your journey filters or selected year."
-                : "Save films to your watchlist, log completed screenings, or open movie details to build your day-by-day cinema chronicle."}
+                ? "Switch back to All or choose another year to see your logged films."
+                : "Log watched films, rate titles, or import your Letterboxd history to build a clean month-by-month diary."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={onNavigateToImport}
-              className="px-5 py-2 rounded-full bg-primary text-primary-foreground font-semibold text-xs inline-flex items-center gap-2 hover:brightness-110 transition shadow-sm cursor-pointer"
+              className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition cursor-pointer"
             >
-              <Upload className="w-4 h-4 stroke-[2.25]" />
-              <span>Import Letterboxd History</span>
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import History</span>
             </button>
             <Link
               href="/discover"
-              className="px-5 py-2 rounded-full bg-elevated hover:bg-accent text-foreground font-semibold text-xs inline-flex items-center gap-2 transition"
+              className="h-9 px-4 rounded-full bg-elevated hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition"
             >
-              <Film className="w-4 h-4" />
-              <span>Browse Discover</span>
+              <span>Explore Movies</span>
             </Link>
           </div>
         </div>
       ) : (
-        <div className="relative pl-6 sm:pl-8">
-          {/* Continuous Vertical Timeline Track */}
-          <div className="absolute left-2.5 sm:left-3 top-3 bottom-3 w-px bg-gradient-to-b from-primary/50 via-border to-transparent" />
-
-          <div className="space-y-8">
-            {groupedByDate.map((group) => (
-              <div key={group.dateKey} className="space-y-3.5">
-                {/* Day-by-Day Heading ("Today", "Yesterday", or "24 October 2026") */}
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-primary" />
-                  <h3 className="text-xs sm:text-sm font-heading font-bold tracking-wider uppercase text-foreground font-mono">
-                    {group.dateHeading}
+        /* Month-Grouped Letterboxd-Style Diary Ledger */
+        <div className="space-y-7">
+          {groupedByMonth.map((group) => (
+            <section key={group.monthKey} aria-label={group.monthLabel} className="space-y-2.5">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-2.5">
+                  <span className="section-accent-bar" aria-hidden="true" />
+                  <h3 className="font-heading text-sm sm:text-base font-bold tracking-[-0.01em] text-foreground">
+                    {group.monthLabel}
                   </h3>
-                  <span className="text-[11px] text-muted-foreground font-mono">
-                    ({group.events.length} {group.events.length === 1 ? "event" : "events"})
-                  </span>
                 </div>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {group.entries.length} {group.entries.length === 1 ? "entry" : "entries"}
+                </span>
+              </div>
 
-                {/* Day's Movie Journey Entries */}
-                <div className="space-y-3">
-                  {group.events.map((event) => {
-                    const cfg = JOURNEY_CONFIG[event.type] || DEFAULT_JOURNEY_STYLE;
-                    const Icon = cfg.icon;
-                    const posterUrl = getTmdbImageUrl(event.poster_path, "w342");
-                    const timeLabel = formatEventTime(event.occurred_at);
-                    const releaseYear = formatYear(event.release_date || event.movie?.release_date);
-                    const movieTarget = event.movie || ({ id: event.tmdb_id, tmdb_id: event.tmdb_id, title: event.title, poster_path: event.poster_path } as Movie);
-                    const handleOpenThisMovie = () => {
-                      if (movieTarget.tmdb_id || movieTarget.id) {
-                        onOpenDetail(movieTarget);
-                      }
-                    };
+              <div className="rounded-2xl bg-card/85 glass-rim divide-y divide-border/50 overflow-hidden">
+                {group.entries.map((ev) => {
+                  const badge = EVENT_BADGE[ev.type] || {
+                    label: "Logged",
+                    className: "bg-secondary text-foreground",
+                  };
+                  const posterUrl = getTmdbImageUrl(ev.poster_path, "w185");
+                  const releaseYear = formatYear(ev.release_date || ev.movie?.release_date);
+                  const timeLabel = formatEventTime(ev.occurred_at);
+                  const target: Movie =
+                    ev.movie ||
+                    ({
+                      id: ev.tmdb_id || 0,
+                      tmdb_id: ev.tmdb_id || 0,
+                      title: ev.title,
+                      poster_path: ev.poster_path,
+                    } as Movie);
 
-                    return (
-                      <div
-                        key={event.id}
-                        className="relative flex items-center gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl border-0 bg-card cinema-surface-soft hover:bg-muted/50 transition-all group"
-                      >
-                        {/* Dot on the spine */}
-                        <span
-                          className={`absolute -left-[20px] sm:-left-[26px] w-2.5 h-2.5 rounded-full ring-4 ring-background ${cfg.dotStyle}`}
-                        />
+                  return (
+                    <div
+                      key={ev.id}
+                      onClick={() => (target.tmdb_id || target.id) && onOpenDetail(target)}
+                      className="flex items-start sm:items-center gap-3 sm:gap-4 px-3.5 sm:px-5 py-3 hover:bg-elevated/60 transition-colors cursor-pointer group"
+                    >
+                      {/* Calendar Day Column */}
+                      <div className="w-9 shrink-0 text-center pt-1 sm:pt-0 select-none">
+                        <div className="font-heading text-base sm:text-lg font-bold leading-none text-foreground tabular-nums">
+                          {ev.day}
+                        </div>
+                        {ev.weekday && (
+                          <div className="text-[9px] font-semibold tracking-wider text-muted-foreground mt-0.5">
+                            {ev.weekday}
+                          </div>
+                        )}
+                      </div>
 
-                        {/* Prominent Movie Poster */}
-                        <div
-                          className="relative w-16 h-24 sm:w-20 sm:h-28 rounded-xl overflow-hidden bg-elevated shrink-0 border-0 group-hover:scale-[1.03] transition-transform cursor-pointer shadow-md select-none"
-                          onClick={handleOpenThisMovie}
-                          title={`View details for ${event.title}`}
-                        >
-                          {posterUrl ? (
-                            <Image
-                              src={posterUrl}
-                              alt={event.title}
-                              fill
-                              sizes="96px"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full grid place-items-center bg-elevated text-muted-foreground p-2 text-center">
-                              <Film className="w-6 h-6 mb-1 opacity-30" />
-                              <span className="text-[9px] line-clamp-2">{event.title}</span>
-                            </div>
+                      {/* Compact 2:3 Poster Thumbnail */}
+                      <div className="w-10 h-[60px] sm:w-11 sm:h-[66px] rounded-lg overflow-hidden bg-elevated shrink-0 ring-1 ring-white/[0.06]">
+                        {posterUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={posterUrl}
+                            alt={ev.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full grid place-items-center text-muted-foreground/50">
+                            <Film className="w-4 h-4" />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Title, Year & Optional Real User Review Snippet */}
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="font-heading text-sm sm:text-[15px] font-semibold text-foreground group-hover:text-primary transition-colors truncate max-w-full">
+                            {ev.title}
+                          </span>
+                          {releaseYear && releaseYear !== "--" && (
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              {releaseYear}
+                            </span>
                           )}
                         </div>
 
-                        {/* Movie & Journey Event Information */}
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          {/* Event Badge & Time */}
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${cfg.badgeStyle}`}
-                            >
-                              <Icon className="w-3 h-3" />
-                              <span>{cfg.label}</span>
-                            </span>
-
-                            {timeLabel && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
-                                <Clock className="w-3 h-3" />
-                                <span>{timeLabel}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Movie Title & Release Year */}
-                          <div className="flex flex-wrap items-baseline gap-2">
-                            <h4
-                              className="font-heading text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition cursor-pointer"
-                              onClick={handleOpenThisMovie}
-                            >
-                              {event.title}
-                            </h4>
-                            {releaseYear && releaseYear !== "--" && (
-                              <span className="text-xs text-muted-foreground font-mono">
-                                ({releaseYear})
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Journey Event Description */}
-                          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-1">
-                            {cfg.description}
+                        {ev.review && ev.review.trim().length > 0 && (
+                          <p className="text-xs text-muted-foreground italic line-clamp-1">
+                            &ldquo;{ev.review.trim()}&rdquo;
                           </p>
+                        )}
 
-                          {/* Interactive Detail Link */}
-                          {(movieTarget.tmdb_id || movieTarget.id) && (
-                            <button
-                              type="button"
-                              onClick={handleOpenThisMovie}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline pt-0.5 cursor-pointer"
-                            >
-                              <span>View Movie Details</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </button>
+                        <div className="flex flex-wrap items-center gap-2 sm:hidden pt-0.5">
+                          <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", badge.className)}>
+                            {badge.label}
+                          </span>
+                          {typeof ev.rating === "number" && ev.rating > 0 && (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FFD60A] tabular-nums">
+                              <Star className="w-3 h-3 fill-[#FFD60A]" />
+                              {(ev.rating / 2).toFixed(1)}
+                            </span>
+                          )}
+                          {ev.is_favorite && (
+                            <Heart className="w-3 h-3 text-rose-400 fill-rose-400" aria-label="Favorite" />
                           )}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+
+                      {/* Desktop Right Metadata Columns */}
+                      <div className="hidden sm:flex items-center gap-3 shrink-0">
+                        {typeof ev.rating === "number" && ev.rating > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-[#FFD60A] text-xs font-semibold tabular-nums">
+                            <Star className="w-3 h-3 fill-[#FFD60A]" />
+                            {(ev.rating / 2).toFixed(1)}
+                          </span>
+                        )}
+
+                        {ev.is_favorite && (
+                          <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" aria-label="Favorite" />
+                        )}
+
+                        <span className={cn("px-2.5 py-0.5 rounded-full text-[11px] font-semibold", badge.className)}>
+                          {badge.label}
+                        </span>
+
+                        {timeLabel && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums w-16 justify-end">
+                            <Clock className="w-3 h-3 opacity-70" />
+                            {timeLabel}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-          </div>
+            </section>
+          ))}
         </div>
       )}
     </div>

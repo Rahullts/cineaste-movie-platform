@@ -46,8 +46,8 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
           isScrolled
-            ? "bg-[#141923]/88 backdrop-blur-xl border-b border-white/[0.12] text-[#FAF8F5]"
-            : "bg-gradient-to-b from-[#141923]/72 via-[#141923]/28 to-transparent border-b border-transparent text-[#FAF8F5]"
+            ? "bg-[#141923]/90 backdrop-blur-xl border-b border-white/[0.12] text-[#FAF8F5]"
+            : "bg-gradient-to-b from-[#141923]/75 via-[#141923]/30 to-transparent border-b border-transparent text-[#FAF8F5]"
         }`}
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
