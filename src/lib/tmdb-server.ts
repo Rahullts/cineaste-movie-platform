@@ -327,8 +327,117 @@ export async function fetchMovieCredits(movieId: number): Promise<UpstreamResult
 /**
  * Fetches full movie dossier + canonical normalized credits (`GET /movie/{id}` + `GET /movie/{id}/credits`).
  */
+function normalizeMatchTitle(raw?: string): string {
+  return String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function pickBestTmdbLogoPath(
+  logos: any[] | undefined,
+  originalLanguage?: string | null
+): string | null {
+  if (!Array.isArray(logos) || logos.length === 0) return null;
+  const preferredLangs = ["en"];
+  if (originalLanguage && originalLanguage !== "en") {
+    preferredLangs.push(originalLanguage);
+  }
+
+  const scoreLogo = (l: any): number => {
+    const lang = l?.iso_639_1 || null;
+    let score = 0;
+    if (lang === "en") score += 100;
+    else if (originalLanguage && lang === originalLanguage) score += 70;
+    else if (lang === null) score += 45;
+    else return -1;
+
+    const aspect = Number(l?.aspect_ratio || 0);
+    if (aspect >= 1.4 && aspect <= 6.5) score += 15;
+    else if (aspect > 1) score += 5;
+
+    if (String(l?.file_path || "").toLowerCase().endsWith(".png")) score += 10;
+    score += Math.min(20, Number(l?.vote_average || 0) * 2);
+    score += Math.min(10, Math.log10(Math.max(1, Number(l?.vote_count || 0))) * 4);
+    return score;
+  };
+
+  const ranked = logos
+    .filter((l) => Boolean(l?.file_path))
+    .map((l) => ({ logo: l, score: scoreLogo(l) }))
+    .filter((item) => item.score >= 0)
+    .sort((a, b) => b.score - a.score);
+
+  return ranked[0]?.logo?.file_path || null;
+}
+
+/**
+ * Resolves a verified public transparent PNG movie title logo when official TMDB
+ * `images.logos` is unavailable (e.g. Base44 proxy fallback without direct TMDB keys).
+ * Strictly validates exact normalized title + release year (±1) + image content type.
+ */
+async function resolvePublicMovieLogoUrl(opts: {
+  tmdbId: number;
+  title?: string | null;
+  releaseDate?: string | null;
+  imdbId?: string | null;
+}): Promise<string | null> {
+  const cacheKey = `v1:movie:logo:${opts.tmdbId}`;
+  const cached = getTmdbCache<{ url: string | null }>(cacheKey);
+  if (cached) return cached.url;
+
+  try {
+    let imdbId = opts.imdbId && /^tt\d+$/.test(opts.imdbId) ? opts.imdbId : null;
+
+    if (!imdbId && opts.title) {
+      const targetTitle = normalizeMatchTitle(opts.title);
+      const targetYear = opts.releaseDate ? Number(String(opts.releaseDate).slice(0, 4)) : 0;
+
+      const searchRes = await fetch(
+        `https://v3-cinemeta.strem.io/catalog/movie/top/search=${encodeURIComponent(opts.title)}.json`,
+        { signal: AbortSignal.timeout(3000) }
+      );
+      if (searchRes.ok) {
+        const json = await searchRes.json();
+        const metas = Array.isArray(json?.metas) ? json.metas : [];
+        const match = metas.find((m: any) => {
+          if (!m?.id || !/^tt\d+$/.test(String(m.id))) return false;
+          if (normalizeMatchTitle(m.name) !== targetTitle) return false;
+          const metaYear = m.releaseInfo ? Number(String(m.releaseInfo).slice(0, 4)) : 0;
+          if (targetYear > 1880 && metaYear > 1880 && Math.abs(metaYear - targetYear) > 1) {
+            return false;
+          }
+          return true;
+        });
+        if (match?.id) imdbId = String(match.id);
+      }
+    }
+
+    if (!imdbId) {
+      setTmdbCache(cacheKey, { url: null });
+      return null;
+    }
+
+    const candidateUrl = `https://images.metahub.space/logo/medium/${imdbId}/img`;
+    const headRes = await fetch(candidateUrl, {
+      method: "HEAD",
+      signal: AbortSignal.timeout(2500),
+    });
+    const contentType = headRes.headers.get("content-type") || "";
+    const contentLen = Number(headRes.headers.get("content-length") || 0);
+    const valid = headRes.ok && contentType.startsWith("image/") && contentLen !== 0;
+
+    const resolvedUrl = valid ? candidateUrl : null;
+    setTmdbCache(cacheKey, { url: resolvedUrl });
+    return resolvedUrl;
+  } catch {
+    setTmdbCache(cacheKey, { url: null });
+    return null;
+  }
+}
+
 export async function fetchMovieDetailsWithCredits(movieId: number): Promise<UpstreamResult<any>> {
-  const cacheKey = `v2:movie:details:${movieId}`;
+  const cacheKey = `v3:movie:details:${movieId}`;
   const cached = getTmdbCache<any>(cacheKey);
   if (cached && Number(cached.tmdb_id || cached.id) === movieId) {
     return { ok: true, status: 200, data: cached };
@@ -339,7 +448,8 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
     const [movieRes, creditsRes] = await Promise.all([
       fetchOfficialTmdb<any>(`/movie/${movieId}`, {
         language: "en-US",
-        append_to_response: "videos,release_dates,recommendations,similar,watch/providers",
+        append_to_response: "videos,release_dates,recommendations,similar,watch/providers,images",
+        include_image_language: "en,null",
       }),
       fetchMovieCredits(movieId),
     ]);
@@ -372,6 +482,16 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         };
       }
 
+      const logoPath = pickBestTmdbLogoPath(m.images?.logos, m.original_language);
+      const logoUrl = logoPath
+        ? `https://image.tmdb.org/t/p/w500${logoPath}`
+        : await resolvePublicMovieLogoUrl({
+            tmdbId: movieId,
+            title: m.title,
+            releaseDate: m.release_date,
+            imdbId: m.imdb_id || null,
+          });
+
       const bundle = creditsRes.ok && creditsRes.data
         ? creditsRes.data
         : buildMovieCreditsBundle(movieId, [], [], "tmdb_v3_credits");
@@ -379,12 +499,15 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
       const normalized = {
         id: movieId,
         tmdb_id: movieId,
+        imdb_id: m.imdb_id || null,
         title: m.title,
         original_title: m.original_title,
         tagline: m.tagline || "",
         overview: m.overview || "",
         poster_path: m.poster_path || null,
         backdrop_path: m.backdrop_path || null,
+        logo_path: logoPath,
+        logo_url: logoUrl,
         release_date: m.release_date || "",
         runtime: m.runtime || 0,
         genres: Array.isArray(m.genres) ? m.genres : [],
@@ -435,10 +558,21 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
   const bundle = buildMovieCreditsBundle(movieId, b44.data.cast, b44.data.crew, "base44_details_credits");
   setTmdbCache(`v2:movie:credits:${movieId}`, bundle);
 
+  const fallbackLogoUrl =
+    b44.data.logo_url ||
+    (await resolvePublicMovieLogoUrl({
+      tmdbId: movieId,
+      title: b44.data.title,
+      releaseDate: b44.data.release_date,
+      imdbId: b44.data.imdb_id || null,
+    }));
+
   const normalized = {
     ...b44.data,
     id: movieId,
     tmdb_id: movieId,
+    logo_path: b44.data.logo_path || null,
+    logo_url: fallbackLogoUrl,
     cast: bundle.cast,
     crew: bundle.crew,
     categorizedCrew: bundle.categorizedCrew,

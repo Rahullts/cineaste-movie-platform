@@ -13,6 +13,7 @@ import {
   Loader2,
   Play,
   Share2,
+  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -20,6 +21,7 @@ import {
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { useUser } from "@/lib/user-context";
+import { useTheme } from "@/lib/theme-context";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -68,6 +70,8 @@ export function MovieEditorialHero({
   onOpenTrailer,
 }: MovieEditorialHeroProps) {
   const { user } = useUser();
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
 
   const backdropUrl = movie?.backdrop_path
     ? getTmdbImageUrl(movie.backdrop_path, "w1280")
@@ -79,7 +83,13 @@ export function MovieEditorialHero({
     ? getTmdbImageUrl(movie.poster_path, "w500")
     : null;
 
+  const titleLogoPrimary = movie?.logo_path
+    ? getTmdbImageUrl(movie.logo_path, "w500")
+    : movie?.logo_url || null;
+
   const [backdropSrc, setBackdropSrc] = React.useState<string | null>(backdropUrl);
+  const [logoSrc, setLogoSrc] = React.useState<string | null>(titleLogoPrimary);
+  const [logoFailed, setLogoFailed] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(true);
   const [isTeaserReady, setIsTeaserReady] = React.useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
@@ -89,6 +99,11 @@ export function MovieEditorialHero({
   React.useEffect(() => {
     setBackdropSrc(backdropUrl);
   }, [backdropUrl]);
+
+  React.useEffect(() => {
+    setLogoSrc(titleLogoPrimary);
+    setLogoFailed(false);
+  }, [titleLogoPrimary, movie?.tmdb_id, movie?.id]);
 
   React.useEffect(() => {
     setIsTeaserReady(false);
@@ -283,10 +298,45 @@ export function MovieEditorialHero({
           )}
 
           <div className="flex-1 min-w-0 max-w-3xl space-y-4">
-            <div className="space-y-2">
-              <h1 className="font-heading text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-[-0.03em] leading-[1.03] text-foreground drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)]">
-                {movie.title}
-              </h1>
+            <div className="space-y-2.5">
+              {logoSrc && !logoFailed ? (
+                <>
+                  <h1 className="sr-only">{movie.title}</h1>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    data-testid="hero-title-logo"
+                    src={logoSrc}
+                    alt={movie.title}
+                    loading="eager"
+                    fetchPriority="high"
+                    onError={() => {
+                      if (
+                        movie?.logo_url &&
+                        logoSrc !== movie.logo_url
+                      ) {
+                        setLogoSrc(movie.logo_url);
+                      } else if (
+                        movie?.logo_path &&
+                        !logoSrc.startsWith("https://image.tmdb.org/")
+                      ) {
+                        setLogoSrc(`https://image.tmdb.org/t/p/w500${movie.logo_path}`);
+                      } else {
+                        setLogoFailed(true);
+                      }
+                    }}
+                    className={cn(
+                      "max-h-24 sm:max-h-32 lg:max-h-36 max-w-[min(86vw,460px)] w-auto h-auto object-contain object-left select-none",
+                      isLight
+                        ? "drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]"
+                        : "drop-shadow-[0_6px_32px_rgba(0,0,0,0.95)]"
+                    )}
+                  />
+                </>
+              ) : (
+                <h1 className="font-heading text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-[-0.03em] leading-[1.03] text-foreground drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)]">
+                  {movie.title}
+                </h1>
+              )}
               {movie.original_title &&
                 movie.original_title.toLowerCase() !== movie.title?.toLowerCase() && (
                   <p className="text-xs sm:text-sm text-muted-foreground">
@@ -385,7 +435,7 @@ export function MovieEditorialHero({
             </div>
 
             {/* High-Contrast Action Row (Primeflix Visual Weight + Cineaste Tracking Actions) */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={pendingAction === "watchlist"}
@@ -393,7 +443,7 @@ export function MovieEditorialHero({
                 aria-pressed={isInWatchlist}
                 data-testid="detail-watchlist-btn"
                 className={cn(
-                  "h-11 sm:h-12 px-6 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-all cursor-pointer disabled:opacity-75 shadow-lg active:scale-[0.98]",
+                  "h-10 sm:h-12 px-4 sm:px-6 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer disabled:opacity-75 shadow-lg active:scale-[0.98] whitespace-nowrap",
                   isInWatchlist
                     ? "bg-primary text-primary-foreground"
                     : "bg-foreground text-background hover:opacity-90"
@@ -420,7 +470,7 @@ export function MovieEditorialHero({
                 onClick={onOpenTrailer}
                 data-testid="detail-trailer-btn"
                 className={cn(
-                  "h-11 sm:h-12 px-5 rounded-full backdrop-blur-xl glass-rim border-0 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer",
+                  "h-10 sm:h-12 px-3.5 sm:px-5 rounded-full backdrop-blur-xl glass-rim border-0 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap",
                   hasTrailer
                     ? "bg-foreground/12 text-foreground hover:bg-foreground/20"
                     : "bg-foreground/8 text-muted-foreground hover:text-foreground hover:bg-foreground/15"
@@ -438,7 +488,7 @@ export function MovieEditorialHero({
                 data-testid="detail-watched-btn"
                 title={isWatched ? "Watched" : "Mark as Watched"}
                 className={cn(
-                  "h-11 sm:h-12 px-4 rounded-full backdrop-blur-xl glass-rim border-0 text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-75",
+                  "h-10 w-10 sm:w-auto sm:h-12 sm:px-4 rounded-full backdrop-blur-xl glass-rim border-0 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-75 whitespace-nowrap",
                   isWatched
                     ? "bg-primary/20 text-primary font-semibold"
                     : "bg-foreground/12 text-foreground hover:bg-foreground/20"
@@ -467,7 +517,7 @@ export function MovieEditorialHero({
                 aria-pressed={isFavorite}
                 title={isFavorite ? "Favorited" : "Favorite"}
                 className={cn(
-                  "h-11 w-11 sm:h-12 sm:w-12 rounded-full backdrop-blur-xl glass-rim border-0 grid place-items-center transition-colors cursor-pointer disabled:opacity-75",
+                  "h-10 w-10 sm:h-12 sm:w-12 rounded-full backdrop-blur-xl glass-rim border-0 grid place-items-center transition-colors cursor-pointer disabled:opacity-75 shrink-0",
                   isFavorite
                     ? "bg-rose-500/20 text-rose-500"
                     : "bg-foreground/12 text-foreground/85 hover:text-foreground hover:bg-foreground/20"
@@ -487,16 +537,17 @@ export function MovieEditorialHero({
                 onClick={onOpenCollection}
                 aria-label="Add to Collection"
                 title="Add to Collection"
-                className="h-11 w-11 sm:h-12 sm:w-12 rounded-full backdrop-blur-xl glass-rim border-0 bg-foreground/12 text-foreground/85 hover:text-foreground hover:bg-foreground/20 grid place-items-center transition-colors cursor-pointer"
+                className="h-10 w-10 sm:h-12 sm:w-12 rounded-full backdrop-blur-xl glass-rim border-0 bg-foreground/12 text-foreground/85 hover:text-foreground hover:bg-foreground/20 grid place-items-center transition-colors cursor-pointer shrink-0"
               >
                 <FolderPlus className="w-4 h-4 stroke-[1.9]" />
               </button>
 
               <a
                 href="#similars"
-                className="hidden md:inline-flex items-center gap-1.5 h-12 px-4 rounded-full backdrop-blur-xl glass-rim bg-foreground/10 hover:bg-foreground/20 text-xs sm:text-sm font-medium text-foreground/85 hover:text-foreground transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 h-12 px-5 rounded-full backdrop-blur-xl glass-rim bg-foreground/10 hover:bg-foreground/20 text-xs sm:text-sm font-medium text-foreground/90 hover:text-foreground transition-colors"
               >
-                <span>Similar</span>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Similars</span>
               </a>
             </div>
           </div>

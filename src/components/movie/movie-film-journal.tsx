@@ -6,6 +6,9 @@ import {
   Bell,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
+  PenLine,
   RotateCcw,
   Star,
   ThumbsDown,
@@ -71,6 +74,12 @@ function formatJournalTimestamp(raw?: string | null): string | null {
   });
 }
 
+/**
+ * Compact Personal Rating & Notes Strip
+ * Replaces the heavy duplicate "Your Film Journal" box so Watchlist/Watched live
+ * unambiguously in the hero while rating, reviews, dates, reminders, and advanced
+ * statuses (Watching / Dropped) remain cleanly one click away.
+ */
 export function MovieFilmJournal({
   currentStatus,
   onStatusChange,
@@ -93,548 +102,391 @@ export function MovieFilmJournal({
 }: MovieFilmJournalProps) {
   const { user } = useUser();
   const ratingSystem = user?.settings?.rating_system || "stars5";
-  const [dragValue, setDragValue] = React.useState<number | null>(null);
+
+  const [isDrawerOpen, setIsDrawerOpen] = React.useState(false);
+  const [hoverScore, setHoverScore] = React.useState<number | null>(null);
   const [draftDate, setDraftDate] = React.useState<string>(watchedDate);
   const [draftRemindOn, setDraftRemindOn] = React.useState<string>(remindOn);
   const [screeningDateError, setScreeningDateError] = React.useState<string | null>(null);
   const [reminderDateError, setReminderDateError] = React.useState<string | null>(null);
-  const [blockedSaveMsg, setBlockedSaveMsg] = React.useState<string | null>(null);
-  const screeningInputRef = React.useRef<HTMLInputElement | null>(null);
-  const reminderInputRef = React.useRef<HTMLInputElement | null>(null);
-  const sliderCommitTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastCommittedRef = React.useRef<number>(personalRating);
-  const sliderValue = dragValue ?? personalRating;
-  const todayIso = getTodayIsoLocal();
-  const formattedUpdated = formatJournalTimestamp(savedTimestamp);
 
   React.useEffect(() => {
     setDraftDate(watchedDate);
-    setScreeningDateError(null);
-    setBlockedSaveMsg(null);
   }, [watchedDate]);
 
   React.useEffect(() => {
     setDraftRemindOn(remindOn);
-    setReminderDateError(null);
   }, [remindOn]);
 
-  React.useEffect(() => {
-    lastCommittedRef.current = personalRating;
-    setDragValue(null);
-  }, [personalRating]);
+  const activeScore = hoverScore !== null ? hoverScore : personalRating;
+  const hasSavedReview = personalReview.trim().length > 0;
+  const hasReminder = Boolean(remindOn);
+  const formattedSavedAt = formatJournalTimestamp(savedTimestamp);
+  const showNonHeroStatus = currentStatus === "watching" || currentStatus === "dropped";
 
-  const flushSliderCommit = React.useCallback(
-    (val: number) => {
-      if (sliderCommitTimerRef.current) {
-        clearTimeout(sliderCommitTimerRef.current);
-        sliderCommitTimerRef.current = null;
-      }
-      setDragValue(null);
-      if (val !== lastCommittedRef.current) {
-        lastCommittedRef.current = val;
-        if (val <= 0) {
-          onClearRating();
-        } else {
-          onRatingCommit(val);
-        }
-      }
-    },
-    [onRatingCommit, onClearRating]
-  );
-
-  React.useEffect(() => {
-    return () => {
-      if (sliderCommitTimerRef.current) {
-        clearTimeout(sliderCommitTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleSliderInput = (nextVal: number) => {
-    setDragValue(nextVal);
-    if (sliderCommitTimerRef.current) {
-      clearTimeout(sliderCommitTimerRef.current);
+  const handleSave = () => {
+    if (draftDate && draftDate > getTodayIsoLocal()) {
+      setScreeningDateError("Screening date cannot be in the future.");
+      return;
     }
-    sliderCommitTimerRef.current = setTimeout(() => {
-      flushSliderCommit(nextVal);
-    }, 140);
+    setScreeningDateError(null);
+    onSaveReview(draftDate || undefined);
   };
 
-  const progressPct = Math.max(0, Math.min(100, (sliderValue / 10) * 100));
-  const wordCount = personalReview.trim()
-    ? personalReview.trim().split(/\s+/).length
-    : 0;
-  const hasReminder = Boolean(remindOn);
+  const handleReminderSave = () => {
+    if (!draftRemindOn) {
+      setReminderDateError(null);
+      onReminderChange(null);
+      return;
+    }
+    if (draftRemindOn < getTodayIsoLocal()) {
+      setReminderDateError("Pick today or a future date.");
+      return;
+    }
+    setReminderDateError(null);
+    onReminderChange(draftRemindOn);
+  };
 
   return (
-    <section aria-label="Your Film Journal" className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div className="space-y-0.5">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-            Personal Memory
-          </p>
-          <h2 className="font-heading text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-            Your Film Journal
-          </h2>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Private status, rating, screening log, and lasting impressions.
-        </p>
-      </div>
-
-      {journalSyncError && (
+    <section aria-label="Rate and review" className="space-y-3">
+      {(journalSyncError || reviewError) && (
         <div
           role="alert"
-          className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-2.5 flex items-center gap-2 text-xs text-rose-300"
+          className="rounded-xl bg-rose-500/10 px-4 py-2.5 flex items-center gap-2 text-xs text-rose-400"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{journalSyncError}</span>
+          <span>{journalSyncError || reviewError}</span>
         </div>
       )}
 
-      <div className="rounded-[28px] bg-card cinema-surface-soft border-0 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7">
-        {/* Left Column: Watch Status, 0.5-Step Rating Slider, Screening Date & Reminder */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* 4-Segment Watch Status */}
-          <div className="space-y-2">
-            <label className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground block">
-              Watch Status
-            </label>
-            <div
-              role="group"
-              aria-label="Watch Status"
-              className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-elevated border-0"
-            >
-              {STATUS_OPTIONS.map((opt) => {
-                const active = currentStatus === opt.value;
+      {/* Sleek Single-Row Rating & Quick Note Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/85 glass-rim px-4 sm:px-5 py-3">
+        {/* Left: Instant Inline Rater matching User Rating Preference */}
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+            {personalRating > 0 ? "Your rating" : "Rate this film"}
+          </span>
+
+          {ratingSystem === "thumbs" ? (
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Recommend film"
+                aria-pressed={personalRating >= 6}
+                onClick={() => onRatingCommit(8)}
+                className={cn(
+                  "h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition cursor-pointer",
+                  personalRating >= 6
+                    ? "bg-primary text-primary-foreground font-semibold"
+                    : "bg-secondary/80 text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <ThumbsUp className="w-3.5 h-3.5" />
+                <span>Liked</span>
+              </button>
+              <button
+                type="button"
+                aria-label="Do not recommend film"
+                aria-pressed={personalRating > 0 && personalRating < 6}
+                onClick={() => onRatingCommit(3)}
+                className={cn(
+                  "h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition cursor-pointer",
+                  personalRating > 0 && personalRating < 6
+                    ? "bg-rose-500 text-white font-semibold"
+                    : "bg-secondary/80 text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <ThumbsDown className="w-3.5 h-3.5" />
+                <span>Pass</span>
+              </button>
+            </div>
+          ) : ratingSystem === "ten" ? (
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => {
+                const selected = Math.round(personalRating) === val;
                 return (
                   <button
-                    key={opt.value}
+                    key={val}
                     type="button"
-                    aria-pressed={active}
-                    onClick={() => onStatusChange(opt.value)}
+                    aria-label={`Rate ${val} out of 10`}
+                    aria-pressed={selected}
+                    onClick={() => onRatingCommit(val)}
                     className={cn(
-                      "min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-center",
-                      active
-                        ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-card"
+                      "w-7 h-7 rounded-full text-xs font-semibold tabular-nums transition cursor-pointer shrink-0",
+                      selected
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary/70 text-muted-foreground hover:text-foreground hover:bg-secondary"
                     )}
                   >
-                    {opt.label}
+                    {val}
                   </button>
                 );
               })}
             </div>
+          ) : (
+            <div
+              className="inline-flex items-center gap-0.5"
+              onMouseLeave={() => setHoverScore(null)}
+              role="group"
+              aria-label="Star rating"
+            >
+              {[1, 2, 3, 4, 5].map((starIdx) => {
+                const scoreVal = starIdx * 2;
+                const filled = activeScore >= scoreVal;
+                return (
+                  <button
+                    key={starIdx}
+                    type="button"
+                    aria-label={`Rate ${starIdx} out of 5 stars`}
+                    aria-pressed={personalRating === scoreVal}
+                    onMouseEnter={() => setHoverScore(scoreVal)}
+                    onClick={() => onRatingCommit(scoreVal)}
+                    className="w-8 h-8 rounded-full grid place-items-center transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <Star
+                      className={cn(
+                        "w-5 h-5 transition-colors",
+                        filled
+                          ? "text-[#FFD60A] fill-[#FFD60A]"
+                          : "text-muted-foreground/50 hover:text-foreground/75"
+                      )}
+                    />
+                  </button>
+                );
+              })}
+              {personalRating > 0 && (
+                <span className="ml-1.5 text-xs font-semibold text-foreground tabular-nums">
+                  {(personalRating / 2).toFixed(1)} / 5
+                </span>
+              )}
+            </div>
+          )}
+
+          {personalRating > 0 && (
+            <button
+              type="button"
+              onClick={onClearRating}
+              title="Clear rating"
+              aria-label="Clear rating"
+              className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+          )}
+        </div>
+
+        {/* Right: Quiet Secondary Triggers */}
+        <div className="flex items-center gap-2 shrink-0">
+          {showNonHeroStatus && (
+            <span className="px-2.5 py-1 rounded-full bg-primary/15 text-primary text-[11px] font-semibold capitalize">
+              {currentStatus}
+            </span>
+          )}
+
+          {hasReminder && (
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary text-xs text-muted-foreground tabular-nums">
+              <Bell className="w-3 h-3 text-primary" />
+              {remindOn}
+            </span>
+          )}
+
+          <button
+            type="button"
+            aria-expanded={isDrawerOpen}
+            onClick={() => setIsDrawerOpen((prev) => !prev)}
+            data-testid="toggle-review-drawer-btn"
+            className={cn(
+              "h-9 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer",
+              isDrawerOpen || hasSavedReview
+                ? "bg-secondary text-foreground hover:bg-accent"
+                : "bg-secondary/75 text-muted-foreground hover:text-foreground hover:bg-secondary"
+            )}
+          >
+            <PenLine className="w-3.5 h-3.5" />
+            <span>{hasSavedReview ? "Edit note" : "Add note"}</span>
+            {isDrawerOpen ? (
+              <ChevronUp className="w-3.5 h-3.5 opacity-70" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Subtle Quoted Note Preview when collapsed */}
+      {!isDrawerOpen && hasSavedReview && (
+        <div className="rounded-2xl bg-card/55 px-4 sm:px-5 py-3 flex items-start justify-between gap-4">
+          <p className="text-xs sm:text-sm text-foreground/85 leading-relaxed line-clamp-2 italic">
+            &ldquo;{personalReview.trim()}&rdquo;
+          </p>
+          {formattedSavedAt && (
+            <span className="text-[11px] text-muted-foreground whitespace-nowrap shrink-0 pt-0.5">
+              {formattedSavedAt}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Expandable Borderless Note, Screening Date, Reminder & Status Drawer */}
+      {isDrawerOpen && (
+        <div className="rounded-2xl bg-card/85 glass-rim p-4 sm:p-6 space-y-5 animate-fadeIn">
+          <div className="space-y-2">
+            <label
+              htmlFor="personal-movie-review"
+              className="text-xs font-medium text-muted-foreground block"
+            >
+              Personal review or takeaway
+            </label>
+            <textarea
+              id="personal-movie-review"
+              rows={3}
+              value={personalReview}
+              onChange={(e) => onReviewChange(e.target.value)}
+              placeholder="Write a short note on what stayed with you..."
+              className="w-full rounded-xl bg-elevated px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:ring-2 focus:ring-primary/40 resize-y"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                {reviewSaveState === "saved" && (
+                  <span className="inline-flex items-center gap-1 text-primary font-medium">
+                    <Check className="w-3.5 h-3.5" />
+                    Saved
+                  </span>
+                )}
+                {formattedSavedAt && reviewSaveState !== "saved" && (
+                  <span>Updated {formattedSavedAt}</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {hasSavedReview && (
+                  <button
+                    type="button"
+                    onClick={onClearReview}
+                    className="h-8 px-3 rounded-full bg-secondary hover:bg-accent text-xs text-muted-foreground hover:text-foreground transition cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={isSavingReview}
+                  onClick={handleSave}
+                  className="h-8 px-4 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+                >
+                  {isSavingReview ? "Saving..." : "Save note"}
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Personal Rating Control — adapts cleanly to user preferred Rating System */}
-          <div className="space-y-3 pt-2">
-            <div className="flex items-center justify-between gap-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-white/[0.06]">
+            {/* Screening Date */}
+            <div className="space-y-1.5">
               <label
-                htmlFor="journal-rating-slider"
-                className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground"
+                htmlFor="screening-date-input"
+                className="text-xs font-medium text-muted-foreground inline-flex items-center gap-1.5"
               >
-                Your Score{" "}
-                <span className="lowercase text-[10px] font-normal opacity-75">
-                  ({ratingSystem === "ten" ? "10-pt" : ratingSystem === "thumbs" ? "recommend" : "5-star"})
-                </span>
+                <Calendar className="w-3.5 h-3.5 text-primary" />
+                <span>Date watched</span>
               </label>
-              <div className="flex items-center gap-2.5">
-                <span className="font-heading text-lg font-semibold text-foreground tabular-nums">
-                  {sliderValue > 0 ? (
-                    ratingSystem === "stars5" ? (
-                      <>
-                        <span className="text-primary">{(sliderValue / 2).toFixed(1)} ★</span>
-                        <span className="text-xs text-muted-foreground font-normal">
-                          {" "}
-                          / 5 ({sliderValue.toFixed(1)}/10)
-                        </span>
-                      </>
-                    ) : ratingSystem === "thumbs" ? (
-                      <>
-                        <span className="text-primary">
-                          {sliderValue >= 6 ? "Recommended" : "Not Recommended"}
-                        </span>
-                        <span className="text-xs text-muted-foreground font-normal">
-                          {" "}
-                          ({sliderValue.toFixed(0)}/10)
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-primary">{sliderValue.toFixed(1)}</span>
-                        <span className="text-xs text-muted-foreground font-normal"> / 10</span>
-                      </>
-                    )
-                  ) : (
-                    <span className="text-xs text-muted-foreground font-normal">Unrated</span>
-                  )}
-                </span>
-                {sliderValue > 0 && (
+              <input
+                id="screening-date-input"
+                type="date"
+                max={getTodayIsoLocal()}
+                value={draftDate}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setDraftDate(next);
+                  if (next && next > getTodayIsoLocal()) {
+                    setScreeningDateError("Cannot be in the future.");
+                  } else {
+                    setScreeningDateError(null);
+                    onWatchedDateChange(next);
+                  }
+                }}
+                className="w-full h-9 rounded-xl bg-elevated px-3 text-xs text-foreground outline-none border-0 focus:ring-2 focus:ring-primary/40"
+              />
+              {screeningDateError && (
+                <p className="text-[11px] text-rose-400">{screeningDateError}</p>
+              )}
+            </div>
+
+            {/* Watch Reminder */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="reminder-date-input"
+                className="text-xs font-medium text-muted-foreground inline-flex items-center gap-1.5"
+              >
+                <Bell className="w-3.5 h-3.5 text-primary" />
+                <span>Remind me to watch</span>
+              </label>
+              <div className="flex items-center gap-1.5">
+                <input
+                  id="reminder-date-input"
+                  type="date"
+                  min={getTodayIsoLocal()}
+                  value={draftRemindOn}
+                  onChange={(e) => setDraftRemindOn(e.target.value)}
+                  className="flex-1 min-w-0 h-9 rounded-xl bg-elevated px-3 text-xs text-foreground outline-none border-0 focus:ring-2 focus:ring-primary/40"
+                />
+                <button
+                  type="button"
+                  onClick={handleReminderSave}
+                  className="h-9 px-3 rounded-xl bg-secondary hover:bg-accent text-xs font-medium text-foreground cursor-pointer shrink-0"
+                >
+                  {draftRemindOn ? "Set" : "Clear"}
+                </button>
+              </div>
+              {reminderDateError ? (
+                <p className="text-[11px] text-rose-400">{reminderDateError}</p>
+              ) : (
+                !draftRemindOn && (
                   <button
                     type="button"
                     onClick={() => {
-                      setDragValue(null);
-                      lastCommittedRef.current = 0;
-                      onClearRating();
+                      const tmr = getDefaultTomorrowIso();
+                      setDraftRemindOn(tmr);
+                      onReminderChange(tmr);
                     }}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 -my-2 sm:my-0 px-2 sm:px-1 text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center justify-center gap-1 cursor-pointer"
+                    className="text-[11px] text-primary hover:underline cursor-pointer"
                   >
-                    <RotateCcw className="w-3 h-3" />
-                    Reset
+                    Quick set for tomorrow
                   </button>
-                )}
-              </div>
+                )
+              )}
             </div>
 
-            {ratingSystem === "thumbs" && (
-              <div className="flex items-center gap-2.5 pb-1">
-                <button
-                  type="button"
-                  aria-pressed={sliderValue >= 6}
-                  onClick={() => {
-                    setDragValue(9);
-                    flushSliderCommit(9);
-                  }}
-                  className={cn(
-                    "flex-1 min-h-[44px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer",
-                    sliderValue >= 6
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "bg-elevated text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <ThumbsUp className="w-4 h-4" />
-                  <span>Recommend</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={sliderValue > 0 && sliderValue < 6}
-                  onClick={() => {
-                    setDragValue(3);
-                    flushSliderCommit(3);
-                  }}
-                  className={cn(
-                    "flex-1 min-h-[44px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer",
-                    sliderValue > 0 && sliderValue < 6
-                      ? "bg-rose-500 text-white shadow-sm"
-                      : "bg-elevated text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <ThumbsDown className="w-4 h-4" />
-                  <span>Pass</span>
-                </button>
-              </div>
-            )}
-
-            <input
-              id="journal-rating-slider"
-              data-testid="journal-rating-slider"
-              type="range"
-              min={0}
-              max={10}
-              step={0.5}
-              value={sliderValue}
-              aria-label="Personal rating out of 10"
-              aria-valuetext={sliderValue > 0 ? `${sliderValue} out of 10` : "Unrated"}
-              style={{ "--slider-progress": `${progressPct}%` } as React.CSSProperties}
-              onChange={(e) => handleSliderInput(Number(e.target.value))}
-              onPointerUp={(e) =>
-                flushSliderCommit(Number((e.target as HTMLInputElement).value))
-              }
-              onKeyUp={(e) =>
-                flushSliderCommit(Number((e.target as HTMLInputElement).value))
-              }
-              onBlur={(e) =>
-                flushSliderCommit(Number((e.target as HTMLInputElement).value))
-              }
-              className="cineaste-range w-full"
-            />
-
-            {/* Quick 5-Star Visual Indicator */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-              <div className="flex items-center gap-0.5 sm:gap-1" aria-label="Quick 5-star shortcuts">
-                {[2, 4, 6, 8, 10].map((val, idx) => {
-                  const filled = sliderValue >= val;
-                  const halfFilled = !filled && sliderValue >= val - 1;
+            {/* Advanced Status Selector (Watching / Dropped tucked cleanly here) */}
+            <div className="space-y-1.5">
+              <span className="text-xs font-medium text-muted-foreground block">
+                Library status
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {STATUS_OPTIONS.map((opt) => {
+                  const active = currentStatus === opt.value;
                   return (
                     <button
-                      key={val}
+                      key={opt.value}
                       type="button"
-                      onClick={() => {
-                        setDragValue(val);
-                        flushSliderCommit(val);
-                      }}
-                      aria-label={`Rate ${val} out of 10 (${idx + 1} stars)`}
-                      title={`Rate ${val} / 10 (${idx + 1} stars)`}
-                      className="min-w-[40px] min-h-[40px] sm:min-w-[28px] sm:min-h-[28px] grid place-items-center rounded-md hover:bg-elevated cursor-pointer transition-colors"
+                      aria-pressed={active}
+                      onClick={() => onStatusChange(opt.value)}
+                      className={cn(
+                        "h-9 px-2.5 rounded-xl text-xs font-medium transition cursor-pointer",
+                        active
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "bg-elevated text-muted-foreground hover:text-foreground"
+                      )}
                     >
-                      <Star
-                        className={cn(
-                          "w-4 h-4",
-                          filled
-                            ? "text-primary fill-primary"
-                            : halfFilled
-                              ? "text-primary/70 fill-primary/40"
-                              : "text-muted-foreground/40"
-                        )}
-                      />
+                      {opt.label}
                     </button>
                   );
                 })}
               </div>
-              <span className="tabular-nums">0.5 step precision</span>
-            </div>
-          </div>
-
-          {/* Screening Date + Persistent Reminder (with buffered validation & recovery) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="journal-screening-date"
-                className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
-              >
-                <Calendar className="w-3.5 h-3.5 text-primary" />
-                <span>Screening Date</span>
-              </label>
-              <input
-                ref={screeningInputRef}
-                id="journal-screening-date"
-                data-testid="journal-screening-date"
-                type="date"
-                max={todayIso}
-                value={draftDate}
-                aria-invalid={screeningDateError ? "true" : "false"}
-                aria-describedby={screeningDateError ? "screening-date-error" : undefined}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setDraftDate(val);
-                  setBlockedSaveMsg(null);
-                  if (val && val > todayIso) {
-                    setScreeningDateError(`Choose today (${todayIso}) or an earlier screening date.`);
-                    return;
-                  }
-                  setScreeningDateError(null);
-                  onWatchedDateChange(val);
-                }}
-                onBlur={(e) => {
-                  const val = e.target.value;
-                  if (val && val > todayIso) {
-                    setScreeningDateError(`Choose today (${todayIso}) or an earlier screening date.`);
-                  } else {
-                    setScreeningDateError(null);
-                  }
-                }}
-                className={cn(
-                  "cineaste-field w-full min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-xl bg-elevated border-0 text-xs text-foreground outline-none tabular-nums transition-all",
-                  screeningDateError
-                    ? "ring-2 ring-rose-400"
-                    : "focus:ring-2 focus:ring-primary/35"
-                )}
-              />
-              {screeningDateError && (
-                <p
-                  id="screening-date-error"
-                  role="alert"
-                  className="text-[11px] text-rose-500 flex items-start gap-1 leading-snug"
-                >
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                  <span>{screeningDateError}</span>
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="journal-reminder-date"
-                className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
-              >
-                <Bell className="w-3.5 h-3.5 text-primary" />
-                <span>Remind to Watch</span>
-              </label>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  data-testid="journal-reminder-toggle"
-                  aria-pressed={hasReminder}
-                  onClick={() => {
-                    setReminderDateError(null);
-                    setBlockedSaveMsg(null);
-                    if (hasReminder) {
-                      setDraftRemindOn("");
-                      onReminderChange(null);
-                    } else {
-                      const nextDef = getDefaultTomorrowIso();
-                      setDraftRemindOn(nextDef);
-                      onReminderChange(nextDef);
-                    }
-                  }}
-                  className={cn(
-                    "min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-full border-0 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
-                    hasReminder
-                      ? "bg-primary/15 text-primary font-semibold"
-                      : "bg-elevated text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {hasReminder ? <Check className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
-                  <span>{hasReminder ? "Set" : "Remind"}</span>
-                </button>
-                {hasReminder && (
-                  <input
-                    ref={reminderInputRef}
-                    id="journal-reminder-date"
-                    data-testid="journal-reminder-date"
-                    type="date"
-                    min={todayIso}
-                    value={draftRemindOn}
-                    aria-invalid={reminderDateError ? "true" : "false"}
-                    aria-describedby={reminderDateError ? "reminder-date-error" : undefined}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setDraftRemindOn(val);
-                      setBlockedSaveMsg(null);
-                      if (val && val < todayIso) {
-                        setReminderDateError(`Choose today (${todayIso}) or an upcoming date.`);
-                        return;
-                      }
-                      setReminderDateError(null);
-                      onReminderChange(val || null);
-                    }}
-                    className={cn(
-                      "cineaste-field flex-1 min-w-0 min-h-[44px] sm:min-h-0 sm:h-9 px-2.5 rounded-xl bg-elevated border-0 text-xs text-foreground outline-none tabular-nums transition-all",
-                      reminderDateError
-                        ? "ring-2 ring-rose-400"
-                        : "focus:ring-2 focus:ring-primary/35"
-                    )}
-                  />
-                )}
-              </div>
-              {reminderDateError && (
-                <p
-                  id="reminder-date-error"
-                  role="alert"
-                  className="text-[11px] text-rose-400 flex items-start gap-1 leading-snug"
-                >
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                  <span>{reminderDateError}</span>
-                </p>
-              )}
             </div>
           </div>
         </div>
-
-        {/* Right Column: Private Impressions */}
-        <div className="lg:col-span-7 flex flex-col justify-between gap-3 lg:pl-7 lg:border-l lg:border-border">
-          <div className="space-y-2.5 flex-1 flex flex-col">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <label
-                  htmlFor="journal-impressions"
-                  className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground block"
-                >
-                  Private Impressions
-                </label>
-                <p className="font-editorial italic text-sm text-foreground/90 mt-0.5">
-                  What stayed with you after the credits?
-                </p>
-              </div>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {wordCount} {wordCount === 1 ? "word" : "words"}
-              </span>
-            </div>
-
-            <textarea
-              id="journal-impressions"
-              data-testid="journal-impressions-input"
-              rows={5}
-              value={personalReview}
-              onChange={(e) => onReviewChange(e.target.value)}
-              placeholder="Write private screening thoughts, cinematography notes, emotional resonance, or scenes worth revisiting..."
-              className="w-full flex-1 min-h-[140px] rounded-2xl bg-elevated border-0 focus:ring-2 focus:ring-primary/35 p-4 font-editorial text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/75 outline-none resize-y transition-all"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="min-h-[20px] text-xs" role="status" aria-live="polite">
-              {blockedSaveMsg ? (
-                <span className="text-rose-500 inline-flex items-center gap-2">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{blockedSaveMsg}</span>
-                </span>
-              ) : reviewSaveState === "error" && reviewError ? (
-                <span className="text-rose-500 inline-flex items-center gap-2">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{reviewError}</span>
-                  <button
-                    type="button"
-                    onClick={() => onSaveReview(draftDate)}
-                    className="underline font-medium hover:text-rose-400 cursor-pointer"
-                  >
-                    Retry
-                  </button>
-                </span>
-              ) : reviewSaveState === "saving" ? (
-                <span className="text-muted-foreground">Saving to your archive...</span>
-              ) : reviewSaveState === "saved" ? (
-                <span className="text-primary inline-flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" />
-                  <span>
-                    Saved to archive{formattedUpdated ? ` · ${formattedUpdated}` : ""}
-                  </span>
-                </span>
-              ) : formattedUpdated ? (
-                <span className="text-muted-foreground">
-                  Last saved {formattedUpdated} · Stored privately in your vault.
-                </span>
-              ) : (
-                <span className="text-muted-foreground">
-                  Stored privately in your film vault.
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {personalReview.trim().length > 0 && (
-                <button
-                  type="button"
-                  onClick={onClearReview}
-                  disabled={isSavingReview}
-                  className="min-h-[44px] sm:min-h-0 sm:h-9 px-3.5 rounded-full border-0 bg-elevated text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  Clear
-                </button>
-              )}
-              <button
-                type="button"
-                data-testid="journal-save-btn"
-                onClick={() => {
-                  const latestScreening = screeningInputRef.current?.value ?? draftDate;
-                  if (screeningDateError || (latestScreening && latestScreening > todayIso)) {
-                    const msg = `Choose today (${todayIso}) or an earlier screening date.`;
-                    setScreeningDateError(msg);
-                    setBlockedSaveMsg("Fix the invalid screening date before saving.");
-                    screeningInputRef.current?.focus();
-                    return;
-                  }
-                  const latestReminder = reminderInputRef.current?.value ?? draftRemindOn;
-                  if (reminderDateError || (latestReminder && latestReminder < todayIso)) {
-                    const msg = `Choose today (${todayIso}) or an upcoming date.`;
-                    setReminderDateError(msg);
-                    setBlockedSaveMsg("Fix the invalid reminder date before saving.");
-                    reminderInputRef.current?.focus();
-                    return;
-                  }
-                  setBlockedSaveMsg(null);
-                  onSaveReview(latestScreening);
-                }}
-                disabled={isSavingReview}
-                className="min-h-[44px] sm:min-h-0 sm:h-9 px-5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 transition disabled:opacity-50 cursor-pointer shadow-sm"
-              >
-                {isSavingReview ? "Saving..." : "Save Impressions"}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
     </section>
   );
 }
