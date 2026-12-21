@@ -73,24 +73,30 @@ export function AtlasHeroSearch({
       aria-label="Discover Cinema"
       className="relative z-20 pt-2 pb-4 border-b border-border/60 space-y-3.5"
     >
-      {/* Sleek Glass Discovery Command Bar */}
-      <div className="relative z-30 w-full flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className="section-accent-bar" aria-hidden="true" />
-          <div className="leading-tight">
-            <h1 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
-              Discover
-            </h1>
-            <p className="text-[11px] text-muted-foreground">
-              Curated index &amp; global waves
-            </p>
+      {/* Editorial Zine Masthead + Glass Command Search */}
+      <div className="relative z-30 w-full flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1 shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary ring-1 ring-primary/25 text-[10px] font-bold uppercase tracking-[0.16em]">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
+              </span>
+              Live Index
+            </span>
+            <span className="text-[11px] font-medium text-muted-foreground hidden sm:inline">
+              Global &amp; Indian cinema pulse
+            </span>
           </div>
+          <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-foreground leading-none">
+            Discover<span className="text-primary">.</span>
+          </h1>
         </div>
 
-        <div className="w-full md:max-w-[540px] flex items-center gap-2">
+        <div className="w-full lg:max-w-[540px] flex items-center gap-2">
           <form
             onSubmit={onSearchSubmit}
-            className="flex-1 min-w-0 h-11 flex items-center gap-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border/80 pl-3.5 sm:pl-4 pr-1.5 shadow-[0_12px_30px_-12px_rgba(5,8,15,0.45)] transition-all focus-within:ring-2 focus-within:ring-primary/45 focus-within:border-primary/60"
+            className="flex-1 min-w-0 h-11 flex items-center gap-1.5 rounded-2xl bg-card/90 backdrop-blur-xl border border-border/80 dark:border-white/10 pl-3.5 sm:pl-4 pr-1.5 shadow-[0_14px_34px_-14px_rgba(5,8,15,0.5)] transition-all focus-within:ring-2 focus-within:ring-primary/45 focus-within:border-primary/60"
           >
             <CinematicSearchEmblem
               size={16}
@@ -227,10 +233,10 @@ export function AtlasHeroSearch({
               aria-pressed={active}
               onClick={() => onSelectCategory(cat.id)}
               className={cn(
-                "relative inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[38px] md:min-h-0 rounded-full text-[11.5px] sm:text-xs font-medium whitespace-nowrap border transition-all cursor-pointer shrink-0",
+                "relative inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[38px] md:min-h-0 rounded-xl text-[11px] font-medium whitespace-nowrap border transition-all cursor-pointer shrink-0 hover:-translate-y-0.5",
                 active
-                  ? "bg-primary border-primary text-primary-foreground shadow-[0_6px_18px_-4px_rgba(0,214,100,0.35)] font-semibold"
-                  : "bg-secondary/75 border-transparent hover:bg-secondary text-muted-foreground hover:text-foreground"
+                  ? "bg-primary border-primary text-primary-foreground shadow-[0_8px_20px_-6px_rgba(0,220,104,0.45)] font-bold"
+                  : "bg-card/85 border-border/60 dark:border-white/[0.06] hover:border-primary/40 hover:bg-elevated text-muted-foreground hover:text-foreground"
               )}
             >
               <CatIcon className="w-3.5 h-3.5 shrink-0" />
