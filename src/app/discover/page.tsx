@@ -26,7 +26,9 @@ import {
   type CategoryDef,
 } from "@/components/discover/atlas-hero-search";
 import {
-  DefaultDiscoverPinterestBoard,
+  DiscoverEditorialEngine,
+} from "@/components/discover/discover-editorial-engine";
+import {
   PinterestMasonryGrid,
 } from "@/components/discover/pinterest-moodboard";
 import type { PersonItem } from "@/components/discover/people-rail";
@@ -447,7 +449,7 @@ function DiscoverContent() {
     setIndianLang(lang);
     setIsLoadingIndian(true);
     try {
-      const langParam = lang === "all" ? "hi|ta|ml|te|kn" : lang;
+      const langParam = lang === "all" ? "hi|ta|ml|te|kn|bn|mr" : lang;
       const res = await tmdbFetch({
         action: "discover",
         language: langParam,
@@ -985,7 +987,7 @@ function DiscoverContent() {
               </div>
             )}
 
-            <DefaultDiscoverPinterestBoard
+            <DiscoverEditorialEngine
               personalizedAnchor={personalizedAnchor}
               personalizedRecs={personalizedRecs}
               trendingMovies={trendingMovies}
