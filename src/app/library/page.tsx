@@ -9,7 +9,6 @@ import {
   ArrowRight,
   ArrowUpDown,
   Bookmark,
-  Calendar,
   Compass,
   Eye,
   Film,
@@ -1102,106 +1101,87 @@ function LibraryContent() {
     if (kind === "overview") {
       return (
         <section
-          aria-label="Start Your Cinema Vault"
-          className="rounded-3xl bg-card/90 glass-rim border border-border/70 dark:border-white/[0.08] p-5 sm:p-8 space-y-6 shadow-[0_18px_46px_-22px_rgba(5,8,15,0.45)]"
+          aria-label="Start Your Library"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-0 py-8 sm:py-12 border-b border-border"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="max-w-xl space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary ring-1 ring-primary/25 text-[10px] font-bold uppercase tracking-[0.16em]">
-                <Sparkles className="w-3 h-3" />
-                <span>Private Screening Vault</span>
-              </span>
-              <h3 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-foreground">
-                Your Cinema Archive Starts Here
-              </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{copy}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-muted-foreground shrink-0">
-              <span className="px-2.5 py-1 rounded-full bg-elevated border border-border/60 dark:border-white/[0.06]">
-                Auto Taste DNA
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-elevated border border-border/60 dark:border-white/[0.06]">
-                Watch Time Tracker
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-elevated border border-border/60 dark:border-white/[0.06]">
-                Film Diary
-              </span>
+          <div className="lg:col-span-6 lg:pr-12 space-y-5 flex flex-col justify-center">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+              Personal Film Archive
+            </p>
+            <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-foreground leading-[1.1]">
+              Build your permanent film shelf.
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
+              {copy}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/discover"
+                className="h-10 px-5 rounded-md bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:brightness-105 transition-all"
+              >
+                <span>Browse Discover</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+                className="h-10 px-5 rounded-md border border-border hover:border-foreground/40 text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add First Film</span>
+              </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="lg:col-span-6 lg:border-l lg:border-border lg:pl-12 divide-y divide-border flex flex-col justify-center">
             <Link
               href="/discover"
-              className="group relative rounded-2xl bg-gradient-to-br from-primary/15 via-card to-card border border-border/60 dark:border-white/[0.08] hover:border-primary/55 p-5 space-y-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_34px_-14px_rgba(5,8,15,0.6),0_0_22px_-10px_rgba(0,220,104,0.35)]"
+              className="group flex items-start gap-5 py-5 hover:opacity-100 transition-opacity"
             >
-              <div className="flex items-center justify-between">
-                <span className="w-11 h-11 rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/30 grid place-items-center group-hover:scale-105 transition-transform">
-                  <Compass className="w-5 h-5" />
-                </span>
-                <span className="font-heading text-xs font-extrabold text-primary/70 tabular-nums">01</span>
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-heading text-base font-bold text-foreground group-hover:text-primary transition-colors">
-                  Explore Discover
-                </h4>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums pt-0.5">01</span>
+              <div className="flex-1 min-w-0 space-y-1">
+                <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Discover global &amp; regional films
+                </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Browse trending spotlights, vibe decks, acclaimed stills, and Indian cinema waves.
+                  Explore trending rankings, critically acclaimed lists, hidden gems, and Indian cinema across eight languages.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-primary pt-0.5">
-                <span>Browse index</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </span>
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary shrink-0 mt-0.5 transition-colors" />
             </Link>
 
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-              className="group relative text-left rounded-2xl bg-gradient-to-br from-sky-500/15 via-card to-card border border-border/60 dark:border-white/[0.08] hover:border-sky-400/55 p-5 space-y-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_34px_-14px_rgba(5,8,15,0.6),0_0_22px_-10px_rgba(56,189,248,0.3)] cursor-pointer"
+              className="group flex items-start gap-5 py-5 text-left cursor-pointer w-full"
             >
-              <div className="flex items-center justify-between">
-                <span className="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30 grid place-items-center group-hover:scale-105 transition-transform">
-                  <Plus className="w-5 h-5" />
-                </span>
-                <span className="font-heading text-xs font-extrabold text-sky-400/70 tabular-nums">02</span>
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-heading text-base font-bold text-foreground group-hover:text-sky-400 transition-colors">
-                  Quick Add by Title
-                </h4>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums pt-0.5">02</span>
+              <div className="flex-1 min-w-0 space-y-1">
+                <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Log films you have already watched
+                </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Search any film or paste a movie link to save ratings, dates, and watchlist notes instantly.
+                  Record dates, personal scores, and brief screening notes to populate your watch history and genre breakdown.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-400 pt-0.5">
-                <span>Add a film</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </span>
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary shrink-0 mt-0.5 transition-colors" />
             </button>
 
             <button
               type="button"
               onClick={() => handleTabChange("import")}
-              className="group relative text-left rounded-2xl bg-gradient-to-br from-amber-500/15 via-card to-card border border-border/60 dark:border-white/[0.08] hover:border-amber-400/55 p-5 space-y-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_34px_-14px_rgba(5,8,15,0.6),0_0_22px_-10px_rgba(251,191,36,0.28)] cursor-pointer"
+              className="group flex items-start gap-5 py-5 text-left cursor-pointer w-full"
             >
-              <div className="flex items-center justify-between">
-                <span className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/30 grid place-items-center group-hover:scale-105 transition-transform">
-                  <Upload className="w-5 h-5" />
-                </span>
-                <span className="font-heading text-xs font-extrabold text-amber-400/70 tabular-nums">03</span>
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-heading text-base font-bold text-foreground group-hover:text-amber-400 transition-colors">
-                  Import Letterboxd
-                </h4>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums pt-0.5">03</span>
+              <div className="flex-1 min-w-0 space-y-1">
+                <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Import a Letterboxd CSV export
+                </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Bring over your watched diary, ratings, and queued films via CSV export in seconds.
+                  Bring over your watched diary, watchlist, ratings, and reviews in a single import step.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-400 pt-0.5">
-                <span>Open importer</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </span>
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary shrink-0 mt-0.5 transition-colors" />
             </button>
           </div>
         </section>
@@ -1243,165 +1223,95 @@ function LibraryContent() {
   return (
     <AppShell>
       <div className="relative space-y-4 sm:space-y-5 pb-6 pt-0">
-        {/* Cinema Passport Bento Hero Header (7 + 5 Asymmetric Split) */}
-        <header className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left: Private Cinema Passport Card */}
-          <div className="relative lg:col-span-7 rounded-3xl bg-gradient-to-br from-card via-card to-elevated/90 dark:from-[#20293B] dark:via-[#1B2231] dark:to-[#161C28] border border-border/70 dark:border-white/[0.08] p-5 sm:p-7 overflow-hidden shadow-[0_20px_50px_-24px_rgba(5,8,15,0.55)] flex flex-col justify-between gap-5">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-primary/15 dark:bg-primary/10 blur-3xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-24 left-6 w-56 h-56 rounded-full bg-sky-500/10 dark:bg-sky-400/[0.06] blur-3xl"
-            />
-
-            <div className="relative z-10 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary ring-1 ring-primary/25 text-[10px] font-bold uppercase tracking-[0.16em]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  {tasteDna.vibeBadge}
-                </span>
-                <span className="text-[11px] font-medium text-muted-foreground">
-                  Personal Film Passport
-                </span>
-              </div>
-
-              <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-foreground leading-none">
-                My Cinema<span className="text-primary">.</span>
+        {/* Minimalist Swiss-Editorial Library Header */}
+        <header className="pt-2 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-foreground leading-none">
+                My Library
               </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
-                Your private screening vault, watchlist queue, diary &amp; taste DNA — organized automatically.
-              </p>
+              <div
+                aria-label="Library Statistics"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleTabChange("watched")}
+                  className="hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <strong className="font-semibold text-foreground">{stats.watchedCount}</strong> watched
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange("watchlist")}
+                  className="hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <strong className="font-semibold text-foreground">{stats.watchlistCount}</strong> watchlist
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange("favorites")}
+                  className="hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <strong className="font-semibold text-foreground">{favoriteMovies.length}</strong> favorites
+                </button>
+                {totalWatchDurationLabel && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      <strong className="font-semibold text-foreground">{totalWatchDurationLabel}</strong> runtime
+                    </span>
+                  </>
+                )}
+                {stats.averagePersonalRating !== null && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      <strong className="font-semibold text-foreground">{stats.averagePersonalRating}/10</strong> avg
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
 
-            <div className="relative z-10 flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                className="min-h-[38px] sm:min-h-[40px] h-9 sm:h-10 px-3.5 sm:px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer shadow-[0_8px_24px_-8px_rgba(0,220,104,0.6)] whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
-                <span>Quick Add</span>
-              </button>
-              <Link
-                href="/discover"
-                className="min-h-[38px] sm:min-h-[40px] h-9 sm:h-10 px-3.5 sm:px-4 rounded-full bg-elevated/90 hover:bg-accent border border-border/60 dark:border-white/10 text-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap"
-              >
-                <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
-                <span>Explore</span>
-              </Link>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => handleTabChange("import")}
-                className="min-h-[38px] sm:min-h-[40px] h-9 sm:h-10 px-3 sm:px-3.5 rounded-full bg-transparent hover:bg-elevated/70 border border-border/60 dark:border-white/10 text-muted-foreground hover:text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                className="h-9 px-3.5 rounded-md border border-border hover:border-foreground/40 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Import</span>
+                <Upload className="w-3.5 h-3.5 text-muted-foreground" />
+                <span>Import CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.4]" />
+                <span>Add Film</span>
               </button>
             </div>
           </div>
 
-          {/* Right: 2×2 Tactile Bento Stat Tiles */}
-          <section
-            aria-label="Library Statistics"
-            className="lg:col-span-5 grid grid-cols-2 gap-3 tabular-nums"
-          >
-            <button
-              type="button"
-              onClick={() => handleTabChange("watched")}
-              className="group relative rounded-2xl bg-card/90 glass-rim border border-border/70 dark:border-white/[0.08] hover:border-primary/50 p-4 text-left overflow-hidden transition-all hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[104px]"
+          {library.syncError && (
+            <div
+              role="alert"
+              className="rounded-md bg-rose-500/10 border border-rose-500/25 px-3.5 py-2.5 flex items-center gap-2 text-xs text-rose-600 dark:text-rose-300"
             >
-              <div aria-hidden="true" className="pointer-events-none absolute -top-10 -right-10 w-24 h-24 rounded-full bg-primary/15 blur-2xl opacity-60 group-hover:opacity-100 transition-opacity" />
-              <div className="relative z-10 flex items-center justify-between text-muted-foreground">
-                <span className="text-[11px] font-semibold uppercase tracking-wider">Watched</span>
-                <Eye className="w-4 h-4 text-primary" />
-              </div>
-              <div className="relative z-10">
-                <span className="font-heading text-2xl sm:text-3xl font-extrabold text-foreground group-hover:text-primary transition-colors">
-                  {stats.watchedCount}
-                </span>
-                <p className="text-[11px] text-muted-foreground truncate">Screenings logged</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("watchlist")}
-              className="group relative rounded-2xl bg-card/90 glass-rim border border-border/70 dark:border-white/[0.08] hover:border-sky-400/50 p-4 text-left overflow-hidden transition-all hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[104px]"
-            >
-              <div aria-hidden="true" className="pointer-events-none absolute -top-10 -right-10 w-24 h-24 rounded-full bg-sky-500/15 blur-2xl opacity-60 group-hover:opacity-100 transition-opacity" />
-              <div className="relative z-10 flex items-center justify-between text-muted-foreground">
-                <span className="text-[11px] font-semibold uppercase tracking-wider">Watchlist</span>
-                <Bookmark className="w-4 h-4 text-sky-400" />
-              </div>
-              <div className="relative z-10">
-                <span className="font-heading text-2xl sm:text-3xl font-extrabold text-foreground group-hover:text-sky-400 transition-colors">
-                  {stats.watchlistCount}
-                </span>
-                <p className="text-[11px] text-muted-foreground truncate">Queued next</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("favorites")}
-              className="group relative rounded-2xl bg-card/90 glass-rim border border-border/70 dark:border-white/[0.08] hover:border-rose-400/50 p-4 text-left overflow-hidden transition-all hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[104px]"
-            >
-              <div aria-hidden="true" className="pointer-events-none absolute -top-10 -right-10 w-24 h-24 rounded-full bg-rose-500/15 blur-2xl opacity-60 group-hover:opacity-100 transition-opacity" />
-              <div className="relative z-10 flex items-center justify-between text-muted-foreground">
-                <span className="text-[11px] font-semibold uppercase tracking-wider">Favorites</span>
-                <Heart className="w-4 h-4 text-rose-400" />
-              </div>
-              <div className="relative z-10">
-                <span className="font-heading text-2xl sm:text-3xl font-extrabold text-foreground group-hover:text-rose-400 transition-colors">
-                  {favoriteMovies.length}
-                </span>
-                <p className="text-[11px] text-muted-foreground truncate">All-time loved</p>
-              </div>
-            </button>
-
-            <div className="relative rounded-2xl bg-card/90 glass-rim border border-border/70 dark:border-white/[0.08] p-4 overflow-hidden flex flex-col justify-between min-h-[104px]">
-              <div aria-hidden="true" className="pointer-events-none absolute -top-10 -right-10 w-24 h-24 rounded-full bg-amber-400/15 blur-2xl opacity-75" />
-              <div className="relative z-10 flex items-center justify-between text-muted-foreground">
-                <span className="text-[11px] font-semibold uppercase tracking-wider">
-                  {totalWatchDurationLabel || stats.averagePersonalRating === null ? "Watch Time" : "Avg Score"}
-                </span>
-                <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-              </div>
-              <div className="relative z-10">
-                <span className="font-heading text-xl sm:text-2xl font-extrabold text-primary leading-tight">
-                  {totalWatchDurationLabel || (stats.averagePersonalRating !== null ? `${stats.averagePersonalRating}/10` : "0h 0m")}
-                </span>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {stats.averagePersonalRating !== null
-                    ? `${stats.averagePersonalRating}/10 avg rating`
-                    : "Log films to unlock"}
-                </p>
-              </div>
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{library.syncError}</span>
             </div>
-          </section>
-        </header>
+          )}
 
-        {library.syncError && (
-          <div
-            role="alert"
-            className="rounded-2xl bg-rose-500/10 border-0 px-4 py-3 flex items-center gap-2.5 text-xs text-rose-600 dark:text-rose-300"
-          >
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{library.syncError}</span>
-          </div>
-        )}
-
-        {/* Frosted Glass Workspace Tab Rail */}
-        <div className="relative">
+          {/* Full-Width Bottom-Bordered Underline Navigation Tabs */}
           <nav
             aria-label="Library Sections"
-            className="overflow-x-auto no-scrollbar pr-8 lg:pr-0"
+            className="flex flex-nowrap items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar border-b border-border"
           >
-            <div className="inline-flex flex-nowrap items-center gap-1 p-1.5 rounded-2xl bg-card/90 border border-border/70 dark:border-white/[0.08] backdrop-blur-xl shadow-[0_10px_28px_-14px_rgba(5,8,15,0.45)] min-w-max">
             {LIBRARY_TABS.map((tab) => {
-              const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               const count = getTabCount(tab.key);
               return (
@@ -1412,26 +1322,18 @@ function LibraryContent() {
                   onClick={() => handleTabChange(tab.key)}
                   data-testid={`library-tab-${tab.key}`}
                   className={cn(
-                    "relative min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer",
+                    "relative pb-3 pt-1 text-xs sm:text-[13px] whitespace-nowrap transition-colors cursor-pointer shrink-0 border-b-2 -mb-px inline-flex items-center gap-1.5",
                     isActive
-                      ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                      : "text-muted-foreground hover:text-foreground hover:bg-elevated/80"
+                      ? "border-primary text-foreground font-semibold"
+                      : "border-transparent text-muted-foreground hover:text-foreground font-medium"
                   )}
                 >
-                  <Icon
-                    className={cn(
-                      "w-3.5 h-3.5 shrink-0",
-                      isActive ? "text-primary-foreground" : "text-muted-foreground"
-                    )}
-                  />
                   <span>{tab.label}</span>
                   {count !== null && (
                     <span
                       className={cn(
-                        "text-[10px] px-1.5 py-0.5 rounded-full tabular-nums",
-                        isActive
-                          ? "bg-black/15 text-primary-foreground font-bold"
-                          : "bg-secondary text-muted-foreground"
+                        "font-mono text-[10.5px] tabular-nums",
+                        isActive ? "text-primary" : "text-muted-foreground/75"
                       )}
                     >
                       {count}
@@ -1440,13 +1342,8 @@ function LibraryContent() {
                 </button>
               );
             })}
-          </div>
-        </nav>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none lg:hidden absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent"
-        />
-        </div>
+          </nav>
+        </header>
 
         {/* OVERVIEW HUB (Decision-First OLED Cinema Layout) */}
         {activeTab === "overview" && (
@@ -1482,173 +1379,170 @@ function LibraryContent() {
               renderEmptyArchive("overview", false)
             ) : (
               <>
-                {/* 0. Asymmetric Split: Tonight's Feature Ticket + Real Taste DNA Bento */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                  {processedWatchlistMovies.length > 0 ? (() => {
-                    const pick = processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length];
-                    const pickArt = pick.backdrop_path || pick.poster_path;
-                    const pickYear = formatYear(pick.release_date);
-                    return (
-                      <section
-                        aria-label="Up Next Tonight"
-                        className="relative lg:col-span-7 min-h-[260px] sm:min-h-[310px] rounded-3xl overflow-hidden bg-card glass-rim border border-border/70 dark:border-white/10 flex items-end shadow-[0_22px_54px_-20px_rgba(5,8,15,0.7)] group"
-                      >
-                        {pickArt && (
-                          <DirectLibraryImg
-                            path={pickArt}
-                            size="w1280"
-                            alt=""
-                            loading="eager"
-                            className="absolute inset-0 pointer-events-none w-full h-full object-cover object-[center_22%] opacity-70 sm:opacity-80 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                            fallback={
-                              pick.backdrop_path && pick.poster_path ? (
-                                <DirectLibraryImg
-                                  path={pick.poster_path}
-                                  size="w780"
-                                  alt=""
-                                  loading="eager"
-                                  className="absolute inset-0 pointer-events-none w-full h-full object-cover object-[center_20%] opacity-45 blur-[1px]"
-                                />
-                              ) : null
-                            }
-                          />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-r from-[#0D111A]/95 via-[#0D111A]/55 to-transparent" />
-                        <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#0D111A]/95 via-[#0D111A]/35 to-transparent" />
+                {/* 0. Editorial Overview Header Split: Up Next Still + Archive Breakdown */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 border-b border-border pb-10">
+                  <div className="lg:col-span-8 lg:pr-10">
+                    {processedWatchlistMovies.length > 0 ? (() => {
+                      const pick = processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length];
+                      const pickArt = pick.backdrop_path || pick.poster_path;
+                      const pickYear = formatYear(pick.release_date);
+                      return (
+                        <section
+                          aria-label="Up Next Tonight"
+                          className="relative w-full min-h-[250px] sm:min-h-[290px] rounded-lg overflow-hidden bg-elevated border border-border flex items-end"
+                        >
+                          {pickArt && (
+                            <DirectLibraryImg
+                              path={pickArt}
+                              size="w1280"
+                              alt=""
+                              loading="eager"
+                              className="absolute inset-0 pointer-events-none w-full h-full object-cover object-[center_22%] opacity-75"
+                              fallback={
+                                pick.backdrop_path && pick.poster_path ? (
+                                  <DirectLibraryImg
+                                    path={pick.poster_path}
+                                    size="w780"
+                                    alt=""
+                                    loading="eager"
+                                    className="absolute inset-0 pointer-events-none w-full h-full object-cover object-[center_20%] opacity-45"
+                                  />
+                                ) : null
+                              }
+                            />
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0D111A]/95 via-[#0D111A]/45 to-transparent" />
+                          <div className="absolute inset-0 bg-gradient-to-r from-[#0D111A]/85 via-transparent to-transparent" />
 
-                        <div className="relative z-10 w-full p-6 sm:p-7 flex flex-col gap-3 max-w-xl">
-                          <span className="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-extrabold uppercase tracking-[0.16em] shadow-md">
-                            <Sparkles className="w-3 h-3" />
-                            Up Next Tonight
-                          </span>
-                          <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white tracking-[-0.025em] leading-tight">
-                            {pick.title}
-                          </h2>
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-white/80 tabular-nums">
-                            {pickYear && pickYear !== "--" && <span>{pickYear}</span>}
-                            {pick.runtime ? <span>· {formatRuntime(pick.runtime)}</span> : null}
-                            {getMovieLanguageLabel(getMovieLanguageCode(pick)) ? (
-                              <span>· {getMovieLanguageLabel(getMovieLanguageCode(pick))}</span>
-                            ) : null}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenMovieDetail(pick)}
-                              className="h-10 px-5 rounded-full bg-white text-[#141923] hover:bg-white/90 text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg transition"
-                            >
-                              <span>Open Film</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleWatched(pick)}
-                              className="h-10 px-4 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-xl ring-1 ring-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
-                            >
-                              <Eye className="w-4 h-4" />
-                              <span>Mark Watched</span>
-                            </button>
-                            {processedWatchlistMovies.length > 1 && (
+                          <div className="relative z-10 w-full p-5 sm:p-7 flex flex-col gap-2.5 max-w-xl">
+                            <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-primary">
+                              Up Next Tonight
+                            </span>
+                            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-white tracking-[-0.025em] leading-tight">
+                              {pick.title}
+                            </h2>
+                            <p className="text-xs text-white/80 tabular-nums">
+                              {[
+                                pickYear && pickYear !== "--" ? pickYear : null,
+                                pick.runtime ? formatRuntime(pick.runtime) : null,
+                                getMovieLanguageLabel(getMovieLanguageCode(pick)),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 pt-1.5">
                               <button
                                 type="button"
-                                onClick={() => setUpNextCursor((c) => (c + 1) % processedWatchlistMovies.length)}
-                                className="h-10 px-4 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-xl text-white/85 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition"
+                                onClick={() => handleOpenMovieDetail(pick)}
+                                className="h-9 px-4 rounded-md bg-white text-[#141923] hover:bg-white/90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                               >
-                                <Shuffle className="w-3.5 h-3.5" />
-                                <span>Pick Another</span>
+                                <span>Open Film</span>
                               </button>
-                            )}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleWatched(pick)}
+                                className="h-9 px-3.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Mark Watched</span>
+                              </button>
+                              {processedWatchlistMovies.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setUpNextCursor((c) => (c + 1) % processedWatchlistMovies.length)}
+                                  className="h-9 px-3 rounded-md text-white/80 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                >
+                                  <Shuffle className="w-3.5 h-3.5" />
+                                  <span>Next pick</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
+                        </section>
+                      );
+                    })() : (
+                      <section
+                        aria-label="Queue Empty"
+                        className="h-full min-h-[220px] rounded-lg border border-dashed border-border p-6 flex flex-col justify-center gap-3"
+                      >
+                        <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
+                          Up Next
+                        </p>
+                        <h2 className="font-heading text-xl font-bold text-foreground">
+                          Your watchlist queue is empty.
+                        </h2>
+                        <p className="text-xs text-muted-foreground max-w-sm">
+                          Queue films from Discover or add one by title to keep tonight&apos;s pick ready.
+                        </p>
+                        <div>
+                          <Link
+                            href="/discover"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                          >
+                            <span>Browse Discover</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
                         </div>
                       </section>
-                    );
-                  })() : (
-                    <section
-                      aria-label="Queue Empty"
-                      className="lg:col-span-7 rounded-3xl bg-card/90 glass-rim border border-border/70 dark:border-white/[0.08] p-6 sm:p-7 flex flex-col justify-center gap-3"
-                    >
-                      <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 text-[10px] font-bold uppercase tracking-[0.14em]">
-                        Up Next Tonight
-                      </span>
-                      <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
-                        Queue clear — pick tonight&apos;s feature
-                      </h2>
-                      <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
-                        Save a title from Discover or tap Quick Add to lock in your next screening.
-                      </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Link
-                          href="/discover"
-                          className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-bold inline-flex items-center gap-1.5"
-                        >
-                          <Compass className="w-3.5 h-3.5" />
-                          <span>Browse Discover</span>
-                        </Link>
-                      </div>
-                    </section>
-                  )}
+                    )}
+                  </div>
 
-                  {/* Right: Real Taste DNA Snapshot Card */}
+                  {/* Right: Minimalist Archive Breakdown Table */}
                   <aside
                     aria-label="Your Taste DNA"
-                    className="lg:col-span-5 rounded-3xl bg-gradient-to-br from-card via-card to-elevated/80 glass-rim border border-border/70 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-[0_18px_44px_-22px_rgba(5,8,15,0.55)]"
+                    className="lg:col-span-4 lg:border-l lg:border-border lg:pl-10 flex flex-col justify-between gap-5"
                   >
-                    <div className="space-y-1">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
-                        <Sparkles className="w-3 h-3" />
-                        Taste DNA
-                      </span>
-                      <h2 className="font-heading text-lg sm:text-xl font-extrabold text-foreground tracking-[-0.02em]">
-                        Your Screening Vibe
-                      </h2>
-                    </div>
+                    <div className="space-y-4">
+                      <div className="flex items-baseline justify-between border-b border-foreground/20 dark:border-white/20 pb-2">
+                        <h2 className="font-heading text-sm font-bold text-foreground">
+                          Archive Breakdown
+                        </h2>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                          {tasteDna.vibeBadge}
+                        </span>
+                      </div>
 
-                    {tasteDna.topGenres.length > 0 ? (
-                      <div className="space-y-3">
-                        {tasteDna.topGenres.map((g, idx) => {
-                          const barColors = [
-                            "bg-primary",
-                            "bg-sky-400",
-                            "bg-amber-400",
-                            "bg-rose-400",
-                          ];
-                          return (
-                            <div key={g.name} className="space-y-1">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="font-semibold text-foreground">{g.name}</span>
-                                <span className="text-muted-foreground tabular-nums">{g.pct}%</span>
+                      {tasteDna.topGenres.length > 0 ? (
+                        <div className="space-y-3">
+                          {tasteDna.topGenres.map((g, idx) => (
+                            <div key={g.name} className="space-y-1.5">
+                              <div className="flex items-baseline justify-between text-xs">
+                                <span className="font-medium text-foreground">{g.name}</span>
+                                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                                  {g.pct}%
+                                </span>
                               </div>
-                              <div className="h-2 w-full rounded-full bg-elevated overflow-hidden">
+                              <div className="h-[2px] w-full bg-border overflow-hidden">
                                 <div
-                                  className={cn("h-full rounded-full transition-all duration-500", barColors[idx % barColors.length])}
-                                  style={{ width: `${Math.max(g.pct, 8)}%` }}
+                                  className={cn("h-full", idx === 0 ? "bg-primary" : "bg-foreground/45")}
+                                  style={{ width: `${Math.max(g.pct, 6)}%` }}
                                 />
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Add genres or log a few more screenings to map your genre spectrum here automatically.
-                      </p>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/60 dark:border-white/[0.08]">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {tasteDna.topLanguages.map((lang) => (
-                          <span
-                            key={lang.label}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-elevated border border-border/60 dark:border-white/[0.06] text-[11px] font-semibold text-foreground tabular-nums"
-                          >
-                            {lang.label}
-                            <span className="text-muted-foreground">{lang.pct}%</span>
-                          </span>
-                        ))}
-                      </div>
-                      <span className="text-[10.5px] text-muted-foreground">
-                        From your archive
-                      </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          Genre percentages populate automatically once films carry genre metadata.
+                        </p>
+                      )}
                     </div>
+
+                    {tasteDna.topLanguages.length > 0 && (
+                      <div className="pt-3 border-t border-border space-y-1.5">
+                        <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                          Languages
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
+                          {tasteDna.topLanguages.map((lang) => (
+                            <span key={lang.label} className="text-foreground">
+                              {lang.label}{" "}
+                              <span className="text-muted-foreground font-mono text-[11px]">{lang.pct}%</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </aside>
                 </div>
 
@@ -1699,27 +1593,24 @@ function LibraryContent() {
                   )}
                 </section>
 
-                {/* 2. Recent Screenings (Watched Preview) */}
+                {/* 2. Recent Screenings (Letterboxd-Style Tabular Ledger) */}
                 {overviewRecentWatched.length > 0 && (
-                  <section aria-label="Recent Screenings" className="space-y-3.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="section-accent-bar" aria-hidden="true" />
-                        <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                          Recent Screenings
-                        </h2>
-                      </div>
+                  <section aria-label="Recent Screenings" className="space-y-3">
+                    <div className="flex items-baseline justify-between gap-3 border-b border-foreground/20 dark:border-white/20 pb-2.5">
+                      <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
+                        Recent Screenings
+                      </h2>
                       <button
                         type="button"
                         onClick={() => handleTabChange("watched")}
-                        className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                        className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                       >
-                        <span>Watch History ({watchedMovies.length})</span>
+                        <span>All {watchedMovies.length} watched</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    <div className="divide-y divide-border">
                       {overviewRecentWatched.map((movie) => {
                         const mId = movie.tmdb_id || movie.id;
                         const watchedLabel = formatShortDate(
@@ -1733,51 +1624,48 @@ function LibraryContent() {
                             key={mId}
                             type="button"
                             onClick={() => handleOpenMovieDetail(movie)}
-                            className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-card/90 glass-rim border border-border/60 dark:border-white/[0.06] hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(5,8,15,0.5)] transition-all text-left cursor-pointer group"
+                            className="w-full grid grid-cols-[40px_minmax(0,1fr)_auto] md:grid-cols-[100px_40px_minmax(0,220px)_64px_minmax(0,1fr)] items-center gap-3 md:gap-4 py-3 px-1.5 -mx-1.5 hover:bg-card transition-colors text-left cursor-pointer group"
                           >
-                            <div className="relative w-12 sm:w-14 aspect-[2/3] rounded-xl overflow-hidden bg-elevated ring-1 ring-black/[0.05] dark:ring-white/[0.08] shrink-0">
+                            <span className="hidden md:block font-mono text-[11px] text-muted-foreground tabular-nums truncate">
+                              {watchedLabel || "Logged"}
+                            </span>
+                            <div className="w-9 h-[54px] rounded-sm overflow-hidden bg-elevated border border-border/70 shrink-0">
                               <DirectLibraryImg
                                 path={movie.poster_path}
                                 size="w185"
                                 alt={movie.title}
-                                loading="lazy"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                loading="eager"
+                                className="w-full h-full object-cover"
                                 fallback={
                                   <div className="w-full h-full grid place-items-center text-muted-foreground">
-                                    <Film className="w-4 h-4 opacity-40" />
+                                    <Film className="w-3.5 h-3.5 opacity-40" />
                                   </div>
                                 }
                               />
                             </div>
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                                  {movie.title}
-                                </p>
-                                {typeof movie.rating === "number" && movie.rating > 0 && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/15 text-primary text-[11px] font-semibold tabular-nums shrink-0">
-                                    <Star className="w-3 h-3 fill-current" />
-                                    {movie.rating}/10
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-xs text-muted-foreground tabular-nums truncate">
-                                {formatYear(movie.release_date) || "Film"}
-                                {langLabel ? ` • ${langLabel}` : ""}
-                                {movie.runtime ? ` • ${formatRuntime(movie.runtime)}` : ""}
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+                                {movie.title}
                               </p>
-                              {watchedLabel && (
-                                <p className="text-[11px] text-primary/90 inline-flex items-center gap-1 tabular-nums">
-                                  <Calendar className="w-3 h-3" />
-                                  <span>Watched {watchedLabel}</span>
-                                </p>
-                              )}
-                              {movie.review && (
-                                <p className="text-xs text-muted-foreground italic line-clamp-2 pt-0.5">
-                                  &ldquo;{movie.review}&rdquo;
-                                </p>
+                              <p className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                {formatYear(movie.release_date) || "—"}
+                                {langLabel ? ` · ${langLabel}` : ""}
+                                {movie.runtime ? ` · ${formatRuntime(movie.runtime)}` : ""}
+                              </p>
+                            </div>
+                            <div className="text-right md:text-left">
+                              {typeof movie.rating === "number" && movie.rating > 0 ? (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
+                                  <Star className="w-3 h-3 text-amber-400 fill-amber-400 stroke-none" />
+                                  {movie.rating}/10
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">—</span>
                               )}
                             </div>
+                            <p className="hidden md:block text-xs text-muted-foreground italic truncate">
+                              {movie.review ? `“${movie.review}”` : "No notes added"}
+                            </p>
                           </button>
                         );
                       })}
@@ -1787,22 +1675,17 @@ function LibraryContent() {
 
                 {/* 3. Favorite Highlights */}
                 {overviewFavoriteHighlights.length > 0 && (
-                  <section aria-label="Favorite Highlights" className="space-y-3.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="space-y-0.5">
-                        <h2 className="font-heading text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-                          Favorite Highlights
-                        </h2>
-                        <p className="text-xs text-muted-foreground">
-                          The films you treasure and revisit.
-                        </p>
-                      </div>
+                  <section aria-label="Favorite Highlights" className="space-y-4">
+                    <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
+                      <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
+                        Favorites
+                      </h2>
                       <button
                         type="button"
                         onClick={() => handleTabChange("favorites")}
-                        className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                        className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                       >
-                        <span>All Favorites ({favoriteMovies.length})</span>
+                        <span>All {favoriteMovies.length} favorites</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -1834,39 +1717,32 @@ function LibraryContent() {
                   </section>
                 )}
 
-                {/* 4. Curated Collections Shelves */}
-                <section aria-label="Curated Collections" className="space-y-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <h2 className="font-heading text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-                        Curated Collections
-                      </h2>
-                      <p className="text-xs text-muted-foreground">
-                        Custom lists grouped by director, mood, language, or season.
-                      </p>
-                    </div>
+                {/* 4. Curated Collections */}
+                <section aria-label="Curated Collections" className="space-y-4">
+                  <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
+                    <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
+                      Collections
+                    </h2>
                     <button
                       type="button"
                       onClick={() => handleTabChange("collections")}
-                      className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                      className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                     >
                       <span>
                         {library.collections.length > 0
-                          ? `All Collections (${library.collections.length})`
-                          : "Manage Collections"}
+                          ? `Manage (${library.collections.length})`
+                          : "Create collection"}
                       </span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
                   {library.collections.length === 0 ? (
-                    <div className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <p className="text-xs sm:text-sm text-muted-foreground">
-                        Organize films into custom shelves like &ldquo;Tamil Classics&rdquo;, &ldquo;Midnight Sci-Fi&rdquo;, or &ldquo;Festival Picks&rdquo; from the Collections tab.
-                      </p>
-                    </div>
+                    <p className="text-xs text-muted-foreground py-2">
+                      Group films into custom shelves such as &ldquo;Tamil Classics&rdquo; or &ldquo;Midnight Sci-Fi&rdquo; from the Collections tab.
+                    </p>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                       {library.collections.slice(0, 3).map((col) => {
                         const thumbs = resolveCollectionThumbnails(col);
                         const itemCount =
@@ -1876,60 +1752,49 @@ function LibraryContent() {
                             key={col.id}
                             type="button"
                             onClick={() => setDetailCollection(col)}
-                            className="group rounded-[24px] bg-card/90 glass-rim border border-border/60 dark:border-white/[0.06] hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_rgba(5,8,15,0.5)] overflow-hidden text-left transition-all cursor-pointer flex flex-col"
+                            className="group text-left space-y-2.5 cursor-pointer"
                           >
-                            <div className="relative h-36 w-full bg-elevated overflow-hidden">
+                            <div className="relative h-32 w-full rounded-md bg-elevated border border-border overflow-hidden group-hover:border-foreground/35 transition-colors">
                               {thumbs.length > 0 ? (
-                                <div className="grid grid-cols-4 h-full w-full gap-0.5">
+                                <div className="grid grid-cols-4 h-full w-full gap-px bg-border/50">
                                   {[0, 1, 2, 3].map((slot) => {
                                     const film = thumbs[slot];
                                     return (
-                                      <div
-                                        key={slot}
-                                        className="relative h-full bg-muted overflow-hidden"
-                                      >
+                                      <div key={slot} className="relative h-full bg-elevated overflow-hidden">
                                         {film?.poster_path ? (
                                           <DirectLibraryImg
                                             path={film.poster_path}
                                             size="w342"
                                             alt={film.title}
-                                            loading="lazy"
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                            fallback={<div className="w-full h-full bg-muted" />}
+                                            loading="eager"
+                                            className="w-full h-full object-cover"
+                                            fallback={<div className="w-full h-full bg-elevated" />}
                                           />
-                                        ) : (
-                                          <div className="w-full h-full bg-gradient-to-b from-black/[0.03] dark:from-white/[0.04] to-transparent" />
-                                        )}
+                                        ) : null}
                                       </div>
                                     );
                                   })}
                                 </div>
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
-                                  Empty collection • Add films
+                                  Empty shelf
                                 </div>
                               )}
-                              <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 to-transparent pointer-events-none" />
-                              <span
-                                aria-hidden="true"
-                                className="absolute top-3 left-3 w-2.5 h-2.5 rounded-full"
-                                style={{ backgroundColor: col.color || "#00D664" }}
-                              />
                             </div>
-                            <div className="p-4 space-y-1 flex-1 flex flex-col justify-between">
-                              <div>
-                                <h3 className="font-heading text-base font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                                   {col.title}
                                 </h3>
                                 {col.description && (
-                                  <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                                  <p className="text-[11.5px] text-muted-foreground line-clamp-1">
                                     {col.description}
                                   </p>
                                 )}
                               </div>
-                              <p className="text-xs text-muted-foreground pt-1 tabular-nums">
+                              <span className="font-mono text-[11px] text-muted-foreground tabular-nums shrink-0">
                                 {itemCount} {itemCount === 1 ? "film" : "films"}
-                              </p>
+                              </span>
                             </div>
                           </button>
                         );
@@ -1938,24 +1803,24 @@ function LibraryContent() {
                   )}
                 </section>
 
-                {/* 5. Recent Movie Diary Preview */}
+                {/* 5. Recent Movie Diary (Hairline Ledger) */}
                 {overviewDiaryEntries.length > 0 && (
                   <section aria-label="Recent Movie Diary" className="space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <h2 className="font-heading text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-                        Recent Movie Diary
+                    <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
+                      <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
+                        Diary Activity
                       </h2>
                       <button
                         type="button"
                         onClick={() => handleTabChange("timeline")}
-                        className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+                        className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                       >
-                        <span>Open Full Diary</span>
+                        <span>Full diary</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="rounded-2xl bg-card cinema-surface-soft border-0 p-1.5 space-y-0.5">
+                    <div className="divide-y divide-border">
                       {overviewDiaryEntries.map((act) => {
                         const dateStr = formatShortDate(act.occurred_at);
                         const actionLabel =
@@ -1964,37 +1829,33 @@ function LibraryContent() {
                             : act.type === "rated"
                               ? `Rated${typeof act.rating === "number" ? ` ${act.rating}/10` : ""}`
                               : act.type === "reviewed"
-                                ? "Wrote screening notes"
+                                ? "Reviewed"
                                 : act.type === "favorited"
                                   ? "Favorited"
                                   : act.type === "collected" || act.type === "collection_created" || act.type === "created_collection"
                                     ? "Collected"
                                     : act.type === "viewed"
-                                      ? "Explored"
-                                      : "Saved to Watchlist";
+                                      ? "Viewed"
+                                      : "Queued";
                         return (
                           <div
                             key={act.id}
                             onClick={() =>
                               act.tmdb_id && router.push(`/movie/${act.tmdb_id}`)
                             }
-                            className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40 transition cursor-pointer"
+                            className="flex items-baseline justify-between gap-4 py-2.5 hover:bg-card px-1.5 -mx-1.5 transition-colors cursor-pointer"
                           >
-                            <div className="min-w-0">
-                              <p className="text-xs sm:text-sm text-foreground truncate">
-                                <span className="font-semibold">{act.title}</span>{" "}
-                                <span className="text-muted-foreground">
-                                  &bull; {actionLabel}
+                            <p className="text-xs sm:text-[13px] text-foreground truncate min-w-0">
+                              <span className="font-semibold">{act.title}</span>{" "}
+                              <span className="text-muted-foreground">— {actionLabel}</span>
+                              {act.review ? (
+                                <span className="hidden sm:inline text-muted-foreground italic">
+                                  {" "}&ldquo;{act.review}&rdquo;
                                 </span>
-                              </p>
-                              {act.review && (
-                                <p className="text-xs text-muted-foreground italic truncate mt-0.5">
-                                  &ldquo;{act.review}&rdquo;
-                                </p>
-                              )}
-                            </div>
+                              ) : null}
+                            </p>
                             {dateStr && (
-                              <span className="text-[11px] text-muted-foreground shrink-0 tabular-nums">
+                              <span className="font-mono text-[11px] text-muted-foreground shrink-0 tabular-nums">
                                 {dateStr}
                               </span>
                             )}
