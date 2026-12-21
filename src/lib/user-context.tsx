@@ -451,8 +451,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   // Synchronize CSS custom properties and accessibility attributes with active user settings
   React.useEffect(() => {
     if (typeof window === "undefined" || !user?.settings) return;
-    const accentName = user.settings?.accent || "cinema_gold";
-    const accent = ACCENT_MAP[accentName] || ACCENT_MAP.cinema_gold || ACCENT_MAP.emerald;
+    const rawAccent = user.settings?.accent || "cinema_gold";
+    // Migrate legacy neon green or retired palettes cleanly to Cinema Gold
+    const accent = ACCENT_MAP[rawAccent] || ACCENT_MAP.cinema_gold;
     const rgbChannels = hexToRgbChannels(accent.hex);
     const root = document.documentElement;
     root.style.setProperty("--primary", accent.hex);

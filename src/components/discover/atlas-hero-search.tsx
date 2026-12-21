@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { X, AlertCircle } from "lucide-react";
+import { Check, Share2, X, AlertCircle } from "lucide-react";
 import {
   CinematicSearchEmblem,
   CinematicVoiceWaveIcon,
@@ -68,6 +68,20 @@ export function AtlasHeroSearch({
   onUpdateFilters,
   onClearFilters,
 }: AtlasHeroSearchProps) {
+  const [shareCopied, setShareCopied] = React.useState(false);
+  const handleShareDiscover = async () => {
+    const url = typeof window !== "undefined" ? window.location.href : "https://cineaste-cinema.onrender.com/discover";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Cineaste — Discover", url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1800);
+    } catch {}
+  };
+
   return (
     <section
       aria-label="Discover Cinema"
@@ -176,6 +190,16 @@ export function AtlasHeroSearch({
             onChange={onUpdateFilters}
             onClear={onClearFilters}
           />
+
+          <button
+            type="button"
+            onClick={handleShareDiscover}
+            aria-label={shareCopied ? "Link copied" : "Share Discover page"}
+            title={shareCopied ? "Link copied" : "Share Discover"}
+            className="h-10 w-10 rounded-lg bg-card border border-border hover:border-foreground/40 text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer shrink-0"
+          >
+            {shareCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 

@@ -90,11 +90,11 @@ interface SettingsTabConfig {
 }
 
 const SETTINGS_TABS: SettingsTabConfig[] = [
-  { id: "appearance", label: "Appearance", description: "Themes, gradients, pink & brown studio palettes", icon: Palette },
+  { id: "appearance", label: "Appearance", description: "Surface mode & curated cinema accent colors", icon: Palette },
   { id: "preferences", label: "Preferences", description: "Streaming regions, rating format & autoplay", icon: Sliders },
   { id: "notifications", label: "Notifications", description: "Browser push permissions & digest alerts", icon: Bell },
   { id: "privacy", label: "Privacy", description: "Profile visibility & public activity", icon: Eye },
-  { id: "security", label: "Security & Mandates", description: "Password, sessions, encryption & KYC mandate", icon: Shield },
+  { id: "security", label: "Security", description: "Password, active sessions & encryption", icon: Shield },
   { id: "language", label: "Language & A11y", description: "Localization, motion & high contrast", icon: Globe },
   { id: "accounts", label: "Connected", description: "Google OAuth, TMDB ping & imports", icon: Share2 },
   { id: "data", label: "Vault & Backup", description: "Plain & AES-256 encrypted backups, cloud sync", icon: Database },
@@ -593,8 +593,6 @@ function SettingsContent() {
   const activeAccentDef = ACCENT_PALETTE_MAP[user.settings.accent] || ACCENT_PALETTES[0];
 
   const solidPaletteGroup = ACCENT_PALETTES.filter((p) => p.category === "solid");
-  const earthPinkPaletteGroup = ACCENT_PALETTES.filter((p) => p.category === "earth_pink");
-  const gradientPaletteGroup = ACCENT_PALETTES.filter((p) => p.category === "gradient");
 
   return (
     <AppShell>
@@ -636,7 +634,7 @@ function SettingsContent() {
               <span>Settings Studio</span>
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-              Personalize themes &amp; gradient accents, rating formats, security &amp; encrypted backups, and payment mandates.
+              Customize appearance, playback preferences, privacy, security, and vault backups.
             </p>
           </div>
 
@@ -653,7 +651,7 @@ function SettingsContent() {
               className="h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:brightness-110 transition inline-flex items-center gap-2 shadow-sm"
             >
               <CreditCard className="w-4 h-4" />
-              <span>{user.subscription.plan.toUpperCase()} Plan &amp; KYC</span>
+              <span>Plans &amp; Billing</span>
             </Link>
           </div>
         </header>
@@ -716,16 +714,16 @@ function SettingsContent() {
                     id: "dark" as Theme,
                     label: "Cinema Dark",
                     icon: Moon,
-                    desc: "Balanced #141923 slate dark canvas tuned for effortless visibility",
-                    bgClass: "bg-[#141923] text-[#F5F7FB]",
+                    desc: "Warm #14181C cinema charcoal canvas inspired by Letterboxd & IMDb",
+                    bgClass: "bg-[#14181C] text-[#F4F6F8]",
                     previewBar: "bg-primary/50",
                   },
                   {
                     id: "light" as Theme,
                     label: "Daylight Light",
                     icon: Sun,
-                    desc: "Neutral sunlit studio paper surface",
-                    bgClass: "bg-[#F6F7FB] text-[#111827]",
+                    desc: "Warm paper studio surface for bright daylight reading",
+                    bgClass: "bg-[#F7F7F4] text-[#14181C]",
                     previewBar: "bg-primary/35",
                   },
                   {
@@ -733,7 +731,7 @@ function SettingsContent() {
                     label: "System Auto",
                     icon: Laptop,
                     desc: "Matches your Windows / macOS appearance",
-                    bgClass: "bg-gradient-to-r from-[#141923] via-[#283144] to-[#F6F7FB] text-white",
+                    bgClass: "bg-gradient-to-r from-[#14181C] via-[#28303A] to-[#F7F7F4] text-white",
                     previewBar: "bg-primary/45",
                   },
                 ].map((t) => {
@@ -771,15 +769,15 @@ function SettingsContent() {
               </div>
             </div>
 
-            {/* Expanded Studio Palette: Solids + Pinkish & Dark Brown + Gradients */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-6">
+            {/* Curated Real-Cinema Accent Palette */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-foreground">
-                    Signature Accent Palette
+                    Cinema Accent Color
                   </h3>
                   <p className="text-xs sm:text-sm text-muted-foreground">
-                    {ACCENT_PALETTES.length} studio colors across luminous solids, pink &amp; dark espresso hues, and multi-stop gradients.
+                    {ACCENT_PALETTES.length} restrained palettes modeled on IMDb, Letterboxd, JustWatch &amp; MUBI.
                   </p>
                 </div>
                 <span className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground self-start sm:self-auto shadow-sm">
@@ -787,112 +785,34 @@ function SettingsContent() {
                 </span>
               </div>
 
-              {/* Group 1: Signature Solids */}
-              <div className="space-y-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Luminous Solids
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {solidPaletteGroup.map((col) => {
-                    const isSelected = user.settings.accent === col.id;
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => handleSettingChange("accent", col.id)}
-                        className={cn(
-                          "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
-                          isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
-                        )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {solidPaletteGroup.map((col) => {
+                  const isSelected = user.settings.accent === col.id;
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      onClick={() => handleSettingChange("accent", col.id)}
+                      className={cn(
+                        "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
+                        isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
+                      )}
+                    >
+                      <span
+                        className="w-7 h-7 rounded-full shrink-0 grid place-items-center shadow"
+                        style={{ backgroundColor: col.hex, color: col.fg }}
                       >
-                        <span
-                          className="w-7 h-7 rounded-full shrink-0 grid place-items-center shadow transition-transform group-hover:scale-110"
-                          style={{ backgroundColor: col.hex, color: col.fg }}
-                        >
-                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      </span>
+                      <div className="min-w-0">
+                        <span className="text-xs sm:text-sm font-semibold text-foreground block truncate">
+                          {col.name}
                         </span>
-                        <div className="min-w-0">
-                          <span className="text-xs sm:text-sm font-semibold text-foreground block truncate">
-                            {col.name}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground font-mono">{col.hex}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Group 2: Pinkish & Dark Brown Studio Tones */}
-              <div className="space-y-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Sakura Pink &amp; Rich Dark Brown
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {earthPinkPaletteGroup.map((col) => {
-                    const isSelected = user.settings.accent === col.id;
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => handleSettingChange("accent", col.id)}
-                        className={cn(
-                          "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
-                          isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
-                        )}
-                      >
-                        <span
-                          className="w-7 h-7 rounded-full shrink-0 grid place-items-center shadow transition-transform group-hover:scale-110"
-                          style={{ backgroundColor: col.hex, color: col.fg }}
-                        >
-                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="text-xs sm:text-sm font-semibold text-foreground block truncate">
-                            {col.name}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground font-mono">{col.hex}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Group 3: Cinematic Multi-Stop Gradients */}
-              <div className="space-y-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Cinematic Gradients
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {gradientPaletteGroup.map((col) => {
-                    const isSelected = user.settings.accent === col.id;
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => handleSettingChange("accent", col.id)}
-                        className={cn(
-                          "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
-                          isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
-                        )}
-                      >
-                        <span
-                          className="w-9 h-7 rounded-full shrink-0 grid place-items-center shadow transition-transform group-hover:scale-105"
-                          style={{ background: col.gradient, color: col.fg }}
-                        >
-                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="text-xs sm:text-sm font-semibold text-foreground block truncate">
-                            {col.name}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">Gradient spectrum</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                        <span className="text-[11px] text-muted-foreground font-mono">{col.hex}</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -1147,7 +1067,7 @@ function SettingsContent() {
         )}
 
         {/* ============================================================= */}
-        {/* TAB 5: SECURITY, PASSWORD, MANDATE & ENCRYPTION               */}
+        {/* TAB 5: SECURITY & ACCOUNT PROTECTION                          */}
         {/* ============================================================= */}
         {activeTab === "security" && (
           <section className="space-y-6 relative z-10">
@@ -1176,29 +1096,27 @@ function SettingsContent() {
                 )}
               </div>
 
-              {/* Payment & KYC Account Mandate Card */}
+              {/* Membership & Billing Card */}
               <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-3 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground flex items-center gap-2">
                       <CreditCard className="w-4 h-4 text-primary" />
-                      Payment Mandate &amp; KYC
+                      Membership &amp; Billing
                     </span>
-                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">
-                      {mandateSummary?.mandate_status === "authorized" ? "Authorized" : "Not Set"}
+                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold uppercase">
+                      {user.subscription.plan}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {mandateSummary?.mandate_status === "authorized"
-                      ? `${mandateSummary.method === "upi" ? `UPI: ${mandateSummary.upi_vpa}` : `${mandateSummary.bank_name} ••••${mandateSummary.account_last4}`} • KYC PAN: ${mandateSummary.kyc_pan_masked}`
-                      : "Authorize a UPI ID or Bank e-Mandate with PAN KYC for Plan upgrades."}
+                    View plan tiers, compare features, and manage your payment method.
                   </p>
                 </div>
                 <Link
-                  href="/billing#mandate-studio"
+                  href="/billing"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                 >
-                  <span>{mandateSummary?.mandate_status === "authorized" ? "Manage Mandate & KYC" : "Configure UPI / Bank KYC"}</span>
+                  <span>Open Plans &amp; Billing</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
               </div>

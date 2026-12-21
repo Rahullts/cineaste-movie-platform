@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, Bookmark, Check, Film, Heart, Plus, Star } from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Film, Heart, Plus, Star } from "lucide-react";
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { filterSafePublicMovies } from "@/lib/content-safety";
@@ -174,13 +174,13 @@ function PinterestPinCard({
           </div>
         )}
 
-        {/* Desktop Pinterest-Style Top-Right Save Pill + Favorite Heart (Sibling buttons) */}
+        {/* In-Poster Save & Favorite Controls — identical inside the poster on desktop & mobile */}
         <div
           className={cn(
-            "hidden md:flex items-center gap-1.5 absolute top-2.5 right-2.5 z-20 transition-opacity duration-200",
+            "flex items-center gap-1 absolute top-2 right-2 z-20 transition-opacity duration-150",
             isWatchlist || isFavorite
               ? "opacity-100"
-              : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+              : "opacity-95 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
           )}
         >
           <button
@@ -282,53 +282,6 @@ function PinterestPinCard({
         </div>
       )}
 
-      {/* Mobile Compact 44x44px Touch Actions */}
-      <div
-        className={cn(
-          "flex md:hidden items-center justify-between gap-1.5",
-          isNotePin ? "px-3 pb-2.5" : "pt-1"
-        )}
-      >
-        <button
-          type="button"
-          data-testid="card-mobile-watchlist-btn"
-          onClick={() => onToggleWatchlist(movie)}
-          aria-pressed={isWatchlist}
-          aria-label={isWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-          className="flex-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition group/mwl"
-        >
-          <span
-            className={cn(
-              "w-full h-8 rounded-full grid place-items-center transition-colors",
-              isWatchlist
-                ? "bg-primary text-primary-foreground"
-                : "bg-secondary text-foreground group-hover/mwl:bg-accent"
-            )}
-          >
-            <Bookmark className={cn("w-3.5 h-3.5", isWatchlist && "fill-current")} />
-          </span>
-        </button>
-
-        <button
-          type="button"
-          data-testid="card-mobile-favorite-btn"
-          onClick={() => onToggleFavorite(movie)}
-          aria-pressed={isFavorite}
-          aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-          className="flex-1 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition group/mfv"
-        >
-          <span
-            className={cn(
-              "w-full h-8 rounded-full grid place-items-center transition-colors",
-              isFavorite
-                ? "bg-rose-500/20 text-rose-400"
-                : "bg-secondary text-foreground group-hover/mfv:bg-accent"
-            )}
-          >
-            <Heart className={cn("w-3.5 h-3.5", isFavorite && "fill-current")} />
-          </span>
-        </button>
-      </div>
     </article>
   );
 }
@@ -481,13 +434,13 @@ function DirectTmdbImg({
 }
 
 /**
- * Calm, Stationary Archival Poster Card (Criterion / MUBI / Letterboxd HQ Aesthetic)
- * - ZERO bounce, ZERO card lift, ZERO zoom, ZERO diagonal sheen, ZERO neon glow
- * - Subtle flat dark action bar fades cleanly at the bottom edge on hover/focus
- * - Always-visible minimal bookmark button beside the title for instant touch/desktop save
+ * JustWatch × Letterboxd Visual Poster Card
+ * - ALL Watchlist / Save / Favorite actions stay cleanly INSIDE the poster frame on laptop, tablet & mobile
+ * - Zero bounce, zero card lift, zero zoom, zero external button rows
  */
-function ArchivePosterCard({
+function DiscoverPosterCard({
   movie,
+  rank,
   inWatchlist,
   inFavorite,
   onOpenDetail,
@@ -495,6 +448,7 @@ function ArchivePosterCard({
   onToggleFavorite,
 }: {
   movie: Movie;
+  rank?: number;
   inWatchlist: boolean;
   inFavorite: boolean;
   onOpenDetail: (movie: Movie) => void;
@@ -515,10 +469,9 @@ function ArchivePosterCard({
         if ((e.target as HTMLElement)?.closest("button, a")) return;
         onOpenDetail(movie);
       }}
-      className="group space-y-2 cursor-pointer min-w-0"
+      className="group w-[148px] sm:w-[162px] lg:w-[172px] shrink-0 space-y-1.5 cursor-pointer"
     >
-      {/* Razor-Clean Stationary 2:3 Frame */}
-      <div className="relative w-full aspect-[2/3] rounded-md overflow-hidden bg-elevated border border-border/70 dark:border-white/10 transition-colors duration-150 group-hover:border-foreground/35">
+      <div className="relative w-full aspect-[2/3] rounded-md overflow-hidden bg-elevated border border-border/70 transition-colors duration-150 group-hover:border-foreground/40">
         <button
           type="button"
           onClick={() => onOpenDetail(movie)}
@@ -539,24 +492,36 @@ function ArchivePosterCard({
           />
         </button>
 
-        {/* Quiet Top-Right Saved Marker (only when saved/favorited) */}
+        {/* Subtle Rank Badge (Top-Left, Trending Shelf Only) */}
+        {typeof rank === "number" && (
+          <span className="pointer-events-none absolute top-2 left-2 z-10 min-w-[22px] h-5 px-1.5 rounded bg-[#14181C]/90 text-[11px] font-bold text-[#F5C518] grid place-items-center tabular-nums border border-white/10">
+            {rank}
+          </span>
+        )}
+
+        {/* Active Saved / Favorite Marker (visible when idle if saved; swaps to bottom tray on hover) */}
         {(inWatchlist || inFavorite) && (
-          <div className="pointer-events-none absolute top-1.5 right-1.5 z-10 flex items-center gap-1 group-hover:opacity-0 transition-opacity duration-150">
+          <div className="pointer-events-none absolute top-2 right-2 z-10 flex items-center gap-1 md:group-hover:opacity-0 transition-opacity duration-150">
             {inFavorite && (
-              <span className="w-5 h-5 rounded-sm bg-rose-500 text-white grid place-items-center">
+              <span className="w-5 h-5 rounded bg-rose-500 text-white grid place-items-center">
                 <Heart className="w-2.5 h-2.5 fill-current" />
               </span>
             )}
             {inWatchlist && (
-              <span className="w-5 h-5 rounded-sm bg-primary text-primary-foreground grid place-items-center">
+              <span className="w-5 h-5 rounded bg-primary text-primary-foreground grid place-items-center">
                 <Check className="w-3 h-3 stroke-[2.5]" />
               </span>
             )}
           </div>
         )}
 
-        {/* Flat Matte Bottom Action Bar — Pure Opacity Fade (No Slide/Bounce) */}
-        <div className="absolute inset-x-0 bottom-0 z-20 p-1.5 bg-[#0E121B]/90 border-t border-white/10 flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+        {/* In-Poster Action Tray — ALWAYS inside the poster frame across mobile, minimized & desktop */}
+        <div
+          className={cn(
+            "absolute inset-x-0 bottom-0 z-20 p-1.5 bg-[#0F1317]/90 border-t border-white/10 flex items-center gap-1 transition-opacity duration-150",
+            "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+          )}
+        >
           <button
             type="button"
             data-testid="card-watchlist-btn"
@@ -567,7 +532,7 @@ function ArchivePosterCard({
             aria-pressed={inWatchlist}
             aria-label={inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
             className={cn(
-              "flex-1 h-7 px-2 rounded-sm text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap",
+              "flex-1 h-7 px-2 rounded text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap",
               inWatchlist
                 ? "bg-primary text-primary-foreground"
                 : "bg-white text-[#14181C] hover:bg-primary hover:text-primary-foreground"
@@ -596,10 +561,10 @@ function ArchivePosterCard({
             aria-pressed={inFavorite}
             aria-label={inFavorite ? "Remove from Favorites" : "Add to Favorites"}
             className={cn(
-              "w-7 h-7 rounded-sm grid place-items-center transition-colors cursor-pointer shrink-0",
+              "w-7 h-7 rounded grid place-items-center transition-colors cursor-pointer shrink-0",
               inFavorite
                 ? "bg-rose-500 text-white"
-                : "bg-white/10 hover:bg-rose-500 text-white"
+                : "bg-white/15 hover:bg-rose-500 text-white"
             )}
           >
             <Heart className={cn("w-3 h-3", inFavorite && "fill-current")} />
@@ -607,183 +572,140 @@ function ArchivePosterCard({
         </div>
       </div>
 
-      {/* Minimal Archival Caption + Always-Accessible Quick Bookmark */}
-      <div className="flex items-start justify-between gap-1.5 min-w-0">
-        <div className="min-w-0">
-          <p className="text-[12.5px] font-semibold text-foreground leading-snug line-clamp-1 group-hover:text-primary transition-colors">
-            {movie.title}
-          </p>
-          <p className="text-[11px] text-muted-foreground tabular-nums truncate">
-            {yr !== "--" ? yr : "—"}
-            {rating ? ` · ${rating}` : ""}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleWatchlist(movie);
-          }}
-          aria-pressed={inWatchlist}
-          aria-label={inWatchlist ? `Remove ${movie.title} from Watchlist` : `Add ${movie.title} to Watchlist`}
-          title={inWatchlist ? "In Watchlist" : "Add to Watchlist"}
-          className={cn(
-            "w-6 h-6 rounded-sm grid place-items-center transition-colors shrink-0 cursor-pointer mt-0.5",
-            inWatchlist
-              ? "text-primary bg-primary/15"
-              : "text-muted-foreground/75 hover:text-foreground hover:bg-elevated"
-          )}
-        >
-          {inWatchlist ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <Bookmark className="w-3.5 h-3.5" />}
-        </button>
+      {/* Pure Minimal Title & Year/Score Caption (Zero Buttons Outside Poster!) */}
+      <div className="px-0.5 space-y-0.5 min-w-0">
+        <p className="text-[12.5px] font-semibold text-foreground leading-snug line-clamp-1 group-hover:text-primary transition-colors">
+          {movie.title}
+        </p>
+        <p className="text-[11px] text-muted-foreground tabular-nums truncate">
+          {yr !== "--" ? yr : "TBA"}
+          {rating ? (
+            <>
+              {" · "}
+              <Star className="w-2.5 h-2.5 inline -mt-0.5 text-[#F5C518] fill-[#F5C518]" />{" "}
+              {rating}
+            </>
+          ) : null}
+        </p>
       </div>
     </article>
   );
 }
 
-/**
- * Sharp Swiss-Editorial Print Column (Critically Acclaimed | Hidden Gems | Arriving Soon)
- */
-function ArchivalSheetColumn({
+function PosterShelfSection({
   title,
   subtitle,
   movies,
+  ranked = false,
+  isLoading = false,
   watchlistMap,
   libraryMap,
   onOpenDetail,
   onToggleWatchlist,
   onToggleFavorite,
   onViewAll,
+  headerSlot,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   movies: Movie[];
+  ranked?: boolean;
+  isLoading?: boolean;
   watchlistMap: Record<number, Movie>;
   libraryMap: Record<number, Movie>;
   onOpenDetail: (movie: Movie) => void;
   onToggleWatchlist: (movie: Movie) => void;
   onToggleFavorite: (movie: Movie) => void;
   onViewAll?: () => void;
+  headerSlot?: React.ReactNode;
 }) {
-  if (movies.length === 0) return null;
+  const ref = React.useRef<HTMLDivElement>(null);
+  const scroll = (dir: "left" | "right") =>
+    ref.current?.scrollBy({ left: dir === "left" ? -560 : 560, behavior: "smooth" });
+
+  if (!isLoading && movies.length === 0) return null;
 
   return (
-    <section aria-label={title} className="border-t border-foreground/20 dark:border-white/20 pt-4 space-y-3">
-      <div className="flex items-baseline justify-between gap-2 pb-1">
+    <section aria-label={title} className="space-y-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 border-b border-border pb-2.5">
         <div className="min-w-0">
-          <h2 className="font-heading text-base font-bold tracking-[-0.015em] text-foreground">
-            {title}
-          </h2>
-          <p className="text-[11px] text-muted-foreground truncate">{subtitle}</p>
+          <div className="flex items-center gap-2">
+            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-[-0.02em] text-foreground">
+              {title}
+            </h2>
+            {onViewAll && (
+              <button
+                type="button"
+                onClick={onViewAll}
+                className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-0.5 cursor-pointer transition-colors"
+              >
+                <span>All</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
-        {onViewAll && (
-          <button
-            type="button"
-            onClick={onViewAll}
-            className="text-[11px] font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-0.5 cursor-pointer shrink-0 transition-colors"
-          >
-            <span>All</span>
-            <ArrowUpRight className="w-3 h-3" />
-          </button>
-        )}
+
+        <div className="flex items-center gap-2 min-w-0">
+          {headerSlot}
+          <div className="hidden sm:flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => scroll("left")}
+              aria-label={`Scroll ${title} left`}
+              className="w-7 h-7 rounded bg-card border border-border hover:border-foreground/40 text-foreground grid place-items-center cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scroll("right")}
+              aria-label={`Scroll ${title} right`}
+              className="w-7 h-7 rounded bg-card border border-border hover:border-foreground/40 text-foreground grid place-items-center cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="divide-y divide-border">
-        {movies.slice(0, 6).map((m, idx) => {
-          const id = Number(m.tmdb_id || m.id);
-          const inWl = Boolean(id && watchlistMap[id]);
-          const inFav = Boolean(id && libraryMap[id]?.is_favorite);
-          const yr = formatYear(m.release_date);
-          const genre = resolvePinGenres(m, 1)[0];
-          return (
+      {isLoading && movies.length === 0 ? (
+        <div className="flex gap-3.5 overflow-x-auto no-scrollbar">
+          {Array.from({ length: 8 }).map((_, i) => (
             <div
-              key={id || idx}
-              data-testid="movie-card"
-              data-movie-id={id}
-              onClick={(e) => {
-                if ((e.target as HTMLElement)?.closest("button")) return;
-                onOpenDetail(m);
-              }}
-              className="flex items-center gap-3 py-2.5 px-1.5 -mx-1.5 hover:bg-card transition-colors cursor-pointer group"
-            >
-              <span className="w-5 font-mono text-[11px] text-muted-foreground tabular-nums shrink-0">
-                {String(idx + 1).padStart(2, "0")}
-              </span>
-              <div className="w-8 h-12 rounded-sm overflow-hidden bg-elevated border border-border/70 shrink-0">
-                <DirectTmdbImg
-                  path={m.poster_path}
-                  size="w185"
-                  alt={m.title}
-                  loading="eager"
-                  className="w-full h-full object-cover"
-                  fallback={
-                    <div className="w-full h-full grid place-items-center text-muted-foreground/40">
-                      <Film className="w-3 h-3" />
-                    </div>
-                  }
-                />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[12.5px] font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
-                  {m.title}
-                </p>
-                <p className="text-[11px] text-muted-foreground tabular-nums truncate">
-                  {yr !== "--" ? yr : "TBA"}
-                  {genre ? ` · ${genre}` : ""}
-                  {typeof m.vote_average === "number" && m.vote_average > 0
-                    ? ` · ★ ${m.vote_average.toFixed(1)}`
-                    : ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  data-testid="card-favorite-btn"
-                  aria-pressed={inFav}
-                  aria-label={inFav ? "Remove from Favorites" : "Add to Favorites"}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleFavorite(m);
-                  }}
-                  className={cn(
-                    "w-6 h-6 rounded-sm grid place-items-center transition-colors cursor-pointer",
-                    inFav ? "text-rose-500" : "text-muted-foreground/60 hover:text-rose-500"
-                  )}
-                >
-                  <Heart className={cn("w-3 h-3", inFav && "fill-current")} />
-                </button>
-                <button
-                  type="button"
-                  data-testid="card-watchlist-btn"
-                  aria-pressed={inWl}
-                  aria-label={inWl ? "Remove from Watchlist" : "Add to Watchlist"}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleWatchlist(m);
-                  }}
-                  className={cn(
-                    "h-6 px-2 rounded-sm text-[10.5px] font-semibold border transition-colors cursor-pointer",
-                    inWl
-                      ? "bg-primary/15 border-primary/40 text-primary"
-                      : "border-border text-foreground hover:border-primary hover:text-primary"
-                  )}
-                >
-                  {inWl ? "Saved" : "+ List"}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              key={i}
+              className="w-[148px] sm:w-[162px] lg:w-[172px] aspect-[2/3] rounded-md bg-elevated animate-pulse shrink-0"
+            />
+          ))}
+        </div>
+      ) : (
+        <div ref={ref} className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1 scroll-smooth">
+          {movies.map((m, idx) => {
+            const id = Number(m.tmdb_id || m.id);
+            return (
+              <DiscoverPosterCard
+                key={id || idx}
+                movie={m}
+                rank={ranked ? idx + 1 : undefined}
+                inWatchlist={Boolean(id && watchlistMap[id])}
+                inFavorite={Boolean(id && libraryMap[id]?.is_favorite)}
+                onOpenDetail={onOpenDetail}
+                onToggleWatchlist={onToggleWatchlist}
+                onToggleFavorite={onToggleFavorite}
+              />
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
 
 /**
- * Calm, Criterion / Letterboxd HQ Editorial Discovery Board
- * - Zero redundant hero banner (Dashboard owns the hero)
- * - Zero moving/bouncing/glowing card hover gimmicks
- * - Flat architectural typography, 1px hairlines, crisp uncropped 2:3 posters
+ * JustWatch × Letterboxd Visual Discovery Hub
+ * - Dense, calm poster-first browsing (zero redundant hero banner, zero bouncing hover)
+ * - Every Watchlist & Favorite button stays strictly INSIDE the poster frame on desktop & mobile
  */
 export function DefaultDiscoverPinterestBoard({
   trendingMovies,
@@ -814,7 +736,7 @@ export function DefaultDiscoverPinterestBoard({
   const safeBeyond = React.useMemo(() => filterSafePublicMovies(beyondMovies), [beyondMovies]);
   const safeComingSoon = React.useMemo(() => filterSafePublicMovies(comingSoonMovies), [comingSoonMovies]);
 
-  const popularGrid = React.useMemo(() => {
+  const popularThisWeek = React.useMemo(() => {
     const trendingIds = new Set(safeTrending.slice(0, 10).map((m) => Number(m.tmdb_id || m.id)));
     const seen = new Set<number>();
     return [...safeAdrenaline, ...safeSciFi, ...safeBeyond, ...safeAcclaimed]
@@ -825,202 +747,49 @@ export function DefaultDiscoverPinterestBoard({
         return true;
       })
       .sort((a, b) => Number((b as any).popularity || 0) - Number((a as any).popularity || 0))
-      .slice(0, 12);
+      .slice(0, 16);
   }, [safeTrending, safeAdrenaline, safeSciFi, safeBeyond, safeAcclaimed]);
 
   return (
-    <div className="space-y-12 pb-6">
-      {/* 1. Immediate Above-the-Fold 6-Column Gallery Poster Index */}
-      <section aria-label="Popular This Week" className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <div className="space-y-0.5">
-            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-[-0.02em] text-foreground">
-              Popular This Week
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Clean archival index of what audiences are saving and screening right now
-            </p>
-          </div>
-          <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground tabular-nums">
-            {popularGrid.length} films
-          </span>
-        </div>
+    <div className="space-y-9 pb-8">
+      <PosterShelfSection
+        title="Popular This Week"
+        subtitle="Most saved & discussed films right now"
+        movies={popularThisWeek}
+        isLoading={isLoading}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+      />
 
-        {isLoading && popularGrid.length === 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-6">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-md bg-elevated animate-pulse" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-6">
-            {popularGrid.map((m) => {
-              const id = Number(m.tmdb_id || m.id);
-              return (
-                <ArchivePosterCard
-                  key={id}
-                  movie={m}
-                  inWatchlist={Boolean(id && watchlistMap[id])}
-                  inFavorite={Boolean(id && libraryMap[id]?.is_favorite)}
-                  onOpenDetail={onOpenDetail}
-                  onToggleWatchlist={onToggleWatchlist}
-                  onToggleFavorite={onToggleFavorite}
-                />
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <PosterShelfSection
+        title="Top 10 Trending"
+        subtitle="Daily global momentum chart"
+        movies={safeTrending.slice(0, 10)}
+        ranked={true}
+        isLoading={isLoading}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+      />
 
-      {/* 2. Swiss-Editorial Ranked Ledger Table ("Top Trending") */}
-      <section aria-label="Top Trending" className="space-y-3">
-        <div className="flex items-baseline justify-between gap-4 border-b border-foreground/20 dark:border-white/20 pb-3">
-          <div className="space-y-0.5">
-            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-[-0.02em] text-foreground">
-              Top Trending
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Ranked daily index — hover or tap any row to inspect or save
-            </p>
-          </div>
-          <span className="hidden sm:inline font-mono text-[10.5px] uppercase tracking-widest text-muted-foreground">
-            Ranked 01–10
-          </span>
-        </div>
-
-        {/* Column Header (Desktop Only) */}
-        <div className="hidden md:grid grid-cols-[36px_44px_minmax(0,1fr)_76px_84px_140px] gap-4 px-2 py-1.5 text-[10.5px] font-mono uppercase tracking-widest text-muted-foreground border-b border-border">
-          <span>#</span>
-          <span aria-hidden="true" />
-          <span>Film</span>
-          <span>Year</span>
-          <span>Score</span>
-          <span className="text-right">Action</span>
-        </div>
-
-        {isLoading && safeTrending.length === 0 ? (
-          <div className="space-y-2 pt-1">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-14 rounded-sm bg-elevated animate-pulse" />
-            ))}
-          </div>
-        ) : (
-          <div className="divide-y divide-border">
-            {safeTrending.slice(0, 10).map((m, idx) => {
-              const id = Number(m.tmdb_id || m.id);
-              const inWl = Boolean(id && watchlistMap[id]);
-              const inFav = Boolean(id && libraryMap[id]?.is_favorite);
-              const yr = formatYear(m.release_date);
-              const genres = resolvePinGenres(m, 2).join(" / ");
-              const score =
-                typeof m.vote_average === "number" && m.vote_average > 0
-                  ? m.vote_average.toFixed(1)
-                  : "—";
-              return (
-                <article
-                  key={id || idx}
-                  data-testid="movie-card"
-                  data-movie-id={id}
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement)?.closest("button")) return;
-                    onOpenDetail(m);
-                  }}
-                  className="grid grid-cols-[28px_40px_minmax(0,1fr)_auto] md:grid-cols-[36px_44px_minmax(0,1fr)_76px_84px_140px] items-center gap-3 md:gap-4 px-2 py-2.5 hover:bg-card transition-colors cursor-pointer group"
-                >
-                  <span className="font-mono text-xs font-semibold text-muted-foreground group-hover:text-primary tabular-nums transition-colors">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <div className="w-9 h-[54px] rounded-sm overflow-hidden bg-elevated border border-border/70 shrink-0">
-                    <DirectTmdbImg
-                      path={m.poster_path}
-                      size="w185"
-                      alt={m.title}
-                      loading="eager"
-                      className="w-full h-full object-cover"
-                      fallback={
-                        <div className="w-full h-full grid place-items-center text-muted-foreground/40">
-                          <Film className="w-3 h-3" />
-                        </div>
-                      }
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
-                      {m.title}
-                    </p>
-                    <p className="text-[11.5px] text-muted-foreground truncate">
-                      {genres || "Feature Film"}
-                      <span className="md:hidden tabular-nums">
-                        {yr !== "--" ? ` · ${yr}` : ""}
-                        {score !== "—" ? ` · ★ ${score}` : ""}
-                      </span>
-                    </p>
-                  </div>
-                  <span className="hidden md:block text-xs text-muted-foreground tabular-nums">
-                    {yr !== "--" ? yr : "—"}
-                  </span>
-                  <span className="hidden md:inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
-                    {score !== "—" && <Star className="w-3 h-3 text-amber-400 fill-amber-400 stroke-none" />}
-                    {score}
-                  </span>
-                  <div className="flex items-center justify-end gap-1.5">
-                    <button
-                      type="button"
-                      data-testid="card-favorite-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleFavorite(m);
-                      }}
-                      aria-pressed={inFav}
-                      aria-label={inFav ? "Remove from Favorites" : "Add to Favorites"}
-                      className={cn(
-                        "w-7 h-7 rounded-sm grid place-items-center border transition-colors cursor-pointer",
-                        inFav
-                          ? "bg-rose-500 border-rose-500 text-white"
-                          : "border-border text-muted-foreground hover:text-rose-500 hover:border-rose-500/50"
-                      )}
-                    >
-                      <Heart className={cn("w-3.5 h-3.5", inFav && "fill-current")} />
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="card-watchlist-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleWatchlist(m);
-                      }}
-                      aria-pressed={inWl}
-                      aria-label={inWl ? "Remove from Watchlist" : "Add to Watchlist"}
-                      className={cn(
-                        "h-7 px-2.5 rounded-sm text-[11px] font-semibold inline-flex items-center gap-1 border transition-colors cursor-pointer whitespace-nowrap",
-                        inWl
-                          ? "bg-primary border-primary text-primary-foreground"
-                          : "border-border text-foreground hover:border-primary hover:text-primary"
-                      )}
-                    >
-                      {inWl ? <Check className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
-                      <span className="hidden sm:inline">{inWl ? "Saved" : "Watchlist"}</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 3. Indian Cinema Regional Index (Clean Underline Language Tabs) */}
-      <section aria-label="Indian Cinema" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-border pb-2.5">
-          <div className="space-y-0.5">
-            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-[-0.02em] text-foreground">
-              Indian Cinema
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Regional and contemporary waves across eight languages
-            </p>
-          </div>
-          <div className="flex items-center gap-4 overflow-x-auto no-scrollbar py-0.5 min-w-0">
+      <PosterShelfSection
+        title="Indian Cinema"
+        subtitle="Tamil, Hindi, Malayalam, Telugu, Kannada & more"
+        movies={safeIndian.slice(0, 16)}
+        isLoading={isLoadingIndian}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+        onViewAll={() => onSelectCategory("indian_cinema")}
+        headerSlot={
+          <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar py-0.5 min-w-0">
             {INDIAN_REGIONAL_TABS.map((lang) => {
               const active = indianLang === lang.code;
               return (
@@ -1030,7 +799,7 @@ export function DefaultDiscoverPinterestBoard({
                   aria-pressed={active}
                   onClick={() => onSelectIndianLang(lang.code)}
                   className={cn(
-                    "relative pb-1 text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border-b-2",
+                    "pb-1 text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 border-b-2",
                     active
                       ? "border-primary text-foreground font-semibold"
                       : "border-transparent text-muted-foreground hover:text-foreground"
@@ -1041,96 +810,46 @@ export function DefaultDiscoverPinterestBoard({
               );
             })}
           </div>
-        </div>
+        }
+      />
 
-        {isLoadingIndian && safeIndian.length === 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-md bg-elevated animate-pulse" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-6">
-            {safeIndian.slice(0, 6).map((m) => {
-              const id = Number(m.tmdb_id || m.id);
-              return (
-                <ArchivePosterCard
-                  key={id}
-                  movie={m}
-                  inWatchlist={Boolean(id && watchlistMap[id])}
-                  inFavorite={Boolean(id && libraryMap[id]?.is_favorite)}
-                  onOpenDetail={onOpenDetail}
-                  onToggleWatchlist={onToggleWatchlist}
-                  onToggleFavorite={onToggleFavorite}
-                />
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <PosterShelfSection
+        title="Critically Acclaimed"
+        subtitle="Consensus classics & highest-rated essentials"
+        movies={safeAcclaimed.slice(0, 16)}
+        isLoading={isLoading}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+        onViewAll={() => onSelectCategory("critically_acclaimed")}
+      />
 
-      {/* 4. Three-Column Archival Print Sheets */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-8 gap-y-10">
-        <ArchivalSheetColumn
-          title="Critically Acclaimed"
-          subtitle="Consensus classics & essentials"
-          movies={safeAcclaimed}
-          watchlistMap={watchlistMap}
-          libraryMap={libraryMap}
-          onOpenDetail={onOpenDetail}
-          onToggleWatchlist={onToggleWatchlist}
-          onToggleFavorite={onToggleFavorite}
-          onViewAll={() => onSelectCategory("critically_acclaimed")}
-        />
-        <ArchivalSheetColumn
-          title="Hidden Gems"
-          subtitle="Underseen festival & cult finds"
-          movies={safeGems}
-          watchlistMap={watchlistMap}
-          libraryMap={libraryMap}
-          onOpenDetail={onOpenDetail}
-          onToggleWatchlist={onToggleWatchlist}
-          onToggleFavorite={onToggleFavorite}
-          onViewAll={() => onSelectCategory("hidden_gems")}
-        />
-        <ArchivalSheetColumn
-          title="Arriving Soon"
-          subtitle="Upcoming theatrical releases"
-          movies={safeComingSoon}
-          watchlistMap={watchlistMap}
-          libraryMap={libraryMap}
-          onOpenDetail={onOpenDetail}
-          onToggleWatchlist={onToggleWatchlist}
-          onToggleFavorite={onToggleFavorite}
-        />
-      </div>
+      <PosterShelfSection
+        title="Hidden Gems"
+        subtitle="Underseen festival & cult discoveries"
+        movies={safeGems.slice(0, 16)}
+        isLoading={isLoading}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+        onViewAll={() => onSelectCategory("hidden_gems")}
+      />
 
-      {/* 5. Minimal Editorial Directory Strip */}
-      <section aria-label="Explore Shelves" className="border-t border-border pt-6 space-y-3">
-        <p className="font-mono text-[10.5px] uppercase tracking-widest text-muted-foreground">
-          Jump to Shelf
-        </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-2">
-          {[
-            { id: "sci_fi", label: "Sci-Fi Worlds" },
-            { id: "mind_bending", label: "Noir & Labyrinth" },
-            { id: "adrenaline", label: "High Velocity" },
-            { id: "blockbusters", label: "Widescreen Epics" },
-            { id: "cozy", label: "Warm & Human" },
-            { id: "horror", label: "Midnight & Horror" },
-          ].map((shelf) => (
-            <button
-              key={shelf.id}
-              type="button"
-              onClick={() => onSelectCategory(shelf.id)}
-              className="flex items-center justify-between py-2 border-b border-border/70 text-xs font-medium text-foreground hover:text-primary hover:border-primary transition-colors cursor-pointer"
-            >
-              <span>{shelf.label}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground" />
-            </button>
-          ))}
-        </div>
-      </section>
+      <PosterShelfSection
+        title="Arriving Soon"
+        subtitle="Upcoming theatrical releases to queue early"
+        movies={safeComingSoon.slice(0, 14)}
+        isLoading={isLoading}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+      />
     </div>
   );
 }

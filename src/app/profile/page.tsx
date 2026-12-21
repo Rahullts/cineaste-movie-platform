@@ -19,6 +19,7 @@ import {
   Check,
   Settings as SettingsIcon,
   ShieldCheck,
+  Share2,
   Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
@@ -56,7 +57,21 @@ export default function ProfilePage() {
   );
   const [isSavedNotice, setIsSavedNotice] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [shareCopied, setShareCopied] = React.useState(false);
   const [mandateInfo, setMandateInfo] = React.useState<any>(null);
+
+  const handleShareProfile = async () => {
+    const url = typeof window !== "undefined" ? window.location.href : "https://cineaste-cinema.onrender.com/profile";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${displayName || "Cineaste"} Profile`, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1800);
+    } catch {}
+  };
 
   React.useEffect(() => {
     setDisplayName(user.display_name || "");
@@ -310,7 +325,16 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-center sm:justify-end gap-2.5 shrink-0">
+            <div className="flex items-center justify-center sm:justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleShareProfile}
+                aria-label={shareCopied ? "Profile link copied" : "Share profile"}
+                title={shareCopied ? "Link copied" : "Share profile"}
+                className="h-10 w-10 rounded-full bg-secondary/85 hover:bg-secondary text-foreground grid place-items-center transition cursor-pointer shrink-0"
+              >
+                {shareCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
+              </button>
               <Link
                 href="/settings"
                 className="h-10 px-4 rounded-full bg-secondary/85 hover:bg-secondary text-xs font-semibold text-foreground inline-flex items-center gap-2 transition"
@@ -323,7 +347,7 @@ export default function ProfilePage() {
                 className="h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-2 hover:brightness-110 transition shadow-sm"
               >
                 <CreditCard className="w-3.5 h-3.5" />
-                <span>Plan &amp; KYC</span>
+                <span>Plans &amp; Billing</span>
               </Link>
             </div>
           </div>
@@ -503,7 +527,7 @@ export default function ProfilePage() {
 
           {/* Right: Vault Tier, Mandate Verification Status & Milestones */}
           <div className="lg:col-span-5 space-y-6">
-            {/* Membership & KYC Mandate Status */}
+            {/* Membership Status */}
             <div className="p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -512,9 +536,9 @@ export default function ProfilePage() {
                   </span>
                   <div>
                     <h3 className="font-heading font-bold text-sm text-foreground">
-                      Membership &amp; Mandate
+                      Membership
                     </h3>
-                    <p className="text-[11px] text-muted-foreground">Tier &amp; authenticated payment status</p>
+                    <p className="text-[11px] text-muted-foreground">Current plan &amp; billing</p>
                   </div>
                 </div>
                 <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold uppercase">
@@ -537,8 +561,8 @@ export default function ProfilePage() {
                   <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
                   <span className="text-foreground/90 truncate">
                     {mandateInfo?.mandate_status === "authorized"
-                      ? `KYC Verified (${mandateInfo.kyc_pan_masked}) • ${mandateInfo.method === "upi" ? mandateInfo.upi_vpa : `${mandateInfo.bank_name} ••••${mandateInfo.account_last4}`}`
-                      : "No UPI ID or Bank e-Mandate linked yet"}
+                      ? `Payment method saved (${mandateInfo.method === "upi" ? mandateInfo.upi_vpa : `${mandateInfo.bank_name} ••••${mandateInfo.account_last4}`})`
+                      : "Standard free membership"}
                   </span>
                 </div>
               </div>
@@ -547,7 +571,7 @@ export default function ProfilePage() {
                 href="/billing"
                 className="w-full h-11 rounded-full bg-secondary hover:bg-accent text-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
               >
-                <span>Open Plan, UPI &amp; KYC Center</span>
+                <span>Manage Plans &amp; Billing</span>
                 <ArrowRight className="w-4 h-4 text-primary" />
               </Link>
             </div>

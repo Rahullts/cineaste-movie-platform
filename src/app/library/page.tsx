@@ -579,24 +579,6 @@ function LibraryContent() {
       .slice(0, 6);
   }, [watchedMovies]);
 
-  const overviewFavoriteHighlights = React.useMemo(() => {
-    return [...favoriteMovies]
-      .sort((a, b) => {
-        const ra = Number(a.rating) || 0;
-        const rb = Number(b.rating) || 0;
-        if (rb !== ra) return rb - ra;
-        return (
-          new Date(b.updated_date || b.created_date || 0).getTime() -
-          new Date(a.updated_date || a.created_date || 0).getTime()
-        );
-      })
-      .slice(0, 6);
-  }, [favoriteMovies]);
-
-  const overviewDiaryEntries = React.useMemo(() => {
-    return library.activities.slice(0, 5);
-  }, [library.activities]);
-
   const tasteDna = React.useMemo(() => {
     const genreCounts = new Map<string, number>();
     const langCounts = new Map<string, number>();
@@ -1546,52 +1528,38 @@ function LibraryContent() {
                   </aside>
                 </div>
 
-                {/* 1. Watchlist Queue */}
-                <section aria-label="Up Next in Watchlist" className="space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="section-accent-bar" aria-hidden="true" />
-                      <div>
-                        <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                          Watchlist Queue
+                {/* 1. More in Watchlist (Excludes the Up Next Tonight pick — zero duplication) */}
+                {(() => {
+                  const featuredId =
+                    processedWatchlistMovies.length > 0
+                      ? Number(
+                          processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length]?.tmdb_id ||
+                            processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length]?.id
+                        )
+                      : null;
+                  const remainingWatchlist = processedWatchlistMovies.filter(
+                    (m) => Number(m.tmdb_id || m.id) !== featuredId
+                  );
+                  if (remainingWatchlist.length === 0) return null;
+                  return (
+                    <section aria-label="More in Watchlist" className="space-y-4">
+                      <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
+                        <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
+                          More in Watchlist
                         </h2>
+                        <button
+                          type="button"
+                          onClick={() => handleTabChange("watchlist")}
+                          className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                        >
+                          <span>All {watchlistMovies.length} queued</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                    </div>
-                    {watchlistMovies.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleTabChange("watchlist")}
-                        className="text-xs font-medium text-primary inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
-                      >
-                        <span>All Watchlist ({watchlistMovies.length})</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  {processedWatchlistMovies.length === 0 ? (
-                    <div className="py-8 px-6 rounded-[24px] bg-card cinema-surface-soft border-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-foreground">
-                          Your watchlist queue is clear
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Add films from Discover or Quick Add to line up your next screening.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                        className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add Film</span>
-                      </button>
-                    </div>
-                  ) : (
-                    renderCollectionView(processedWatchlistMovies)
-                  )}
-                </section>
+                      {renderCollectionView(remainingWatchlist)}
+                    </section>
+                  );
+                })()}
 
                 {/* 2. Recent Screenings (Letterboxd-Style Tabular Ledger) */}
                 {overviewRecentWatched.length > 0 && (
@@ -1673,51 +1641,7 @@ function LibraryContent() {
                   </section>
                 )}
 
-                {/* 3. Favorite Highlights */}
-                {overviewFavoriteHighlights.length > 0 && (
-                  <section aria-label="Favorite Highlights" className="space-y-4">
-                    <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
-                      <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
-                        Favorites
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => handleTabChange("favorites")}
-                        className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
-                      >
-                        <span>All {favoriteMovies.length} favorites</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                      {overviewFavoriteHighlights.map((movie, idx) => {
-                        const mId = movie.tmdb_id || movie.id;
-                        return (
-                          <MoviePosterCard
-                            key={mId}
-                            movie={movie}
-                            variant="grid"
-                            shape="poster"
-                            index={idx}
-                            isWatchlist={(movie.status || "want") === "want" || movie.status === "watching"}
-                            isWatched={movie.status === "watched"}
-                            isFavorite={true}
-                            personalRating={typeof movie.rating === "number" ? movie.rating : undefined}
-                            enableWatchedAction={true}
-                            onOpenDetail={handleOpenMovieDetail}
-                            onToggleWatched={handleToggleWatched}
-                            onToggleFavorite={(m) => library.toggleFavorite(m)}
-                            onAddToCollection={(m) => setMovieForAddDialog(m)}
-                            onRemove={(id) => library.removeFromWatchlist(id)}
-                          />
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
-
-                {/* 4. Curated Collections */}
+                {/* 3. Curated Collections */}
                 <section aria-label="Curated Collections" className="space-y-4">
                   <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
                     <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
@@ -1803,68 +1727,6 @@ function LibraryContent() {
                   )}
                 </section>
 
-                {/* 5. Recent Movie Diary (Hairline Ledger) */}
-                {overviewDiaryEntries.length > 0 && (
-                  <section aria-label="Recent Movie Diary" className="space-y-3">
-                    <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
-                      <h2 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
-                        Diary Activity
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => handleTabChange("timeline")}
-                        className="text-xs font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
-                      >
-                        <span>Full diary</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="divide-y divide-border">
-                      {overviewDiaryEntries.map((act) => {
-                        const dateStr = formatShortDate(act.occurred_at);
-                        const actionLabel =
-                          act.type === "watched"
-                            ? "Screened"
-                            : act.type === "rated"
-                              ? `Rated${typeof act.rating === "number" ? ` ${act.rating}/10` : ""}`
-                              : act.type === "reviewed"
-                                ? "Reviewed"
-                                : act.type === "favorited"
-                                  ? "Favorited"
-                                  : act.type === "collected" || act.type === "collection_created" || act.type === "created_collection"
-                                    ? "Collected"
-                                    : act.type === "viewed"
-                                      ? "Viewed"
-                                      : "Queued";
-                        return (
-                          <div
-                            key={act.id}
-                            onClick={() =>
-                              act.tmdb_id && router.push(`/movie/${act.tmdb_id}`)
-                            }
-                            className="flex items-baseline justify-between gap-4 py-2.5 hover:bg-card px-1.5 -mx-1.5 transition-colors cursor-pointer"
-                          >
-                            <p className="text-xs sm:text-[13px] text-foreground truncate min-w-0">
-                              <span className="font-semibold">{act.title}</span>{" "}
-                              <span className="text-muted-foreground">— {actionLabel}</span>
-                              {act.review ? (
-                                <span className="hidden sm:inline text-muted-foreground italic">
-                                  {" "}&ldquo;{act.review}&rdquo;
-                                </span>
-                              ) : null}
-                            </p>
-                            {dateStr && (
-                              <span className="font-mono text-[11px] text-muted-foreground shrink-0 tabular-nums">
-                                {dateStr}
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
               </>
             )}
           </div>
