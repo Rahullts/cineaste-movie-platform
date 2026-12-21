@@ -1228,8 +1228,8 @@ function LibraryContent() {
                           }
                         />
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/72 to-black/20" />
-                      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#141923]/84 via-[#141923]/48 to-transparent" />
+                      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#141923]/84 via-[#141923]/32 to-transparent" />
 
                       <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col gap-3 max-w-2xl">
                         <span className="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">

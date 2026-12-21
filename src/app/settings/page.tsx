@@ -714,11 +714,11 @@ function SettingsContent() {
                 {[
                   {
                     id: "dark" as Theme,
-                    label: "Dark Obsidian",
+                    label: "Cinema Dark",
                     icon: Moon,
-                    desc: "Deep cinematic #0A0B0F canvas for theater-grade focus",
-                    bgClass: "bg-[#0A0B0F] text-[#F3F4F6]",
-                    previewBar: "bg-primary/45",
+                    desc: "Balanced #141923 slate dark canvas tuned for effortless visibility",
+                    bgClass: "bg-[#141923] text-[#F5F7FB]",
+                    previewBar: "bg-primary/50",
                   },
                   {
                     id: "light" as Theme,
@@ -733,7 +733,7 @@ function SettingsContent() {
                     label: "System Auto",
                     icon: Laptop,
                     desc: "Matches your Windows / macOS appearance",
-                    bgClass: "bg-gradient-to-r from-[#0A0B0F] via-[#181A24] to-[#F6F7FB] text-white",
+                    bgClass: "bg-gradient-to-r from-[#141923] via-[#283144] to-[#F6F7FB] text-white",
                     previewBar: "bg-primary/45",
                   },
                 ].map((t) => {

@@ -60,7 +60,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
       ref={stageRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setPointerOffset({ x: 0, y: 0 })}
-      className="relative min-h-[100svh] pt-20 pb-6 bg-[#0B0C10] text-[#FAF8F5] flex flex-col justify-between overflow-clip"
+      className="relative min-h-[100svh] pt-20 pb-6 bg-[#141923] text-[#FAF8F5] flex flex-col justify-between overflow-clip"
     >
       {/* Dynamic Film-Mood Full-Bleed Atmospheric Backdrop */}
       <div
@@ -82,7 +82,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
             className="w-full h-full object-cover opacity-40 saturate-[1.08] brightness-[0.78] transition-all duration-700"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0B0C10]/90 via-[#0B0C10]/55 to-[#0B0C10]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#141923]/72 via-[#141923]/38 to-[#141923]" />
         <div
           className="absolute inset-0 transition-all duration-700"
           style={{
@@ -189,7 +189,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
                       <Film className="w-6 h-6 text-[#9CA3AF]/50" aria-hidden="true" />
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-transparent to-transparent opacity-85" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#141923] via-transparent to-transparent opacity-78" />
                   <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-[#FAF8F5] truncate">

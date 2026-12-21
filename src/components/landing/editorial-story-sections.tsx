@@ -99,7 +99,7 @@ export function EditorialStorySections({
          ================================================================ */}
       <section
         id="diary"
-        className="landing-petal-stage relative py-20 sm:py-28 bg-[#170E14] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#261823] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -128,7 +128,7 @@ export function EditorialStorySections({
               </h2>
             </div>
 
-            <article className="landing-spotlight-host rounded-xl overflow-hidden bg-[#20141C] border border-white/[0.1] shadow-[0_32px_64px_-22px_rgba(0,0,0,0.88)]">
+            <article className="landing-spotlight-host rounded-xl overflow-hidden bg-[#34212F] border border-white/[0.1] shadow-[0_32px_64px_-22px_rgba(0,0,0,0.88)]">
               <div className="landing-spotlight-rim" aria-hidden="true" />
               <Link
                 href={`/movie/${diaryLead.id}`}
@@ -148,7 +148,7 @@ export function EditorialStorySections({
                   }}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#170E14]/95 via-[#170E14]/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#261823]/88 via-[#261823]/22 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C8C3B8]">
@@ -236,7 +236,7 @@ export function EditorialStorySections({
          ================================================================ */}
       <section
         id="collections"
-        className="landing-petal-stage relative py-20 sm:py-28 bg-[#0A1417] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#15272C] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -279,7 +279,7 @@ export function EditorialStorySections({
                 <Link
                   key={col.title}
                   href="/discover"
-                  className={`landing-card-rise landing-spotlight-host landing-collection-fan group rounded-xl bg-[#111E22] border border-white/[0.08] hover:border-[#34D399]/45 p-6 sm:p-7 flex flex-col justify-between gap-8 transition-all shadow-[0_24px_50px_-20px_rgba(0,0,0,0.88)] ${
+                  className={`landing-card-rise landing-spotlight-host landing-collection-fan group rounded-xl bg-[#1F343B] border border-white/[0.08] hover:border-[#34D399]/45 p-6 sm:p-7 flex flex-col justify-between gap-8 transition-all shadow-[0_24px_50px_-20px_rgba(0,0,0,0.88)] ${
                     isWideLast ? "sm:col-span-2 lg:col-span-2" : ""
                   }`}
                 >
@@ -344,7 +344,7 @@ export function EditorialStorySections({
          ================================================================ */}
       <section
         id="experience"
-        className="relative py-20 sm:py-28 bg-[#160C16] text-[#FAF8F5] border-t border-white/[0.08]"
+        className="relative py-20 sm:py-28 bg-[#261728] text-[#FAF8F5] border-t border-white/[0.08]"
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
           <div className="max-w-3xl space-y-3 landing-card-rise">
@@ -449,7 +449,7 @@ export function EditorialStorySections({
          ================================================================ */}
       <section
         id="about"
-        className="relative py-24 sm:py-32 bg-[#08090F] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+        className="relative py-24 sm:py-32 bg-[#141923] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <img
@@ -459,7 +459,7 @@ export function EditorialStorySections({
             decoding="async"
             className="w-full h-full object-cover opacity-30 brightness-[0.65]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08090F] via-[#08090F]/75 to-[#08090F]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#141923] via-[#141923]/60 to-[#141923]" />
           <div
             className="absolute inset-0 opacity-35"
             style={{
@@ -509,7 +509,7 @@ export function EditorialStorySections({
         </div>
       </section>
 
-      <footer className="relative border-t border-white/[0.08] bg-[#07080D] text-[#B8B3AA] py-10">
+      <footer className="relative border-t border-white/[0.08] bg-[#10151F] text-[#B8B3AA] py-10">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6 text-xs">
           <div className="flex items-center gap-3">
             <CineasteLogo size={20} showWordmark={true} forceLightWordmark={true} />

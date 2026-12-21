@@ -176,7 +176,7 @@ export function MovieEditorialHero({
       className="relative min-h-[78svh] sm:min-h-[86svh] flex flex-col justify-between pt-20 sm:pt-24 pb-10 sm:pb-14 overflow-hidden bg-background"
     >
       {/* Full-Bleed Theatrical Backdrop + Auto-Playing Muted Teaser */}
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-black">
+      <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-background">
         {backdropSrc && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -193,7 +193,7 @@ export function MovieEditorialHero({
             }}
             className={cn(
               "absolute inset-0 w-full h-full object-cover object-[center_20%] scale-[1.01] transition-opacity duration-700",
-              isTeaserReady ? "opacity-0" : "opacity-75 dark:opacity-80"
+              isTeaserReady ? "opacity-0" : "opacity-85 dark:opacity-92 brightness-[1.05]"
             )}
           />
         )}
@@ -225,12 +225,12 @@ export function MovieEditorialHero({
           </div>
         )}
 
-        {/* Left-to-right scrim keeps focal copy razor-sharp while letting the trailer breathe */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/65 dark:from-black/95 dark:via-black/55 to-transparent" />
-        {/* Bottom-to-top melt seamlessly transitions into OLED canvas */}
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background via-background/70 dark:from-black dark:via-black/70 to-transparent" />
+        {/* Left-to-right scrim keeps focal copy razor-sharp while letting the trailer shine */}
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/58 dark:from-[#141923]/84 dark:via-[#141923]/36 to-transparent" />
+        {/* Bottom-to-top melt seamlessly transitions into Cinema Slate canvas */}
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background via-background/65 dark:from-[#141923] dark:via-[#141923]/52 to-transparent" />
         {/* Gentle top fade for transparent header legibility */}
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/70 dark:from-black/70 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/62 dark:from-[#141923]/52 to-transparent" />
       </div>
 
       {/* Top Navigation Row (scrolls naturally — never overlaps CTA bar) */}
@@ -238,7 +238,7 @@ export function MovieEditorialHero({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-black/55 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground hover:text-primary transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-[#1D2432]/72 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground hover:text-primary transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
@@ -252,7 +252,7 @@ export function MovieEditorialHero({
               onClick={handleToggleMute}
               aria-pressed={!isMuted}
               aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
-              className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 sm:px-4 rounded-full bg-card/85 dark:bg-black/60 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/90 hover:text-primary transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 sm:px-4 rounded-full bg-card/85 dark:bg-[#1D2432]/72 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/95 hover:text-primary transition-colors cursor-pointer"
             >
               {isMuted ? (
                 <VolumeX className="w-3.5 h-3.5" />
@@ -268,7 +268,7 @@ export function MovieEditorialHero({
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-black/55 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/85 hover:text-primary transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-[#1D2432]/72 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/90 hover:text-primary transition-colors cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{shareFeedback || "Share"}</span>

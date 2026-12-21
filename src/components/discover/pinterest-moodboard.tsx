@@ -505,7 +505,7 @@ export function DefaultDiscoverPinterestBoard({
       ) : activeSpotlight ? (
         <section
           aria-label="Featured Cinema"
-          className="relative w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[480px] rounded-3xl overflow-hidden bg-black flex items-end shadow-[0_28px_72px_-20px_rgba(0,0,0,0.9)]"
+          className="relative w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[480px] rounded-3xl overflow-hidden bg-[#1D2432] flex items-end shadow-[0_24px_60px_-20px_rgba(5,8,15,0.6)]"
         >
           {heroBackdropSrc && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -525,11 +525,11 @@ export function DefaultDiscoverPinterestBoard({
                   setHeroBackdropSrc(null);
                 }
               }}
-              className="absolute inset-0 w-full h-full object-cover object-[center_20%] opacity-85 transition-opacity duration-500"
+              className="absolute inset-0 w-full h-full object-cover object-[center_20%] opacity-92 brightness-[1.06] transition-opacity duration-500"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/45 to-transparent pointer-events-none" />
-          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/95 via-black/45 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#141923]/78 via-[#141923]/30 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#141923]/88 via-[#141923]/34 to-transparent pointer-events-none" />
 
           {/* Subtle right chevron to advance showcase */}
           {spotlightPool.length > 1 && (
@@ -537,7 +537,7 @@ export function DefaultDiscoverPinterestBoard({
               type="button"
               onClick={() => setSpotlightCursor((c) => (c + 1) % spotlightPool.length)}
               aria-label="Next featured film"
-              className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 backdrop-blur-md text-white/90 hover:text-white grid place-items-center transition cursor-pointer"
+              className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#141923]/60 hover:bg-[#141923]/85 backdrop-blur-md text-white/95 hover:text-white grid place-items-center transition cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -674,7 +674,7 @@ export function DefaultDiscoverPinterestBoard({
                       <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
                     </div>
                     <div className="flex items-center gap-2.5 px-1">
-                      <span className="font-heading text-2xl font-black leading-none text-foreground/25 tabular-nums select-none">
+                      <span className="font-heading text-2xl font-black leading-none text-foreground/50 tabular-nums select-none">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">

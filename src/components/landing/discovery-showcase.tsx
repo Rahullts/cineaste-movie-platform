@@ -108,7 +108,7 @@ export function DiscoveryShowcase({
   return (
     <section
       id="discover-showcase"
-      className="landing-petal-stage relative py-20 sm:py-28 bg-[#091320] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+      className="landing-petal-stage relative py-20 sm:py-28 bg-[#132238] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
@@ -212,7 +212,7 @@ export function DiscoveryShowcase({
 
         {/* Lead Film Still Panel */}
         {leadMovie && (
-          <div className="landing-card-rise landing-spotlight-host grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch rounded-xl overflow-hidden bg-[#101D30] border border-white/[0.1] shadow-2xl">
+          <div className="landing-card-rise landing-spotlight-host grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch rounded-xl overflow-hidden bg-[#1D304D] border border-white/[0.1] shadow-2xl">
             <div className="landing-spotlight-rim" aria-hidden="true" />
             <Link
               href={`/movie/${leadMovie.id}`}
@@ -322,9 +322,9 @@ export function DiscoveryShowcase({
                         <Film className="w-6 h-6 text-[#93C5FD]/40" aria-hidden="true" />
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#091320] via-[#091320]/45 to-transparent flex items-center justify-between text-[11px]">
+                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#132238] via-[#132238]/38 to-transparent flex items-center justify-between text-[11px]">
                       <span className="text-[#D6D0C4]">{movie.year}</span>
-                      <span className="px-2 py-0.5 rounded-sm bg-[#091320]/85 border border-white/20 text-[#7DD3FC] font-semibold text-[10px]">
+                      <span className="px-2 py-0.5 rounded-sm bg-[#132238]/85 border border-white/20 text-[#7DD3FC] font-semibold text-[10px]">
                         {movie.language}
                       </span>
                     </div>

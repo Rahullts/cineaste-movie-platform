@@ -108,11 +108,11 @@ function LandscapeShelfCard({
             className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
           />
         )}
-        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/35 to-transparent pointer-events-none" />
       </button>
       <div className="flex items-center gap-2.5 px-1">
         {ranked && (
-          <span className="font-heading text-2xl font-black leading-none text-foreground/25 tabular-nums select-none">
+          <span className="font-heading text-2xl font-black leading-none text-foreground/50 tabular-nums select-none">
             {index + 1}
           </span>
         )}

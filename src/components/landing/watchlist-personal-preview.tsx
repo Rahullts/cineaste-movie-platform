@@ -65,7 +65,7 @@ export function WatchlistPersonalPreview({
          ================================================================ */}
       <section
         id="watchlist"
-        className="landing-petal-stage relative py-20 sm:py-28 bg-[#110D18] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#1E182B] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -117,7 +117,7 @@ export function WatchlistPersonalPreview({
 
           {/* Smoked Dark Glass Archival Watchlist Ledger Preview */}
           <div className="lg:col-span-7 landing-unfold-right">
-            <div className="landing-spotlight-host rounded-xl bg-[#181322] border border-white/[0.1] p-5 sm:p-7 shadow-[0_32px_68px_-20px_rgba(0,0,0,0.88)] space-y-5">
+            <div className="landing-spotlight-host rounded-xl bg-[#29213A] border border-white/[0.1] p-5 sm:p-7 shadow-[0_32px_68px_-20px_rgba(0,0,0,0.88)] space-y-5">
               <div className="landing-spotlight-rim" aria-hidden="true" />
               {/* Ledger Header Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.1]">
@@ -254,7 +254,7 @@ export function WatchlistPersonalPreview({
          ================================================================ */}
       <section
         id="personal-cinema"
-        className="landing-petal-stage relative py-20 sm:py-28 bg-[#141210] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#221F1B] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -286,7 +286,7 @@ export function WatchlistPersonalPreview({
           </div>
 
           {/* Warm Charcoal-Brass Workspace Preview */}
-          <div className="landing-card-rise landing-spotlight-host rounded-xl bg-[#1C1916] border border-[#E2A83C]/20 overflow-hidden shadow-[0_36px_72px_-20px_rgba(0,0,0,0.88)]">
+          <div className="landing-card-rise landing-spotlight-host rounded-xl bg-[#2E2923] border border-[#E2A83C]/20 overflow-hidden shadow-[0_36px_72px_-20px_rgba(0,0,0,0.88)]">
             <div className="landing-spotlight-rim" aria-hidden="true" />
             <div className="px-5 sm:px-8 py-4 bg-[#171412] border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div
@@ -375,7 +375,7 @@ export function WatchlistPersonalPreview({
                 })}
               </div>
 
-              <div className="lg:col-span-4 rounded-lg bg-[#141210] border border-white/[0.08] p-5 space-y-4">
+              <div className="lg:col-span-4 rounded-lg bg-[#221F1B] border border-white/[0.08] p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D6D0C4]">
                     Recent Screening Ledger

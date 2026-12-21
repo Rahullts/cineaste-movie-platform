@@ -277,7 +277,7 @@ export function CinemaSpotlightHero({
             aria-hidden="true"
             fetchPriority="high"
             decoding="sync"
-            className="w-full h-full object-cover object-[center_18%] lg:object-[center_20%] filter brightness-[1.0] contrast-[1.04] saturate-[1.08] transition-opacity duration-500 ease-out"
+            className="w-full h-full object-cover object-[center_18%] lg:object-[center_20%] filter brightness-[1.06] contrast-[1.03] saturate-[1.08] transition-opacity duration-500 ease-out"
             onError={() => {
               if (backdropFallbackIdx < candidateBackdrops.length - 1) {
                 setBackdropFallbackIdx((prev) => prev + 1);
@@ -294,18 +294,18 @@ export function CinemaSpotlightHero({
         style={{
           background: isLight
             ? "linear-gradient(to bottom, rgba(246, 247, 251, 0.78) 0%, rgba(246, 247, 251, 0.28) 55%, transparent 100%)"
-            : "linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 100%)",
+            : "linear-gradient(to bottom, rgba(20, 25, 35, 0.56) 0%, rgba(20, 25, 35, 0.18) 55%, transparent 100%)",
         }}
       />
 
-      {/* Directional Left-to-Right Scrim (beta.cno.to OLED hero clarity) */}
+      {/* Directional Left-to-Right Scrim (Cinema Slate hero clarity) */}
       <div
         aria-hidden="true"
         className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: isLight
             ? "linear-gradient(to right, rgba(246, 247, 251, 0.92) 0%, rgba(246, 247, 251, 0.68) 38%, rgba(246, 247, 251, 0.16) 68%, transparent 100%)"
-            : "linear-gradient(to right, rgba(0, 0, 0, 0.90) 0%, rgba(0, 0, 0, 0.62) 38%, rgba(0, 0, 0, 0.14) 70%, transparent 100%)",
+            : "linear-gradient(to right, rgba(20, 25, 35, 0.78) 0%, rgba(20, 25, 35, 0.42) 38%, rgba(20, 25, 35, 0.08) 70%, transparent 100%)",
         }}
       />
       <div
@@ -314,18 +314,18 @@ export function CinemaSpotlightHero({
         style={{
           background: isLight
             ? "linear-gradient(180deg, rgba(246, 247, 251, 0.04) 0%, rgba(246, 247, 251, 0.45) 42%, rgba(246, 247, 251, 0.86) 74%, rgba(246, 247, 251, 0.99) 100%)"
-            : "linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.48) 44%, rgba(0, 0, 0, 0.86) 74%, rgba(0, 0, 0, 0.99) 100%)",
+            : "linear-gradient(180deg, rgba(20, 25, 35, 0.04) 0%, rgba(20, 25, 35, 0.34) 44%, rgba(20, 25, 35, 0.78) 74%, rgba(20, 25, 35, 0.98) 100%)",
         }}
       />
 
-      {/* Seamless Multi-Stop Bottom Fade Melt into OLED #000 (Zero Hard Band) */}
+      {/* Seamless Multi-Stop Bottom Fade Melt into #141923 Canvas (Zero Hard Band) */}
       <div
         aria-hidden="true"
         className="absolute bottom-0 inset-x-0 h-44 sm:h-56 z-10 pointer-events-none"
         style={{
           background: isLight
             ? "linear-gradient(to top var(--in-oklab), #F6F7FB 0%, rgba(246, 247, 251, 0.86) 28%, rgba(246, 247, 251, 0.40) 58%, rgba(246, 247, 251, 0.10) 82%, transparent 100%)"
-            : "linear-gradient(to top var(--in-oklab), #000000 0%, rgba(0, 0, 0, 0.86) 28%, rgba(0, 0, 0, 0.42) 58%, rgba(0, 0, 0, 0.10) 82%, transparent 100%)",
+            : "linear-gradient(to top var(--in-oklab), #141923 0%, rgba(20, 25, 35, 0.80) 28%, rgba(20, 25, 35, 0.34) 58%, rgba(20, 25, 35, 0.08) 82%, transparent 100%)",
         }}
       />
 
@@ -495,7 +495,7 @@ export function CinemaSpotlightHero({
 
       {/* Centered Frosted Glass Carousel Pill Dots (beta.cno.to Anchor) */}
       {movies && movies.length > 1 && (
-        <div className="absolute bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-black/50 backdrop-blur-xl glass-rim">
+        <div className="absolute bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-[#141923]/65 backdrop-blur-xl glass-rim">
           {movies.map((m, idx) => {
             const isSelected = idx === currentIndex;
             return (

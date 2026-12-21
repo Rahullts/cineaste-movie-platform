@@ -46,8 +46,8 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
           isScrolled
-            ? "bg-[#08090F]/85 backdrop-blur-xl border-b border-white/[0.08] text-[#FAF8F5]"
-            : "bg-gradient-to-b from-[#08090F]/85 via-[#08090F]/40 to-transparent border-b border-transparent text-[#FAF8F5]"
+            ? "bg-[#141923]/88 backdrop-blur-xl border-b border-white/[0.12] text-[#FAF8F5]"
+            : "bg-gradient-to-b from-[#141923]/72 via-[#141923]/28 to-transparent border-b border-transparent text-[#FAF8F5]"
         }`}
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
@@ -117,7 +117,7 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
         }}
         className="landing-mobile-drawer"
       >
-        <div className="min-h-[100dvh] w-[min(86vw,22rem)] ml-auto bg-[#0D1018] border-l border-white/10 p-6 flex flex-col justify-between shadow-2xl text-[#FAF8F5]">
+        <div className="min-h-[100dvh] w-[min(86vw,22rem)] ml-auto bg-[#1D2432] border-l border-white/15 p-6 flex flex-col justify-between shadow-2xl text-[#FAF8F5]">
           <div className="space-y-8">
             <div className="flex items-center justify-between">
               <CineasteLogo

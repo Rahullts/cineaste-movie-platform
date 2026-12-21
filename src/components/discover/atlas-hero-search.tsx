@@ -75,7 +75,7 @@ export function AtlasHeroSearch({
         <div className="w-full sm:max-w-[520px] flex items-center gap-2">
           <form
             onSubmit={onSearchSubmit}
-            className="flex-1 min-w-0 h-11 flex items-center gap-1.5 rounded-full bg-card dark:bg-[#13151F] border border-black/[0.08] dark:border-white/[0.08] pl-3.5 sm:pl-4 pr-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)] transition-all focus-within:ring-2 focus-within:ring-primary/45 focus-within:border-primary/40"
+            className="flex-1 min-w-0 h-11 flex items-center gap-1.5 rounded-full bg-card dark:bg-elevated border border-black/[0.08] dark:border-border pl-3.5 sm:pl-4 pr-1.5 shadow-[0_10px_28px_-10px_rgba(5,8,15,0.38)] transition-all focus-within:ring-2 focus-within:ring-primary/45 focus-within:border-primary/40"
           >
             <CinematicSearchEmblem
               size={16}

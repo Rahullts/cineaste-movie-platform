@@ -57,7 +57,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
   return (
     <section
       id="world-of-cinema"
-      className="landing-petal-stage relative py-20 sm:py-28 bg-[#0D111A] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+      className="landing-petal-stage relative py-20 sm:py-28 bg-[#182030] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
     >
       {/* Ambient Multi-Color Dark Cinema Stage Lighting */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -122,7 +122,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
               return (
                 <article
                   key={`feat-${movie.id}`}
-                  className={`landing-spotlight-host group relative rounded-xl overflow-hidden bg-[#151B28] border border-white/[0.08] shadow-[0_28px_60px_-18px_rgba(0,0,0,0.88)] landing-poster-surface ${spanClass} ${scrollAnimClass}`}
+                  className={`landing-spotlight-host group relative rounded-xl overflow-hidden bg-[#222B3F] border border-white/[0.08] shadow-[0_28px_60px_-18px_rgba(0,0,0,0.88)] landing-poster-surface ${spanClass} ${scrollAnimClass}`}
                 >
                   <div className="landing-spotlight-rim" aria-hidden="true" />
                   <Link
@@ -144,7 +144,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                       }}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#08090F]/95 via-[#08090F]/30 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#141923]/86 via-[#141923]/24 to-transparent" />
                     <div className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-sm bg-[#08090F]/80 backdrop-blur-md border border-white/15 text-[10px] uppercase tracking-[0.18em] text-[#E2A83C] font-semibold">
                       {idx === 0 ? "Featured Monograph • 16:9 Still" : "Archival Portrait"}
                     </div>
@@ -161,7 +161,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                     type="button"
                     onClick={() => onQuickSave(movie)}
                     aria-label={`Add ${movie.title} to watchlist`}
-                    className="absolute bottom-5 right-5 z-10 min-h-[34px] px-3.5 rounded-md bg-[#151B28]/90 hover:bg-[#E04826] border border-white/20 hover:border-[#E04826] text-[#FAF8F5] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-lg backdrop-blur-md"
+                    className="absolute bottom-5 right-5 z-10 min-h-[34px] px-3.5 rounded-md bg-[#222B3F]/90 hover:bg-[#E04826] border border-white/20 hover:border-[#E04826] text-[#FAF8F5] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-lg backdrop-blur-md"
                   >
                     <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Save</span>
@@ -194,7 +194,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                 return (
                   <article
                     key={`pin-${movie.id}-${item.pinIndex}`}
-                    className="landing-card-rise landing-spotlight-host group relative rounded-xl overflow-hidden bg-[#151B28] border border-white/[0.08] shadow-[0_22px_44px_-16px_rgba(0,0,0,0.85)] landing-poster-surface"
+                    className="landing-card-rise landing-spotlight-host group relative rounded-xl overflow-hidden bg-[#222B3F] border border-white/[0.08] shadow-[0_22px_44px_-16px_rgba(0,0,0,0.85)] landing-poster-surface"
                   >
                     <div className="landing-spotlight-rim" aria-hidden="true" />
                     <Link
@@ -223,7 +223,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                         </div>
                       )}
 
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#08090F]/95 via-[#08090F]/20 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#141923]/86 via-[#141923]/18 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
                       <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-sm bg-[#08090F]/80 backdrop-blur-md border border-white/15 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#7DD3FC]">
                         {item.annotation}
                       </span>
@@ -242,7 +242,7 @@ export function WorldOfCinemaMasonry({ films, onQuickSave }: WorldOfCinemaMasonr
                       type="button"
                       onClick={() => onQuickSave(movie)}
                       aria-label={`Add ${movie.title} to watchlist`}
-                      className="absolute bottom-3 right-3 z-10 min-h-[30px] px-2.5 rounded-md bg-[#0D111A]/85 hover:bg-[#E04826] border border-white/20 hover:border-[#E04826] text-[#FAF8F5] text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shadow backdrop-blur-md"
+                      className="absolute bottom-3 right-3 z-10 min-h-[30px] px-2.5 rounded-md bg-[#182030]/85 hover:bg-[#E04826] border border-white/20 hover:border-[#E04826] text-[#FAF8F5] text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shadow backdrop-blur-md"
                     >
                       <Bookmark className="w-3 h-3" aria-hidden="true" />
                       <span className="hidden sm:inline">Save</span>
