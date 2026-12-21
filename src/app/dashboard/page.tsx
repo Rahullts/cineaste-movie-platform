@@ -15,7 +15,6 @@ import {
   getOnboardingStorageKey,
 } from "@/components/onboarding/onboarding-modal";
 import { DiscoveryCaptureDialog } from "@/components/capture/discovery-capture-dialog";
-import { Link2, Sparkles } from "lucide-react";
 import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
 import { tmdbFetch } from "@/lib/tmdb-service";
@@ -372,45 +371,15 @@ function DashboardContent() {
         onDiscoverMore={handleDiscoverMore}
       />
 
-      {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS (gently overlaps hero fade like beta.cno.to) */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-6 -mt-8 sm:-mt-10 pt-0 space-y-8 sm:space-y-10 select-none relative z-20">
-        {/* Always first below Spotlight: Discovery Showcase */}
+      {/* 2. DISCOVERY & PERSONAL CINEMA SECTIONS (stacked beta.cno.to shelves overlapping hero fade) */}
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-6 -mt-12 sm:-mt-16 pt-0 space-y-10 sm:space-y-12 select-none relative z-20">
+        {/* Always first below Spotlight: Stacked Editorial Shelves */}
         <YourNextGreatWatchSection
           onOpenDetail={handleOpenDetail}
           onToggleWatchlist={handleToggleWatchlist}
           onToggleWatched={handleToggleWatchedIcon}
           onToggleFavorite={handleToggleFavorite}
         />
-
-        {/* Subtle Utility Strip (Capture Link & Taste Profile — secondary to content) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/90 glass-rim px-5 py-3.5">
-          <p className="text-xs sm:text-[13px] text-muted-foreground min-w-0">
-            {library.movies.length === 0 && !onboardingDone
-              ? "Set your cinema taste or capture a film link from Instagram, YouTube, or threads."
-              : "Capture a new recommendation link or refine your Personal Movie Intelligence."}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              data-testid="dashboard-capture-btn"
-              onClick={() => setIsCaptureOpen(true)}
-              className="h-9 px-4 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Link2 className="w-3.5 h-3.5" />
-              <span>Capture Film Link</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="dashboard-onboarding-btn"
-              onClick={() => setIsOnboardingOpen(true)}
-              className="h-9 px-4 rounded-full bg-secondary hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-              <span>{onboardingDone ? "Tune Taste Profile" : "Personalize Feed"}</span>
-            </button>
-          </div>
-        </div>
 
         {/* Personal Section 1: Recently Added (shown only when saved movies exist) */}
         {(dashboardState === "saved_only" || dashboardState === "established") && (

@@ -49,15 +49,6 @@ interface AtlasHeroSearchProps {
   onClearRecentSearches?: () => void;
 }
 
-const SEARCH_HINTS = [
-  { label: "Tamil Cinema", query: "Tamil", ai: true },
-  { label: "90s Mystery", query: "90s mystery", ai: true },
-  { label: "Sci-Fi", query: "Science Fiction", ai: false },
-  { label: "Oppenheimer", query: "Oppenheimer", ai: false },
-  { label: "Noir Thrillers", query: "atmospheric neo-noir thriller", ai: true },
-  { label: "Malayalam Drama", query: "Malayalam", ai: true },
-];
-
 export function AtlasHeroSearch({
   categories,
   selectedCategory,
@@ -65,7 +56,6 @@ export function AtlasHeroSearch({
   searchQuery,
   onSearchQueryChange,
   onSearchSubmit,
-  onQuickQuery,
   isAiMode,
   onToggleAiMode,
   searchInputRef,
@@ -77,27 +67,12 @@ export function AtlasHeroSearch({
   filters,
   onUpdateFilters,
   onClearFilters,
-  recentSearches = [],
-  onClearRecentSearches,
 }: AtlasHeroSearchProps) {
   return (
     <section aria-label="Discover Cinema" className="relative z-20 pt-1 space-y-3">
-      {/* Full-Width Edge-Aligned Discover Toolbar (Left: Page Identity, Right: Compact Search + Filters) */}
-      <div className="relative z-30 w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 lg:gap-6">
-        <div className="space-y-0.5 min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-            Curated Film Discovery
-          </p>
-          <h1 className="font-heading font-bold text-2xl sm:text-[1.75rem] tracking-[-0.025em] leading-[1.12] text-foreground">
-            Discover Cinema
-          </h1>
-          <p className="text-xs sm:text-[13px] text-muted-foreground">
-            Browse global waves, director aesthetics, and hidden gems.
-          </p>
-        </div>
-
-        {/* Reduced-Size Search Pill + Pixel-Aligned Filter Pill */}
-        <div className="w-full lg:w-[460px] xl:w-[500px] shrink-0 flex items-center gap-2">
+      {/* Minimal Single-Line Compact Search + Filters Bar */}
+      <div className="relative z-30 w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="w-full sm:max-w-[520px] flex items-center gap-2">
           <form
             onSubmit={onSearchSubmit}
             className="flex-1 min-w-0 h-11 flex items-center gap-1.5 rounded-full bg-card dark:bg-[#13151F] border border-black/[0.08] dark:border-white/[0.08] pl-3.5 sm:pl-4 pr-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)] transition-all focus-within:ring-2 focus-within:ring-primary/45 focus-within:border-primary/40"
@@ -190,58 +165,6 @@ export function AtlasHeroSearch({
             onClear={onClearFilters}
           />
         </div>
-      </div>
-
-      {/* Flush-Left Quick Moods & Recent Queries Strip */}
-      <div className="relative z-10 flex items-center justify-start gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar py-0.5 text-xs text-muted-foreground">
-        {recentSearches.length > 0 && (
-          <>
-            <span className="text-[11px] font-medium text-foreground/75 shrink-0 mr-0.5">
-              Recent:
-            </span>
-            {recentSearches.slice(0, 3).map((recent) => (
-              <button
-                key={`recent-${recent}`}
-                type="button"
-                onClick={() => onQuickQuery(recent, false)}
-                className="inline-flex items-center rounded-full cursor-pointer group/chip shrink-0"
-              >
-                <span className="px-2.5 py-1 rounded-full bg-primary/15 group-hover/chip:bg-primary group-hover/chip:text-primary-foreground text-xs text-primary font-medium transition-colors whitespace-nowrap">
-                  {recent}
-                </span>
-              </button>
-            ))}
-            {onClearRecentSearches && (
-              <button
-                type="button"
-                onClick={onClearRecentSearches}
-                aria-label="Clear recent searches"
-                className="px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center shrink-0"
-              >
-                Clear
-              </button>
-            )}
-            <span className="text-foreground/25 mx-0.5 shrink-0" aria-hidden="true">
-              •
-            </span>
-          </>
-        )}
-
-        <span className="text-[11px] font-medium text-muted-foreground/85 shrink-0 mr-0.5">
-          Try:
-        </span>
-        {SEARCH_HINTS.map((hint) => (
-          <button
-            key={hint.label}
-            type="button"
-            onClick={() => onQuickQuery(hint.query, hint.ai)}
-            className="inline-flex items-center rounded-full cursor-pointer group/hint shrink-0"
-          >
-            <span className="px-2.5 py-1 rounded-full bg-secondary/75 group-hover/hint:bg-primary group-hover/hint:text-primary-foreground text-xs text-foreground/85 font-medium transition-colors whitespace-nowrap">
-              {hint.label}
-            </span>
-          </button>
-        ))}
       </div>
 
       {(voiceError || voiceStatusText) && (

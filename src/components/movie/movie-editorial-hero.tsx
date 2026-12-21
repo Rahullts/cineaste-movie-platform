@@ -14,9 +14,12 @@ import {
   Play,
   Share2,
   Star,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { ProxiedImage } from "@/components/ui/proxied-image";
+import { useUser } from "@/lib/user-context";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -64,6 +67,8 @@ export function MovieEditorialHero({
   onOpenCollection,
   onOpenTrailer,
 }: MovieEditorialHeroProps) {
+  const { user } = useUser();
+
   const backdropUrl = movie?.backdrop_path
     ? getTmdbImageUrl(movie.backdrop_path, "w1280")
     : movie?.poster_path
@@ -74,6 +79,41 @@ export function MovieEditorialHero({
     ? getTmdbImageUrl(movie.poster_path, "w500")
     : null;
 
+  const [backdropSrc, setBackdropSrc] = React.useState<string | null>(backdropUrl);
+  const [isMuted, setIsMuted] = React.useState(true);
+  const [isTeaserReady, setIsTeaserReady] = React.useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
+  const teaserIframeRef = React.useRef<HTMLIFrameElement>(null);
+  const teaserReadyTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    setBackdropSrc(backdropUrl);
+  }, [backdropUrl]);
+
+  React.useEffect(() => {
+    setIsTeaserReady(false);
+    setIsMuted(true);
+    if (teaserReadyTimerRef.current !== null) {
+      window.clearTimeout(teaserReadyTimerRef.current);
+      teaserReadyTimerRef.current = null;
+    }
+    return () => {
+      if (teaserReadyTimerRef.current !== null) {
+        window.clearTimeout(teaserReadyTimerRef.current);
+        teaserReadyTimerRef.current = null;
+      }
+    };
+  }, [movie?.trailer_key]);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const handleChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
+  }, []);
+
   const { imdb: imdbScore, letterboxd: letterboxdScore } = getVerifiedExternalRatings(movie);
   const tmdbFallbackScore =
     imdbScore === null && typeof movie?.vote_average === "number" && movie.vote_average > 0
@@ -81,29 +121,101 @@ export function MovieEditorialHero({
       : null;
   const hasTrailer = Boolean(movie?.trailer_key);
   const hasBackdrop = Boolean(movie?.backdrop_path);
+  const shouldAutoplayTeaser =
+    hasTrailer &&
+    !prefersReducedMotion &&
+    !user?.settings?.reduce_motion &&
+    user?.settings?.autoplay_trailers !== false;
+
+  const trailerKey = movie?.trailer_key ? String(movie.trailer_key) : "";
+  const teaserEmbedUrl = shouldAutoplayTeaser
+    ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+        trailerKey
+      )}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(
+        trailerKey
+      )}&playsinline=1&enablejsapi=1&rel=0&modestbranding=1&iv_load_policy=3`
+    : null;
+
+  const handleToggleMute = React.useCallback(() => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      try {
+        teaserIframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify({
+            event: "command",
+            func: next ? "mute" : "unMute",
+            args: [],
+          }),
+          "*"
+        );
+      } catch {
+        // Ignore postMessage failures when iframe origin is not yet initialized
+      }
+      return next;
+    });
+  }, []);
 
   return (
     <section
       aria-label="Film Overview Hero"
       className="relative min-h-[78svh] sm:min-h-[86svh] flex flex-col justify-between pt-20 sm:pt-24 pb-10 sm:pb-14 overflow-hidden bg-background"
     >
-      {/* Full-Bleed Theatrical Backdrop with Dual Directional Scrims */}
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none">
-        {backdropUrl && (
-          <ProxiedImage
-            src={backdropUrl}
+      {/* Full-Bleed Theatrical Backdrop + Auto-Playing Muted Teaser */}
+      <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-black">
+        {backdropSrc && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={backdropSrc}
             alt=""
             loading="eager"
             fetchPriority="high"
-            className="w-full h-full object-cover object-[center_20%] opacity-60 dark:opacity-72 scale-[1.01]"
+            onError={() => {
+              if (movie?.backdrop_path && !backdropSrc.startsWith("https://image.tmdb.org/")) {
+                setBackdropSrc(`https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`);
+              } else {
+                setBackdropSrc(null);
+              }
+            }}
+            className={cn(
+              "absolute inset-0 w-full h-full object-cover object-[center_20%] scale-[1.01] transition-opacity duration-700",
+              isTeaserReady ? "opacity-0" : "opacity-75 dark:opacity-80"
+            )}
           />
         )}
-        {/* Left-to-right scrim keeps focal copy razor-sharp while opening artwork on the right */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/72 dark:from-black dark:via-black/62 to-transparent" />
+
+        {teaserEmbedUrl && (
+          <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+            <iframe
+              ref={teaserIframeRef}
+              key={trailerKey}
+              data-testid="hero-teaser-iframe"
+              src={teaserEmbedUrl}
+              title={`${movie?.title || "Film"} teaser preview`}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              tabIndex={-1}
+              onLoad={() => {
+                if (teaserReadyTimerRef.current !== null) {
+                  window.clearTimeout(teaserReadyTimerRef.current);
+                }
+                // Wait briefly for YouTube autoplay HUD flash to settle before crossfading over backdrop
+                teaserReadyTimerRef.current = window.setTimeout(() => {
+                  setIsTeaserReady(true);
+                }, 1400);
+              }}
+              className={cn(
+                "w-[100vw] h-[56.25vw] min-w-[177.78vh] min-h-full scale-[1.24] pointer-events-none border-0 transition-opacity duration-700",
+                isTeaserReady ? "opacity-100" : "opacity-0"
+              )}
+            />
+          </div>
+        )}
+
+        {/* Left-to-right scrim keeps focal copy razor-sharp while letting the trailer breathe */}
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/65 dark:from-black/95 dark:via-black/55 to-transparent" />
         {/* Bottom-to-top melt seamlessly transitions into OLED canvas */}
-        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-background via-background/75 dark:from-black dark:via-black/75 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background via-background/70 dark:from-black dark:via-black/70 to-transparent" />
         {/* Gentle top fade for transparent header legibility */}
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/80 dark:from-black/80 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/70 dark:from-black/70 to-transparent" />
       </div>
 
       {/* Top Navigation Row (scrolls naturally — never overlaps CTA bar) */}
@@ -117,14 +229,36 @@ export function MovieEditorialHero({
           <span>Back</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onShare}
-          className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-black/55 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/85 hover:text-primary transition-colors cursor-pointer"
-        >
-          <Share2 className="w-3.5 h-3.5" />
-          <span>{shareFeedback || "Share"}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {shouldAutoplayTeaser && (
+            <button
+              type="button"
+              data-testid="hero-teaser-mute-btn"
+              onClick={handleToggleMute}
+              aria-pressed={!isMuted}
+              aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
+              className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 sm:px-4 rounded-full bg-card/85 dark:bg-black/60 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/90 hover:text-primary transition-colors cursor-pointer"
+            >
+              {isMuted ? (
+                <VolumeX className="w-3.5 h-3.5" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5 text-primary" />
+              )}
+              <span className="hidden sm:inline">
+                {isMuted ? "Unmute trailer" : "Mute trailer"}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onShare}
+            className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-black/55 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/85 hover:text-primary transition-colors cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>{shareFeedback || "Share"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Bottom-Anchored Primeflix-Inspired Editorial Hero Stack */}

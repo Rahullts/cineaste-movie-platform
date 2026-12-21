@@ -56,7 +56,7 @@ export function TopNav({
     pathname === "/watched" ||
     pathname === "/favorites" ||
     pathname === "/collections";
-  const canOpenSpotlightSearch = !isDiscoverRoute;
+  const canOpenSpotlightSearch = isDashboard;
 
   const { resolvedTheme, setTheme } = useTheme();
   const { user, isAdmin, isAuthenticated, signOut, openAuthModal } = useUser();
@@ -343,7 +343,8 @@ export function TopNav({
 
       {/* Right Utility Cluster: Search, Quick Add, Theme Toggle, Profile */}
       <div className="flex items-center gap-0.5 sm:gap-1.5 lg:gap-2 shrink-0 pointer-events-auto relative bg-transparent border-0">
-        {/* 1. Search */}
+        {/* 1. Search (Dashboard only; Discover & Library use dedicated headerless UX) */}
+        {isDashboard && (
         <div className="relative shrink-0 bg-transparent" ref={searchContainerRef}>
           <button
             type="button"
@@ -485,6 +486,7 @@ export function TopNav({
             </div>
           )}
         </div>
+        )}
 
         {/* 2. Quick Add */}
         <button

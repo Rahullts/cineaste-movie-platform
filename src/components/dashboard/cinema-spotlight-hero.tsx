@@ -265,7 +265,7 @@ export function CinemaSpotlightHero({
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={() => setIsHovered(true)}
       onBlurCapture={() => setIsHovered(false)}
-      className="relative w-full min-h-[66svh] sm:min-h-[72svh] lg:min-h-[80svh] flex flex-col justify-end overflow-hidden select-none bg-background"
+      className="relative w-full min-h-[68svh] sm:min-h-[76svh] lg:min-h-[84svh] flex flex-col justify-end overflow-hidden select-none bg-background"
     >
       {/* Full-Width Crisp Backdrop Artwork (Proper Subject Framing) */}
       {activeBackdropUrl && (
@@ -330,35 +330,9 @@ export function CinemaSpotlightHero({
       />
 
       {/* Balanced Hero Content (beta.cno.to OLED Calm Composition) */}
-      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-32 pb-16 sm:pb-24 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
-        {/* Left Column: Sunlit Editorial Typography */}
-        <div className="flex-1 min-w-0 max-w-2xl space-y-3 sm:space-y-3.5">
-          {greeting && (
-            <p
-              data-testid="dashboard-greeting"
-              className="text-sm sm:text-[15px] font-medium text-foreground/85 tracking-tight"
-            >
-              {greeting},{" "}
-              <span className="text-primary font-semibold">
-                {userName || "Cinephile"}
-              </span>
-            </p>
-          )}
-
-          {/* Subtle Borderless Eyebrow + Multi-Film Carousel Switcher */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-primary bg-primary/15 px-3 py-1 rounded-full backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              <span>{spotlightLabel}</span>
-            </span>
-
-            {isWatchlist && mode !== "watchlist" && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium tracking-wide text-primary bg-primary/15 px-2.5 py-0.5 rounded-full">
-                In Watchlist
-              </span>
-            )}
-          </div>
-
+      <div className="relative z-20 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pt-24 sm:pt-32 pb-20 sm:pb-24 lg:pb-28 flex flex-col items-start justify-end">
+        {/* Clean Editorial Typography (no greeting, eyebrow pill, or floating poster box) */}
+        <div className="w-full max-w-2xl space-y-3 sm:space-y-3.5">
           <h1 className="font-heading font-bold text-3xl sm:text-4xl lg:text-[2.85rem] xl:text-[3.35rem] text-foreground tracking-[-0.025em] leading-[1.06] text-balance">
             {title}
           </h1>
@@ -517,37 +491,11 @@ export function CinemaSpotlightHero({
             </button>
           </div>
         </div>
-
-        {/* Right Column (Desktop): Clean Poster Anchor (Reduced Chrome) */}
-        {activePosterUrl && (
-          <div className="hidden lg:flex flex-col items-center shrink-0 pb-1">
-            <button
-              type="button"
-              onClick={() => onOpenDetail(activeMovie)}
-              aria-label={`Open ${title} details`}
-              className="group relative block w-[184px] xl:w-[210px] aspect-[2/3] rounded-2xl overflow-hidden bg-elevated glass-rim border-0 shadow-[0_28px_64px_-14px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-[1.03] cursor-pointer focus:outline-none"
-            >
-              <img
-                key={movieTmdbId ? `poster-${movieTmdbId}` : "poster"}
-                src={activePosterUrl}
-                alt={`${title} poster`}
-                className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                onError={() => {
-                  if (posterFallbackIdx < candidatePosters.length - 1) {
-                    setPosterFallbackIdx((prev) => prev + 1);
-                  } else {
-                    setPosterExhausted(true);
-                  }
-                }}
-              />
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Centered Frosted Glass Carousel Pill Dots (beta.cno.to Anchor) */}
       {movies && movies.length > 1 && (
-        <div className="absolute bottom-10 sm:bottom-12 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-black/50 backdrop-blur-xl glass-rim">
+        <div className="absolute bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-black/50 backdrop-blur-xl glass-rim">
           {movies.map((m, idx) => {
             const isSelected = idx === currentIndex;
             return (

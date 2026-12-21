@@ -1029,61 +1029,22 @@ function LibraryContent() {
     <AppShell>
       <div className="relative space-y-4 sm:space-y-5 pb-6 pt-0">
         {/* Editorial Masthead */}
-        <header className="relative z-10 flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold tracking-[0.14em] text-primary">
-              My Library
-            </p>
-            <h1 className="font-heading text-2xl sm:text-3xl lg:text-[2rem] font-bold tracking-tight text-foreground leading-tight">
+        <header className="relative z-10 flex flex-row items-center justify-between gap-4">
+          <div className="space-y-0.5 min-w-0">
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
               My Cinema
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-              Your personal world of movies, memories and discoveries.
-            </p>
           </div>
 
-          {/* Single Unified Archive Search + Quick Add */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full xl:w-auto xl:justify-end">
-            <div className="relative flex-1 sm:w-72 md:w-80">
-              <CinematicSearchEmblem
-                size={15}
-                className="text-primary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={
-                  activeTab === "collections"
-                    ? "Search collections by title or notes..."
-                    : activeTab === "favorites"
-                      ? "Search favorites by title or director..."
-                      : "Filter archive by title, director, notes..."
-                }
-                aria-label="Filter archive by title, director, notes"
-                className="w-full h-11 sm:h-10 pl-9 pr-8 rounded-full bg-elevated border-0 focus:ring-2 focus:ring-primary/35 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm("")}
-                  aria-label="Clear filter search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] grid place-items-center text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-              className="min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer shadow-sm whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-4 h-4 stroke-[2.25]" />
-              <span>Quick Add</span>
-            </button>
-          </div>
+          {/* Clean Quick Add Trigger (redundant masthead search removed) */}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+            className="min-h-[40px] h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer shadow-sm whitespace-nowrap shrink-0"
+          >
+            <Plus className="w-4 h-4 stroke-[2.25]" />
+            <span>Quick Add</span>
+          </button>
         </header>
 
         {/* Subtle Ambient Glow positioned after header so space-y does not offset masthead */}
