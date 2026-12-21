@@ -1084,7 +1084,7 @@ function LibraryContent() {
       return (
         <section
           aria-label="Start Your Library"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-0 py-8 sm:py-12 border-b border-border"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-0 py-8 sm:py-12"
         >
           <div className="lg:col-span-6 lg:pr-12 space-y-5 flex flex-col justify-center">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
@@ -1107,7 +1107,7 @@ function LibraryContent() {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                className="h-10 px-5 rounded-md border border-border hover:border-foreground/40 text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-10 px-5 rounded-md text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add First Film</span>
@@ -1115,7 +1115,7 @@ function LibraryContent() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 lg:border-l lg:border-border lg:pl-12 divide-y divide-border flex flex-col justify-center">
+          <div className="lg:col-span-6 lg:pl-12 flex flex-col justify-center">
             <Link
               href="/discover"
               className="group flex items-start gap-5 py-5 hover:opacity-100 transition-opacity"
@@ -1171,8 +1171,8 @@ function LibraryContent() {
     }
 
     return (
-      <div className="py-12 px-4 rounded-3xl bg-card/85 glass-rim border border-border/60 dark:border-white/[0.06] text-center space-y-4">
-        <span className="w-12 h-12 rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/25 grid place-items-center mx-auto">
+      <div className="py-12 px-4 rounded-3xl bg-card/85 glass-rim text-center space-y-4">
+        <span className="w-12 h-12 rounded-2xl bg-primary/15 text-primary grid place-items-center mx-auto">
           <Bookmark className="w-6 h-6 stroke-[1.75]" />
         </span>
         <div className="space-y-1.5 max-w-md mx-auto">
@@ -1205,31 +1205,8 @@ function LibraryContent() {
   return (
     <AppShell>
       <div className="relative space-y-4 sm:space-y-5 pb-6 pt-0">
-        {/* Editorial Cinema Vault Header with Ambient Backdrop + 5-Cell KPI Strip */}
-        <header className="relative overflow-hidden rounded-2xl bg-card border border-border/80 dark:border-white/[0.08] pt-6 sm:pt-7 px-5 sm:px-7 pb-0 flex flex-col gap-6">
-          {/* Subtle ambient film still behind header — posters/stills supply the only color */}
-          {(() => {
-            const heroBg =
-              favoriteMovies[0]?.backdrop_path ||
-              watchedMovies[0]?.backdrop_path ||
-              watchlistMovies[0]?.backdrop_path ||
-              null;
-            if (!heroBg) return null;
-            return (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                <DirectLibraryImg
-                  path={heroBg}
-                  size="w1280"
-                  alt=""
-                  loading="eager"
-                  className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.16] dark:opacity-[0.22] blur-[2px] scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-card via-card/85 to-card/55" />
-                <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/55 to-card/80" />
-              </div>
-            );
-          })()}
-
+        {/* Open Borderless Cinema Vault Header (Tonal Depth, Zero Box Outlines) */}
+        <header className="relative pt-3 sm:pt-4 flex flex-col gap-6">
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -1244,7 +1221,7 @@ function LibraryContent() {
               <button
                 type="button"
                 onClick={() => handleTabChange("import")}
-                className="h-9 px-3.5 rounded-full bg-elevated/90 hover:bg-accent border border-border text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="h-9 px-4 rounded-full bg-card hover:bg-elevated text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5 text-muted-foreground" />
                 <span>Import CSV</span>
@@ -1260,16 +1237,16 @@ function LibraryContent() {
             </div>
           </div>
 
-          {/* 5-Cell Architectural KPI Strip */}
+          {/* 5-Card Borderless Tonal KPI Strip */}
           {library.movies.length > 0 && (
             <div
               aria-label="Library Statistics"
-              className="relative z-10 grid grid-cols-2 sm:grid-cols-5 border-t border-border/80 dark:border-white/[0.08] -mx-5 sm:-mx-7 divide-y sm:divide-y-0 sm:divide-x divide-border/80 dark:divide-white/[0.08]"
+              className="relative z-10 grid grid-cols-2 sm:grid-cols-5 gap-3"
             >
               <button
                 type="button"
                 onClick={() => handleTabChange("watched")}
-                className="px-5 py-3.5 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                className="rounded-xl bg-card hover:bg-elevated px-4 py-3.5 text-left transition-colors cursor-pointer"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Watched</p>
                 <p className="font-heading text-xl sm:text-2xl font-bold text-foreground tabular-nums leading-tight mt-0.5">
@@ -1279,7 +1256,7 @@ function LibraryContent() {
               <button
                 type="button"
                 onClick={() => handleTabChange("watchlist")}
-                className="px-5 py-3.5 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                className="rounded-xl bg-card hover:bg-elevated px-4 py-3.5 text-left transition-colors cursor-pointer"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Watchlist</p>
                 <p className="font-heading text-xl sm:text-2xl font-bold text-foreground tabular-nums leading-tight mt-0.5">
@@ -1289,20 +1266,20 @@ function LibraryContent() {
               <button
                 type="button"
                 onClick={() => handleTabChange("favorites")}
-                className="px-5 py-3.5 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                className="rounded-xl bg-card hover:bg-elevated px-4 py-3.5 text-left transition-colors cursor-pointer"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Favorites</p>
                 <p className="font-heading text-xl sm:text-2xl font-bold text-foreground tabular-nums leading-tight mt-0.5">
                   {favoriteMovies.length}
                 </p>
               </button>
-              <div className="px-5 py-3.5 text-left">
+              <div className="rounded-xl bg-card px-4 py-3.5 text-left">
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Runtime</p>
                 <p className="font-heading text-xl sm:text-2xl font-bold text-foreground tabular-nums leading-tight mt-0.5">
                   {totalWatchDurationLabel || "0m"}
                 </p>
               </div>
-              <div className="col-span-2 sm:col-span-1 px-5 py-3.5 text-left">
+              <div className="col-span-2 sm:col-span-1 rounded-xl bg-card px-4 py-3.5 text-left">
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Avg Rating</p>
                 <p className="font-heading text-xl sm:text-2xl font-bold text-foreground tabular-nums leading-tight mt-0.5">
                   {stats.averagePersonalRating !== null ? `${stats.averagePersonalRating}/10` : "—"}
@@ -1314,17 +1291,17 @@ function LibraryContent() {
           {library.syncError && (
             <div
               role="alert"
-              className="relative z-10 rounded-md bg-rose-500/10 border border-rose-500/25 px-3.5 py-2.5 flex items-center gap-2 text-xs text-rose-600 dark:text-rose-300"
+              className="relative z-10 rounded-xl bg-rose-500/10 px-4 py-3 flex items-center gap-2 text-xs text-rose-600 dark:text-rose-300"
             >
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{library.syncError}</span>
             </div>
           )}
 
-          {/* Bottom-Bordered Monochrome Underline Navigation Tabs */}
+          {/* Borderless Tonal Pill Navigation Tabs */}
           <nav
             aria-label="Library Sections"
-            className="relative z-10 flex flex-nowrap items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar border-t border-border/80 dark:border-white/[0.08] -mx-5 sm:-mx-7 px-5 sm:px-7 pt-3"
+            className="relative z-10 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-1"
           >
             {LIBRARY_TABS.map((tab) => {
               const isActive = activeTab === tab.key;
@@ -1337,10 +1314,10 @@ function LibraryContent() {
                   onClick={() => handleTabChange(tab.key)}
                   data-testid={`library-tab-${tab.key}`}
                   className={cn(
-                    "relative pb-3 pt-1 text-xs sm:text-[13px] whitespace-nowrap transition-colors cursor-pointer shrink-0 border-b-2 -mb-px inline-flex items-center gap-1.5",
+                    "h-8 px-3.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5",
                     isActive
-                      ? "border-primary text-foreground font-semibold"
-                      : "border-transparent text-muted-foreground hover:text-foreground font-medium"
+                      ? "bg-primary text-primary-foreground font-semibold"
+                      : "bg-card hover:bg-elevated text-muted-foreground hover:text-foreground font-medium"
                   )}
                 >
                   <span>{tab.label}</span>
@@ -1348,7 +1325,7 @@ function LibraryContent() {
                     <span
                       className={cn(
                         "font-mono text-[10.5px] tabular-nums",
-                        isActive ? "text-primary" : "text-muted-foreground/75"
+                        isActive ? "text-primary-foreground/75" : "text-muted-foreground/75"
                       )}
                     >
                       {count}
@@ -1404,7 +1381,7 @@ function LibraryContent() {
                       return (
                         <section
                           aria-label="Up Next Tonight"
-                          className="relative w-full min-h-[290px] sm:min-h-[340px] rounded-2xl overflow-hidden bg-[#15181C] border border-border/80 dark:border-white/[0.08] flex items-end"
+                          className="relative w-full min-h-[290px] sm:min-h-[340px] rounded-2xl overflow-hidden bg-[#15181C] flex items-end"
                         >
                           {pickArt && (
                             <DirectLibraryImg
@@ -1454,14 +1431,14 @@ function LibraryContent() {
                               <button
                                 type="button"
                                 onClick={() => handleOpenMovieDetail(pick)}
-                                className="h-9 px-5 rounded-full bg-white text-[#111316] hover:bg-white/90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                className="h-9 px-5 rounded-full bg-white text-[#0E1013] hover:bg-white/90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                               >
                                 <span>Open Film</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleWatched(pick)}
-                                className="h-9 px-3.5 rounded-full bg-black/45 border border-white/20 hover:bg-white/15 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-md"
+                                className="h-9 px-3.5 rounded-full bg-black/45 hover:bg-white/15 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-md"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>Mark Watched</span>
@@ -1483,7 +1460,7 @@ function LibraryContent() {
                     })() : (
                       <section
                         aria-label="Queue Empty"
-                        className="w-full min-h-[260px] rounded-2xl border border-dashed border-border bg-card p-6 sm:p-8 flex flex-col justify-center gap-3"
+                        className="w-full min-h-[260px] rounded-2xl bg-card p-6 sm:p-8 flex flex-col justify-center gap-3"
                       >
                         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                           Up Next Tonight
@@ -1510,7 +1487,7 @@ function LibraryContent() {
                   {/* Right: Taste Profile + Favorite Films Mini-Triptych Fan */}
                   <aside
                     aria-label="Your Taste DNA"
-                    className="lg:col-span-5 rounded-2xl bg-card border border-border/80 dark:border-white/[0.08] p-5 sm:p-6 flex flex-col justify-between gap-5"
+                    className="lg:col-span-5 rounded-2xl bg-card p-5 sm:p-6 flex flex-col justify-between gap-5"
                   >
                     {/* Favorite Films Mini-Triptych */}
                     <div className="flex items-start justify-between gap-4">
@@ -1544,7 +1521,7 @@ function LibraryContent() {
                             <div
                               key={fav.tmdb_id || fav.id}
                               className={cn(
-                                "w-11 h-16 rounded-md overflow-hidden bg-elevated border border-white/20 shadow-lg",
+                                "w-11 h-16 rounded-md overflow-hidden bg-elevated shadow-lg",
                                 i === 0 ? "-rotate-3" : i === 2 ? "rotate-3" : "z-10 -translate-y-0.5"
                               )}
                             >
@@ -1562,7 +1539,7 @@ function LibraryContent() {
                     </div>
 
                     {/* Monochrome Hairline Genre Bars */}
-                    <div className="space-y-3 border-t border-border/70 pt-4">
+                    <div className="space-y-3 pt-4">
                       {tasteDna.topGenres.length > 0 ? (
                         tasteDna.topGenres.map((g, idx) => (
                           <div key={g.name} className="space-y-1.5">
@@ -1593,7 +1570,7 @@ function LibraryContent() {
                         {tasteDna.topLanguages.map((lang) => (
                           <span
                             key={lang.label}
-                            className="px-2.5 py-1 rounded-full bg-elevated border border-border/70 text-[11px] text-foreground tabular-nums"
+                            className="px-2.5 py-1 rounded-full bg-elevated text-[11px] text-foreground tabular-nums"
                           >
                             {lang.label}{" "}
                             <span className="text-muted-foreground font-mono">{lang.pct}%</span>
@@ -1619,7 +1596,7 @@ function LibraryContent() {
                   if (remainingWatchlist.length === 0) return null;
                   return (
                     <section aria-label="More in Watchlist" className="space-y-4">
-                      <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
+                      <div className="flex items-end justify-between gap-3 pb-3">
                         <div>
                           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
                             Saved Queue
@@ -1646,9 +1623,9 @@ function LibraryContent() {
                           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                             <article
                               onClick={() => handleOpenMovieDetail(solo)}
-                              className="lg:col-span-8 group relative rounded-2xl bg-card border border-border/80 dark:border-white/[0.08] overflow-hidden p-4 sm:p-5 flex flex-col sm:flex-row gap-5 cursor-pointer hover:border-foreground/25 transition-colors"
+                              className="lg:col-span-8 group relative rounded-2xl bg-card overflow-hidden p-4 sm:p-5 flex flex-col sm:flex-row gap-5 cursor-pointer transition-colors"
                             >
-                              <div className="w-24 sm:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-elevated shrink-0 border border-border/60">
+                              <div className="w-24 sm:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-elevated shrink-0">
                                 <DirectLibraryImg
                                   path={solo.poster_path}
                                   size="w342"
@@ -1696,7 +1673,7 @@ function LibraryContent() {
                                       e.stopPropagation();
                                       handleToggleWatched(solo);
                                     }}
-                                    className="h-8 px-3.5 rounded-full bg-elevated hover:bg-accent text-foreground border border-border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                    className="h-8 px-3.5 rounded-full bg-elevated hover:bg-accent text-foreground text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                     <span>Mark Watched</span>
@@ -1707,7 +1684,7 @@ function LibraryContent() {
 
                             <Link
                               href="/discover"
-                              className="lg:col-span-4 rounded-2xl border border-dashed border-border bg-card/60 hover:bg-card p-5 flex flex-col justify-between gap-4 transition-colors group"
+                              className="lg:col-span-4 rounded-2xl bg-card/60 hover:bg-card p-5 flex flex-col justify-between gap-4 transition-colors group"
                             >
                               <div className="space-y-1.5">
                                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
@@ -1737,7 +1714,7 @@ function LibraryContent() {
                 {/* 2. Recent Screenings — 35mm Editorial Filmstrip Cards */}
                 {overviewRecentWatched.length > 0 && (
                   <section aria-label="Recent Screenings" className="space-y-4">
-                    <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
+                    <div className="flex items-end justify-between gap-3 pb-3">
                       <div>
                         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
                           Screening Log
@@ -1768,9 +1745,9 @@ function LibraryContent() {
                             key={mId}
                             type="button"
                             onClick={() => handleOpenMovieDetail(movie)}
-                            className="group rounded-2xl bg-card border border-border/80 dark:border-white/[0.08] hover:border-foreground/25 p-3.5 flex items-start gap-3.5 text-left transition-colors cursor-pointer"
+                            className="group rounded-2xl bg-card p-3.5 flex items-start gap-3.5 text-left transition-colors cursor-pointer"
                           >
-                            <div className="w-16 aspect-[2/3] rounded-lg overflow-hidden bg-elevated border border-border/60 shrink-0">
+                            <div className="w-16 aspect-[2/3] rounded-lg overflow-hidden bg-elevated shrink-0">
                               <DirectLibraryImg
                                 path={movie.poster_path}
                                 size="w185"
@@ -1827,7 +1804,7 @@ function LibraryContent() {
 
                 {/* 3. Curated Collections — Stacked Poster Decks */}
                 <section aria-label="Curated Collections" className="space-y-4">
-                  <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
+                  <div className="flex items-end justify-between gap-3 pb-3">
                     <div>
                       <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
                         Themed Shelves
@@ -1854,7 +1831,7 @@ function LibraryContent() {
                     <button
                       type="button"
                       onClick={() => setIsCreateOpen(true)}
-                      className="w-full rounded-2xl border border-dashed border-border bg-card/50 hover:bg-card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left transition-colors cursor-pointer group"
+                      className="w-full rounded-2xl bg-card/50 hover:bg-card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left transition-colors cursor-pointer group"
                     >
                       <div className="space-y-1">
                         <h3 className="font-heading text-base font-bold text-foreground">
@@ -1880,7 +1857,7 @@ function LibraryContent() {
                             key={col.id}
                             type="button"
                             onClick={() => setDetailCollection(col)}
-                            className="group rounded-2xl bg-card border border-border/80 dark:border-white/[0.08] hover:border-foreground/25 p-3.5 text-left space-y-3 cursor-pointer transition-colors"
+                            className="group rounded-2xl bg-card p-3.5 text-left space-y-3 cursor-pointer transition-colors"
                           >
                             <div className="relative h-36 w-full rounded-xl bg-elevated overflow-hidden">
                               {thumbs.length > 0 ? (

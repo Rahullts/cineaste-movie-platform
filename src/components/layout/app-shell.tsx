@@ -116,8 +116,8 @@ export function AppShell({ children }: AppShellProps) {
         {children}
       </main>
 
-      {/* Footer — clean editorial hairline */}
-      <footer className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-6 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-7 border-t border-border text-xs text-muted-foreground">
+      {/* Footer — borderless open tonal close */}
+      <footer className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8 text-xs text-muted-foreground">
         <div className="flex flex-wrap items-center justify-between gap-y-3">
           <div className="flex items-center gap-2">
             <span>&copy; {new Date().getFullYear()} Cineaste</span>

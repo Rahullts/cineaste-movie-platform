@@ -40,7 +40,7 @@ export function RemindersRail({ items }: RemindersRailProps) {
             href={`/movie/${movie.tmdb_id}`}
             className="group w-28 sm:w-32 shrink-0"
           >
-            <div className="aspect-[2/3] rounded-xl overflow-hidden bg-[#101118] ring-1 ring-border/50 group-hover:ring-primary/40 transition-all">
+            <div className="aspect-[2/3] rounded-xl overflow-hidden bg-[#15181D] transition-all">
               {posterUrl ? (
                 <Image
                   src={posterUrl}

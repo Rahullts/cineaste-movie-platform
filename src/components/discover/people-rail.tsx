@@ -63,7 +63,7 @@ export function PeopleRail({ people = [], loading = false }: PeopleRailProps) {
                 }
                 className="shrink-0 flex flex-col items-center gap-2 w-[100px] sm:w-[120px] group cursor-pointer text-center"
               >
-                <div className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] rounded-full overflow-hidden bg-[#181820] ring-1 ring-[#1E1F2A] group-hover:ring-[#00D878]/40 transition-all">
+                <div className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] rounded-full overflow-hidden bg-[#181820] ring-[#1E1F2A] group-hover:ring-[#00D878]/40 transition-all">
                   {profileUrl ? (
                     <Image
                       src={profileUrl}

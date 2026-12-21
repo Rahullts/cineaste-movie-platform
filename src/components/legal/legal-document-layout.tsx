@@ -33,7 +33,7 @@ export function LegalDocumentLayout({
             <span>Back to Dashboard</span>
           </Link>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25 text-[11px] font-semibold mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-elevated text-foreground text-[11px] font-semibold mb-4">
             <Info className="w-3.5 h-3.5 shrink-0" />
             <span>Draft Placeholder Policy — Pending Formal Legal Review</span>
           </div>
@@ -46,7 +46,7 @@ export function LegalDocumentLayout({
           </p>
         </div>
 
-        <div className="space-y-6 rounded-2xl bg-card/70 border border-border/60 p-6 sm:p-8 shadow-lg">
+        <div className="space-y-6 rounded-2xl bg-card/70 p-6 sm:p-8 shadow-lg">
           {sections.map((section) => (
             <section key={section.heading} className="space-y-2.5">
               <h2 className="font-heading text-base sm:text-lg font-bold text-foreground">

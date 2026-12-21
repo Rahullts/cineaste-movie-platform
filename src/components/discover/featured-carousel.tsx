@@ -49,7 +49,7 @@ export function FeaturedCarousel({ movies = [] }: FeaturedCarouselProps) {
 
       <Link
         href={`/movie/${current.tmdb_id}`}
-        className="block relative h-[280px] sm:h-[340px] md:h-[400px] rounded-2xl overflow-hidden ring-1 ring-[#1E1F2A]/60 group bg-[#101118]"
+        className="block relative h-[280px] sm:h-[340px] md:h-[400px] rounded-2xl overflow-hidden ring-[#1E1F2A]/60 group bg-[#15181D]"
       >
         {/* Backdrop Image */}
         <div className="absolute inset-0">

@@ -64,7 +64,7 @@ export function WatchlistToolbar({
   onViewModeChange,
 }: WatchlistToolbarProps) {
   return (
-    <div className="rounded-2xl border-0 bg-[#101118]/95 backdrop-blur-md p-2 sm:p-2.5 shadow-md">
+    <div className="rounded-2xl border-0 bg-[#15181D]/95 backdrop-blur-md p-2 sm:p-2.5 shadow-md">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         {/* Scoped Inline Archive Filter (Compact, NOT a duplicate global search) */}
         <div className="relative flex-1 sm:max-w-xs md:max-w-sm">
@@ -99,7 +99,7 @@ export function WatchlistToolbar({
               className="h-10 rounded-xl bg-[#14151F] focus:bg-[#1B1D2C] border-0 px-3 pr-7 text-xs sm:text-sm text-white outline-none transition-colors cursor-pointer appearance-none"
             >
               {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-[#101118]">
+                <option key={opt.value} value={opt.value} className="bg-[#15181D]">
                   {opt.label}
                 </option>
               ))}

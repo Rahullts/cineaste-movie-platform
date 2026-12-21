@@ -247,7 +247,7 @@ export function CinematicHeroShowcase({
         {/* LEFT COLUMN: Featured Movie Banner                             */}
         {/* =============================================================== */}
         <div
-          className="relative lg:col-span-8 xl:col-span-9 h-[320px] sm:h-[350px] md:h-[380px] lg:h-[400px] xl:h-[420px] rounded-3xl overflow-hidden border border-[#1E1F2A] bg-[#101118] shadow-2xl group/featured select-none flex flex-col justify-end"
+          className="relative lg:col-span-8 xl:col-span-9 h-[320px] sm:h-[350px] md:h-[380px] lg:h-[400px] xl:h-[420px] rounded-3xl overflow-hidden bg-[#15181D] shadow-2xl group/featured select-none flex flex-col justify-end"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
@@ -268,8 +268,8 @@ export function CinematicHeroShowcase({
           )}
 
           {/* Deep Layered Vignettes for text contrast matching reference */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/50 to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0A0B0F]/95 via-[#0A0B0F]/55 to-transparent w-[70%] pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0E1013] via-[#0E1013]/50 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0E1013]/95 via-[#0E1013]/55 to-transparent w-[70%] pointer-events-none" />
           <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent pointer-events-none" />
 
           {/* Previous Chevron Control */}
@@ -278,7 +278,7 @@ export function CinematicHeroShowcase({
               type="button"
               onClick={handlePrev}
               aria-label="Previous movie"
-              className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white grid place-items-center opacity-85 hover:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:scale-105 shadow-lg"
+              className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md text-white grid place-items-center opacity-85 hover:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:scale-105 shadow-lg"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -290,7 +290,7 @@ export function CinematicHeroShowcase({
               type="button"
               onClick={handleNext}
               aria-label="Next movie"
-              className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white grid place-items-center opacity-85 hover:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:scale-105 shadow-lg"
+              className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md text-white grid place-items-center opacity-85 hover:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:scale-105 shadow-lg"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -346,7 +346,7 @@ export function CinematicHeroShowcase({
                 <button
                   type="button"
                   onClick={() => onOpenDetail?.(current)}
-                  className="h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-[#00D878] text-black font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg shadow-[#00D878]/25 hover:bg-[#00B855] hover:scale-105 active:scale-95 transition select-none cursor-pointer"
+                  className="h-10 sm:h-11 px-5 sm:px-6 rounded-full bg-[#00D878] text-black font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg shadow-[#00D878]/25 hover:bg-[#FFFFFF] hover:scale-105 active:scale-95 transition select-none cursor-pointer"
                 >
                   <span>Explore</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -363,8 +363,8 @@ export function CinematicHeroShowcase({
                   }}
                   className={`h-10 sm:h-11 px-4 sm:px-5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 backdrop-blur-md transition select-none ${
                     isWatchlisted
-                      ? "bg-[#00D878]/15 border border-[#00D878]/40 text-[#00D878]"
-                      : "bg-[#101118]/80 border border-[#1E1F2A] text-white hover:border-[#00D878]/50"
+                      ? "bg-[#00D878]/15 text-[#00D878]"
+                      : "bg-[#15181D]/80 text-white"
                   }`}
                 >
                   {isWatchlisted ? (
@@ -385,7 +385,7 @@ export function CinematicHeroShowcase({
 
           {/* Carousel Slide Progress (Bottom-Right matching reference) */}
           {featured.length > 1 && (
-            <div className="absolute bottom-5 right-5 sm:bottom-6 sm:right-6 xl:bottom-7 xl:right-7 z-10 flex items-center gap-2.5 bg-black/60 backdrop-blur-md px-3 sm:px-3.5 py-1.5 rounded-full border border-white/10">
+            <div className="absolute bottom-5 right-5 sm:bottom-6 sm:right-6 xl:bottom-7 xl:right-7 z-10 flex items-center gap-2.5 bg-black/60 backdrop-blur-md px-3 sm:px-3.5 py-1.5 rounded-full">
               <span className="text-[11px] sm:text-xs font-mono text-white/80 tabular-nums font-semibold">
                 0{activeIdx + 1} <span className="text-white/30">/</span> 0{featured.length}
               </span>
@@ -404,7 +404,7 @@ export function CinematicHeroShowcase({
         {/* =============================================================== */}
         {/* RIGHT COLUMN: Explore Panel (Exact match to reference)          */}
         {/* =============================================================== */}
-        <div className="lg:col-span-4 xl:col-span-3 rounded-3xl border border-[#1E1F2A] bg-[#101118] p-4 sm:p-5 flex flex-col shadow-xl">
+        <div className="lg:col-span-4 xl:col-span-3 rounded-3xl bg-[#15181D] p-4 sm:p-5 flex flex-col shadow-xl">
           <span className="text-[11px] font-bold tracking-[0.2em] text-[#9496A1] uppercase block mb-2 shrink-0">
             EXPLORE
           </span>
@@ -429,8 +429,8 @@ export function CinematicHeroShowcase({
                   <div
                     className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full grid place-items-center shrink-0 border transition-all ${
                       isActive
-                        ? "border-[#00D878] bg-[#00D878]/20 text-[#00D878] shadow-[0_0_12px_rgba(0,216,120,0.35)]"
-                        : "border-[#00D878]/40 bg-[#00D878]/10 text-[#00D878] group-hover/dest:border-[#00D878]"
+                        ? "bg-[#00D878]/20 text-[#00D878] shadow-[0_0_12px_rgba(0,216,120,0.35)]"
+                        : "bg-[#00D878]/10 text-[#00D878] group-hover/dest:border-[#00D878]"
                     }`}
                   >
                     <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />

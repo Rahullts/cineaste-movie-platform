@@ -72,7 +72,7 @@ export function ExploreNav() {
       aria-label="Explore Sections Navigation"
       className="w-full flex items-center justify-start sm:justify-center overflow-x-auto no-scrollbar py-1"
     >
-      <div className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-[#101118]/90 backdrop-blur-md border border-[#1E1F2A] shadow-lg shadow-black/40">
+      <div className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-[#15181D]/90 backdrop-blur-md shadow-lg shadow-black/40">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeId === item.id;

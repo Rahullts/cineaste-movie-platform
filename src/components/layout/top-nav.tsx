@@ -274,14 +274,14 @@ export function TopNav({
         scrolled
           ? isLightMode
             ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(20,24,28,0.08),0_8px_24px_-12px_rgba(20,24,28,0.12)]"
-            : "pointer-events-auto bg-[#14181C]/95 backdrop-blur-2xl saturate-150 shadow-[0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(5,8,12,0.55)]"
+            : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-2xl saturate-150 shadow-[0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(5,8,12,0.55)]"
           : isFullBleed
             ? isLightMode
               ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/35 to-transparent"
-              : "pointer-events-none bg-gradient-to-b from-[#14181C]/70 via-[#14181C]/25 to-transparent"
+              : "pointer-events-none bg-gradient-to-b from-[#0E1013]/70 via-[#0E1013]/25 to-transparent"
             : isLightMode
               ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-md"
-              : "pointer-events-auto bg-[#14181C]/95 backdrop-blur-xl"
+              : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-xl"
       )}
     >
       {/* Left Cluster: Bare Floating Logo + Discover & My Library */}

@@ -336,7 +336,7 @@ export function FavoritesSection({
                     </div>
                   )}
 
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0A0B0F]/90 via-[#0A0B0F]/40 to-transparent pointer-events-none" />
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0E1013]/90 via-[#0E1013]/40 to-transparent pointer-events-none" />
 
                   <button
                     type="button"
@@ -346,7 +346,7 @@ export function FavoritesSection({
                     }}
                     aria-label={`Remove ${movie.title} from Favorites`}
                     title="Remove from favorites"
-                    className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#0A0B0F]/80 text-rose-400 hover:text-rose-300 grid place-items-center transition cursor-pointer"
+                    className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#0E1013]/80 text-rose-400 hover:text-rose-300 grid place-items-center transition cursor-pointer"
                   >
                     <Heart className="w-3.5 h-3.5 fill-current" />
                   </button>
@@ -359,7 +359,7 @@ export function FavoritesSection({
                     }}
                     aria-label={`Add ${movie.title} to Collection`}
                     title="Add to Collection"
-                    className="absolute top-2 left-2 w-8 h-8 rounded-full bg-[#0A0B0F]/80 text-[#F3F4F6]/85 hover:text-primary grid place-items-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition cursor-pointer"
+                    className="absolute top-2 left-2 w-8 h-8 rounded-full bg-[#0E1013]/80 text-[#F3F4F6]/85 hover:text-primary grid place-items-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition cursor-pointer"
                   >
                     <FolderPlus className="w-3.5 h-3.5" />
                   </button>
@@ -370,7 +370,7 @@ export function FavoritesSection({
                       return (
                         <div
                           title="Your Personal Rating"
-                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#0A0B0F]/85 text-[11px] font-medium text-primary flex items-center gap-1 tabular-nums"
+                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#0E1013]/85 text-[11px] font-medium text-primary flex items-center gap-1 tabular-nums"
                         >
                           <Star className="w-3 h-3 fill-current" />
                           <span>{movie.rating}/10</span>
@@ -381,7 +381,7 @@ export function FavoritesSection({
                       return (
                         <div
                           title={`Verified ${ext.source} Rating`}
-                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#0A0B0F]/85 text-[11px] font-medium text-amber-300 flex items-center gap-1 tabular-nums"
+                          className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#0E1013]/85 text-[11px] font-medium text-foreground flex items-center gap-1 tabular-nums"
                         >
                           <Star className="w-3 h-3 fill-current" />
                           <span>{ext.shortLabel} {ext.formatted}</span>
@@ -468,7 +468,7 @@ export function FavoritesSection({
                     return (
                       <div
                         title={`Verified ${ext.source} Rating`}
-                        className="px-2.5 py-1 rounded-lg bg-elevated text-xs font-medium text-amber-300 flex items-center gap-1 shrink-0 tabular-nums"
+                        className="px-2.5 py-1 rounded-lg bg-elevated text-xs font-medium text-foreground flex items-center gap-1 shrink-0 tabular-nums"
                       >
                         <Star className="w-3.5 h-3.5 fill-current" />
                         <span>{ext.shortLabel} {ext.formatted}</span>

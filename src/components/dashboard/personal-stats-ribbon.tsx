@@ -76,12 +76,12 @@ export function PersonalStatsRibbon({ movies }: PersonalStatsRibbonProps) {
   return (
     <section
       aria-label="Personal Cinema Statistics"
-      className="w-full rounded-2xl bg-[#101118]/85 border border-[#1E1F2A] p-4 sm:p-5 backdrop-blur-md shadow-xl select-none"
+      className="w-full rounded-2xl bg-[#15181D]/85 p-4 sm:p-5 backdrop-blur-md shadow-xl select-none"
     >
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-0 md:divide-x md:divide-[#1E1F2A]">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-0">
         {/* Metric 1: Total Watch Time */}
         <div className="flex items-center gap-3.5 px-2 md:px-5">
-          <div className="w-10 h-10 rounded-xl bg-[#00D878]/10 border border-[#00D878]/20 grid place-items-center text-[#00D878] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#00D878]/10 grid place-items-center text-[#00D878] shrink-0">
             <Clock className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -99,8 +99,8 @@ export function PersonalStatsRibbon({ movies }: PersonalStatsRibbonProps) {
 
         {/* Metric 2: Average Personal Rating */}
         <div className="flex items-center gap-3.5 px-2 md:px-5">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 grid place-items-center text-amber-400 shrink-0">
-            <Star className="w-5 h-5 fill-amber-400" />
+          <div className="w-10 h-10 rounded-xl bg-elevated grid place-items-center text-foreground shrink-0">
+            <Star className="w-5 h-5 fill-foreground" />
           </div>
           <div className="min-w-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#9496A1] block truncate">
@@ -119,7 +119,7 @@ export function PersonalStatsRibbon({ movies }: PersonalStatsRibbonProps) {
 
         {/* Metric 3: Watchlist Count */}
         <div className="flex items-center gap-3.5 px-2 md:px-5">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 grid place-items-center text-indigo-400 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 grid place-items-center text-indigo-400 shrink-0">
             <Bookmark className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -137,7 +137,7 @@ export function PersonalStatsRibbon({ movies }: PersonalStatsRibbonProps) {
 
         {/* Metric 4: Watched Movies Count */}
         <div className="flex items-center gap-3.5 px-2 md:px-5">
-          <div className="w-10 h-10 rounded-xl bg-[#00D878]/10 border border-[#00D878]/20 grid place-items-center text-[#00D878] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#00D878]/10 grid place-items-center text-[#00D878] shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div className="min-w-0">

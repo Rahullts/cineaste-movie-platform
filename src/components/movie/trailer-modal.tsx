@@ -84,9 +84,9 @@ export function TrailerModal({
       aria-labelledby="trailer-dialog-title"
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
-      className="m-auto w-[min(92vw,960px)] max-w-4xl rounded-2xl bg-[#101715] text-[#E9E7DE] border border-[rgba(233,231,222,0.14)] p-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-md"
+      className="m-auto w-[min(92vw,960px)] max-w-4xl rounded-2xl bg-[#101715] text-[#E9E7DE] p-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-md"
     >
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-[rgba(233,231,222,0.09)] bg-[#171F1C]">
+      <div className="flex items-center justify-between px-5 py-3.5 bg-[#171F1C]">
         <div className="flex items-center gap-2.5 min-w-0">
           <Film className="w-4 h-4 text-[#35D18A] shrink-0" />
           <h3
@@ -100,7 +100,7 @@ export function TrailerModal({
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close trailer modal"
-          className="w-9 h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] border border-[rgba(233,231,222,0.09)] grid place-items-center transition-colors cursor-pointer shrink-0"
+          className="w-9 h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] grid place-items-center transition-colors cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>

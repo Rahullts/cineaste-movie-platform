@@ -768,10 +768,10 @@ export function MovieDossierDetails({
         aria-labelledby="cast-crew-dialog-title"
         onPointerDown={handleDialogPointerDown}
         onPointerUp={handleDialogPointerUp}
-        className="m-auto w-[min(94vw,860px)] max-h-[84vh] rounded-2xl bg-[#101715] text-[#E9E7DE] border border-[rgba(233,231,222,0.14)] p-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-md"
+        className="m-auto w-[min(94vw,860px)] max-h-[84vh] rounded-2xl bg-[#101715] text-[#E9E7DE] p-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-md"
       >
         <div className="flex flex-col max-h-[84vh]">
-          <div className="px-5 py-4 border-b border-[rgba(233,231,222,0.09)] bg-[#171F1C] flex items-center justify-between gap-3">
+          <div className="px-5 py-4 bg-[#171F1C] flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-[0.14em] text-[#35D18A] font-medium">
                 Full Production Credits
@@ -787,7 +787,7 @@ export function MovieDossierDetails({
               type="button"
               onClick={() => castDialogRef.current?.close()}
               aria-label="Close credits modal"
-              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] border border-[rgba(233,231,222,0.09)] grid place-items-center cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] grid place-items-center cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -797,7 +797,7 @@ export function MovieDossierDetails({
           <div
             role="tablist"
             aria-label="Credits Section"
-            className="px-5 pt-2 border-b border-[rgba(233,231,222,0.09)] flex items-center gap-2 bg-[#101715]"
+            className="px-5 pt-2 flex items-center gap-2 bg-[#101715]"
           >
             <button
               type="button"
@@ -805,10 +805,10 @@ export function MovieDossierDetails({
               aria-selected={modalTab === "cast"}
               onClick={() => setModalTab("cast")}
               className={cn(
-                "min-h-[44px] sm:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer",
+                "min-h-[44px] sm:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
                 modalTab === "cast"
-                  ? "border-[#35D18A] text-[#35D18A]"
-                  : "border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                  ? "text-[#35D18A]"
+                  : "text-[#A6B2A8] hover:text-[#E9E7DE]"
               )}
             >
               Cast ({fullCast.length})
@@ -819,10 +819,10 @@ export function MovieDossierDetails({
               aria-selected={modalTab === "crew"}
               onClick={() => setModalTab("crew")}
               className={cn(
-                "min-h-[44px] sm:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer",
+                "min-h-[44px] sm:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
                 modalTab === "crew"
-                  ? "border-[#35D18A] text-[#35D18A]"
-                  : "border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                  ? "text-[#35D18A]"
+                  : "text-[#A6B2A8] hover:text-[#E9E7DE]"
               )}
             >
               Crew ({fullCrew.length})
@@ -839,7 +839,7 @@ export function MovieDossierDetails({
                       ? getTmdbImageUrl(actor.profile_path, "w185")
                       : null;
                     const rowContent = (
-                      <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-primary/50 transition-colors">
+                      <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#171F1C] transition-colors">
                         <div className="w-11 h-14 rounded-lg overflow-hidden bg-[#090C0D] shrink-0">
                           <ProxiedImage
                             src={img}
@@ -887,7 +887,7 @@ export function MovieDossierDetails({
                     <button
                       type="button"
                       onClick={() => setModalCastLimit((n) => n + 48)}
-                      className="min-h-[44px] sm:min-h-0 px-5 py-2 rounded-full bg-[#171F1C] hover:bg-[#1E2A25] text-xs font-semibold text-[#E9E7DE] border border-[rgba(233,231,222,0.14)] cursor-pointer transition"
+                      className="min-h-[44px] sm:min-h-0 px-5 py-2 rounded-full bg-[#171F1C] hover:bg-[#1E2A25] text-xs font-semibold text-[#E9E7DE] cursor-pointer transition"
                     >
                       Show More Cast ({fullCast.length - modalCastLimit} remaining)
                     </button>
@@ -907,7 +907,7 @@ export function MovieDossierDetails({
                           key={`modal-crew-${group.key}-${member.id}-${idx}`}
                           href={`/person/${member.id}`}
                           onClick={() => castDialogRef.current?.close()}
-                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-primary/50 transition-colors"
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] transition-colors"
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[#E9E7DE] truncate">
@@ -934,7 +934,7 @@ export function MovieDossierDetails({
                           key={`other-${member.id}-${member.job}-${idx}`}
                           href={`/person/${member.id}`}
                           onClick={() => castDialogRef.current?.close()}
-                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] border border-[rgba(233,231,222,0.09)] hover:border-primary/50 transition-colors"
+                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#171F1C] transition-colors"
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[#E9E7DE] truncate">

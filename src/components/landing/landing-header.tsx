@@ -46,8 +46,8 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
           isScrolled
-            ? "bg-[#141923]/90 backdrop-blur-xl border-b border-white/[0.12] text-[#FAF8F5]"
-            : "bg-gradient-to-b from-[#141923]/75 via-[#141923]/30 to-transparent border-b border-transparent text-[#FAF8F5]"
+            ? "bg-[#0E1013]/90 backdrop-blur-xl text-[#FAF8F5]"
+            : "bg-gradient-to-b from-[#0E1013]/75 via-[#0E1013]/30 to-transparent text-[#FAF8F5]"
         }`}
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
@@ -65,7 +65,7 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
               <Link
                 key={item.label}
                 href={item.href}
-                className="text-xs font-medium tracking-[0.06em] uppercase pb-0.5 border-b border-transparent text-[#FAF8F5]/85 hover:text-[#E2A83C] hover:border-[#E2A83C] transition-colors whitespace-nowrap"
+                className="text-xs font-medium tracking-[0.06em] uppercase pb-0.5 text-[#FAF8F5]/85 hover:text-[#F2F4F7] transition-colors whitespace-nowrap"
               >
                 {item.label}
               </Link>
@@ -84,7 +84,7 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
             <button
               type="button"
               onClick={() => onAuth("signup")}
-              className="inline-flex items-center justify-center min-h-[38px] px-4 rounded-md bg-[#FAF8F5] hover:bg-white text-[#08090F] text-xs font-semibold tracking-wide transition cursor-pointer whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(255,255,255,0.28)]"
+              className="inline-flex items-center justify-center min-h-[38px] px-4 rounded-md bg-[#FAF8F5] hover:bg-white text-[#0E1013] text-xs font-semibold tracking-wide transition cursor-pointer whitespace-nowrap shadow-[0_8px_20px_-6px_rgba(255,255,255,0.28)]"
             >
               Create Account
             </button>
@@ -117,7 +117,7 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
         }}
         className="landing-mobile-drawer"
       >
-        <div className="min-h-[100dvh] w-[min(86vw,22rem)] ml-auto bg-[#1D2432] border-l border-white/15 p-6 flex flex-col justify-between shadow-2xl text-[#FAF8F5]">
+        <div className="min-h-[100dvh] w-[min(86vw,22rem)] ml-auto bg-[#1D2432] p-6 flex flex-col justify-between shadow-2xl text-[#FAF8F5]">
           <div className="space-y-8">
             <div className="flex items-center justify-between">
               <CineasteLogo
@@ -137,13 +137,13 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
               </button>
             </div>
 
-            <nav aria-label="Mobile navigation" className="flex flex-col divide-y divide-white/10">
+            <nav aria-label="Mobile navigation" className="flex flex-col">
               {NAV_LINKS.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
                   onClick={closeDrawer}
-                  className="min-h-[50px] px-1 flex items-center justify-between text-base font-medium text-[#FAF8F5] hover:text-[#E2A83C] transition"
+                  className="min-h-[50px] px-1 flex items-center justify-between text-base font-medium text-[#FAF8F5] hover:text-[#F2F4F7] transition"
                 >
                   <span>{item.label}</span>
                   <ArrowRight className="w-4 h-4 text-[#C8C3B8]" aria-hidden="true" />
@@ -152,14 +152,14 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
             </nav>
           </div>
 
-          <div className="space-y-3 pt-6 border-t border-white/10">
+          <div className="space-y-3 pt-6">
             <button
               type="button"
               onClick={() => {
                 closeDrawer();
                 onAuth("signin");
               }}
-              className="w-full min-h-[46px] rounded-md border border-white/20 hover:bg-white/[0.06] text-[#FAF8F5] text-sm font-medium transition cursor-pointer"
+              className="w-full min-h-[46px] rounded-md hover:bg-white/[0.06] text-[#FAF8F5] text-sm font-medium transition cursor-pointer"
             >
               Sign In
             </button>
@@ -169,7 +169,7 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
                 closeDrawer();
                 onAuth("signup");
               }}
-              className="w-full min-h-[46px] rounded-md bg-[#E2A83C] hover:bg-[#F59E0B] text-[#08090F] text-sm font-semibold transition cursor-pointer"
+              className="w-full min-h-[46px] rounded-md bg-[#F2F4F7] hover:bg-[#F59E0B] text-[#0E1013] text-sm font-semibold transition cursor-pointer"
             >
               Create Account
             </button>

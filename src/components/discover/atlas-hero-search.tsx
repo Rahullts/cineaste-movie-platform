@@ -101,7 +101,7 @@ export function AtlasHeroSearch({
         <div className="w-full md:max-w-[500px] flex items-center gap-2">
           <form
             onSubmit={onSearchSubmit}
-            className="flex-1 min-w-0 h-10 flex items-center gap-1.5 rounded-lg bg-card border border-border pl-3 pr-1 transition-colors focus-within:border-primary/70"
+            className="flex-1 min-w-0 h-10 flex items-center gap-1.5 rounded-full bg-card pl-3.5 pr-1 transition-colors focus-within:ring-2 focus-within:ring-ring/40"
           >
             <CinematicSearchEmblem
               size={16}
@@ -123,7 +123,7 @@ export function AtlasHeroSearch({
               placeholder={
                 isAiMode
                   ? "Describe a mood or era..."
-                  : "Search films or people..."
+                  : "Search films..."
               }
               className="flex-1 min-w-0 bg-transparent text-xs sm:text-[13px] text-foreground placeholder:text-muted-foreground outline-none border-0"
             />
@@ -196,7 +196,7 @@ export function AtlasHeroSearch({
             onClick={handleShareDiscover}
             aria-label={shareCopied ? "Link copied" : "Share Discover page"}
             title={shareCopied ? "Link copied" : "Share Discover"}
-            className="h-10 w-10 rounded-lg bg-card border border-border hover:border-foreground/40 text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer shrink-0"
+            className="h-10 w-10 rounded-full bg-card hover:bg-elevated text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer shrink-0"
           >
             {shareCopied ? <Check className="w-4 h-4 text-primary" /> : <Share2 className="w-4 h-4" />}
           </button>
@@ -232,11 +232,11 @@ export function AtlasHeroSearch({
         </div>
       )}
 
-      {/* Full-Width Underline Category Navigation (Criterion / MUBI Style) */}
+      {/* Borderless Tonal Category Pills */}
       <div
         role="group"
         aria-label="Discover Categories"
-        className="relative z-10 flex flex-nowrap items-center justify-start gap-5 sm:gap-6 overflow-x-auto no-scrollbar border-b border-border w-full"
+        className="relative z-10 flex flex-nowrap items-center justify-start gap-2 overflow-x-auto no-scrollbar w-full"
       >
         {categories.map((cat) => {
           const active = selectedCategory === cat.id;
@@ -247,10 +247,10 @@ export function AtlasHeroSearch({
               aria-pressed={active}
               onClick={() => onSelectCategory(cat.id)}
               className={cn(
-                "relative pb-3 pt-1 text-xs sm:text-[13px] whitespace-nowrap transition-colors cursor-pointer shrink-0 border-b-2 -mb-px",
+                "h-8 px-3.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0",
                 active
-                  ? "border-primary text-foreground font-semibold"
-                  : "border-transparent text-muted-foreground hover:text-foreground font-medium"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "bg-card hover:bg-elevated text-muted-foreground hover:text-foreground font-medium"
               )}
             >
               {cat.label}

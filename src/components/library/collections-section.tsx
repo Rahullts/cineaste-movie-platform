@@ -177,7 +177,7 @@ export function CollectionsSection({
               .filter((p): p is string => Boolean(p))
               .slice(0, 4);
 
-            const accentColor = collection.color || "#00D664";
+            const accentColor = collection.color || "#F2F4F7";
 
             return (
               <div
@@ -236,7 +236,7 @@ export function CollectionsSection({
                     </div>
                   ) : (
                     /* Empty Collection Placeholder with glowing icon */
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#141520] to-[#0A0B0F]">
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#141520] to-[#0E1013]">
                       <span
                         className="w-12 h-12 rounded-2xl grid place-items-center text-white shadow-lg"
                         style={{ backgroundColor: `${accentColor}25` }}
@@ -248,7 +248,7 @@ export function CollectionsSection({
                   )}
 
                   {/* Dark gradient overlay at bottom */}
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#101118] via-[#101118]/80 to-transparent pointer-events-none" />
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#15181D] via-[#15181D]/80 to-transparent pointer-events-none" />
 
                   {/* Top Film Count Badge */}
                   <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md text-[10px] font-mono text-white font-bold flex items-center gap-1.5 shadow-md">

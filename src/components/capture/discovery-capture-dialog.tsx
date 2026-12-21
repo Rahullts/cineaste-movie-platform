@@ -168,7 +168,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby="capture-dialog-title"
-      className="fixed inset-0 m-auto w-[94vw] max-w-2xl rounded-[28px] bg-popover text-popover-foreground border border-border shadow-[0_28px_84px_-14px_rgba(0,0,0,0.75)] p-0 backdrop:bg-black/65 backdrop:backdrop-blur-md overflow-hidden"
+      className="fixed inset-0 m-auto w-[94vw] max-w-2xl rounded-[28px] bg-popover text-popover-foreground shadow-[0_28px_84px_-14px_rgba(0,0,0,0.75)] p-0 backdrop:bg-black/65 backdrop:backdrop-blur-md overflow-hidden"
     >
       <div className="p-5 sm:p-7 space-y-5 max-h-[88vh] overflow-y-auto overscroll-contain">
         {/* Header */}
@@ -312,7 +312,7 @@ export function DiscoveryCaptureDialog({ isOpen, onClose }: DiscoveryCaptureDial
                   "px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide shrink-0",
                   result.confidence === "exact" || result.confidence === "high"
                     ? "bg-primary/15 text-primary"
-                    : "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                    : "bg-elevated text-foreground dark:text-foreground"
                 )}
               >
                 {result.confidence === "exact"

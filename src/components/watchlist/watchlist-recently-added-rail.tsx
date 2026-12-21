@@ -51,7 +51,7 @@ export function WatchlistRecentlyAddedRail({
       {/* Section Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-[#00D878]/10 border border-[#00D878]/20 flex items-center justify-center text-[#00D878]">
+          <div className="w-5 h-5 rounded-md bg-[#00D878]/10 flex items-center justify-center text-[#00D878]">
             <VaultMark size={13} />
           </div>
           <h2 className="text-xs sm:text-sm font-mono font-semibold uppercase tracking-wider text-white">
@@ -67,7 +67,7 @@ export function WatchlistRecentlyAddedRail({
           <button
             type="button"
             onClick={() => handleScroll(-1)}
-            className="w-7 h-7 rounded-lg bg-[#14151F] border border-[#1E1F2A] text-[#9496A1] hover:text-white hover:border-[#00D878]/40 flex items-center justify-center transition"
+            className="w-7 h-7 rounded-lg bg-[#14151F] text-[#9496A1] hover:text-white flex items-center justify-center transition"
             title="Scroll Left"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -75,7 +75,7 @@ export function WatchlistRecentlyAddedRail({
           <button
             type="button"
             onClick={() => handleScroll(1)}
-            className="w-7 h-7 rounded-lg bg-[#14151F] border border-[#1E1F2A] text-[#9496A1] hover:text-white hover:border-[#00D878]/40 flex items-center justify-center transition"
+            className="w-7 h-7 rounded-lg bg-[#14151F] text-[#9496A1] hover:text-white flex items-center justify-center transition"
             title="Scroll Right"
           >
             <ChevronRight className="w-4 h-4" />
@@ -99,7 +99,7 @@ export function WatchlistRecentlyAddedRail({
               onClick={() => onOpenDetail(movie)}
               className="shrink-0 w-28 sm:w-32 group/recent cursor-pointer select-none"
             >
-              <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[#14151F] border border-[#1E1F2A] group-hover/recent:border-[#00D878]/50 group-hover/recent:-translate-y-1 transition-all duration-300 shadow-md">
+              <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[#14151F] group-hover/recent:border-[#00D878]/50 group-hover/recent:-translate-y-1 transition-all duration-300 shadow-md">
                 {posterUrl ? (
                   <Image
                     src={posterUrl}
@@ -119,7 +119,7 @@ export function WatchlistRecentlyAddedRail({
 
                 {/* Added Date Badge */}
                 {dateBadge && (
-                  <span className="absolute bottom-1.5 left-1.5 text-[9px] font-mono font-medium px-1.5 py-0.5 rounded bg-black/80 text-white border border-white/10 backdrop-blur-sm">
+                  <span className="absolute bottom-1.5 left-1.5 text-[9px] font-mono font-medium px-1.5 py-0.5 rounded bg-black/80 text-white backdrop-blur-sm">
                     {dateBadge}
                   </span>
                 )}

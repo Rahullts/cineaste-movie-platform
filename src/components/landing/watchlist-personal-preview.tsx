@@ -65,7 +65,7 @@ export function WatchlistPersonalPreview({
          ================================================================ */}
       <section
         id="watchlist"
-        className="landing-petal-stage relative py-20 sm:py-28 bg-[#1E182B] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#1E182B] text-[#FAF8F5] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -117,10 +117,10 @@ export function WatchlistPersonalPreview({
 
           {/* Smoked Dark Glass Archival Watchlist Ledger Preview */}
           <div className="lg:col-span-7 landing-unfold-right">
-            <div className="landing-spotlight-host rounded-xl bg-[#29213A] border border-white/[0.1] p-5 sm:p-7 shadow-[0_32px_68px_-20px_rgba(0,0,0,0.88)] space-y-5">
+            <div className="landing-spotlight-host rounded-xl bg-[#29213A] p-5 sm:p-7 shadow-[0_32px_68px_-20px_rgba(0,0,0,0.88)] space-y-5">
               <div className="landing-spotlight-rim" aria-hidden="true" />
               {/* Ledger Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.1]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#FB7185]" aria-hidden="true" />
                   <span className="text-xs font-bold tracking-wide uppercase text-[#FAF8F5]">
@@ -144,8 +144,8 @@ export function WatchlistPersonalPreview({
                         aria-pressed={active}
                         className={`min-h-[32px] px-3 rounded-md text-xs font-medium transition cursor-pointer ${
                           active
-                            ? "bg-[#FAF8F5] text-[#08090F] font-semibold"
-                            : "border border-white/15 text-[#C8C3B8] hover:text-[#FAF8F5] hover:border-white/40"
+                            ? "bg-[#FAF8F5] text-[#0E1013] font-semibold"
+                            : "text-[#C8C3B8] hover:text-[#FAF8F5]"
                         }`}
                       >
                         {tab}
@@ -156,7 +156,7 @@ export function WatchlistPersonalPreview({
               </div>
 
               {/* Clean Dark Ledger Rows */}
-              <div className="divide-y divide-white/[0.08]">
+              <div className="">
                 {visibleQueue.map((movie) => {
                   const posterUrl = buildImageUrl(movie.posterPath, "w342");
                   const isSaved = queuedIds.includes(movie.id);
@@ -224,7 +224,7 @@ export function WatchlistPersonalPreview({
                           className={`min-h-[34px] px-3.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
                             isSaved
                               ? "bg-[#E04826] text-[#FAF8F5]"
-                              : "border border-white/20 text-[#FAF8F5] hover:bg-[#FAF8F5] hover:text-[#08090F]"
+                              : "text-[#FAF8F5] hover:bg-[#FAF8F5] hover:text-[#0E1013]"
                           }`}
                         >
                           {isSaved ? (
@@ -254,18 +254,18 @@ export function WatchlistPersonalPreview({
          ================================================================ */}
       <section
         id="personal-cinema"
-        className="landing-petal-stage relative py-20 sm:py-28 bg-[#221F1B] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+        className="landing-petal-stage relative py-20 sm:py-28 bg-[#221F1B] text-[#FAF8F5] overflow-clip"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
             className="landing-color-glow -top-24 left-1/4 absolute w-[480px] h-[480px] opacity-20"
-            style={{ background: "radial-gradient(circle, #E2A83C 0%, transparent 72%)" }}
+            style={{ background: "radial-gradient(circle, #F2F4F7 0%, transparent 72%)" }}
           />
         </div>
 
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-10">
           <div className="max-w-2xl space-y-4 landing-card-rise">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E2A83C]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#F2F4F7]">
               Plate III — Personal Darkroom &amp; Library
             </p>
             <h2
@@ -275,7 +275,7 @@ export function WatchlistPersonalPreview({
               <span className="block font-heading font-bold tracking-[-0.03em]">
                 MORE THAN A WATCHLIST.
               </span>
-              <span className="block font-cinematic italic font-medium text-[#E2A83C] mt-1">
+              <span className="block font-cinematic italic font-medium text-[#F2F4F7] mt-1">
                 YOUR PERSONAL CINEMA.
               </span>
             </h2>
@@ -286,9 +286,9 @@ export function WatchlistPersonalPreview({
           </div>
 
           {/* Warm Charcoal-Brass Workspace Preview */}
-          <div className="landing-card-rise landing-spotlight-host rounded-xl bg-[#2E2923] border border-[#E2A83C]/20 overflow-hidden shadow-[0_36px_72px_-20px_rgba(0,0,0,0.88)]">
+          <div className="landing-card-rise landing-spotlight-host rounded-xl bg-[#2E2923] overflow-hidden shadow-[0_36px_72px_-20px_rgba(0,0,0,0.88)]">
             <div className="landing-spotlight-rim" aria-hidden="true" />
-            <div className="px-5 sm:px-8 py-4 bg-[#171412] border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="px-5 sm:px-8 py-4 bg-[#171412] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div
                 className="flex flex-wrap items-center gap-2"
                 role="tablist"
@@ -313,8 +313,8 @@ export function WatchlistPersonalPreview({
                       onClick={() => setActiveWorkspaceTab(item.id)}
                       className={`min-h-[36px] px-3.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
                         active
-                          ? "bg-[#E2A83C] text-[#08090F] font-semibold"
-                          : "border border-white/15 text-[#D6D0C4] hover:border-[#E2A83C]/50 hover:text-[#FAF8F5]"
+                          ? "bg-[#F2F4F7] text-[#0E1013] font-semibold"
+                          : "text-[#D6D0C4] hover:text-[#FAF8F5]"
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -324,7 +324,7 @@ export function WatchlistPersonalPreview({
                 })}
               </div>
 
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#E2A83C]/85">
+              <span className="text-[11px] uppercase tracking-[0.18em] text-[#F2F4F7]/85">
                 Illustrative Library Workspace
               </span>
             </div>
@@ -351,13 +351,13 @@ export function WatchlistPersonalPreview({
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         )}
-                        <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-sm bg-[#E2A83C] text-[11px] font-bold text-[#08090F] inline-flex items-center gap-1">
+                        <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-sm bg-[#F2F4F7] text-[11px] font-bold text-[#0E1013] inline-flex items-center gap-1">
                           <Star className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                           <span>{score}</span>
                         </div>
                       </div>
                       <div className="space-y-0.5">
-                        <p className="text-xs font-semibold text-[#FAF8F5] group-hover:text-[#E2A83C] transition-colors truncate">
+                        <p className="text-xs font-semibold text-[#FAF8F5] group-hover:text-[#F2F4F7] transition-colors truncate">
                           {movie.title}
                         </p>
                         <p className="text-[11px] text-[#C8C3B8] truncate">
@@ -375,24 +375,24 @@ export function WatchlistPersonalPreview({
                 })}
               </div>
 
-              <div className="lg:col-span-4 rounded-lg bg-[#221F1B] border border-white/[0.08] p-5 space-y-4">
+              <div className="lg:col-span-4 rounded-lg bg-[#221F1B] p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D6D0C4]">
                     Recent Screening Ledger
                   </h3>
-                  <span className="text-[11px] text-[#E2A83C]">Sample Entries</span>
+                  <span className="text-[11px] text-[#F2F4F7]">Sample Entries</span>
                 </div>
 
                 <ul className="space-y-3 text-xs">
                   {personalFilms.slice(0, 3).map((film, i) => (
                     <li
                       key={`ledger-${film.id}`}
-                      className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.08] last:border-b-0"
+                      className="flex items-center justify-between gap-3 py-2 last:border-b-0"
                     >
                       <div className="min-w-0">
                         <Link
                           href={`/movie/${film.id}`}
-                          className="font-medium text-[#FAF8F5] hover:text-[#E2A83C] truncate block"
+                          className="font-medium text-[#FAF8F5] hover:text-[#F2F4F7] truncate block"
                         >
                           {film.title}
                         </Link>
@@ -400,7 +400,7 @@ export function WatchlistPersonalPreview({
                           {["Late Evening Log", "Weekend Watchlist Pick", "Rewatch Note"][i]}
                         </span>
                       </div>
-                      <span className="font-mono text-[11px] text-[#E2A83C] shrink-0">
+                      <span className="font-mono text-[11px] text-[#F2F4F7] shrink-0">
                         {["9/10", "8.5/10", "10/10"][i]}
                       </span>
                     </li>
@@ -410,7 +410,7 @@ export function WatchlistPersonalPreview({
                 <button
                   type="button"
                   onClick={() => onAuth("signup")}
-                  className="w-full min-h-[42px] rounded-md bg-[#E2A83C] hover:bg-[#F59E0B] text-xs font-semibold text-[#08090F] transition cursor-pointer"
+                  className="w-full min-h-[42px] rounded-md bg-[#F2F4F7] hover:bg-[#F59E0B] text-xs font-semibold text-[#0E1013] transition cursor-pointer"
                 >
                   Create Your Personal Archive
                 </button>

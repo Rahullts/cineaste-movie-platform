@@ -196,7 +196,7 @@ export function MemoryInsights({
           >
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                <Star className="w-3.5 h-3.5 text-foreground fill-foreground" />
                 Highest Rated Film
               </span>
               <span className="font-semibold text-[#00D878] tabular-nums">
@@ -319,7 +319,7 @@ export function MemoryInsights({
         {/* Milestones */}
         <div className="lg:col-span-3 rounded-2xl bg-card dark:bg-[#10121C] p-4 sm:p-5 space-y-3">
           <span className="font-semibold text-xs text-foreground inline-flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5 text-amber-400" />
+            <Award className="w-3.5 h-3.5 text-foreground" />
             Archive Milestones
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -328,7 +328,7 @@ export function MemoryInsights({
                 key={ms.label}
                 className={
                   ms.unlocked
-                    ? "px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 text-[11px] font-medium"
+                    ? "px-2.5 py-1 rounded-full bg-elevated text-foreground text-[11px] font-medium"
                     : "px-2.5 py-1 rounded-full bg-white/[0.04] text-muted-foreground/60 text-[11px]"
                 }
               >

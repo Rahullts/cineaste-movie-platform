@@ -77,11 +77,11 @@ export function Sidebar({
           onClick={onMobileClose}
         >
           <div
-            className="fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] bg-[#0D0E14] border-r border-[#1E1F2A] flex flex-col p-0 shadow-2xl animate-slideDown"
+            className="fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] bg-[#0D0E14] flex flex-col p-0 shadow-2xl animate-slideDown"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile Sidebar Header */}
-            <div className="h-16 flex items-center justify-between px-5 border-b border-[#1E1F2A]/60">
+            <div className="h-16 flex items-center justify-between px-5">
               <Link
                 href="/dashboard"
                 onClick={onMobileClose}
@@ -120,7 +120,7 @@ export function Sidebar({
                         className={cn(
                           "relative flex items-center gap-3 rounded-xl h-9 px-3 text-[13px] font-medium transition-all duration-200 select-none",
                           isActive
-                            ? "bg-primary/15 text-primary ring-1 ring-primary/30"
+                            ? "bg-primary/15 text-primary"
                             : "text-muted-foreground hover:text-foreground hover:bg-elevated"
                         )}
                       >
@@ -137,13 +137,13 @@ export function Sidebar({
             </nav>
 
             {/* Mobile User Footer */}
-            <div className="border-t border-[#1E1F2A]/60 p-3 bg-[#0A0B0F]">
+            <div className="p-3 bg-[#0E1013]">
               <Link
                 href="/profile"
                 onClick={onMobileClose}
                 className="flex items-center gap-3 rounded-xl p-2 hover:bg-[#181820]/60 transition"
               >
-                <span className="w-9 h-9 rounded-full bg-primary/15 grid place-items-center text-sm font-semibold text-primary ring-1 ring-border shrink-0 font-heading">
+                <span className="w-9 h-9 rounded-full bg-primary/15 grid place-items-center text-sm font-semibold text-primary shrink-0 font-heading">
                   CR
                 </span>
                 <div className="min-w-0 flex-1">
@@ -163,12 +163,12 @@ export function Sidebar({
       {/* Desktop Persistent Collapsible Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-border bg-sidebar backdrop-blur-xl transition-[width] duration-300 ease-out select-none",
+          "hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col bg-sidebar backdrop-blur-xl transition-[width] duration-300 ease-out select-none",
           collapsed ? "w-[72px]" : "w-[280px]"
         )}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-border">
+        <div className="h-16 flex items-center justify-between px-4">
           <Link
             href="/dashboard"
             className="flex items-center gap-3 overflow-hidden"
@@ -227,8 +227,8 @@ export function Sidebar({
                       "relative flex items-center gap-3 rounded-2xl h-10 text-[13px] font-medium transition-all duration-200 group",
                       collapsed ? "justify-center w-10 mx-auto" : "px-3.5",
                       isActive
-                        ? "bg-primary/15 text-foreground border border-primary/40 shadow-[0_0_20px_-5px_rgba(0,214,100,0.3)] font-semibold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent"
+                        ? "bg-primary/15 text-foreground shadow-[0_0_20px_-5px_rgba(242,244,247,0.12)] font-semibold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                     )}
                   >
                     <Icon className={cn("relative w-[18px] h-[18px] shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
@@ -243,7 +243,7 @@ export function Sidebar({
         </nav>
 
         {/* Desktop User Footer */}
-        <div className="border-t border-border p-3 bg-sidebar">
+        <div className="p-3 bg-sidebar">
           <Link
             href="/profile"
             className={cn(

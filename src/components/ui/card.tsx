@@ -10,9 +10,9 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        "rounded-[0.85rem] bg-card text-card-foreground border border-border shadow-card",
+        "rounded-2xl bg-card text-card-foreground border-0",
         hoverEffect &&
-          "transition-all duration-200 hover:border-foreground/25 hover:shadow-cinema hover:-translate-y-0.5",
+          "transition-colors duration-200 hover:bg-elevated",
         className
       )}
       {...props}
@@ -54,7 +54,7 @@ export const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-xs text-[#9496A1] font-sans", className)}
+    className={cn("text-xs text-muted-foreground font-sans", className)}
     {...props}
   />
 ));
@@ -74,7 +74,7 @@ export const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex items-center p-5 pt-0 border-t border-[#1E1F2A]", className)}
+    className={cn("flex items-center p-5 pt-3", className)}
     {...props}
   />
 ));

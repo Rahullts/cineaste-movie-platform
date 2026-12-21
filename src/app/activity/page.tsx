@@ -114,7 +114,7 @@ function ActivityHubContent() {
       <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 pb-6">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#00D664] bg-[#00D664]/10 px-3 py-1 rounded-full">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#F2F4F7] bg-[#F2F4F7]/10 px-3 py-1 rounded-full">
               Cinema Chronicle
             </span>
           </div>
@@ -135,7 +135,7 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("overview")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "overview"
-                ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
+                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
                 : "text-muted-foreground hover:text-foreground hover:bg-white/5"
             }`}
           >
@@ -149,7 +149,7 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("timeline")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "timeline"
-                ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
+                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
                 : "text-muted-foreground hover:text-foreground hover:bg-white/5"
             }`}
           >
@@ -164,7 +164,7 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("import")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "import"
-                ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
+                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
                 : "text-muted-foreground hover:text-foreground hover:bg-white/5"
             }`}
           >
@@ -179,7 +179,7 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("collections")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "collections"
-                ? "bg-[#00D664] text-black shadow-lg shadow-[#00D664]/25"
+                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
                 : "text-muted-foreground hover:text-foreground hover:bg-white/5"
             }`}
           >

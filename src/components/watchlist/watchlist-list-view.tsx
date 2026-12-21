@@ -194,7 +194,7 @@ export function WatchlistListView({
                   return (
                     <div
                       title={`Verified ${ext.source} Rating`}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated text-amber-300 text-xs sm:text-sm font-medium tabular-nums"
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated text-foreground text-xs sm:text-sm font-medium tabular-nums"
                     >
                       <Star className="w-3.5 h-3.5 fill-current" />
                       <span className="text-[11px] text-muted-foreground">{ext.shortLabel}</span>

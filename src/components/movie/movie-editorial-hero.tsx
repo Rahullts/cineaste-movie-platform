@@ -226,11 +226,11 @@ export function MovieEditorialHero({
         )}
 
         {/* Left-to-right scrim keeps focal copy razor-sharp while letting the trailer shine */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 dark:from-[#141923]/85 dark:via-[#141923]/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 dark:from-[#0E1013]/85 dark:via-[#0E1013]/35 to-transparent" />
         {/* Bottom-to-top melt seamlessly transitions into Cinema Slate canvas */}
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background via-background/65 dark:from-[#141923] dark:via-[#141923]/50 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background via-background/65 dark:from-[#0E1013] dark:via-[#0E1013]/50 to-transparent" />
         {/* Gentle top fade for transparent header legibility */}
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/60 dark:from-[#141923]/50 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/60 dark:from-[#0E1013]/50 to-transparent" />
       </div>
 
       {/* Top Navigation Row (scrolls naturally — never overlaps CTA bar) */}

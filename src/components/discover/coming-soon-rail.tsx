@@ -98,7 +98,7 @@ export function ComingSoonRail({
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="shrink-0 w-[150px] sm:w-[170px] aspect-[2/3] rounded-2xl bg-[#101118] border border-[#1E1F2A] animate-pulse"
+              className="shrink-0 w-[150px] sm:w-[170px] aspect-[2/3] rounded-2xl bg-[#15181D] animate-pulse"
             />
           ))}
         </div>
@@ -108,7 +108,7 @@ export function ComingSoonRail({
           <button
             type="button"
             onClick={() => handleScroll(-1)}
-            className="hidden md:grid absolute -left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-[#0A0B0F]/90 backdrop-blur border border-[#1E1F2A] opacity-0 group-hover/rail:opacity-100 transition duration-200 shadow-xl hover:scale-105 text-[#F3F4F6] hover:border-[#00D878]/50"
+            className="hidden md:grid absolute -left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-[#0E1013]/90 backdrop-blur opacity-0 group-hover/rail:opacity-100 transition duration-200 shadow-xl hover:scale-105 text-[#F3F4F6]"
             aria-label="Scroll left"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -138,7 +138,7 @@ export function ComingSoonRail({
                   {/* Poster Card */}
                   <Link
                     href={`/movie/${movie.tmdb_id}`}
-                    className="block relative aspect-[2/3] rounded-2xl overflow-hidden bg-[#101118] border border-[#1E1F2A] transition-all duration-300 group-hover/card:border-[#00D878]/40 group-hover/card:shadow-xl group-hover/card:shadow-black/60"
+                    className="block relative aspect-[2/3] rounded-2xl overflow-hidden bg-[#15181D] transition-all duration-300 group-hover/card:border-[#00D878]/40 group-hover/card:shadow-xl group-hover/card:shadow-black/60"
                   >
                     {posterUrl ? (
                       <Image
@@ -164,8 +164,8 @@ export function ComingSoonRail({
                       <span
                         className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums border backdrop-blur-md shadow-sm ${
                           isImminent
-                            ? "bg-[#00D878]/20 border-[#00D878]/50 text-[#00D878]"
-                            : "bg-black/75 border-white/10 text-[#F3F4F6]"
+                            ? "bg-[#00D878]/20 text-[#00D878]"
+                            : "bg-black/75 text-[#F3F4F6]"
                         }`}
                       >
                         {releaseBadge}
@@ -190,7 +190,7 @@ export function ComingSoonRail({
                         className={`w-8 h-8 rounded-full grid place-items-center backdrop-blur-md transition-all duration-200 hover:scale-110 ${
                           isWatchlist
                             ? "bg-[#00D878] text-black"
-                            : "bg-black/70 text-white hover:bg-[#00D878] hover:text-black border border-white/20"
+                            : "bg-black/70 text-white hover:bg-[#00D878] hover:text-black"
                         }`}
                       >
                         {isWatchlist ? (
@@ -230,7 +230,7 @@ export function ComingSoonRail({
           <button
             type="button"
             onClick={() => handleScroll(1)}
-            className="hidden md:grid absolute -right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-[#0A0B0F]/90 backdrop-blur border border-[#1E1F2A] opacity-0 group-hover/rail:opacity-100 transition duration-200 shadow-xl hover:scale-105 text-[#F3F4F6] hover:border-[#00D878]/50"
+            className="hidden md:grid absolute -right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-[#0E1013]/90 backdrop-blur opacity-0 group-hover/rail:opacity-100 transition duration-200 shadow-xl hover:scale-105 text-[#F3F4F6]"
             aria-label="Scroll right"
           >
             <ChevronRight className="w-5 h-5" />

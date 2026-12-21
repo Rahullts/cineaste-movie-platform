@@ -36,7 +36,7 @@ export function PremieresRail({ items }: PremieresRailProps) {
           <Link
             key={movie.id || movie.tmdb_id}
             href={`/movie/${movie.tmdb_id}`}
-            className="group shrink-0 w-40 sm:w-44 rounded-2xl border border-border/50 bg-[#101118] overflow-hidden hover:border-primary/40 transition-colors"
+            className="group shrink-0 w-40 sm:w-44 rounded-2xl bg-[#15181D] overflow-hidden transition-colors"
           >
             <div className="aspect-[2/3] bg-muted relative overflow-hidden">
               {posterUrl ? (

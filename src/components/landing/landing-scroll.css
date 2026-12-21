@@ -1,24 +1,24 @@
 /* Cineaste Dark Cinema Monograph — Multi-Palette Nocturnal Stages & 3D Scroll Choreography */
 
 .cineaste-landing {
-  background-color: #08090F;
-  color: #FAF8F5;
+  background-color: #0E1013;
+  color: #F2F4F7;
   overflow-x: clip;
   color-scheme: dark;
-  --stage-obsidian: #08090F;
-  --stage-slate: #0D111A;
-  --stage-plum: #110D18;
-  --stage-darkroom: #141210;
-  --stage-indigo: #091320;
-  --stage-rose: #170E14;
-  --stage-petrol: #0A1417;
-  --stage-burgundy: #160C16;
-  --ink-ivory: #FAF8F5;
-  --ink-muted: #C8C3B8;
-  --gold: #E2A83C;
-  --crimson: #E04826;
-  --sapphire: #7DD3FC;
-  --coral: #FB7185;
+  --stage-obsidian: #0E1013;
+  --stage-slate: #13161B;
+  --stage-plum: #111419;
+  --stage-darkroom: #15181D;
+  --stage-indigo: #0E1013;
+  --stage-rose: #13161B;
+  --stage-petrol: #111419;
+  --stage-burgundy: #15181D;
+  --ink-ivory: #F2F4F7;
+  --ink-muted: #9BA3B0;
+  --gold: #F2F4F7;
+  --crimson: #E5E7EB;
+  --sapphire: #D4D8DF;
+  --coral: #CBD5E1;
 }
 
 .landing-perspective {
@@ -31,7 +31,7 @@
 
 /* Custom high-contrast accessible keyboard focus ring */
 .cineaste-landing :where(a, button, input, [tabindex="0"]):focus-visible {
-  outline: 2px solid #E2A83C;
+  outline: 2px solid #F2F4F7;
   outline-offset: 3px;
 }
 
@@ -69,7 +69,7 @@
   height: 100%;
   transform-origin: 0 50%;
   transform: scaleX(0);
-  background: linear-gradient(90deg, #E2A83C 0%, #FB7185 38%, #7DD3FC 72%, #A78BFA 100%);
+  background: linear-gradient(90deg, rgba(242, 244, 247, 0.45) 0%, #F2F4F7 100%);
 }
 
 @media (prefers-reduced-motion: no-preference) {

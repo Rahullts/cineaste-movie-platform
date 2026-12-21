@@ -12,11 +12,11 @@ interface CinemaHeroProps {
 }
 
 const FILM_MOOD_THEMES = [
-  { glow: "rgba(196, 49, 24, 0.24)", accentHex: "#F59E0B", moodLabel: "Theatrical Drama" },
-  { glow: "rgba(226, 168, 60, 0.28)", accentHex: "#E2A83C", moodLabel: "Widescreen Gold" },
-  { glow: "rgba(59, 130, 246, 0.24)", accentHex: "#93C5FD", moodLabel: "Cobalt Horizon" },
-  { glow: "rgba(217, 56, 30, 0.26)", accentHex: "#FCA5A5", moodLabel: "Vermilion Nocturne" },
-  { glow: "rgba(217, 119, 6, 0.25)", accentHex: "#FCD34D", moodLabel: "Burnished 35mm" },
+  { glow: "rgba(255, 255, 255, 0.08)", accentHex: "#F2F4F7", moodLabel: "Theatrical Drama" },
+  { glow: "rgba(255, 255, 255, 0.07)", accentHex: "#E5E7EB", moodLabel: "Widescreen 70mm" },
+  { glow: "rgba(255, 255, 255, 0.08)", accentHex: "#F2F4F7", moodLabel: "Monochrome Study" },
+  { glow: "rgba(255, 255, 255, 0.07)", accentHex: "#D4D8DF", moodLabel: "Midnight Nocturne" },
+  { glow: "rgba(255, 255, 255, 0.08)", accentHex: "#F2F4F7", moodLabel: "Archival 35mm" },
 ] as const;
 
 const POSTER_SLOTS = [
@@ -60,7 +60,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
       ref={stageRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setPointerOffset({ x: 0, y: 0 })}
-      className="relative min-h-[100svh] pt-20 pb-6 bg-[#141923] text-[#FAF8F5] flex flex-col justify-between overflow-clip"
+      className="relative min-h-[100svh] pt-20 pb-6 bg-[#0E1013] text-[#FAF8F5] flex flex-col justify-between overflow-clip"
     >
       {/* Dynamic Film-Mood Full-Bleed Atmospheric Backdrop */}
       <div
@@ -82,7 +82,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
             className="w-full h-full object-cover opacity-40 saturate-[1.08] brightness-[0.78] transition-all duration-700"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#141923]/75 via-[#141923]/40 to-[#141923]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0E1013]/75 via-[#0E1013]/40 to-[#0E1013]" />
         <div
           className="absolute inset-0 transition-all duration-700"
           style={{
@@ -125,17 +125,17 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
           <button
             type="button"
             onClick={() => onAuth("signup")}
-            className="min-h-[46px] px-7 rounded-md bg-[#FAF8F5] hover:bg-white text-[#111115] text-sm font-semibold inline-flex items-center gap-2.5 transition cursor-pointer shadow-[0_18px_36px_-10px_rgba(250,248,245,0.28)]"
+            className="min-h-[46px] px-7 rounded-full bg-[#F2F4F7] hover:bg-white text-[#0E1013] text-sm font-semibold inline-flex items-center gap-2.5 transition cursor-pointer"
           >
             <span>Start Your Cinema</span>
-            <ArrowRight className="w-4 h-4 text-[#C43118]" aria-hidden="true" />
+            <ArrowRight className="w-4 h-4 text-[#0E1013]" aria-hidden="true" />
           </button>
 
           <Link
             href="/discover"
-            className="min-h-[44px] px-1 text-sm font-medium text-[#FAF8F5] border-b border-[#E2A83C]/65 hover:border-[#E2A83C] hover:text-[#E2A83C] inline-flex items-center gap-2 transition"
+            className="min-h-[44px] px-1 text-sm font-medium text-[#FAF8F5] hover:text-[#F2F4F7] inline-flex items-center gap-2 transition"
           >
-            <Compass className="w-4 h-4 text-[#E2A83C]" aria-hidden="true" />
+            <Compass className="w-4 h-4 text-[#F2F4F7]" aria-hidden="true" />
             <span>Explore Movies</span>
           </Link>
         </div>
@@ -189,7 +189,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
                       <Film className="w-6 h-6 text-[#9CA3AF]/50" aria-hidden="true" />
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#141923] via-transparent to-transparent opacity-78" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0E1013] via-transparent to-transparent opacity-78" />
                   <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-[#FAF8F5] truncate">
@@ -211,7 +211,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
             className="inline-flex flex-col items-center gap-1.5 text-[10px] uppercase tracking-[0.26em] text-[#D6D0C4] hover:text-[#FAF8F5] transition-colors"
           >
             <span>Scroll to Visual Discovery</span>
-            <span className="block w-px h-5 bg-gradient-to-b from-[#E2A83C] to-transparent" aria-hidden="true" />
+            <span className="block w-px h-5 bg-gradient-to-b from-[#F2F4F7] to-transparent" aria-hidden="true" />
           </a>
         </div>
       </div>

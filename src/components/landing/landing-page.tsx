@@ -104,7 +104,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
   return (
     <div
       onPointerMove={handlePointerMove}
-      className="cineaste-landing min-h-screen relative selection:bg-[#E2A83C] selection:text-[#08090F]"
+      className="cineaste-landing min-h-screen relative selection:bg-[#F2F4F7] selection:text-[#0E1013]"
     >
       <div className="landing-progress-track" aria-hidden="true">
         <div ref={progressFillRef} className="landing-progress-fill" />

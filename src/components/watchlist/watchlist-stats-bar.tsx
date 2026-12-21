@@ -63,7 +63,7 @@ export function WatchlistStatsBar({
       icon: VaultMark,
       iconColor: "text-[#00D878]",
       accentBg: "group-hover:bg-[#00D878]/5",
-      iconBg: "bg-[#00D878]/10 border-[#00D878]/20",
+      iconBg: "bg-[#00D878]/10",
     },
     {
       id: "unwatched",
@@ -73,7 +73,7 @@ export function WatchlistStatsBar({
       icon: OrbitMark,
       iconColor: "text-[#FBBF24]",
       accentBg: "group-hover:bg-[#FBBF24]/5",
-      iconBg: "bg-[#FBBF24]/10 border-[#FBBF24]/20",
+      iconBg: "bg-[#FBBF24]/10",
     },
     {
       id: "watched",
@@ -83,7 +83,7 @@ export function WatchlistStatsBar({
       icon: CompletionFrameMark,
       iconColor: "text-[#00D878]",
       accentBg: "group-hover:bg-[#00D878]/5",
-      iconBg: "bg-[#00D878]/10 border-[#00D878]/20",
+      iconBg: "bg-[#00D878]/10",
     },
     {
       id: "runtime",
@@ -93,16 +93,16 @@ export function WatchlistStatsBar({
       icon: ChronoDial,
       iconColor: "text-[#F59E0B]",
       accentBg: "group-hover:bg-[#F59E0B]/5",
-      iconBg: "bg-[#F59E0B]/10 border-[#F59E0B]/20",
+      iconBg: "bg-[#F59E0B]/10",
     },
   ];
 
   return (
     <section
       aria-label="Archive Statistics Strip"
-      className="rounded-2xl border border-[#1E1F2A] bg-[#101118]/90 backdrop-blur-md overflow-hidden shadow-md"
+      className="rounded-2xl bg-[#15181D]/90 backdrop-blur-md overflow-hidden shadow-md"
     >
-      <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#1E1F2A]">
+      <div className="grid grid-cols-2 lg:grid-cols-4">
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
@@ -112,7 +112,7 @@ export function WatchlistStatsBar({
             >
               {/* Custom Icon in Geometric Housing */}
               <div
-                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${m.iconBg} ${m.iconColor} group-hover:scale-105 transition-transform duration-200 shadow-sm`}
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${m.iconBg} ${m.iconColor} group-hover:scale-105 transition-transform duration-200 shadow-sm`}
               >
                 <Icon size={20} />
               </div>

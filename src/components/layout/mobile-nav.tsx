@@ -29,7 +29,7 @@ export function MobileNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0A0B0F]/85 backdrop-blur-xl border-t border-[#1E1F2A] select-none pb-safe">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0E1013]/85 backdrop-blur-xl select-none pb-safe">
       <div className="flex items-stretch justify-around h-16">
         {MOBILE_NAV_ITEMS.map((item) => {
           const Icon = ICON_MAP[item.iconName];

@@ -8,23 +8,23 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
   ({ className, variant = "default", ...props }, ref) => {
     const baseStyles =
-      "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors select-none";
+      "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors select-none border-0";
 
     const variantStyles = {
       default:
-        "bg-[#181820] text-[#9496A1] border border-[#1E1F2A]",
+        "bg-elevated text-muted-foreground",
       primary:
-        "bg-[rgba(0,214,100,0.12)] text-[#00D664] border border-[rgba(0,214,100,0.3)] font-semibold",
+        "bg-primary text-primary-foreground font-semibold",
       secondary:
-        "bg-[#181820] text-[#F3F4F6] border border-[#1E1F2A]",
+        "bg-elevated text-foreground",
       gold:
-        "bg-[rgba(251,191,36,0.12)] text-[#FBBF24] border border-[rgba(251,191,36,0.25)] font-semibold",
+        "bg-elevated text-foreground font-semibold",
       outline:
-        "border border-[#1E1F2A] text-[#F3F4F6] bg-transparent",
+        "bg-elevated/60 text-foreground",
       genre:
-        "bg-[#101118] text-[#9496A1] border border-[#1E1F2A] hover:border-[#00D664] hover:text-[#F3F4F6] cursor-pointer py-1 px-3 rounded-full text-xs transition-all",
+        "bg-elevated text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer py-1 px-3 rounded-full text-xs transition-colors",
       genreActive:
-        "bg-[#00D664] text-black font-semibold border border-[#00D664] cursor-pointer py-1 px-3 rounded-full text-xs shadow-[0_0_15px_-3px_rgba(0,214,100,0.4)]",
+        "bg-primary text-primary-foreground font-semibold cursor-pointer py-1 px-3 rounded-full text-xs",
     };
 
     return (

@@ -302,11 +302,11 @@ export function AuthModal({
       aria-labelledby="auth-modal-title"
       {...({ closedby: "any" } as any)}
       data-testid="auth-modal"
-      className="m-auto w-[calc(100%-1.5rem)] max-w-3xl rounded-3xl bg-[#1D2432] text-[#F5F7FB] p-0 shadow-[0_32px_90px_rgba(5,8,15,0.65)] backdrop:bg-[#0D111A]/65 backdrop:backdrop-blur-md overflow-hidden select-none border-0"
+      className="m-auto w-[calc(100%-1.5rem)] max-w-3xl rounded-3xl bg-[#1D2432] text-[#F5F7FB] p-0 shadow-[0_32px_90px_rgba(5,8,15,0.65)] backdrop:bg-[#0E1013]/65 backdrop:backdrop-blur-md overflow-hidden select-none border-0"
     >
       <div className="flex flex-col md:flex-row min-h-[500px]">
         {/* Left Editorial Film Stage */}
-        <div className="hidden md:flex md:w-[44%] relative flex-col justify-between p-8 bg-gradient-to-br from-[#283144] via-[#1A2130] to-[#141923] overflow-hidden">
+        <div className="hidden md:flex md:w-[44%] relative flex-col justify-between p-8 bg-gradient-to-br from-[#283144] via-[#1A2130] to-[#0E1013] overflow-hidden">
           <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#00D878]/15 blur-3xl pointer-events-none" />
           <div className="absolute -top-20 right-0 w-48 h-48 rounded-full bg-[#00D878]/8 blur-3xl pointer-events-none" />
 
@@ -371,8 +371,8 @@ export function AuthModal({
             </div>
 
             {!isConfigured && (
-              <div className="p-3 rounded-xl bg-amber-500/10 text-amber-300 text-xs flex items-start gap-2.5">
-                <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+              <div className="p-3 rounded-xl bg-elevated text-foreground text-xs flex items-start gap-2.5">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-foreground" />
                 <span className="leading-relaxed">
                   Cloud auth is not configured in this environment. Set{" "}
                   <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}

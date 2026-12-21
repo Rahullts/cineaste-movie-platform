@@ -160,7 +160,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               <X className="w-4 h-4" />
             </button>
           ) : (
-            <kbd className="text-[10px] text-muted-foreground border border-border bg-muted rounded px-1.5 py-0.5 shrink-0 font-mono">
+            <kbd className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 shrink-0 font-mono">
               ESC
             </kbd>
           )}
@@ -211,7 +211,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                       key={vibe}
                       type="button"
                       onClick={() => handleVibeClick(vibe)}
-                      className="text-xs rounded-full border border-border bg-card px-3 py-1 text-foreground hover:border-primary/50 hover:text-primary transition-colors"
+                      className="text-xs rounded-full bg-card px-3 py-1 text-foreground hover:text-primary transition-colors"
                     >
                       {vibe}
                     </button>
@@ -235,7 +235,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                         onClose();
                         router.push(`/discover?q=${encodeURIComponent(item.query)}`);
                       }}
-                      className="text-xs rounded-full border border-border bg-card px-3 py-1 text-foreground hover:border-primary/50 hover:text-primary transition-colors"
+                      className="text-xs rounded-full bg-card px-3 py-1 text-foreground hover:text-primary transition-colors"
                     >
                       {item.label}
                     </button>

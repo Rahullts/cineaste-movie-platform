@@ -89,7 +89,7 @@ export default function BillingPage() {
     <AppShell>
       <div className="w-full max-w-5xl mx-auto py-4 sm:py-8 space-y-10 pb-24">
         {/* Clean Header */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6">
           <div className="space-y-1">
             <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-foreground">
               Plans &amp; Billing
@@ -101,14 +101,14 @@ export default function BillingPage() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/profile"
-              className="h-9 px-3.5 rounded-md border border-border hover:border-foreground/40 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors"
+              className="h-9 px-3.5 rounded-md text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors"
             >
               <UserCheck className="w-3.5 h-3.5 text-muted-foreground" />
               <span>Profile</span>
             </Link>
             <Link
               href="/settings"
-              className="h-9 px-3.5 rounded-md border border-border hover:border-foreground/40 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors"
+              className="h-9 px-3.5 rounded-md text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors"
             >
               <SettingsIcon className="w-3.5 h-3.5 text-muted-foreground" />
               <span>Settings</span>
@@ -117,7 +117,7 @@ export default function BillingPage() {
         </header>
 
         {/* Active Membership Strip */}
-        <section className="rounded-lg bg-card border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="rounded-lg bg-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <span className="w-10 h-10 rounded-md bg-elevated text-primary grid place-items-center shrink-0">
               {currentPlan === "premium" ? (
@@ -148,10 +148,10 @@ export default function BillingPage() {
           <div
             role="status"
             className={cn(
-              "p-3.5 rounded-md border text-xs sm:text-sm flex items-start gap-2.5",
+              "p-3.5 rounded-md text-xs sm:text-sm flex items-start gap-2.5",
               notice.type === "success"
-                ? "bg-card border-primary/40 text-foreground"
-                : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                ? "bg-card text-foreground"
+                : "bg-rose-500/10 text-rose-400"
             )}
           >
             <Info className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
@@ -166,7 +166,7 @@ export default function BillingPage() {
             <div
               role="group"
               aria-label="Billing Cycle"
-              className="inline-flex items-center p-0.5 rounded-md bg-card border border-border self-start sm:self-auto"
+              className="inline-flex items-center p-0.5 rounded-md bg-card self-start sm:self-auto"
             >
               {(["monthly", "annual"] as const).map((cyc) => {
                 const active = billingCycle === cyc;
@@ -200,8 +200,8 @@ export default function BillingPage() {
                   key={planId}
                   onClick={() => setSelectedPlan(planId)}
                   className={cn(
-                    "rounded-lg bg-card border p-5 flex flex-col justify-between gap-6 cursor-pointer transition-colors",
-                    isSelected ? "border-primary" : "border-border hover:border-foreground/30"
+                    "rounded-2xl p-6 flex flex-col justify-between gap-6 cursor-pointer transition-colors",
+                    isSelected ? "bg-elevated" : "bg-card hover:bg-elevated/60"
                   )}
                 >
                   <div className="space-y-4">
@@ -222,7 +222,7 @@ export default function BillingPage() {
                         /{billingCycle === "annual" ? "year" : "month"}
                       </span>
                     </div>
-                    <ul className="space-y-2 pt-2 border-t border-border">
+                    <ul className="space-y-2 pt-2">
                       {plan.features.map((feat) => (
                         <li key={feat} className="flex items-start gap-2 text-xs text-foreground/90">
                           <Check className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
@@ -254,8 +254,8 @@ export default function BillingPage() {
         </section>
 
         {/* Simple Payment Form (No KYC / PAN / DOB / Re-auth Bloat) */}
-        <section id="payment" className="rounded-lg bg-card border border-border p-5 sm:p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-4">
+        <section id="payment" className="rounded-lg bg-card p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4">
             <div>
               <h2 className="font-heading text-lg font-bold text-foreground">Payment</h2>
               <p className="text-xs text-muted-foreground">
@@ -278,10 +278,10 @@ export default function BillingPage() {
                     aria-pressed={paymentMethod === "upi"}
                     onClick={() => setPaymentMethod("upi")}
                     className={cn(
-                      "h-10 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors",
+                      "h-10 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors",
                       paymentMethod === "upi"
-                        ? "border-primary bg-elevated text-foreground"
-                        : "border-border text-muted-foreground hover:text-foreground"
+                        ? "bg-elevated text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Smartphone className="w-4 h-4" />
@@ -292,10 +292,10 @@ export default function BillingPage() {
                     aria-pressed={paymentMethod === "card"}
                     onClick={() => setPaymentMethod("card")}
                     className={cn(
-                      "h-10 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors",
+                      "h-10 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors",
                       paymentMethod === "card"
-                        ? "border-primary bg-elevated text-foreground"
-                        : "border-border text-muted-foreground hover:text-foreground"
+                        ? "bg-elevated text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <CreditCard className="w-4 h-4" />
@@ -312,7 +312,7 @@ export default function BillingPage() {
                       onChange={(e) => setUpiId(e.target.value)}
                       placeholder="yourname@upi"
                       autoComplete="off"
-                      className="w-full h-10 px-3 rounded-md bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                      className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                     />
                   </label>
                 ) : (
@@ -326,7 +326,7 @@ export default function BillingPage() {
                         onChange={(e) => setCardNumber(e.target.value)}
                         placeholder="0000 0000 0000 0000"
                         autoComplete="off"
-                        className="w-full h-10 px-3 rounded-md bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                        className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                       />
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -338,7 +338,7 @@ export default function BillingPage() {
                           onChange={(e) => setCardExpiry(e.target.value)}
                           placeholder="MM/YY"
                           autoComplete="off"
-                          className="w-full h-10 px-3 rounded-md bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                          className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                         />
                       </label>
                       <label className="block space-y-1.5">
@@ -351,7 +351,7 @@ export default function BillingPage() {
                           onChange={(e) => setCardCvv(e.target.value)}
                           placeholder="•••"
                           autoComplete="off"
-                          className="w-full h-10 px-3 rounded-md bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                          className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                         />
                       </label>
                     </div>

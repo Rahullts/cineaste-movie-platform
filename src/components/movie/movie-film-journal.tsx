@@ -247,7 +247,7 @@ export function MovieFilmJournal({
                       className={cn(
                         "w-5 h-5 transition-colors",
                         filled
-                          ? "text-[#FFD60A] fill-[#FFD60A]"
+                          ? "text-foreground fill-foreground"
                           : "text-muted-foreground/50 hover:text-foreground/75"
                       )}
                     />
@@ -380,7 +380,7 @@ export function MovieFilmJournal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-white/[0.06]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3">
             {/* Screening Date */}
             <div className="space-y-1.5">
               <label

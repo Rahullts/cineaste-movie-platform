@@ -49,9 +49,9 @@ export function DiscoverFeatured({
     return (
       <section
         aria-label="Featured Movie Showcase"
-        className="relative w-full h-[280px] sm:h-[330px] md:h-[370px] lg:h-[400px] rounded-3xl overflow-hidden border border-[#1E1F2A] bg-[#101118] animate-pulse"
+        className="relative w-full h-[280px] sm:h-[330px] md:h-[370px] lg:h-[400px] rounded-3xl overflow-hidden bg-[#15181D] animate-pulse"
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0E1013] via-[#0E1013]/40 to-transparent" />
         <div className="absolute bottom-0 left-0 p-5 sm:p-7 md:p-8 space-y-3 w-full max-w-md z-10">
           <div className="h-4 w-32 bg-[#1E1F2A]/60 rounded-md" />
           <div className="h-8 w-64 bg-[#1E1F2A]/80 rounded-lg" />
@@ -76,7 +76,7 @@ export function DiscoverFeatured({
   return (
     <section
       aria-label="Featured Movie Showcase"
-      className="relative w-full rounded-3xl overflow-hidden border border-[#1E1F2A] bg-[#101118] shadow-2xl shadow-black/80 group/featured select-none"
+      className="relative w-full rounded-3xl overflow-hidden bg-[#15181D] shadow-2xl shadow-black/80 group/featured select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -114,8 +114,8 @@ export function DiscoverFeatured({
               )}
 
               {/* Layered Gradient Vignettes for text contrast and depth */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/55 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0A0B0F]/90 via-[#0A0B0F]/35 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0E1013] via-[#0E1013]/55 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0E1013]/90 via-[#0E1013]/35 to-transparent" />
               <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
 
               {/* Sophisticated Movie Information Composition (Lower-Left) */}
@@ -126,7 +126,7 @@ export function DiscoverFeatured({
                     const ext = getVerifiedExternalRatings(movie).primary;
                     if (!ext) return null;
                     return (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-2 py-0.5 border border-[#FBBF24]/20 shadow-sm">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-black/60 backdrop-blur-md text-[#FBBF24] font-medium tabular-nums px-2 py-0.5 shadow-sm">
                         <Star className="w-3.5 h-3.5 fill-current" />
                         <span className="text-[#F3F4F6] font-semibold">
                           {ext.shortLabel} {ext.formatted}
@@ -170,7 +170,7 @@ export function DiscoverFeatured({
                 <div className="pt-1 flex items-center gap-2.5">
                   <Link
                     href={`/movie/${movie.tmdb_id}`}
-                    className="h-9 px-4 rounded-xl bg-[#00D878] text-black font-semibold text-xs inline-flex items-center gap-1.5 hover:bg-[#00B855] transition shadow-lg shadow-[#00D878]/20 hover:scale-[1.02] active:scale-[0.98]"
+                    className="h-9 px-4 rounded-xl bg-[#00D878] text-black font-semibold text-xs inline-flex items-center gap-1.5 hover:bg-[#FFFFFF] transition shadow-lg shadow-[#00D878]/20 hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <span>Explore</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -189,8 +189,8 @@ export function DiscoverFeatured({
                     }}
                     className={`h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition border ${
                       isWatchlisted
-                        ? "bg-[#00D878]/15 border-[#00D878]/40 text-[#00D878] hover:bg-[#00D878]/25"
-                        : "bg-black/60 border-white/15 text-[#F3F4F6] hover:border-[#00D878]/50 hover:text-[#00D878]"
+                        ? "bg-[#00D878]/15 text-[#00D878] hover:bg-[#00D878]/25"
+                        : "bg-black/60 text-[#F3F4F6] hover:text-[#00D878]"
                     }`}
                   >
                     {isWatchlisted ? (
@@ -217,7 +217,7 @@ export function DiscoverFeatured({
             <button
               type="button"
               onClick={handlePrev}
-              className="hidden sm:grid absolute left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 place-items-center rounded-full bg-black/60 border border-white/15 text-white backdrop-blur-md opacity-0 group-hover/featured:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:border-transparent hover:scale-105"
+              className="hidden sm:grid absolute left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 place-items-center rounded-full bg-black/60 text-white backdrop-blur-md opacity-0 group-hover/featured:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:scale-105"
               aria-label="Previous movie"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -225,7 +225,7 @@ export function DiscoverFeatured({
             <button
               type="button"
               onClick={handleNext}
-              className="hidden sm:grid absolute right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 place-items-center rounded-full bg-black/60 border border-white/15 text-white backdrop-blur-md opacity-0 group-hover/featured:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:border-transparent hover:scale-105"
+              className="hidden sm:grid absolute right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 place-items-center rounded-full bg-black/60 text-white backdrop-blur-md opacity-0 group-hover/featured:opacity-100 transition duration-200 hover:bg-[#00D878] hover:text-black hover:scale-105"
               aria-label="Next movie"
             >
               <ChevronRight className="w-5 h-5" />
@@ -235,7 +235,7 @@ export function DiscoverFeatured({
 
         {/* Elegant Slide Indicators (Bottom-Right) */}
         {featured.length > 1 && (
-          <div className="absolute bottom-6 right-6 sm:bottom-10 sm:right-10 flex items-center gap-3 z-30 bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/10">
+          <div className="absolute bottom-6 right-6 sm:bottom-10 sm:right-10 flex items-center gap-3 z-30 bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-full">
             <span className="text-[11px] font-mono text-[#9496A1] tabular-nums">
               0{activeIdx + 1} <span className="text-white/20">/</span> 0{featured.length}
             </span>

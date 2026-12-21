@@ -382,7 +382,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                     className={cn(
                       "px-3.5 py-2.5 rounded-2xl text-left transition flex items-center justify-between gap-2 cursor-pointer",
                       active
-                        ? "bg-[#00D878]/20 text-white ring-1 ring-[#00D878]"
+                        ? "bg-[#00D878]/20 text-white ring-[#00D878]"
                         : "bg-white/[0.05] text-[#D1D5DB] hover:bg-white/[0.09]"
                     )}
                   >
@@ -441,7 +441,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                       <div
                         className={cn(
                           "relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#171A26] transition",
-                          picked ? "ring-2 ring-[#00D878]" : "opacity-90 group-hover:opacity-100"
+                          picked ? "ring-[#00D878]" : "opacity-90 group-hover:opacity-100"
                         )}
                       >
                         {posterUrl ? (
@@ -500,7 +500,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
               <button
                 type="button"
                 onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#00D878] hover:bg-[#00B855] text-black text-xs sm:text-sm font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#00D878] hover:bg-[#FFFFFF] text-black text-xs sm:text-sm font-bold transition cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -510,7 +510,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                 type="button"
                 disabled={isSaving}
                 onClick={handleFinish}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#00D878] hover:bg-[#00B855] disabled:opacity-60 text-black text-xs sm:text-sm font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#00D878] hover:bg-[#FFFFFF] disabled:opacity-60 text-black text-xs sm:text-sm font-bold transition cursor-pointer"
               >
                 {isSaving ? (
                   <>

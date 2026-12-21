@@ -714,16 +714,16 @@ function SettingsContent() {
                     id: "dark" as Theme,
                     label: "Cinema Dark",
                     icon: Moon,
-                    desc: "Neutral #111316 gallery charcoal inspired by MUBI & Letterboxd",
-                    bgClass: "bg-[#111316] text-[#F2F4F7]",
+                    desc: "Neutral #0E1013 gallery charcoal inspired by MUBI & Letterboxd",
+                    bgClass: "bg-[#0E1013] text-[#F2F4F7]",
                     previewBar: "bg-primary/55",
                   },
                   {
                     id: "light" as Theme,
                     label: "Daylight Light",
                     icon: Sun,
-                    desc: "Neutral #F6F6F4 editorial paper surface for daylight reading",
-                    bgClass: "bg-[#F6F6F4] text-[#111316]",
+                    desc: "Neutral #F4F4F0 editorial paper surface for daylight reading",
+                    bgClass: "bg-[#F4F4F0] text-[#0E1013]",
                     previewBar: "bg-primary/35",
                   },
                   {
@@ -731,7 +731,7 @@ function SettingsContent() {
                     label: "System Auto",
                     icon: Laptop,
                     desc: "Matches your Windows / macOS appearance",
-                    bgClass: "bg-gradient-to-r from-[#111316] via-[#20252C] to-[#F6F6F4] text-white",
+                    bgClass: "bg-gradient-to-r from-[#0E1013] via-[#1D2128] to-[#F4F4F0] text-white",
                     previewBar: "bg-primary/45",
                   },
                 ].map((t) => {
@@ -745,8 +745,8 @@ function SettingsContent() {
                       className={cn(
                         "p-4 rounded-3xl text-left border-0 transition-all cursor-pointer flex flex-col gap-3.5",
                         active
-                          ? "bg-card ring-2 ring-primary/60 shadow-lg"
-                          : "bg-card/65 hover:bg-card cinema-surface-soft"
+                          ? "bg-elevated shadow-md"
+                          : "bg-card/65 hover:bg-card"
                       )}
                     >
                       <div className={cn("w-full h-16 rounded-2xl p-3 flex flex-col justify-between", t.bgClass)}>
@@ -795,7 +795,7 @@ function SettingsContent() {
                       onClick={() => handleSettingChange("accent", col.id)}
                       className={cn(
                         "flex items-center gap-3 p-3 rounded-2xl text-left border-0 transition-all cursor-pointer group",
-                        isSelected ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary/85"
+                        isSelected ? "bg-secondary" : "bg-secondary/45 hover:bg-secondary/85"
                       )}
                     >
                       <span
@@ -845,7 +845,7 @@ function SettingsContent() {
                       onClick={() => handleSettingChange("density", d.id)}
                       className={cn(
                         "p-4 rounded-2xl text-left border-0 transition cursor-pointer flex items-center justify-between gap-3",
-                        active ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary"
+                        active ? "bg-secondary" : "bg-secondary/45 hover:bg-secondary"
                       )}
                     >
                       <div>
@@ -905,7 +905,7 @@ function SettingsContent() {
                       onClick={() => handleSettingChange("rating_system", r.id)}
                       className={cn(
                         "p-4 rounded-2xl text-left border-0 transition cursor-pointer space-y-1",
-                        active ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary"
+                        active ? "bg-secondary" : "bg-secondary/45 hover:bg-secondary"
                       )}
                     >
                       <div className="flex items-center justify-between">
@@ -1022,7 +1022,7 @@ function SettingsContent() {
                       onClick={() => handleSettingChange("profile_visibility", v.id)}
                       className={cn(
                         "p-4 rounded-2xl text-left border-0 transition cursor-pointer space-y-1",
-                        active ? "bg-secondary ring-2 ring-primary/50" : "bg-secondary/45 hover:bg-secondary"
+                        active ? "bg-secondary" : "bg-secondary/45 hover:bg-secondary"
                       )}
                     >
                       <div className="flex items-center justify-between">
@@ -1613,7 +1613,7 @@ function SettingsContent() {
                   </button>
                 </div>
               ) : (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-rose-500/15">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                   <div className="space-y-1">
                     <p className="text-sm font-semibold text-foreground">Cloud Account Deletion</p>
                     <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">

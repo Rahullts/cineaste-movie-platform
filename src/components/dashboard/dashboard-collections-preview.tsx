@@ -55,8 +55,8 @@ export function DashboardCollectionsPreview({
 
   if (collections.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#1E1F2A] bg-[#101118]/60 p-8 sm:p-10 text-center space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 text-[#9496A1] mx-auto grid place-items-center">
+      <div className="rounded-2xl bg-[#15181D]/60 p-8 sm:p-10 text-center space-y-3">
+        <div className="w-12 h-12 rounded-2xl bg-white/5 text-[#9496A1] mx-auto grid place-items-center">
           <FolderHeart className="w-6 h-6" />
         </div>
         <div className="space-y-1">
@@ -71,7 +71,7 @@ export function DashboardCollectionsPreview({
           <button
             type="button"
             onClick={onOpenCreate}
-            className="px-5 py-2 rounded-full bg-[#00D878] hover:bg-[#00B855] text-black font-extrabold text-xs inline-flex items-center gap-1.5 transition shadow-lg shadow-[#00D878]/20"
+            className="px-5 py-2 rounded-full bg-[#00D878] hover:bg-[#FFFFFF] text-black font-extrabold text-xs inline-flex items-center gap-1.5 transition shadow-lg shadow-[#00D878]/20"
           >
             <Plus className="w-3.5 h-3.5 stroke-[3]" />
             <span>Create First Collection</span>
@@ -105,7 +105,7 @@ export function DashboardCollectionsPreview({
           <Link
             key={col.id}
             href={`/activity?tab=collections`}
-            className="group relative rounded-2xl bg-[#101118] border border-[#1E1F2A] hover:border-[#00D878]/50 transition-all duration-300 shadow-xl overflow-hidden flex flex-col hover:-translate-y-1"
+            className="group relative rounded-2xl bg-[#15181D] transition-all duration-300 shadow-xl overflow-hidden flex flex-col hover:-translate-y-1"
           >
             {/* Color Accent Bar */}
             <div
@@ -138,7 +138,7 @@ export function DashboardCollectionsPreview({
                   {collagePosters.map((poster, idx) => (
                     <div
                       key={idx}
-                      className="relative w-20 h-28 rounded-md shadow-2xl overflow-hidden border border-white/10"
+                      className="relative w-20 h-28 rounded-md shadow-2xl overflow-hidden"
                       style={{
                         transform: `translateX(${(idx - (collagePosters.length - 1) / 2) * 24}px) rotate(${
                           (idx - (collagePosters.length - 1) / 2) * 6

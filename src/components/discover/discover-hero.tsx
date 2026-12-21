@@ -91,7 +91,7 @@ export function DiscoverHero({
 
       {/* 2. Integrated Featured Movie Carousel (Large Cinematic Artwork) */}
       {showCarousel && current && backdropUrl && (
-        <div className="relative w-full rounded-3xl overflow-hidden border border-[#1E1F2A]/60 shadow-2xl shadow-black/60 group/carousel bg-[#101118]">
+        <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl shadow-black/60 group/carousel bg-[#15181D]">
           <Link
             href={`/movie/${current.tmdb_id}`}
             className="block relative w-full h-[340px] sm:h-[420px] md:h-[480px] lg:h-[520px] overflow-hidden"
@@ -110,8 +110,8 @@ export function DiscoverHero({
             </div>
 
             {/* Dark Cinematic Vignettes for text contrast */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/40 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0A0B0F]/90 via-[#0A0B0F]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0E1013] via-[#0E1013]/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0E1013]/90 via-[#0E1013]/40 to-transparent" />
             <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/40 to-transparent" />
 
             {/* Movie Information Aligned Neatly to Lower-Left */}
@@ -153,7 +153,7 @@ export function DiscoverHero({
 
               {/* Explore Action CTA */}
               <div className="pt-2">
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00D878] text-black font-semibold text-xs hover:bg-[#00B855] transition shadow-lg shadow-[#00D878]/20 group-hover/carousel:scale-105">
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00D878] text-black font-semibold text-xs hover:bg-[#FFFFFF] transition shadow-lg shadow-[#00D878]/20 group-hover/carousel:scale-105">
                   <span>Explore film</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
@@ -167,7 +167,7 @@ export function DiscoverHero({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="hidden sm:grid absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-black/60 border border-white/10 text-white backdrop-blur-md opacity-0 group-hover/carousel:opacity-100 transition hover:bg-[#00D878] hover:text-black hover:scale-105"
+                className="hidden sm:grid absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-black/60 text-white backdrop-blur-md opacity-0 group-hover/carousel:opacity-100 transition hover:bg-[#00D878] hover:text-black hover:scale-105"
                 aria-label="Previous featured movie"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -175,7 +175,7 @@ export function DiscoverHero({
               <button
                 type="button"
                 onClick={handleNext}
-                className="hidden sm:grid absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-black/60 border border-white/10 text-white backdrop-blur-md opacity-0 group-hover/carousel:opacity-100 transition hover:bg-[#00D878] hover:text-black hover:scale-105"
+                className="hidden sm:grid absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 place-items-center rounded-full bg-black/60 text-white backdrop-blur-md opacity-0 group-hover/carousel:opacity-100 transition hover:bg-[#00D878] hover:text-black hover:scale-105"
                 aria-label="Next featured movie"
               >
                 <ChevronRight className="w-5 h-5" />

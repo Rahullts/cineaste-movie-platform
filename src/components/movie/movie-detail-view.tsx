@@ -449,9 +449,9 @@ export function MovieDetailView({
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        <div className="h-9 w-24 rounded-lg bg-card border border-border animate-pulse" />
+        <div className="h-9 w-24 rounded-lg bg-card animate-pulse" />
         <div className="flex flex-col md:flex-row gap-8">
-          <div className="w-48 aspect-[2/3] rounded-xl bg-card border border-border animate-pulse shrink-0" />
+          <div className="w-48 aspect-[2/3] rounded-xl bg-card animate-pulse shrink-0" />
           <div className="flex-1 space-y-4">
             <div className="h-4 w-32 rounded bg-card animate-pulse" />
             <div className="h-10 w-2/3 rounded bg-card animate-pulse" />
@@ -462,7 +462,7 @@ export function MovieDetailView({
             </div>
           </div>
         </div>
-        <div className="h-56 rounded-2xl bg-card border border-border animate-pulse" />
+        <div className="h-56 rounded-2xl bg-card animate-pulse" />
       </div>
     );
   }
@@ -494,7 +494,7 @@ export function MovieDetailView({
           )}
           <Link
             href="/discover"
-            className="h-9 px-4 rounded-lg bg-card border border-border text-xs font-medium text-foreground inline-flex items-center gap-1.5"
+            className="h-9 px-4 rounded-lg bg-card text-xs font-medium text-foreground inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Return to Discover

@@ -220,10 +220,10 @@ export function WatchNextHero({
       {/* Top subtle scrim for header readability */}
       <div className="absolute top-0 inset-x-0 h-28 sm:h-36 z-10 bg-gradient-to-b from-black/70 via-black/25 to-transparent pointer-events-none" />
       {/* Bottom atmospheric scrim (compact and soft, preventing giant black canyon) */}
-      <div className="absolute bottom-0 inset-x-0 h-36 sm:h-44 z-10 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/65 to-transparent pointer-events-none" />
+      <div className="absolute bottom-0 inset-x-0 h-36 sm:h-44 z-10 bg-gradient-to-t from-[#0E1013] via-[#0E1013]/65 to-transparent pointer-events-none" />
       {/* Left gradient for text backing */}
-      <div className="absolute inset-y-0 left-0 w-full sm:w-3/4 lg:w-3/5 z-10 bg-gradient-to-r from-[#0A0B0F]/85 via-[#0A0B0F]/45 to-transparent pointer-events-none" />
-      {!activeArtworkUrl && <div className="absolute inset-0 z-0 bg-[#0A0B0F]" />}
+      <div className="absolute inset-y-0 left-0 w-full sm:w-3/4 lg:w-3/5 z-10 bg-gradient-to-r from-[#0E1013]/85 via-[#0E1013]/45 to-transparent pointer-events-none" />
+      {!activeArtworkUrl && <div className="absolute inset-0 z-0 bg-[#0E1013]" />}
 
       {/* ── Upper-Left Greeting (Exact Image 1 layout) ── */}
       <div className="relative z-20 pt-16 sm:pt-20 px-6 sm:px-10 lg:px-16 pointer-events-none">
@@ -239,7 +239,7 @@ export function WatchNextHero({
         <div className="max-w-2xl space-y-3.5 sm:space-y-4">
           {/* Eyebrow Badge: Watch Next (Cinema Play Icon) */}
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] border border-white/10 text-white/90 text-[11px] font-mono font-bold uppercase tracking-wider backdrop-blur-md shadow-sm">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] text-white/90 text-[11px] font-mono font-bold uppercase tracking-wider backdrop-blur-md shadow-sm">
               <Play className="w-3 h-3 text-[#00D878] fill-[#00D878]" />
               <span>Watch Next</span>
             </span>
@@ -260,7 +260,7 @@ export function WatchNextHero({
                     {externalRating.formatted}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-white/10 text-[#E9E7DE] border border-white/10">
+                <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-white/10 text-[#E9E7DE]">
                   {externalRating.source}
                 </span>
               </>
@@ -308,7 +308,7 @@ export function WatchNextHero({
               type="button"
               onClick={handleToggleWatchlistClick}
               title="Saved in your Watchlist"
-              className="h-11 px-5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 active:scale-95 cursor-pointer backdrop-blur-md"
+              className="h-11 px-5 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2 active:scale-95 cursor-pointer backdrop-blur-md"
             >
               <Bookmark className="w-4 h-4 fill-[#A78BFA] text-[#A78BFA]" />
               <span>Saved in Watchlist</span>
@@ -319,7 +319,7 @@ export function WatchNextHero({
               type="button"
               onClick={() => onToggleFavorite?.(activeMovie)}
               title={activeMovie.is_favorite ? "Favorited" : "Add to Favorites"}
-              className="h-11 w-11 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-white/80 hover:text-white grid place-items-center transition-all hover:scale-105 active:scale-95 shadow-md cursor-pointer backdrop-blur-md"
+              className="h-11 w-11 rounded-full bg-white/10 hover:bg-white/15 text-white/80 hover:text-white grid place-items-center transition-all hover:scale-105 active:scale-95 shadow-md cursor-pointer backdrop-blur-md"
             >
               <Heart
                 className={cn(
@@ -335,7 +335,7 @@ export function WatchNextHero({
               onClick={() => onOpenDetail(activeMovie)}
               aria-label={`Details for ${activeMovie.title}`}
               title="Film Details"
-              className="h-11 w-11 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-white/80 hover:text-white grid place-items-center transition-all hover:scale-105 active:scale-95 shadow-md cursor-pointer backdrop-blur-md"
+              className="h-11 w-11 rounded-full bg-white/10 hover:bg-white/15 text-white/80 hover:text-white grid place-items-center transition-all hover:scale-105 active:scale-95 shadow-md cursor-pointer backdrop-blur-md"
             >
               <Info className="w-4 h-4" />
             </button>
@@ -346,7 +346,7 @@ export function WatchNextHero({
         {rawPoster && (
           <div
             onClick={() => onOpenDetail(activeMovie)}
-            className="hidden lg:block shrink-0 w-52 xl:w-64 2xl:w-72 aspect-[2/3] rounded-2xl sm:rounded-3xl border-4 border-white shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] overflow-hidden cursor-pointer hover:scale-[1.03] transition-all duration-300 relative group"
+            className="hidden lg:block shrink-0 w-52 xl:w-64 2xl:w-72 aspect-[2/3] rounded-2xl sm:rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] overflow-hidden cursor-pointer hover:scale-[1.03] transition-all duration-300 relative group"
             title={`View ${activeMovie.title} details`}
           >
             <img

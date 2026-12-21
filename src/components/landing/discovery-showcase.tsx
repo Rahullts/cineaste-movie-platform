@@ -108,7 +108,7 @@ export function DiscoveryShowcase({
   return (
     <section
       id="discover-showcase"
-      className="landing-petal-stage relative py-20 sm:py-28 bg-[#132238] text-[#FAF8F5] border-t border-white/[0.08] overflow-clip"
+      className="landing-petal-stage relative py-20 sm:py-28 bg-[#132238] text-[#FAF8F5] overflow-clip"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
@@ -138,7 +138,7 @@ export function DiscoveryShowcase({
 
           <Link
             href="/discover"
-            className="self-start lg:self-end inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-md bg-[#7DD3FC] hover:bg-[#38BDF8] text-xs font-semibold text-[#08090F] transition whitespace-nowrap"
+            className="self-start lg:self-end inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-md bg-[#7DD3FC] hover:bg-[#38BDF8] text-xs font-semibold text-[#0E1013] transition whitespace-nowrap"
           >
             <span>Open Live TMDB Discover</span>
             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -167,8 +167,8 @@ export function DiscoveryShowcase({
                   }}
                   className={`shrink-0 whitespace-nowrap min-h-[38px] px-4 rounded-md text-xs font-medium transition cursor-pointer ${
                     active
-                      ? "bg-[#7DD3FC] text-[#08090F] font-semibold shadow-sm"
-                      : "border border-white/15 text-[#D6D0C4] hover:border-[#7DD3FC]/60 hover:text-[#FAF8F5]"
+                      ? "bg-[#7DD3FC] text-[#0E1013] font-semibold shadow-sm"
+                      : "text-[#D6D0C4] hover:text-[#FAF8F5]"
                   }`}
                 >
                   {cat.label}
@@ -192,8 +192,8 @@ export function DiscoveryShowcase({
                     onClick={() => void selectIndianLanguage(lang.code)}
                     className={`min-h-[32px] px-3 rounded-md text-xs font-medium transition cursor-pointer ${
                       active
-                        ? "bg-[#E2A83C] text-[#111115] font-semibold"
-                        : "border border-white/15 text-[#D6D0C4] hover:text-[#FAF8F5] hover:border-white/35"
+                        ? "bg-[#F2F4F7] text-[#111115] font-semibold"
+                        : "text-[#D6D0C4] hover:text-[#FAF8F5]"
                     }`}
                   >
                     {lang.label}
@@ -201,7 +201,7 @@ export function DiscoveryShowcase({
                 );
               })}
               {isLoadingLang && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-[#E2A83C] pl-1">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#F2F4F7] pl-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   <span>Loading regional index…</span>
                 </span>
@@ -212,7 +212,7 @@ export function DiscoveryShowcase({
 
         {/* Lead Film Still Panel */}
         {leadMovie && (
-          <div className="landing-card-rise landing-spotlight-host grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch rounded-xl overflow-hidden bg-[#1D304D] border border-white/[0.1] shadow-2xl">
+          <div className="landing-card-rise landing-spotlight-host grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch rounded-xl overflow-hidden bg-[#1D304D] shadow-2xl">
             <div className="landing-spotlight-rim" aria-hidden="true" />
             <Link
               href={`/movie/${leadMovie.id}`}
@@ -237,7 +237,7 @@ export function DiscoveryShowcase({
 
             <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-5">
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#E2A83C]">
+                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#F2F4F7]">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{currentMeta.subtitle}</span>
                 </div>
@@ -252,10 +252,10 @@ export function DiscoveryShowcase({
                 </p>
               </div>
 
-              <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/[0.1]">
+              <div className="flex items-center justify-between gap-4 pt-3">
                 <Link
                   href={`/movie/${leadMovie.id}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E2A83C] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F2F4F7] hover:underline"
                 >
                   <span>Inspect Film Details</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -266,7 +266,7 @@ export function DiscoveryShowcase({
                     type="button"
                     onClick={() => shelfRef.current?.scrollBy({ left: -340, behavior: "smooth" })}
                     aria-label="Scroll discovery shelf left"
-                    className="w-9 h-9 rounded-md border border-white/15 hover:bg-[#FAF8F5] hover:text-[#111115] text-[#FAF8F5] grid place-items-center transition cursor-pointer"
+                    className="w-9 h-9 rounded-md hover:bg-[#FAF8F5] hover:text-[#111115] text-[#FAF8F5] grid place-items-center transition cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -274,7 +274,7 @@ export function DiscoveryShowcase({
                     type="button"
                     onClick={() => shelfRef.current?.scrollBy({ left: 340, behavior: "smooth" })}
                     aria-label="Scroll discovery shelf right"
-                    className="w-9 h-9 rounded-md border border-white/15 hover:bg-[#FAF8F5] hover:text-[#111115] text-[#FAF8F5] grid place-items-center transition cursor-pointer"
+                    className="w-9 h-9 rounded-md hover:bg-[#FAF8F5] hover:text-[#111115] text-[#FAF8F5] grid place-items-center transition cursor-pointer"
                   >
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -324,13 +324,13 @@ export function DiscoveryShowcase({
                     )}
                     <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#132238] via-[#132238]/40 to-transparent flex items-center justify-between text-[11px]">
                       <span className="text-[#D6D0C4]">{movie.year}</span>
-                      <span className="px-2 py-0.5 rounded-sm bg-[#132238]/85 border border-white/20 text-[#7DD3FC] font-semibold text-[10px]">
+                      <span className="px-2 py-0.5 rounded-sm bg-[#132238]/85 text-[#7DD3FC] font-semibold text-[10px]">
                         {movie.language}
                       </span>
                     </div>
                   </div>
                   <div className="space-y-0.5 px-0.5">
-                    <h3 className="text-xs sm:text-sm font-semibold text-[#FAF8F5] group-hover:text-[#E2A83C] transition-colors truncate">
+                    <h3 className="text-xs sm:text-sm font-semibold text-[#FAF8F5] group-hover:text-[#F2F4F7] transition-colors truncate">
                       {movie.title}
                     </h3>
                     <p className="text-[11px] text-[#93C5FD]/85 truncate">

@@ -319,14 +319,14 @@ export function CinemaSpotlightHero({
         }}
       />
 
-      {/* Seamless Multi-Stop Bottom Fade Melt into #141923 Canvas (Zero Hard Band) */}
+      {/* Seamless Multi-Stop Bottom Fade Melt into #0E1013 Canvas (Zero Hard Band) */}
       <div
         aria-hidden="true"
         className="absolute bottom-0 inset-x-0 h-44 sm:h-56 z-10 pointer-events-none"
         style={{
           background: isLight
             ? "linear-gradient(to top var(--in-oklab), #F6F7FB 0%, rgba(246, 247, 251, 0.86) 28%, rgba(246, 247, 251, 0.40) 58%, rgba(246, 247, 251, 0.10) 82%, transparent 100%)"
-            : "linear-gradient(to top var(--in-oklab), #141923 0%, rgba(20, 25, 35, 0.80) 28%, rgba(20, 25, 35, 0.34) 58%, rgba(20, 25, 35, 0.08) 82%, transparent 100%)",
+            : "linear-gradient(to top var(--in-oklab), #0E1013 0%, rgba(20, 25, 35, 0.80) 28%, rgba(20, 25, 35, 0.34) 58%, rgba(20, 25, 35, 0.08) 82%, transparent 100%)",
         }}
       />
 
@@ -349,7 +349,7 @@ export function CinemaSpotlightHero({
             {imdbRating && (
               <span
                 title="Verified IMDb Rating"
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card/85 shadow-sm text-amber-600 dark:text-amber-300 font-semibold tabular-nums backdrop-blur-md"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card/85 shadow-sm text-foreground dark:text-foreground font-semibold tabular-nums backdrop-blur-md"
               >
                 <Star className="w-3 h-3 fill-current stroke-none" />
                 <span>IMDb {imdbRating}</span>
@@ -431,7 +431,7 @@ export function CinemaSpotlightHero({
               className={cn(
                 "h-9 w-9 sm:h-10 sm:w-10 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
                 isWatchlist
-                  ? "bg-primary/20 text-primary ring-1 ring-primary/40"
+                  ? "bg-primary/20 text-primary"
                   : "bg-card/90 hover:bg-card text-foreground hover:text-primary"
               )}
             >
@@ -493,7 +493,7 @@ export function CinemaSpotlightHero({
 
       {/* Centered Frosted Glass Carousel Pill Dots (beta.cno.to Anchor) */}
       {movies && movies.length > 1 && (
-        <div className="absolute bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-[#141923]/65 backdrop-blur-xl glass-rim">
+        <div className="absolute bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-[#0E1013]/65 backdrop-blur-xl glass-rim">
           {movies.map((m, idx) => {
             const isSelected = idx === currentIndex;
             return (

@@ -547,7 +547,7 @@ export default function PersonDetailClient({ id }: { id: string }) {
                 className={cn(
                   "min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer",
                   includeCombined
-                    ? "bg-primary/15 text-primary ring-1 ring-primary/40"
+                    ? "bg-primary/15 text-primary"
                     : "bg-secondary text-muted-foreground hover:text-foreground"
                 )}
               >

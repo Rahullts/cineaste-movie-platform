@@ -26,7 +26,7 @@ export function SectionHeader({
     <div className="flex items-end justify-between gap-4 mb-3 sm:mb-4">
       <div className="flex items-center gap-3">
         {Icon && (
-          <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/10 ring-1 ring-primary/20 grid place-items-center shrink-0">
+          <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/10 grid place-items-center shrink-0">
             <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-primary" />
           </span>
         )}

@@ -478,7 +478,7 @@ export function TimelineSection({
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
                 aria-label="Filter diary by year"
-                className="h-9 px-3 rounded-md bg-card border border-border text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
+                className="h-9 px-3 rounded-md bg-card text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
               >
                 <option value="all">All Years</option>
                 {availableYears.map((yr) => (
@@ -492,7 +492,7 @@ export function TimelineSection({
             <div
               role="group"
               aria-label="Diary View Mode"
-              className="inline-flex items-center rounded-md bg-card border border-border p-0.5"
+              className="inline-flex items-center rounded-md bg-card p-0.5"
             >
               {[
                 { key: "journal" as const, label: "Journal", icon: List },
@@ -523,8 +523,8 @@ export function TimelineSection({
           </div>
         </div>
 
-        {/* Underline Filter Bar */}
-        <div className="flex items-center gap-5 overflow-x-auto no-scrollbar border-b border-border">
+        {/* Borderless Tonal Filter Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           {[
             { id: "all", label: "All Entries" },
             { id: "watched", label: "Watched" },
@@ -541,10 +541,10 @@ export function TimelineSection({
                 aria-pressed={active}
                 onClick={() => setFilterType(tab.id)}
                 className={cn(
-                  "pb-2.5 pt-1 text-xs whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer shrink-0",
+                  "h-8 px-3.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0",
                   active
-                    ? "border-primary text-foreground font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground font-semibold"
+                    : "bg-card hover:bg-elevated text-muted-foreground hover:text-foreground font-medium"
                 )}
               >
                 {tab.label}
@@ -556,7 +556,7 @@ export function TimelineSection({
 
       {/* Empty State */}
       {filteredEvents.length === 0 ? (
-        <div className="py-14 px-6 border-b border-border text-center space-y-4">
+        <div className="py-14 px-6 text-center space-y-4">
           <div className="space-y-1.5 max-w-md mx-auto">
             <h3 className="font-heading text-lg font-bold text-foreground">
               {filterType !== "all" || selectedYear !== "all"
@@ -580,7 +580,7 @@ export function TimelineSection({
             </button>
             <Link
               href="/discover"
-              className="h-9 px-4 rounded-md border border-border hover:border-foreground/40 text-foreground text-xs font-medium inline-flex items-center gap-1.5 transition"
+              className="h-9 px-4 rounded-md text-foreground text-xs font-medium inline-flex items-center gap-1.5 transition"
             >
               <span>Browse Discover</span>
             </Link>
@@ -589,7 +589,7 @@ export function TimelineSection({
       ) : viewMode === "calendar" ? (
         /* INTERACTIVE MONTHLY POSTER CALENDAR GRID */
         <section aria-label="Monthly Screening Calendar" className="space-y-4">
-          <div className="flex items-center justify-between border-b border-foreground/20 dark:border-white/20 pb-3">
+          <div className="flex items-center justify-between pb-3">
             <h3 className="font-heading text-lg font-bold text-foreground tracking-[-0.015em]">
               {calendarGrid.label}
             </h3>
@@ -604,7 +604,7 @@ export function TimelineSection({
                       : { year: prev.year, month: prev.month - 1 }
                   )
                 }
-                className="w-8 h-8 rounded-md bg-card border border-border hover:border-foreground/40 text-foreground grid place-items-center cursor-pointer transition-colors"
+                className="w-8 h-8 rounded-md bg-card text-foreground grid place-items-center cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -618,14 +618,14 @@ export function TimelineSection({
                       : { year: prev.year, month: prev.month + 1 }
                   )
                 }
-                className="w-8 h-8 rounded-md bg-card border border-border hover:border-foreground/40 text-foreground grid place-items-center cursor-pointer transition-colors"
+                className="w-8 h-8 rounded-md bg-card text-foreground grid place-items-center cursor-pointer transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-px bg-border border border-border rounded-md overflow-hidden">
+          <div className="grid grid-cols-7 gap-px bg-border rounded-md overflow-hidden">
             {WEEKDAYS.map((wd) => (
               <div
                 key={wd}
@@ -671,7 +671,7 @@ export function TimelineSection({
                       title={lead.title}
                       className="mt-1 flex items-end gap-1.5 w-full text-left cursor-pointer group"
                     >
-                      <div className="w-9 h-[54px] sm:w-12 sm:h-[72px] rounded-sm overflow-hidden bg-elevated border border-border/80 shrink-0">
+                      <div className="w-9 h-[54px] sm:w-12 sm:h-[72px] rounded-sm overflow-hidden bg-elevated shrink-0">
                         <DirectDiaryImg
                           path={lead.poster_path}
                           size="w185"
@@ -712,7 +712,7 @@ export function TimelineSection({
                 onClick={() => openEventMovie(ev)}
                 className="group space-y-1.5 cursor-pointer"
               >
-                <div className="relative aspect-[2/3] rounded-md overflow-hidden bg-elevated border border-border/70 group-hover:border-foreground/40 transition-colors">
+                <div className="relative aspect-[2/3] rounded-md overflow-hidden bg-elevated transition-colors">
                   <DirectDiaryImg
                     path={ev.poster_path}
                     size="w342"
@@ -747,7 +747,7 @@ export function TimelineSection({
         <div className="space-y-10">
           {groupedByMonth.map((group) => (
             <section key={group.monthKey} aria-label={group.monthLabel} className="space-y-1">
-              <div className="flex items-baseline justify-between border-b border-foreground/20 dark:border-white/20 pb-2.5">
+              <div className="flex items-baseline justify-between pb-2.5">
                 <h3 className="font-heading text-base sm:text-lg font-bold tracking-[-0.015em] text-foreground">
                   {group.monthLabel}
                 </h3>
@@ -761,7 +761,7 @@ export function TimelineSection({
                 </div>
               </div>
 
-              <div className="divide-y divide-border">
+              <div className="">
                 {group.entries.map((ev) => {
                   const releaseYear = formatYear(ev.release_date || ev.movie?.release_date);
                   const eventLabel = EVENT_LABEL[ev.type] || "Logged";
@@ -784,7 +784,7 @@ export function TimelineSection({
                       </div>
 
                       {/* Sharp 2:3 Poster */}
-                      <div className="w-11 h-[66px] rounded-sm overflow-hidden bg-elevated border border-border/70 shrink-0">
+                      <div className="w-11 h-[66px] rounded-sm overflow-hidden bg-elevated shrink-0">
                         <DirectDiaryImg
                           path={ev.poster_path}
                           size="w185"

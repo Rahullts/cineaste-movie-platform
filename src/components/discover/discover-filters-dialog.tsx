@@ -138,14 +138,14 @@ export function DiscoverFiltersDialog({
         <span
           className={cn(
             pill
-              ? "h-11 px-3.5 sm:px-4 rounded-full inline-flex items-center gap-1.5 text-xs font-medium border transition-colors"
+              ? "h-11 px-3.5 sm:px-4 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
               : "w-full h-full rounded-full grid place-items-center relative transition-colors",
             isOpen || appliedCount > 0
               ? pill
-                ? "bg-primary border-primary text-primary-foreground font-semibold shadow-sm"
+                ? "bg-primary text-primary-foreground font-semibold shadow-sm"
                 : "bg-primary text-primary-foreground font-semibold shadow-sm"
               : pill
-                ? "bg-card dark:bg-[#13151F] border-black/[0.08] dark:border-white/[0.08] group-hover/filter:bg-secondary text-foreground shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)]"
+                ? "bg-card dark:bg-[#13151F] group-hover/filter:bg-secondary text-foreground shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)]"
                 : "bg-secondary text-foreground group-hover/filter:bg-accent"
           )}
         >
@@ -176,7 +176,7 @@ export function DiscoverFiltersDialog({
             "absolute top-full mt-3 right-0 w-[340px] max-w-[calc(100vw-1.5rem)] max-h-[75vh] overflow-y-auto no-scrollbar rounded-3xl border-0 p-4 z-[80] origin-top-right shadow-[0_24px_64px_rgba(0,0,0,0.72)] animate-in fade-in slide-in-from-top-2 zoom-in-95 duration-200",
             isLight
               ? "bg-white text-foreground"
-              : "bg-[#101118] text-foreground"
+              : "bg-[#15181D] text-foreground"
           )}
         >
           {/* Header */}
@@ -207,12 +207,12 @@ export function DiscoverFiltersDialog({
                   type="button"
                   onClick={() => setActiveTab(cat.key)}
                   className={cn(
-                    "relative flex flex-col items-center gap-1 py-2.5 rounded-lg border transition-colors cursor-pointer",
+                    "relative flex flex-col items-center gap-1 py-2.5 rounded-lg transition-colors cursor-pointer",
                     isSelected
-                      ? "bg-primary/15 border-primary/40 text-primary font-semibold"
+                      ? "bg-primary/15 text-primary font-semibold"
                       : isLight
-                        ? "bg-secondary border-transparent text-muted-foreground hover:text-foreground"
-                        : "bg-[#171F1C] border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                        ? "bg-secondary text-muted-foreground hover:text-foreground"
+                        : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
                   )}
                 >
                   <Icon className="w-4 h-4 stroke-[1.75]" />
@@ -239,12 +239,12 @@ export function DiscoverFiltersDialog({
                         setDraftVal("genre", isPicked ? "" : String(g.id))
                       }
                       className={cn(
-                        "text-xs px-3 py-1.5 rounded-lg border transition-colors cursor-pointer",
+                        "text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer",
                         isPicked
-                          ? "bg-primary/15 border-primary/40 text-primary font-semibold"
+                          ? "bg-primary/15 text-primary font-semibold"
                           : isLight
-                            ? "bg-secondary border-transparent text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            ? "bg-secondary text-foreground hover:bg-accent"
+                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
                       )}
                     >
                       {g.name}
@@ -266,12 +266,12 @@ export function DiscoverFiltersDialog({
                         setDraftVal("mood", isPicked ? "" : opt.v)
                       }
                       className={cn(
-                        "text-xs px-3 py-1.5 rounded-lg border transition-colors cursor-pointer",
+                        "text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer",
                         isPicked
-                          ? "bg-primary/15 border-primary/40 text-primary font-semibold"
+                          ? "bg-primary/15 text-primary font-semibold"
                           : isLight
-                            ? "bg-secondary border-transparent text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            ? "bg-secondary text-foreground hover:bg-accent"
+                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
                       )}
                     >
                       {opt.l}
@@ -293,12 +293,12 @@ export function DiscoverFiltersDialog({
                         setDraftVal("language", isPicked ? "" : opt.v)
                       }
                       className={cn(
-                        "text-xs px-3 py-1.5 rounded-lg border transition-colors cursor-pointer",
+                        "text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer",
                         isPicked
-                          ? "bg-primary/15 border-primary/40 text-primary font-semibold"
+                          ? "bg-primary/15 text-primary font-semibold"
                           : isLight
-                            ? "bg-secondary border-transparent text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            ? "bg-secondary text-foreground hover:bg-accent"
+                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
                       )}
                     >
                       {opt.l}
@@ -321,12 +321,12 @@ export function DiscoverFiltersDialog({
                         setDraftVal("year", isPicked ? "" : strVal)
                       }
                       className={cn(
-                        "text-xs px-3 py-1.5 rounded-lg border transition-colors cursor-pointer",
+                        "text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer",
                         isPicked
-                          ? "bg-primary/15 border-primary/40 text-primary font-semibold"
+                          ? "bg-primary/15 text-primary font-semibold"
                           : isLight
-                            ? "bg-secondary border-transparent text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            ? "bg-secondary text-foreground hover:bg-accent"
+                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
                       )}
                     >
                       {yr || "Any"}
@@ -352,12 +352,12 @@ export function DiscoverFiltersDialog({
                         )
                       }
                       className={cn(
-                        "text-xs px-3 py-1.5 rounded-lg border transition-colors cursor-pointer",
+                        "text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer",
                         isPicked
-                          ? "bg-primary/15 border-primary/40 text-primary font-semibold"
+                          ? "bg-primary/15 text-primary font-semibold"
                           : isLight
-                            ? "bg-secondary border-transparent text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            ? "bg-secondary text-foreground hover:bg-accent"
+                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
                       )}
                     >
                       {opt.l}
@@ -379,12 +379,12 @@ export function DiscoverFiltersDialog({
                         setDraftVal("length", isPicked ? "" : opt.v)
                       }
                       className={cn(
-                        "text-xs px-3 py-1.5 rounded-lg border transition-colors cursor-pointer",
+                        "text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer",
                         isPicked
-                          ? "bg-primary/15 border-primary/40 text-primary font-semibold"
+                          ? "bg-primary/15 text-primary font-semibold"
                           : isLight
-                            ? "bg-secondary border-transparent text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] border-transparent text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            ? "bg-secondary text-foreground hover:bg-accent"
+                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
                       )}
                     >
                       {opt.l}
@@ -396,7 +396,7 @@ export function DiscoverFiltersDialog({
           </div>
 
           {/* Bottom Actions */}
-          <div className="mt-4 flex items-center gap-2 pt-3 border-t border-border">
+          <div className="mt-4 flex items-center gap-2 pt-3">
             <button
               type="button"
               data-testid="discover-filters-cancel"

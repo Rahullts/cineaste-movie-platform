@@ -76,7 +76,7 @@ export function GlobalMovieRail({
       <div className="flex items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            {Icon && <Icon className="w-5 h-5 text-[#00D664] shrink-0" />}
+            {Icon && <Icon className="w-5 h-5 text-[#F2F4F7] shrink-0" />}
             <h2 className="font-heading text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-foreground flex items-baseline gap-2">
               {index && (
                 <span className="font-mono text-xs sm:text-sm font-semibold text-muted-foreground/75 tracking-wider">
@@ -94,7 +94,7 @@ export function GlobalMovieRail({
         {viewAllHref && (
           <Link
             href={viewAllHref}
-            className="text-xs text-muted-foreground hover:text-[#00D664] font-medium transition inline-flex items-center gap-1 group shrink-0"
+            className="text-xs text-muted-foreground hover:text-[#F2F4F7] font-medium transition inline-flex items-center gap-1 group shrink-0"
           >
             <span>{viewAllText}</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -110,7 +110,7 @@ export function GlobalMovieRail({
               key={i}
               className="w-[140px] sm:w-[160px] md:w-[180px] shrink-0 space-y-2.5 animate-pulse"
             >
-              <div className="w-full aspect-[2/3] rounded-xl bg-white/5 border border-white/5" />
+              <div className="w-full aspect-[2/3] rounded-xl bg-white/5" />
               <div className="h-3 w-4/5 rounded bg-white/5" />
               <div className="h-2.5 w-1/2 rounded bg-white/5" />
             </div>

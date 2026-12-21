@@ -95,7 +95,7 @@ export function MovieRail({
         <button
           type="button"
           onClick={() => handleScroll(-1)}
-          className="hidden md:grid absolute -left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 place-items-center rounded-full bg-[#0A0B0F]/90 backdrop-blur border border-[#1E1F2A] opacity-0 group-hover/rail:opacity-100 transition shadow-xl hover:scale-105 text-[#F3F4F6] hover:border-[#00D878]/50"
+          className="hidden md:grid absolute -left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 place-items-center rounded-full bg-[#0E1013]/90 backdrop-blur opacity-0 group-hover/rail:opacity-100 transition shadow-xl hover:scale-105 text-[#F3F4F6]"
           aria-label="Scroll left"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -131,7 +131,7 @@ export function MovieRail({
         <button
           type="button"
           onClick={() => handleScroll(1)}
-          className="hidden md:grid absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 place-items-center rounded-full bg-[#0A0B0F]/90 backdrop-blur border border-[#1E1F2A] opacity-0 group-hover/rail:opacity-100 transition shadow-xl hover:scale-105 text-[#F3F4F6] hover:border-[#00D878]/50"
+          className="hidden md:grid absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 place-items-center rounded-full bg-[#0E1013]/90 backdrop-blur opacity-0 group-hover/rail:opacity-100 transition shadow-xl hover:scale-105 text-[#F3F4F6]"
           aria-label="Scroll right"
         >
           <ChevronRight className="w-5 h-5" />

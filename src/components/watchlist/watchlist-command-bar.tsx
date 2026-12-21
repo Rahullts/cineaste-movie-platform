@@ -106,7 +106,7 @@ export function WatchlistCommandBar({
   };
 
   return (
-    <div className="rounded-2xl bg-[#101118]/95 backdrop-blur-md p-2 sm:p-2.5 shadow-xl flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+    <div className="rounded-2xl bg-[#15181D]/95 backdrop-blur-md p-2 sm:p-2.5 shadow-xl flex flex-col xl:flex-row xl:items-center justify-between gap-3">
       {/* ================================================================= */}
       {/* LEFT SIDE: 5-Category Library Navigation                          */}
       {/* ================================================================= */}
@@ -169,7 +169,7 @@ export function WatchlistCommandBar({
             className="h-9 sm:h-10 rounded-xl bg-[#14151F] px-3 pr-7 text-xs sm:text-sm text-white focus:ring-1 focus:ring-[#00D878]/50 outline-none transition cursor-pointer appearance-none shadow-sm"
           >
             {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value} className="bg-[#101118]">
+              <option key={opt.value} value={opt.value} className="bg-[#15181D]">
                 {opt.label}
               </option>
             ))}

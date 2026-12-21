@@ -62,7 +62,7 @@ export function WatchlistStatusTabs({
   return (
     <nav
       aria-label="Archive View Category"
-      className="inline-flex p-1 rounded-2xl bg-[#101118]/90 border border-[#1E1F2A] backdrop-blur-sm overflow-x-auto no-scrollbar max-w-full shadow-sm"
+      className="inline-flex p-1 rounded-2xl bg-[#15181D]/90 backdrop-blur-sm overflow-x-auto no-scrollbar max-w-full shadow-sm"
     >
       <div className="flex items-center gap-1 min-w-full sm:min-w-0">
         {STATUS_TABS.map((tab) => {
@@ -97,7 +97,7 @@ export function WatchlistStatusTabs({
                 className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full transition-colors ${
                   isActive
                     ? "bg-black/20 text-black font-bold"
-                    : "bg-[#181820] text-[#9496A1] group-hover:text-white border border-[#1E1F2A]"
+                    : "bg-[#181820] text-[#9496A1] group-hover:text-white"
                 }`}
               >
                 {count}

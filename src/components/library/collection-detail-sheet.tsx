@@ -196,7 +196,7 @@ export function CollectionDetailSheet({
             <button
               type="button"
               onClick={() => setIsAddingFilm(!isAddingFilm)}
-              className="px-3.5 py-1.5 rounded-xl bg-[#00D878] text-black font-semibold text-xs inline-flex items-center gap-1.5 hover:bg-[#00B855] transition shadow-md shadow-[#00D878]/15 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-[#00D878] text-black font-semibold text-xs inline-flex items-center gap-1.5 hover:bg-[#FFFFFF] transition shadow-md shadow-[#00D878]/15 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>{isAddingFilm ? "Done Adding" : "Add Films"}</span>
@@ -292,7 +292,7 @@ export function CollectionDetailSheet({
                           className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                             alreadyIn
                               ? "bg-white/8 text-[#9496A1] cursor-default"
-                              : "bg-[#00D878] text-black hover:bg-[#00B855]"
+                              : "bg-[#00D878] text-black hover:bg-[#FFFFFF]"
                           }`}
                         >
                           {alreadyIn ? "Added" : "Add"}
@@ -324,7 +324,7 @@ export function CollectionDetailSheet({
               <button
                 type="button"
                 onClick={() => setIsAddingFilm(true)}
-                className="px-4 py-2 rounded-xl bg-[#00D878] text-black font-semibold text-xs hover:bg-[#00B855] transition inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#00D878] text-black font-semibold text-xs hover:bg-[#FFFFFF] transition inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add First Film</span>
@@ -401,7 +401,7 @@ export function CollectionDetailSheet({
                     </div>
 
                     {/* Metadata Footer */}
-                    <div className="p-2.5 bg-[#101118] space-y-0.5 flex-1 flex flex-col justify-between">
+                    <div className="p-2.5 bg-[#15181D] space-y-0.5 flex-1 flex flex-col justify-between">
                       <p
                         className="text-xs font-semibold text-white truncate cursor-pointer hover:text-[#00D878] transition"
                         onClick={() => onSelectMovieForDetail(movie)}

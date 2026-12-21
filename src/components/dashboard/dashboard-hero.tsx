@@ -183,7 +183,7 @@ export function DashboardHero({
   return (
     <section
       aria-label="Featured Cinema Showcase"
-      className="relative w-full overflow-hidden select-none bg-[#0A0B0F] group/hero"
+      className="relative w-full overflow-hidden select-none bg-[#0E1013] group/hero"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -203,11 +203,11 @@ export function DashboardHero({
 
           {/* Layered Vignettes for Image 1 Authentic Look */}
           {/* Left vignette for text readability */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0A0B0F] via-[#0A0B0F]/75 via-45% to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0E1013] via-[#0E1013]/75 via-45% to-transparent" />
           {/* Bottom vignette blending seamlessly into page content */}
-          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0A0B0F] via-[#0A0B0F]/70 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0E1013] via-[#0E1013]/70 to-transparent" />
           {/* Top subtle vignette */}
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0A0B0F]/50 via-[#0A0B0F]/15 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0E1013]/50 via-[#0E1013]/15 to-transparent" />
         </div>
 
         {/* Content Container (Left-aligned, matching Image 1 proportions) */}
@@ -265,7 +265,7 @@ export function DashboardHero({
               type="button"
               onClick={handlePlayClick}
               aria-label={`Play ${current.title}`}
-              className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md text-white font-bold text-xs sm:text-sm transition-all duration-200 active:scale-95 shadow-lg shadow-black/40 hover:border-white/40"
+              className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white font-bold text-xs sm:text-sm transition-all duration-200 active:scale-95 shadow-lg shadow-black/40"
             >
               <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white text-white" />
               <span>Play</span>
@@ -279,8 +279,8 @@ export function DashboardHero({
               title={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
               className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border backdrop-blur-md flex items-center justify-center transition-all duration-200 active:scale-95 shadow-lg shadow-black/40 ${
                 isInWatchlist
-                  ? "bg-[#00D878]/20 border-[#00D878]/60 text-[#00D878] hover:bg-[#00D878]/30"
-                  : "bg-white/10 hover:bg-white/20 border-white/20 text-white hover:border-white/40"
+                  ? "bg-[#00D878]/20 text-[#00D878] hover:bg-[#00D878]/30"
+                  : "bg-white/10 hover:bg-white/20 text-white"
               }`}
             >
               {isInWatchlist ? (
@@ -296,7 +296,7 @@ export function DashboardHero({
               onClick={() => onOpenDetail?.(currentMovie)}
               aria-label={`Details for ${current.title}`}
               title="Film Details"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition-all duration-200 active:scale-95 shadow-lg shadow-black/40 hover:border-white/40"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition-all duration-200 active:scale-95 shadow-lg shadow-black/40"
             >
               <Info className="w-4 h-4 stroke-[2.2]" />
             </button>

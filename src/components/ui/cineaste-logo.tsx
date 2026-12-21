@@ -38,7 +38,7 @@ export function CineasteLogo({
   const accentFill =
     variant === "monochrome"
       ? "currentColor"
-      : "var(--primary, #00D664)";
+      : "var(--primary, #F2F4F7)";
 
   const frameClass =
     variant === "emerald"
@@ -67,7 +67,7 @@ export function CineasteLogo({
           width="30"
           height="30"
           rx="9"
-          fill={themeMode === "light" ? "#F6F7FB" : "#101118"}
+          fill={themeMode === "light" ? "#F6F7FB" : "#15181D"}
         />
         {/* Outer Cinema Frame Gate */}
         <path

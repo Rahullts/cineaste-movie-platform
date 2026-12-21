@@ -972,7 +972,7 @@ function DiscoverContent() {
         {!showSearchView && !showFiltersView && !showCategoryView && (
           <div className="space-y-6">
             {sectionsError && (
-              <div className="rounded-xl bg-elevated border border-border px-4 py-3 flex items-center justify-between gap-3 text-xs text-foreground">
+              <div className="rounded-xl bg-elevated px-4 py-3 flex items-center justify-between gap-3 text-xs text-foreground">
                 <span>{sectionsError}</span>
                 <button
                   type="button"

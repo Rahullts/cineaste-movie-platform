@@ -68,23 +68,23 @@ export function MovieRatingModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#1E1F2A] bg-[#0E0F16] p-6 sm:p-7 shadow-2xl shadow-black"
+        className="relative w-full max-w-md overflow-hidden rounded-3xl bg-[#0E0F16] p-6 sm:p-7 shadow-2xl shadow-black"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#00D664]/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#F2F4F7]/10 rounded-full blur-3xl pointer-events-none" />
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute top-5 right-5 w-8 h-8 rounded-full border border-white/10 bg-white/5 grid place-items-center text-[#9496A1] hover:text-white transition cursor-pointer"
+          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 grid place-items-center text-[#9496A1] hover:text-white transition cursor-pointer"
         >
           <X className="w-4 h-4 stroke-[1.8]" />
         </button>
 
         {/* Header */}
         <div className="flex items-center gap-2.5 mb-4">
-          <span className="w-8 h-8 rounded-xl bg-[#00D664]/10 border border-[#00D664]/25 grid place-items-center text-[#00D664]">
+          <span className="w-8 h-8 rounded-xl bg-[#F2F4F7]/10 grid place-items-center text-[#F2F4F7]">
             <Eye className="w-4 h-4 stroke-[1.8]" />
           </span>
           <div>
@@ -99,8 +99,8 @@ export function MovieRatingModal({
         </div>
 
         {/* Movie Info Snippet */}
-        <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 mb-5">
-          <div className="w-12 h-[72px] rounded-lg overflow-hidden bg-black/50 shrink-0 relative border border-white/10">
+        <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-white/[0.04] mb-5">
+          <div className="w-12 h-[72px] rounded-lg overflow-hidden bg-black/50 shrink-0 relative">
             {posterUrl ? (
               <img
                 src={posterUrl}
@@ -124,7 +124,7 @@ export function MovieRatingModal({
             {releaseYear && releaseYear !== "--" && (
               <p className="text-xs tabular-nums text-[#9496A1] mt-0.5">{releaseYear}</p>
             )}
-            <p className="text-[11px] text-[#00D664] font-medium mt-0.5">
+            <p className="text-[11px] text-[#F2F4F7] font-medium mt-0.5">
               Personal Cineaste Vault Entry
             </p>
           </div>
@@ -158,7 +158,7 @@ export function MovieRatingModal({
           <button
             type="button"
             onClick={() => onSaveRating(movie, personalRating, review)}
-            className="w-full h-11 rounded-full bg-[#00D664] hover:bg-[#00BF59] text-black font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-lg shadow-[#00D664]/20 active:scale-[0.99] cursor-pointer"
+            className="w-full h-11 rounded-full bg-[#F2F4F7] hover:bg-[#00BF59] text-black font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-lg shadow-[#F2F4F7]/20 active:scale-[0.99] cursor-pointer"
           >
             <Check className="w-4 h-4 stroke-[2.2]" />
             <span>Save Rating ({personalRating.toFixed(1)}/10)</span>

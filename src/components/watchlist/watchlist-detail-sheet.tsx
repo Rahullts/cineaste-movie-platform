@@ -124,7 +124,7 @@ export function WatchlistDetailSheet({
 
       {/* Slide-Over Drawer Container */}
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-xl bg-[#101118] shadow-2xl flex flex-col overflow-y-auto no-scrollbar animate-slideLeft">
+        <div className="w-screen max-w-xl bg-[#15181D] shadow-2xl flex flex-col overflow-y-auto no-scrollbar animate-slideLeft">
           {/* Header Backdrop Banner */}
           <div className="relative h-64 sm:h-72 w-full bg-[#14151F] shrink-0 overflow-hidden">
             {backdropUrl ? (
@@ -142,8 +142,8 @@ export function WatchlistDetailSheet({
             )}
 
             {/* Gradient Scrims */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#101118] via-[#101118]/60 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#101118]/70 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#15181D] via-[#15181D]/60 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#15181D]/70 via-transparent to-transparent" />
 
             {/* Close Button */}
             <button
@@ -333,7 +333,7 @@ export function WatchlistDetailSheet({
                   {cast.map((actor: any) => {
                     const card = (
                       <div className="p-2.5 rounded-xl bg-[#161824] hover:bg-[#1E2130] flex items-center gap-2.5 transition">
-                        <div className="w-8 h-10 rounded-lg overflow-hidden bg-[#101118] relative shrink-0">
+                        <div className="w-8 h-10 rounded-lg overflow-hidden bg-[#15181D] relative shrink-0">
                           {actor.profile_path ? (
                             <Image
                               src={getTmdbImageUrl(actor.profile_path, "w185") || ""}
