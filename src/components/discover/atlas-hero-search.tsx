@@ -69,13 +69,28 @@ export function AtlasHeroSearch({
   onClearFilters,
 }: AtlasHeroSearchProps) {
   return (
-    <section aria-label="Discover Cinema" className="relative z-20 pt-1 space-y-3">
-      {/* Minimal Single-Line Compact Search + Filters Bar */}
-      <div className="relative z-30 w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div className="w-full sm:max-w-[520px] flex items-center gap-2">
+    <section
+      aria-label="Discover Cinema"
+      className="relative z-20 pt-2 pb-4 border-b border-border/60 space-y-3.5"
+    >
+      {/* Sleek Glass Discovery Command Bar */}
+      <div className="relative z-30 w-full flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <span className="section-accent-bar" aria-hidden="true" />
+          <div className="leading-tight">
+            <h1 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground">
+              Discover
+            </h1>
+            <p className="text-[11px] text-muted-foreground">
+              Curated index &amp; global waves
+            </p>
+          </div>
+        </div>
+
+        <div className="w-full md:max-w-[540px] flex items-center gap-2">
           <form
             onSubmit={onSearchSubmit}
-            className="flex-1 min-w-0 h-11 flex items-center gap-1.5 rounded-full bg-card dark:bg-elevated border border-black/[0.08] dark:border-border pl-3.5 sm:pl-4 pr-1.5 shadow-[0_10px_28px_-10px_rgba(5,8,15,0.38)] transition-all focus-within:ring-2 focus-within:ring-primary/45 focus-within:border-primary/40"
+            className="flex-1 min-w-0 h-11 flex items-center gap-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border/80 pl-3.5 sm:pl-4 pr-1.5 shadow-[0_12px_30px_-12px_rgba(5,8,15,0.45)] transition-all focus-within:ring-2 focus-within:ring-primary/45 focus-within:border-primary/60"
           >
             <CinematicSearchEmblem
               size={16}

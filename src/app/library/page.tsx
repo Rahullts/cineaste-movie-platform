@@ -50,8 +50,6 @@ import { CollectionDetailSheet } from "@/components/library/collection-detail-sh
 import { TimelineSection } from "@/components/activity/timeline-section";
 import { ImportSection } from "@/components/activity/import-section";
 import { useLibrary } from "@/lib/library-store";
-import { ProxiedImage } from "@/components/ui/proxied-image";
-import { getTmdbImageUrl } from "@/lib/image-util";
 import {
   INDIAN_LANGUAGE_SET,
   computeLibraryStats,
@@ -133,6 +131,55 @@ function formatShortDate(dateStr?: string | null): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function DirectLibraryImg({
+  path,
+  size,
+  alt,
+  loading = "eager",
+  className,
+  fallback,
+}: {
+  path?: string | null;
+  size: "w185" | "w342" | "w780" | "w1280";
+  alt: string;
+  loading?: "eager" | "lazy";
+  className?: string;
+  fallback?: React.ReactNode;
+}) {
+  const isAbs = Boolean(path && path.startsWith("http"));
+  const directSrc = path ? (isAbs ? path : `https://image.tmdb.org/t/p/${size}${path}`) : null;
+  const proxySrc =
+    path && !isAbs ? `/api/image?path=${encodeURIComponent(path)}&w=${size.replace(/^w/, "")}` : null;
+  const [src, setSrc] = React.useState<string | null>(directSrc);
+  const [triedProxy, setTriedProxy] = React.useState(false);
+
+  React.useEffect(() => {
+    setSrc(directSrc);
+    setTriedProxy(false);
+  }, [directSrc]);
+
+  if (!src) return <>{fallback ?? null}</>;
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      loading={loading}
+      decoding="async"
+      onError={() => {
+        if (!triedProxy && proxySrc) {
+          setTriedProxy(true);
+          setSrc(proxySrc);
+        } else {
+          setSrc(null);
+        }
+      }}
+      className={className}
+    />
+  );
 }
 
 function LibraryContent() {
@@ -990,12 +1037,99 @@ function LibraryContent() {
       kind === "watched"
         ? "Mark any film as Watched on its page or quick controls to build your screening history."
         : kind === "all" || kind === "overview"
-          ? "Save titles from Discover, or tap Quick Add to start building your personal cinema vault."
+          ? "Save titles from Discover, add films manually, or import your Letterboxd history to bring your private cinema to life."
           : "Queue films to screen next from Discover or Quick Add, and track every impression.";
 
+    if (kind === "overview") {
+      return (
+        <section
+          aria-label="Start Your Cinema Vault"
+          className="rounded-3xl bg-card/85 glass-rim border border-border/70 dark:border-white/[0.08] p-5 sm:p-8 space-y-6 shadow-[0_18px_46px_-22px_rgba(5,8,15,0.45)]"
+        >
+          <div className="max-w-xl space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Private Screening Vault</span>
+            </span>
+            <h3 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              Your Cinema Archive Starts Here
+            </h3>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{copy}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link
+              href="/discover"
+              className="group relative rounded-2xl bg-gradient-to-br from-elevated/80 to-card border border-border/60 dark:border-white/[0.06] hover:border-primary/45 p-5 space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_rgba(5,8,15,0.55),0_0_20px_-10px_rgba(0,220,104,0.3)]"
+            >
+              <span className="w-10 h-10 rounded-xl bg-primary/15 text-primary ring-1 ring-primary/25 grid place-items-center group-hover:scale-105 transition-transform">
+                <Compass className="w-5 h-5" />
+              </span>
+              <div className="space-y-1">
+                <h4 className="font-heading text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Explore Discover
+                </h4>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Browse trending, acclaimed, hidden gems, and regional cinema with one-tap Watchlist saves.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary pt-0.5">
+                <span>Browse index</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+              className="group relative text-left rounded-2xl bg-gradient-to-br from-elevated/80 to-card border border-border/60 dark:border-white/[0.06] hover:border-primary/45 p-5 space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_rgba(5,8,15,0.55),0_0_20px_-10px_rgba(0,220,104,0.3)] cursor-pointer"
+            >
+              <span className="w-10 h-10 rounded-xl bg-primary/15 text-primary ring-1 ring-primary/25 grid place-items-center group-hover:scale-105 transition-transform">
+                <Plus className="w-5 h-5" />
+              </span>
+              <div className="space-y-1">
+                <h4 className="font-heading text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Quick Add by Title
+                </h4>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Search any film title or paste a movie link to log ratings, dates, and watchlist notes instantly.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary pt-0.5">
+                <span>Add a film</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleTabChange("import")}
+              className="group relative text-left rounded-2xl bg-gradient-to-br from-elevated/80 to-card border border-border/60 dark:border-white/[0.06] hover:border-primary/45 p-5 space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_rgba(5,8,15,0.55),0_0_20px_-10px_rgba(0,220,104,0.3)] cursor-pointer"
+            >
+              <span className="w-10 h-10 rounded-xl bg-primary/15 text-primary ring-1 ring-primary/25 grid place-items-center group-hover:scale-105 transition-transform">
+                <Upload className="w-5 h-5" />
+              </span>
+              <div className="space-y-1">
+                <h4 className="font-heading text-sm sm:text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Import Letterboxd
+                </h4>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Bring over your watched diary, ratings, and queued films via CSV export in seconds.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary pt-0.5">
+                <span>Open importer</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </button>
+          </div>
+        </section>
+      );
+    }
+
     return (
-      <div className="py-12 px-4 text-center space-y-4">
-        <span className="w-12 h-12 rounded-full bg-primary/15 text-primary grid place-items-center mx-auto">
+      <div className="py-12 px-4 rounded-3xl bg-card/85 glass-rim border border-border/60 dark:border-white/[0.06] text-center space-y-4">
+        <span className="w-12 h-12 rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/25 grid place-items-center mx-auto">
           <Bookmark className="w-6 h-6 stroke-[1.75]" />
         </span>
         <div className="space-y-1.5 max-w-md mx-auto">
@@ -1028,75 +1162,105 @@ function LibraryContent() {
   return (
     <AppShell>
       <div className="relative space-y-4 sm:space-y-5 pb-6 pt-0">
-        {/* Editorial Masthead */}
-        <header className="relative z-10 flex flex-row items-center justify-between gap-4">
-          <div className="space-y-0.5 min-w-0">
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
-              My Cinema
-            </h1>
+        {/* Ambient Private Vault Banner */}
+        <header className="relative rounded-3xl bg-gradient-to-br from-card via-card to-elevated/80 dark:from-[#20293B] dark:via-[#1B2231] dark:to-[#161C28] border border-border/70 dark:border-white/[0.08] p-5 sm:p-7 overflow-hidden shadow-[0_18px_46px_-22px_rgba(5,8,15,0.45)] space-y-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-primary/15 dark:bg-primary/10 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 left-12 w-60 h-60 rounded-full bg-sky-500/10 dark:bg-sky-400/[0.06] blur-3xl"
+          />
+
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <span className="section-accent-bar mt-1" aria-hidden="true" />
+              <div className="space-y-1 min-w-0">
+                <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-foreground leading-tight">
+                  My Cinema
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Your private screening vault, watchlist &amp; film diary
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/discover"
+                className="min-h-[40px] h-10 px-4 rounded-full bg-elevated/90 hover:bg-accent border border-border/60 dark:border-white/[0.08] text-foreground text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap"
+              >
+                <Compass className="w-4 h-4 text-primary" />
+                <span>Explore Movies</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
+                className="min-h-[40px] h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer shadow-[0_8px_22px_-8px_rgba(0,220,104,0.55)] whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 stroke-[2.4]" />
+                <span>Quick Add</span>
+              </button>
+            </div>
           </div>
 
-          {/* Clean Quick Add Trigger (redundant masthead search removed) */}
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-            className="min-h-[40px] h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition cursor-pointer shadow-sm whitespace-nowrap shrink-0"
+          {/* Integrated Stats Strip */}
+          <section
+            aria-label="Library Statistics"
+            className="relative z-10 flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-3 pt-4 border-t border-border/60 dark:border-white/[0.08] text-xs sm:text-[13px] tabular-nums"
           >
-            <Plus className="w-4 h-4 stroke-[2.25]" />
-            <span>Quick Add</span>
-          </button>
-        </header>
-
-        {/* Subtle Ambient Glow positioned after header so space-y does not offset masthead */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none !mt-0 absolute -top-12 left-1/4 w-[min(80vw,640px)] h-44 rounded-full bg-primary/[0.05] blur-[100px]"
-        />
-
-        {/* Calm 3-Pillar Library Metrics (Reduced Cognitive Load) */}
-        <section
-          aria-label="Library Statistics"
-          className="flex flex-wrap items-center gap-x-8 gap-y-2.5 pt-0.5 pb-1 text-xs sm:text-[13px] tabular-nums"
-        >
-          <button
-            type="button"
-            onClick={() => handleTabChange("watched")}
-            className="text-left group cursor-pointer"
-          >
-            <span className="font-heading text-xl sm:text-2xl font-bold text-foreground group-hover:text-primary transition-colors">
-              {stats.watchedCount}
-            </span>{" "}
-            <span className="text-muted-foreground">Watched</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("watchlist")}
-            className="text-left group cursor-pointer"
-          >
-            <span className="font-heading text-xl sm:text-2xl font-bold text-foreground group-hover:text-primary transition-colors">
-              {stats.watchlistCount}
-            </span>{" "}
-            <span className="text-muted-foreground">In Watchlist</span>
-          </button>
-
-          {totalWatchDurationLabel && (
-            <div>
-              <span className="font-heading text-xl sm:text-2xl font-bold text-primary">
-                {totalWatchDurationLabel}
+            <button
+              type="button"
+              onClick={() => handleTabChange("watched")}
+              className="text-left group cursor-pointer"
+            >
+              <span className="font-heading text-xl sm:text-2xl font-bold text-foreground group-hover:text-primary transition-colors">
+                {stats.watchedCount}
               </span>{" "}
-              <span className="text-muted-foreground">Watch Time</span>
-            </div>
-          )}
+              <span className="text-muted-foreground">Watched</span>
+            </button>
 
-          {stats.averagePersonalRating !== null && (
-            <div className="ml-auto hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-card glass-rim text-xs">
-              <Star className="w-3.5 h-3.5 text-[#FFD60A] fill-[#FFD60A]" />
-              <span className="font-bold text-foreground">{stats.averagePersonalRating}/10</span>
-              <span className="text-muted-foreground">Avg</span>
-            </div>
-          )}
-        </section>
+            <button
+              type="button"
+              onClick={() => handleTabChange("watchlist")}
+              className="text-left group cursor-pointer"
+            >
+              <span className="font-heading text-xl sm:text-2xl font-bold text-foreground group-hover:text-primary transition-colors">
+                {stats.watchlistCount}
+              </span>{" "}
+              <span className="text-muted-foreground">In Watchlist</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleTabChange("favorites")}
+              className="text-left group cursor-pointer"
+            >
+              <span className="font-heading text-xl sm:text-2xl font-bold text-foreground group-hover:text-rose-400 transition-colors">
+                {favoriteMovies.length}
+              </span>{" "}
+              <span className="text-muted-foreground">Favorites</span>
+            </button>
+
+            {totalWatchDurationLabel && (
+              <div>
+                <span className="font-heading text-xl sm:text-2xl font-bold text-primary">
+                  {totalWatchDurationLabel}
+                </span>{" "}
+                <span className="text-muted-foreground">Watch Time</span>
+              </div>
+            )}
+
+            {stats.averagePersonalRating !== null && (
+              <div className="sm:ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-elevated/90 border border-border/60 dark:border-white/[0.08] text-xs shadow-sm">
+                <Star className="w-3.5 h-3.5 text-[#FFD60A] fill-[#FFD60A]" />
+                <span className="font-bold text-foreground">{stats.averagePersonalRating}/10</span>
+                <span className="text-muted-foreground">Avg Score</span>
+              </div>
+            )}
+          </section>
+        </header>
 
         {library.syncError && (
           <div
@@ -1108,13 +1272,13 @@ function LibraryContent() {
           </div>
         )}
 
-        {/* Frosted Glass Segmented Navigation Pill (beta.cno.to Aesthetic) */}
+        {/* Frosted Glass Workspace Tab Rail */}
         <div className="relative">
           <nav
             aria-label="Library Sections"
             className="overflow-x-auto no-scrollbar pr-8 lg:pr-0"
           >
-            <div className="inline-flex flex-nowrap items-center gap-1 p-1.5 rounded-full bg-card/85 glass-rim backdrop-blur-xl min-w-max">
+            <div className="inline-flex flex-nowrap items-center gap-1 p-1.5 rounded-2xl bg-card/90 border border-border/70 dark:border-white/[0.08] backdrop-blur-xl shadow-[0_10px_28px_-14px_rgba(5,8,15,0.45)] min-w-max">
             {LIBRARY_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
@@ -1127,10 +1291,10 @@ function LibraryContent() {
                   onClick={() => handleTabChange(tab.key)}
                   data-testid={`library-tab-${tab.key}`}
                   className={cn(
-                    "relative min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer",
+                    "relative min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer",
                     isActive
                       ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                      : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                      : "text-muted-foreground hover:text-foreground hover:bg-elevated/80"
                   )}
                 >
                   <Icon
@@ -1201,38 +1365,37 @@ function LibraryContent() {
                 {processedWatchlistMovies.length > 0 && (() => {
                   const pick = processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length];
                   const pickArt = pick.backdrop_path || pick.poster_path;
-                  const pickArtUrl = pickArt ? getTmdbImageUrl(pickArt, "w1280") : null;
                   const pickYear = formatYear(pick.release_date);
                   return (
                     <section
                       aria-label="Up Next Tonight"
-                      className="relative w-full min-h-[240px] sm:min-h-[290px] rounded-[26px] overflow-hidden bg-card glass-rim flex items-end shadow-[0_20px_54px_-16px_rgba(0,0,0,0.85)]"
+                      className="relative w-full min-h-[240px] sm:min-h-[290px] rounded-[26px] overflow-hidden bg-card glass-rim border border-border/70 dark:border-white/[0.08] flex items-end shadow-[0_20px_54px_-16px_rgba(5,8,15,0.65)] group"
                     >
-                      {pickArtUrl && (
-                        <ProxiedImage
-                          src={pickArtUrl}
+                      {pickArt && (
+                        <DirectLibraryImg
+                          path={pickArt}
+                          size="w1280"
                           alt=""
                           loading="eager"
-                          wrapperClassName="absolute inset-0 pointer-events-none"
-                          className="w-full h-full object-cover object-[center_22%] opacity-60 sm:opacity-70"
+                          className="absolute inset-0 pointer-events-none w-full h-full object-cover object-[center_22%] opacity-65 sm:opacity-75 transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                           fallback={
                             pick.backdrop_path && pick.poster_path ? (
-                              <ProxiedImage
-                                src={getTmdbImageUrl(pick.poster_path, "w780")}
+                              <DirectLibraryImg
+                                path={pick.poster_path}
+                                size="w780"
                                 alt=""
                                 loading="eager"
-                                wrapperClassName="absolute inset-0 pointer-events-none"
-                                className="w-full h-full object-cover object-[center_20%] opacity-45 blur-[1px]"
+                                className="absolute inset-0 pointer-events-none w-full h-full object-cover object-[center_20%] opacity-45 blur-[1px]"
                               />
                             ) : null
                           }
                         />
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#141923]/85 via-[#141923]/50 to-transparent" />
-                      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#141923]/85 via-[#141923]/30 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#141923]/90 via-[#141923]/55 to-transparent" />
+                      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#141923]/90 via-[#141923]/30 to-transparent" />
 
                       <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col gap-3 max-w-2xl">
-                        <span className="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+                        <span className="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md ring-1 ring-white/15 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
                           <Sparkles className="w-3 h-3" />
                           Up Next Tonight
                         </span>
@@ -1250,14 +1413,14 @@ function LibraryContent() {
                           <button
                             type="button"
                             onClick={() => handleOpenMovieDetail(pick)}
-                            className="h-10 px-5 rounded-full bg-white text-black hover:bg-white/90 text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                            className="h-10 px-5 rounded-full bg-primary text-primary-foreground hover:brightness-110 text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-[0_8px_22px_-8px_rgba(0,220,104,0.55)]"
                           >
                             <span>Open Film</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleToggleWatched(pick)}
-                            className="h-10 px-4 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-xl text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="h-10 px-4 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-xl ring-1 ring-white/15 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Eye className="w-4 h-4" />
                             <span>Mark Watched</span>
@@ -1348,7 +1511,6 @@ function LibraryContent() {
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                       {overviewRecentWatched.map((movie) => {
                         const mId = movie.tmdb_id || movie.id;
-                        const posterUrl = getTmdbImageUrl(movie.poster_path, "w185");
                         const watchedLabel = formatShortDate(
                           movie.watched_date || movie.watched_at
                         );
@@ -1360,14 +1522,15 @@ function LibraryContent() {
                             key={mId}
                             type="button"
                             onClick={() => handleOpenMovieDetail(movie)}
-                            className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-card cinema-surface-soft border-0 hover:bg-muted/50 transition text-left cursor-pointer group"
+                            className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-card/90 glass-rim border border-border/60 dark:border-white/[0.06] hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(5,8,15,0.5)] transition-all text-left cursor-pointer group"
                           >
-                            <div className="relative w-12 sm:w-14 aspect-[2/3] rounded-xl overflow-hidden bg-elevated shrink-0">
-                              <ProxiedImage
-                                src={posterUrl}
+                            <div className="relative w-12 sm:w-14 aspect-[2/3] rounded-xl overflow-hidden bg-elevated ring-1 ring-black/[0.05] dark:ring-white/[0.08] shrink-0">
+                              <DirectLibraryImg
+                                path={movie.poster_path}
+                                size="w185"
                                 alt={movie.title}
                                 loading="lazy"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 fallback={
                                   <div className="w-full h-full grid place-items-center text-muted-foreground">
                                     <Film className="w-4 h-4 opacity-40" />
@@ -1502,31 +1665,29 @@ function LibraryContent() {
                             key={col.id}
                             type="button"
                             onClick={() => setDetailCollection(col)}
-                            className="group rounded-[24px] bg-card cinema-surface-soft border-0 overflow-hidden text-left hover:bg-muted/40 transition cursor-pointer flex flex-col"
+                            className="group rounded-[24px] bg-card/90 glass-rim border border-border/60 dark:border-white/[0.06] hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_rgba(5,8,15,0.5)] overflow-hidden text-left transition-all cursor-pointer flex flex-col"
                           >
-                            <div className="relative h-36 w-full bg-[#13141E] overflow-hidden">
+                            <div className="relative h-36 w-full bg-elevated overflow-hidden">
                               {thumbs.length > 0 ? (
                                 <div className="grid grid-cols-4 h-full w-full gap-0.5">
                                   {[0, 1, 2, 3].map((slot) => {
                                     const film = thumbs[slot];
-                                    const url = film
-                                      ? getTmdbImageUrl(film.poster_path, "w342")
-                                      : null;
                                     return (
                                       <div
                                         key={slot}
-                                        className="relative h-full bg-[#181A27] overflow-hidden"
+                                        className="relative h-full bg-muted overflow-hidden"
                                       >
-                                        {url ? (
-                                          <ProxiedImage
-                                            src={url}
+                                        {film?.poster_path ? (
+                                          <DirectLibraryImg
+                                            path={film.poster_path}
+                                            size="w342"
                                             alt={film.title}
                                             loading="lazy"
                                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                            fallback={<div className="w-full h-full bg-[#181A27]" />}
+                                            fallback={<div className="w-full h-full bg-muted" />}
                                           />
                                         ) : (
-                                          <div className="w-full h-full bg-gradient-to-b from-white/[0.03] to-transparent" />
+                                          <div className="w-full h-full bg-gradient-to-b from-black/[0.03] dark:from-white/[0.04] to-transparent" />
                                         )}
                                       </div>
                                     );
