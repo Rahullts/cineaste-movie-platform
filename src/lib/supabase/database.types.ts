@@ -189,6 +189,7 @@ export interface Database {
           watched_date: string | null;
           added_at: string;
           updated_at: string;
+          import_batch_id?: string | null;
         };
         Insert: {
           id?: string;
@@ -202,6 +203,7 @@ export interface Database {
           watched_date?: string | null;
           added_at?: string;
           updated_at?: string;
+          import_batch_id?: string | null;
         };
         Update: {
           id?: string;
@@ -215,6 +217,7 @@ export interface Database {
           watched_date?: string | null;
           added_at?: string;
           updated_at?: string;
+          import_batch_id?: string | null;
         };
         Relationships: [];
       };
@@ -509,6 +512,66 @@ export interface Database {
         };
         Relationships: [];
       };
+      import_batches: {
+        Row: {
+          id: string;
+          user_id: string;
+          filename: string | null;
+          imported_at: string;
+          added_tmdb_ids: number[];
+          updated_tmdb_ids: number[];
+          updated_snapshots: Json;
+          skipped_tmdb_ids: number[];
+          collection_ids: string[];
+          activity_ids: string[];
+          total_parsed: number;
+          unmatched_count: number;
+          status: "completed" | "partial" | "undone" | "failed";
+          removed_count: number;
+          undone_at: string | null;
+          error_message: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          filename?: string | null;
+          imported_at?: string;
+          added_tmdb_ids?: number[];
+          updated_tmdb_ids?: number[];
+          updated_snapshots?: Json;
+          skipped_tmdb_ids?: number[];
+          collection_ids?: string[];
+          activity_ids?: string[];
+          total_parsed?: number;
+          unmatched_count?: number;
+          status?: "completed" | "partial" | "undone" | "failed";
+          removed_count?: number;
+          undone_at?: string | null;
+          error_message?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          filename?: string | null;
+          imported_at?: string;
+          added_tmdb_ids?: number[];
+          updated_tmdb_ids?: number[];
+          updated_snapshots?: Json;
+          skipped_tmdb_ids?: number[];
+          collection_ids?: string[];
+          activity_ids?: string[];
+          total_parsed?: number;
+          unmatched_count?: number;
+          status?: "completed" | "partial" | "undone" | "failed";
+          removed_count?: number;
+          undone_at?: string | null;
+          error_message?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -531,6 +594,15 @@ export interface Database {
           p_genres?: Json | null;
         };
         Returns: string;
+      };
+      undo_import_batch: {
+        Args: {
+          p_batch_id: string;
+          p_tmdb_ids?: number[] | null;
+          p_remove_collections?: boolean;
+          p_remove_activities?: boolean;
+        };
+        Returns: Json;
       };
     };
     Enums: Record<string, never>;

@@ -16,6 +16,12 @@ import {
   removeMovieFromUserCollectionResult,
   deleteUserCollectionResult,
   recordMovieActivityResult,
+  fetchUserImportBatchesResult,
+  upsertImportBatchResult,
+  deleteUserMoviesBatchResult,
+  deleteMatchingImportActivitiesResult,
+  deleteImportCollectionsResult,
+  undoImportBatchRpcResult,
   isSupabaseAuthFailure,
   type RepoResult,
 } from "@/lib/supabase/library-repository";
@@ -23,13 +29,28 @@ import { migrateLocalDataToSupabase } from "@/lib/supabase/migration-service";
 import {
   loadScopedLocalLibrary,
   loadScopedReminders,
+  loadScopedImportBatches,
+  saveScopedImportBatches,
   saveScopedLocalEntity,
   saveScopedReminder,
   dedupeMovies,
   getWatchlistStorageKey,
   getCollectionsStorageKey,
   getActivitiesStorageKey,
+  getImportBatchesStorageKey,
 } from "@/lib/library-storage";
+import {
+  captureMovieSnapshot,
+  createBatchId,
+  isImportActivity,
+  isImportCreatedCollection,
+  mergeTrackedBatches,
+  parseIsoMs,
+  type ImportBatchRecord,
+  type ImportMovieSnapshot,
+  type UndoBatchOptions,
+  type UndoBatchResult,
+} from "@/lib/import-batches";
 import { AlertCircle, RefreshCw, X } from "lucide-react";
 
 export interface LibraryMutationResult {
@@ -38,10 +59,20 @@ export interface LibraryMutationResult {
   isAuthError?: boolean;
 }
 
+export interface BatchImportMetadata {
+  id: string;
+  filename: string | null;
+  collectionIds?: string[];
+  collectionTitles?: string[];
+  totalParsed?: number;
+  unmatchedCount?: number;
+}
+
 export interface LibraryState {
   movies: Movie[];
   collections: Collection[];
   activities: TimelineActivity[];
+  importBatches: ImportBatchRecord[];
   isLoaded: boolean;
   syncError: string | null;
   clearSyncError: () => void;
@@ -99,8 +130,13 @@ export interface LibraryState {
   trackMovieViewed: (movie: Movie) => Promise<void>;
   batchImportMovies: (
     importedMovies: Movie[],
-    importedActivities?: TimelineActivity[]
+    importedActivities?: TimelineActivity[],
+    batchMeta?: BatchImportMetadata
   ) => { added: number; updated: number; skipped: number };
+  undoImportBatch: (
+    batch: ImportBatchRecord,
+    options: UndoBatchOptions
+  ) => Promise<UndoBatchResult>;
   enrichMoviesMetadata: (patches: Record<number, Partial<Movie>>) => void;
 }
 
@@ -113,6 +149,7 @@ interface SyncBroadcastPayload {
   movies?: Movie[];
   collections?: Collection[];
   activities?: TimelineActivity[];
+  importBatches?: ImportBatchRecord[];
 }
 
 const LibraryContext = React.createContext<LibraryState | null>(null);
@@ -150,6 +187,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [movies, setMovies] = React.useState<Movie[]>([]);
   const [collections, setCollections] = React.useState<Collection[]>([]);
   const [activities, setActivities] = React.useState<TimelineActivity[]>([]);
+  const [importBatches, setImportBatches] = React.useState<ImportBatchRecord[]>([]);
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [syncError, setSyncError] = React.useState<string | null>(null);
 
@@ -157,6 +195,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const moviesRef = React.useRef<Movie[]>([]);
   const collectionsRef = React.useRef<Collection[]>([]);
   const activitiesRef = React.useRef<TimelineActivity[]>([]);
+  const importBatchesRef = React.useRef<ImportBatchRecord[]>([]);
+  const inFlightUndoRef = React.useRef<Set<string>>(new Set());
   const activeUserIdRef = React.useRef<string | null | undefined>(activeUserId);
 
   // Concurrency, ordering, and cross-tab sync coordination refs
@@ -188,6 +228,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         movies?: Movie[];
         collections?: Collection[];
         activities?: TimelineActivity[];
+        importBatches?: ImportBatchRecord[];
       }
     ) => {
       try {
@@ -243,6 +284,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       saveScopedLocalEntity(uid, "activities", next);
       if (broadcast) {
         broadcastUpdate(uid, { activities: next });
+      }
+    },
+    [broadcastUpdate]
+  );
+
+  const commitImportBatches = React.useCallback(
+    (uid: string | null, next: ImportBatchRecord[], broadcast = true) => {
+      importBatchesRef.current = next;
+      setImportBatches(next);
+      saveScopedImportBatches(uid, next);
+      if (broadcast) {
+        broadcastUpdate(uid, { importBatches: next });
       }
     },
     [broadcastUpdate]
@@ -386,11 +439,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const [moviesRes, collectionsRes, activitiesRes] = await Promise.all([
-          fetchUserLibraryResult(supabase, uid),
-          fetchUserCollectionsResult(supabase, uid),
-          fetchUserActivitiesResult(supabase, uid),
-        ]);
+        const [moviesRes, collectionsRes, activitiesRes, batchesRes] =
+          await Promise.all([
+            fetchUserLibraryResult(supabase, uid),
+            fetchUserCollectionsResult(supabase, uid),
+            fetchUserActivitiesResult(supabase, uid),
+            fetchUserImportBatchesResult(supabase, uid),
+          ]);
 
         // Discard stale network load if user switched or mutated during await
         if (
@@ -457,11 +512,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         commitMovies(uid, mergedCloudMovies, true);
         commitCollections(uid, collectionsRes.data, true);
         commitActivities(uid, activitiesRes.data, true);
+        if (!batchesRes.error && !batchesRes.unsupported) {
+          const mergedBatches = mergeTrackedBatches(
+            importBatchesRef.current,
+            batchesRes.data
+          );
+          commitImportBatches(uid, mergedBatches, true);
+        }
       } catch (err) {
         console.warn("Cloud library load error:", err);
       }
     },
-    [commitMovies, commitCollections, commitActivities]
+    [commitMovies, commitCollections, commitActivities, commitImportBatches]
   );
 
   const refreshLibrary = React.useCallback(async () => {
@@ -469,12 +531,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     if (!uid) {
       if (uid === null) {
         const scoped = loadScopedLocalLibrary(null);
+        const scopedBatches = loadScopedImportBatches<ImportBatchRecord>(null);
         moviesRef.current = scoped.movies;
         collectionsRef.current = scoped.collections;
         activitiesRef.current = scoped.activities;
+        importBatchesRef.current = scopedBatches;
         setMovies(scoped.movies);
         setCollections(scoped.collections);
         setActivities(scoped.activities);
+        setImportBatches(scopedBatches);
       }
       return;
     }
@@ -516,6 +581,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             activitiesRef.current = msg.activities;
             setActivities(msg.activities);
           }
+          if (Array.isArray(msg.importBatches)) {
+            importBatchesRef.current = msg.importBatches;
+            setImportBatches(msg.importBatches);
+          }
         };
       } catch {
         broadcastRef.current = null;
@@ -529,17 +598,21 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         getWatchlistStorageKey(currentUid),
         getCollectionsStorageKey(currentUid),
         getActivitiesStorageKey(currentUid),
+        getImportBatchesStorageKey(currentUid),
       ];
       if (!expectedKeys.includes(e.key)) return;
       if (activeMutationCountRef.current > 0) return;
 
       const scoped = loadScopedLocalLibrary(currentUid);
+      const scopedBatches = loadScopedImportBatches<ImportBatchRecord>(currentUid);
       moviesRef.current = scoped.movies;
       collectionsRef.current = scoped.collections;
       activitiesRef.current = scoped.activities;
+      importBatchesRef.current = scopedBatches;
       setMovies(scoped.movies);
       setCollections(scoped.collections);
       setActivities(scoped.activities);
+      setImportBatches(scopedBatches);
     };
 
     const handleVisibilityOrFocus = () => {
@@ -586,12 +659,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
     // Clear previous account's in-memory state immediately and hydrate strictly scoped cache
     const scoped = loadScopedLocalLibrary(activeUserId);
+    const scopedBatches = loadScopedImportBatches<ImportBatchRecord>(activeUserId);
     moviesRef.current = scoped.movies;
     collectionsRef.current = scoped.collections;
     activitiesRef.current = scoped.activities;
+    importBatchesRef.current = scopedBatches;
     setMovies(scoped.movies);
     setCollections(scoped.collections);
     setActivities(scoped.activities);
+    setImportBatches(scopedBatches);
     setIsLoaded(true);
 
     if (activeUserId && isSupabaseConfigured) {
@@ -1855,13 +1931,23 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const batchImportMovies = React.useCallback(
     (
       importedMovies: Movie[],
-      importedActivities?: TimelineActivity[]
+      importedActivities?: TimelineActivity[],
+      batchMeta?: BatchImportMetadata
     ): { added: number; updated: number; skipped: number } => {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
+      const batchId = batchMeta?.id || createBatchId();
+      const batchFilename = batchMeta?.filename ?? null;
+      const importedAtIso = new Date().toISOString();
+
       let added = 0;
       let updated = 0;
       let skipped = 0;
+
+      const addedTmdbIds: number[] = [];
+      const updatedTmdbIds: number[] = [];
+      const updatedSnapshots: ImportMovieSnapshot[] = [];
+      const skippedTmdbIds: number[] = [];
 
       const map = new Map<number, Movie>();
       for (const m of moviesRef.current) {
@@ -1877,9 +1963,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         }
         const existing = map.get(id);
         if (!existing) {
-          const merged = { ...incoming, id, tmdb_id: id };
+          const merged: Movie = {
+            ...incoming,
+            id,
+            tmdb_id: id,
+            created_date: incoming.created_date || importedAtIso,
+          };
           map.set(id, merged);
           toSync.push(merged);
+          addedTmdbIds.push(id);
           added++;
         } else {
           const nextRating = incoming.rating ?? existing.rating;
@@ -1892,6 +1984,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             nextStatus !== existing.status ||
             (incoming.review && !existing.review);
           if (changed) {
+            updatedSnapshots.push(captureMovieSnapshot(existing));
             const merged: Movie = {
               ...existing,
               status: nextStatus,
@@ -1899,12 +1992,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
               review: existing.review || incoming.review,
               watched_date: incoming.watched_date || existing.watched_date,
               watched_at: incoming.watched_at || existing.watched_at,
-              updated_date: new Date().toISOString(),
+              updated_date: importedAtIso,
             };
             map.set(id, merged);
             toSync.push(merged);
+            updatedTmdbIds.push(id);
             updated++;
           } else {
+            skippedTmdbIds.push(id);
             skipped++;
           }
         }
@@ -1912,15 +2007,54 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       commitMovies(uid, Array.from(map.values()), true);
 
-      if (importedActivities && importedActivities.length > 0) {
+      const taggedActivities: TimelineActivity[] = (importedActivities || []).map(
+        (act) => ({
+          ...act,
+          metadata: {
+            ...(act.metadata || {}),
+            import_batch_id: batchId,
+            ...(batchFilename ? { import_source_filename: batchFilename } : {}),
+          },
+        })
+      );
+
+      if (taggedActivities.length > 0) {
         commitActivities(
           uid,
-          [...importedActivities, ...activitiesRef.current].slice(0, 150),
+          [...taggedActivities, ...activitiesRef.current].slice(0, 200),
           true
         );
       }
 
-      if (uid && isSupabaseConfigured && toSync.length > 0) {
+      const batchRecord: ImportBatchRecord = {
+        id: batchId,
+        user_id: uid,
+        filename: batchFilename,
+        imported_at: importedAtIso,
+        added_tmdb_ids: addedTmdbIds,
+        updated_tmdb_ids: updatedTmdbIds,
+        updated_snapshots: updatedSnapshots,
+        skipped_tmdb_ids: skippedTmdbIds,
+        collection_ids: batchMeta?.collectionIds || [],
+        collection_titles: batchMeta?.collectionTitles || [],
+        activity_ids: taggedActivities.map((a) => a.id),
+        total_parsed: batchMeta?.totalParsed ?? importedMovies.length,
+        unmatched_count: batchMeta?.unmatchedCount ?? 0,
+        status: "completed",
+        source: "tracked",
+        confidence: "exact",
+      };
+
+      const shouldPersistBatch =
+        addedTmdbIds.length > 0 ||
+        updatedTmdbIds.length > 0 ||
+        (batchMeta?.collectionIds?.length || 0) > 0;
+
+      if (shouldPersistBatch) {
+        commitImportBatches(uid, [batchRecord, ...importBatchesRef.current], true);
+      }
+
+      if (uid && isSupabaseConfigured && (toSync.length > 0 || shouldPersistBatch)) {
         void (async () => {
           const sessionCheck = await verifyCloudSession(uid);
           if (!sessionCheck.ok) {
@@ -1948,25 +2082,46 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             }
           }
 
-          if (importedActivities) {
-            for (const act of importedActivities.slice(0, 25)) {
-              if (
-                epoch !== mutationEpochRef.current ||
-                activeUserIdRef.current !== uid
-              ) {
-                return;
-              }
-              await recordMovieActivityResult(sessionCheck.supabase, uid, {
-                type: act.type,
-                tmdb_id: act.tmdb_id,
-                title: act.title,
-                poster_path: act.poster_path,
-                rating: act.rating,
-                review: act.review,
-                metadata: act.metadata,
-                occurred_at: act.occurred_at,
-              });
+          // Persist provenance metadata for all imported activities (not capped at 25)
+          for (const act of taggedActivities.slice(0, 150)) {
+            if (
+              epoch !== mutationEpochRef.current ||
+              activeUserIdRef.current !== uid
+            ) {
+              return;
             }
+            await recordMovieActivityResult(sessionCheck.supabase, uid, {
+              type: act.type,
+              tmdb_id: act.tmdb_id,
+              title: act.title,
+              poster_path: act.poster_path,
+              rating: act.rating,
+              review: act.review,
+              metadata: act.metadata,
+              occurred_at: act.occurred_at,
+            });
+          }
+
+          if (shouldPersistBatch) {
+            const finalizedBatch: ImportBatchRecord = {
+              ...batchRecord,
+              imported_end_at: new Date().toISOString(),
+              status:
+                failedCount === 0
+                  ? "completed"
+                  : failedCount >= toSync.length
+                    ? "failed"
+                    : "partial",
+              error_message:
+                failedCount > 0
+                  ? `${failedCount} imported film${failedCount === 1 ? "" : "s"} failed to sync.`
+                  : undefined,
+            };
+            const updatedBatches = importBatchesRef.current.map((b) =>
+              b.id === batchId ? finalizedBatch : b
+            );
+            commitImportBatches(uid, updatedBatches, true);
+            await upsertImportBatchResult(sessionCheck.supabase, uid, finalizedBatch);
           }
 
           if (failedCount > 0) {
@@ -1979,7 +2134,389 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       return { added, updated, skipped };
     },
-    [commitMovies, commitActivities, verifyCloudSession]
+    [commitMovies, commitActivities, commitImportBatches, verifyCloudSession]
+  );
+
+  const undoImportBatch = React.useCallback(
+    async (
+      batch: ImportBatchRecord,
+      options: UndoBatchOptions
+    ): Promise<UndoBatchResult> => {
+      const uid = activeUserIdRef.current ?? null;
+      const epoch = mutationEpochRef.current;
+
+      if (inFlightUndoRef.current.has(batch.id)) {
+        return {
+          ok: false,
+          removedMovies: 0,
+          removedActivities: 0,
+          removedCollections: 0,
+          revertedMovies: 0,
+          skippedMovies: 0,
+          failedMovies: 0,
+          error: "Removal is already in progress for this batch.",
+        };
+      }
+
+      // Strictly intersect requested IDs with the batch's own added_tmdb_ids so unrelated movies can never be deleted
+      const allowedSet = new Set(batch.added_tmdb_ids);
+      const targetIds = Array.from(
+        new Set(options.selectedTmdbIds.filter((id) => allowedSet.has(id)))
+      );
+
+      if (
+        targetIds.length === 0 &&
+        !(options.removeCollections && batch.collection_ids.length > 0) &&
+        !(options.revertUpdatedMovies && (batch.updated_snapshots?.length || 0) > 0)
+      ) {
+        return {
+          ok: false,
+          removedMovies: 0,
+          removedActivities: 0,
+          removedCollections: 0,
+          revertedMovies: 0,
+          skippedMovies: 0,
+          failedMovies: 0,
+          error: "No imported entries were selected for removal.",
+        };
+      }
+
+      inFlightUndoRef.current.add(batch.id);
+      activeMutationCountRef.current += 1;
+      let decremented = false;
+
+      try {
+        // Resolve any temp col-* IDs created in the same session to real Supabase UUIDs
+        const resolvedBatchCollectionIds = Array.from(
+          new Set((batch.collection_ids || []).map((id) => resolveCollectionId(id)))
+        );
+
+        let removedMovieIds: number[] = [];
+        let failedMovieIds: number[] = [];
+        let removedActivities = 0;
+        let removedCollectionIds: string[] = [];
+        let revertedMovies = 0;
+        let lastError: string | undefined;
+        let isAuthError = false;
+        let alreadyUndone = false;
+
+        if (uid && isSupabaseConfigured) {
+          const sessionCheck = await verifyCloudSession(uid);
+          if (!sessionCheck.ok) {
+            return {
+              ok: false,
+              removedMovies: 0,
+              removedActivities: 0,
+              removedCollections: 0,
+              revertedMovies: 0,
+              skippedMovies: 0,
+              failedMovies: targetIds.length,
+              error: formatSyncErrorMessage(sessionCheck, "remove imported films"),
+              isAuthError: sessionCheck.isAuthError,
+            };
+          }
+
+          if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
+            return {
+              ok: false,
+              removedMovies: 0,
+              removedActivities: 0,
+              removedCollections: 0,
+              revertedMovies: 0,
+              skippedMovies: 0,
+              failedMovies: targetIds.length,
+              error: "Account state changed during removal.",
+            };
+          }
+
+          let usedRpc = false;
+          if (batch.source === "tracked") {
+            const rpcRes = await undoImportBatchRpcResult(sessionCheck.supabase, {
+              batchId: batch.id,
+              tmdbIds: targetIds,
+              removeCollections: options.removeCollections,
+              removeActivities: options.removeActivities,
+            });
+            if (rpcRes.ok && rpcRes.data && !rpcRes.data.unsupported) {
+              usedRpc = true;
+              alreadyUndone = Boolean(rpcRes.data.alreadyUndone);
+              removedActivities = rpcRes.data.removedActivities;
+              if (options.removeCollections && rpcRes.data.removedCollections > 0) {
+                removedCollectionIds = resolvedBatchCollectionIds;
+              }
+              if (rpcRes.data.removedMovies > 0 || alreadyUndone) {
+                removedMovieIds = targetIds.slice(0, rpcRes.data.removedMovies);
+              }
+              if (options.revertUpdatedMovies && batch.updated_snapshots) {
+                revertedMovies = batch.updated_snapshots.length;
+              }
+            } else if (!rpcRes.ok) {
+              lastError = rpcRes.error;
+              isAuthError = Boolean(rpcRes.isAuthError);
+              return {
+                ok: false,
+                removedMovies: 0,
+                removedActivities: 0,
+                removedCollections: 0,
+                revertedMovies: 0,
+                skippedMovies: 0,
+                failedMovies: targetIds.length,
+                error: lastError,
+                isAuthError,
+              };
+            }
+          }
+
+          if (!usedRpc) {
+            // Safe RLS-scoped batched deletion fallback (works before migration 08 is deployed)
+            if (targetIds.length > 0) {
+              const delRes = await deleteUserMoviesBatchResult(
+                sessionCheck.supabase,
+                uid,
+                targetIds
+              );
+              removedMovieIds = delRes.deletedIds;
+              failedMovieIds = delRes.failedIds;
+              if (delRes.error) {
+                lastError = delRes.error;
+                isAuthError = Boolean(delRes.isAuthError);
+              }
+            }
+
+            if (options.removeActivities && removedMovieIds.length > 0) {
+              const actRes = await deleteMatchingImportActivitiesResult(
+                sessionCheck.supabase,
+                uid,
+                {
+                  batch,
+                  tmdbIds: removedMovieIds,
+                }
+              );
+              removedActivities = actRes.removedCount;
+              if (actRes.error && !lastError) lastError = actRes.error;
+            }
+
+            if (options.removeCollections && resolvedBatchCollectionIds.length > 0) {
+              const colRes = await deleteImportCollectionsResult(
+                sessionCheck.supabase,
+                uid,
+                collectionsRef.current,
+                resolvedBatchCollectionIds,
+                batch.source === "tracked"
+              );
+              removedCollectionIds = colRes.removedIds;
+              if (colRes.error && !lastError) lastError = colRes.error;
+            }
+
+            if (options.revertUpdatedMovies && batch.updated_snapshots?.length) {
+              for (const snap of batch.updated_snapshots) {
+                const current = moviesRef.current.find(
+                  (m) => getMovieId(m) === snap.tmdb_id
+                );
+                if (!current) continue;
+                const reverted: Movie = {
+                  ...current,
+                  status: snap.status ?? current.status,
+                  rating: snap.rating ?? undefined,
+                  review: snap.review ?? undefined,
+                  watched_date: snap.watched_date ?? undefined,
+                  is_favorite: snap.is_favorite ?? current.is_favorite,
+                  updated_date: new Date().toISOString(),
+                };
+                const revRes = await upsertUserMovieResult(
+                  sessionCheck.supabase,
+                  uid,
+                  reverted
+                );
+                if (revRes.ok) revertedMovies++;
+              }
+            }
+          }
+        } else {
+          // Guest/local-only vault mode
+          const currentIds = new Set(moviesRef.current.map(getMovieId));
+          removedMovieIds = targetIds.filter((id) => currentIds.has(id));
+
+          if (options.removeActivities) {
+            const winStart = parseIsoMs(batch.imported_at) - 2 * 60 * 1000;
+            const winEnd =
+              parseIsoMs(batch.imported_end_at || batch.imported_at) + 15 * 60 * 1000;
+            const removedSet = new Set(removedMovieIds);
+            removedActivities = activitiesRef.current.filter((act) => {
+              if (!act.tmdb_id || !removedSet.has(act.tmdb_id)) return false;
+              if (act.metadata?.import_batch_id === batch.id) return true;
+              if (batch.source === "tracked") return false;
+              if (isImportActivity(act)) {
+                const ms = parseIsoMs(act.occurred_at);
+                return (
+                  batch.activity_ids.includes(act.id) ||
+                  (ms >= winStart && ms <= winEnd) ||
+                  act.id.startsWith("act-imp-")
+                );
+              }
+              return false;
+            }).length;
+          }
+
+          if (options.removeCollections) {
+            removedCollectionIds = collectionsRef.current
+              .filter(
+                (c) =>
+                  resolvedBatchCollectionIds.includes(c.id) &&
+                  (batch.source === "tracked" || isImportCreatedCollection(c))
+              )
+              .map((c) => c.id);
+          }
+
+          if (options.revertUpdatedMovies && batch.updated_snapshots?.length) {
+            revertedMovies = batch.updated_snapshots.length;
+          }
+        }
+
+        const removedMovieSet = new Set(removedMovieIds);
+        const removedColSet = new Set(removedCollectionIds);
+
+        // Update local state strictly for confirmed deletions
+        if (removedMovieSet.size > 0 || (options.revertUpdatedMovies && batch.updated_snapshots?.length)) {
+          const snapById = new Map(
+            (batch.updated_snapshots || []).map((s) => [s.tmdb_id, s])
+          );
+          const nextMovies = moviesRef.current
+            .filter((m) => !removedMovieSet.has(getMovieId(m)))
+            .map((m) => {
+              if (!options.revertUpdatedMovies) return m;
+              const snap = snapById.get(getMovieId(m));
+              if (!snap) return m;
+              return {
+                ...m,
+                status: snap.status ?? m.status,
+                rating: snap.rating ?? undefined,
+                review: snap.review ?? undefined,
+                watched_date: snap.watched_date ?? undefined,
+                is_favorite: snap.is_favorite ?? m.is_favorite,
+              };
+            });
+          commitMovies(uid, nextMovies, true);
+          for (const id of removedMovieSet) {
+            saveScopedReminder(uid, id, null);
+          }
+        }
+
+        if (options.removeActivities && removedMovieSet.size > 0) {
+          const winStart = parseIsoMs(batch.imported_at) - 2 * 60 * 1000;
+          const winEnd =
+            parseIsoMs(batch.imported_end_at || batch.imported_at) + 15 * 60 * 1000;
+          const nextActs = activitiesRef.current.filter((act) => {
+            if (!act.tmdb_id || !removedMovieSet.has(act.tmdb_id)) return true;
+            if (act.metadata?.import_batch_id === batch.id) return false;
+            if (batch.source === "tracked") return true;
+            if (isImportActivity(act)) {
+              const ms = parseIsoMs(act.occurred_at);
+              if (
+                batch.activity_ids.includes(act.id) ||
+                act.id.startsWith("act-imp-") ||
+                (ms >= winStart && ms <= winEnd)
+              ) {
+                return false;
+              }
+            }
+            return true;
+          });
+          commitActivities(uid, nextActs, true);
+        }
+
+        if (removedColSet.size > 0) {
+          const nextCols = collectionsRef.current.filter(
+            (c) => !removedColSet.has(c.id)
+          );
+          commitCollections(uid, nextCols, true);
+        }
+
+        const remainingInBatch = moviesRef.current.filter((m) =>
+          allowedSet.has(getMovieId(m))
+        ).length;
+        const nextStatus =
+          failedMovieIds.length > 0 && removedMovieIds.length === 0
+            ? "failed"
+            : remainingInBatch === 0
+              ? "undone"
+              : "partial";
+
+        if (removedMovieIds.length > 0 || removedColSet.size > 0 || alreadyUndone) {
+          const updatedRecord: ImportBatchRecord = {
+            ...batch,
+            status: nextStatus,
+            removed_count: (batch.removed_count || 0) + removedMovieIds.length,
+            undone_at: new Date().toISOString(),
+            error_message: lastError,
+          };
+
+          const exists = importBatchesRef.current.some((b) => b.id === batch.id);
+          const nextBatches = exists
+            ? importBatchesRef.current.map((b) =>
+                b.id === batch.id ? updatedRecord : b
+              )
+            : [updatedRecord, ...importBatchesRef.current];
+          commitImportBatches(uid, nextBatches, true);
+
+          if (uid && isSupabaseConfigured && batch.source === "tracked") {
+            const sessionCheck = await verifyCloudSession(uid);
+            if (sessionCheck.ok) {
+              await upsertImportBatchResult(sessionCheck.supabase, uid, updatedRecord);
+            }
+          }
+        }
+
+        // Revalidate from authoritative Supabase state when signed in
+        if (!decremented) {
+          activeMutationCountRef.current = Math.max(0, activeMutationCountRef.current - 1);
+          decremented = true;
+        }
+        if (uid && isSupabaseConfigured) {
+          await loadCloudLibrary(uid, mutationEpochRef.current, false);
+        }
+
+        const skippedMovies = Math.max(
+          0,
+          targetIds.length - removedMovieIds.length - failedMovieIds.length
+        );
+        const ok = failedMovieIds.length === 0 && !lastError;
+        if (lastError) setSyncError(lastError);
+        else setSyncError(null);
+
+        return {
+          ok,
+          alreadyUndone,
+          removedMovies: removedMovieIds.length,
+          removedActivities,
+          removedCollections: removedCollectionIds.length,
+          revertedMovies,
+          skippedMovies,
+          failedMovies: failedMovieIds.length,
+          status: nextStatus,
+          error: lastError,
+          isAuthError,
+        };
+      } finally {
+        inFlightUndoRef.current.delete(batch.id);
+        if (!decremented) {
+          activeMutationCountRef.current = Math.max(
+            0,
+            activeMutationCountRef.current - 1
+          );
+          decremented = true;
+        }
+      }
+    },
+    [
+      resolveCollectionId,
+      verifyCloudSession,
+      commitMovies,
+      commitActivities,
+      commitCollections,
+      commitImportBatches,
+      loadCloudLibrary,
+    ]
   );
 
   const enrichMoviesMetadata = React.useCallback(
@@ -2034,6 +2571,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       movies,
       collections,
       activities,
+      importBatches,
       isLoaded,
       syncError,
       clearSyncError,
@@ -2055,12 +2593,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       addActivity,
       trackMovieViewed,
       batchImportMovies,
+      undoImportBatch,
       enrichMoviesMetadata,
     }),
     [
       movies,
       collections,
       activities,
+      importBatches,
       isLoaded,
       syncError,
       clearSyncError,
@@ -2082,6 +2622,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       addActivity,
       trackMovieViewed,
       batchImportMovies,
+      undoImportBatch,
       enrichMoviesMetadata,
     ]
   );

@@ -2040,7 +2040,9 @@ function LibraryContent() {
         {activeTab === "import" && (
           <ImportSection
             existingMovies={library.movies}
-            onBatchImport={(movies, acts) => library.batchImportMovies(movies, acts)}
+            onBatchImport={(movies, acts, batchMeta) =>
+              library.batchImportMovies(movies, acts, batchMeta)
+            }
             onCreateCollection={(title, color, desc, initial) =>
               library.createCollection(title, color, desc, initial)
             }

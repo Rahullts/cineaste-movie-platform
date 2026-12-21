@@ -23,6 +23,9 @@ import {
   Bookmark,
 } from "lucide-react";
 import { tmdbFetch } from "@/lib/tmdb-service";
+import { createBatchId } from "@/lib/import-batches";
+import type { BatchImportMetadata } from "@/lib/library-provider";
+import { RemoveImportedMovies } from "@/components/activity/remove-imported-movies";
 import type { Movie, TimelineActivity, Collection } from "@/types";
 
 export type LetterboxdFileType = "watched" | "watchlist" | "ratings" | "list" | "unknown";
@@ -57,7 +60,8 @@ interface ImportSectionProps {
   existingMovies: Movie[];
   onBatchImport: (
     movies: Movie[],
-    activities?: TimelineActivity[]
+    activities?: TimelineActivity[],
+    batchMeta?: BatchImportMetadata
   ) => { added: number; updated: number; skipped: number };
   onCreateCollection?: (
     title: string,
@@ -336,6 +340,12 @@ export function ImportSection({
     const standardResolved = resolvedResults.slice(0, standardEntries.length);
     const listResolved = resolvedResults.slice(standardEntries.length);
 
+    const batchId = createBatchId();
+    const sourceFilenames = parsedFiles
+      .map((f) => (f.name.endsWith(".csv") ? f.name : `${f.name}.csv`))
+      .join(", ");
+    const batchCreatedAt = new Date().toISOString();
+
     standardResolved.forEach(({ entry, movie }) => {
       if (!movie) {
         unmatched++;
@@ -375,30 +385,36 @@ export function ImportSection({
             targetStatus === "watched"
               ? entry.watchedAt || new Date().toISOString().split("T")[0]
               : undefined,
-          created_date: new Date().toISOString(),
+          created_date: batchCreatedAt,
         };
 
         moviesToCommit.push(newMovie);
+        const provenanceMeta = {
+          import_batch_id: batchId,
+          import_source_filename: sourceFilenames || undefined,
+        };
         if (targetStatus === "watched") {
           addedWatched++;
           activitiesToCommit.push({
-            id: `act-imp-w-${movieId}-${Date.now()}`,
+            id: `act-imp-w-${movieId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             type: "watched",
             tmdb_id: movieId,
             title: newMovie.title,
             poster_path: newMovie.poster_path,
             rating: newMovie.rating,
-            occurred_at: newMovie.watched_date ? `${newMovie.watched_date}T12:00:00Z` : new Date().toISOString(),
+            metadata: provenanceMeta,
+            occurred_at: newMovie.watched_date ? `${newMovie.watched_date}T12:00:00Z` : batchCreatedAt,
           });
         } else {
           addedWant++;
           activitiesToCommit.push({
-            id: `act-imp-a-${movieId}-${Date.now()}`,
+            id: `act-imp-a-${movieId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             type: "added",
             tmdb_id: movieId,
             title: newMovie.title,
             poster_path: newMovie.poster_path,
-            occurred_at: new Date().toISOString(),
+            metadata: provenanceMeta,
+            occurred_at: batchCreatedAt,
           });
         }
       }
@@ -407,6 +423,8 @@ export function ImportSection({
     // 4. Create Curated Collections for list CSVs
     let collectionsCreated = 0;
     let collectionMoviesAdded = 0;
+    const createdCollectionIds: string[] = [];
+    const createdCollectionTitles: string[] = [];
 
     for (const listFile of listFiles) {
       const itemsForThisList = listResolved
@@ -415,15 +433,31 @@ export function ImportSection({
         .filter((m): m is Movie => Boolean(m));
 
       if (itemsForThisList.length > 0 && onCreateCollection) {
-        onCreateCollection(listFile.name, "#F2F4F7", `Imported from Letterboxd list: ${listFile.name}`, itemsForThisList);
+        const created = onCreateCollection(
+          listFile.name,
+          "#F2F4F7",
+          `Imported from Letterboxd list: ${listFile.name}`,
+          itemsForThisList
+        );
+        if (created?.id) {
+          createdCollectionIds.push(created.id);
+          createdCollectionTitles.push(created.title);
+        }
         collectionsCreated++;
         collectionMoviesAdded += itemsForThisList.length;
       }
     }
 
-    // 5. Commit batch to library store
-    if (moviesToCommit.length > 0) {
-      onBatchImport(moviesToCommit, activitiesToCommit);
+    // 5. Commit batch to library store with full batch provenance
+    if (moviesToCommit.length > 0 || createdCollectionIds.length > 0) {
+      onBatchImport(moviesToCommit, activitiesToCommit, {
+        id: batchId,
+        filename: sourceFilenames || null,
+        collectionIds: createdCollectionIds,
+        collectionTitles: createdCollectionTitles,
+        totalParsed: totalEntriesCount,
+        unmatchedCount: unmatched,
+      });
     }
 
     setSummary({
@@ -454,6 +488,9 @@ export function ImportSection({
 
   return (
     <div className="space-y-6">
+      {/* Temporary batch cleanup & permanent import history */}
+      <RemoveImportedMovies />
+
       {/* Completed Summary View (Original Cineaste FNe view) */}
       {importState === "done" && summary ? (
         <div className="space-y-6">

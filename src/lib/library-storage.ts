@@ -22,6 +22,29 @@ export function getActivitiesStorageKey(uid: string | null): string {
   return `cineaste:library:activities:${STORAGE_VERSION}:${uid || "guest"}`;
 }
 
+export function getImportBatchesStorageKey(uid: string | null): string {
+  return `cineaste:library:import_batches:v1:${uid || "guest"}`;
+}
+
+export function loadScopedImportBatches<T = unknown>(uid: string | null): T[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(getImportBatchesStorageKey(uid));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveScopedImportBatches(uid: string | null, batches: unknown[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(getImportBatchesStorageKey(uid), JSON.stringify(batches));
+  } catch {}
+}
+
 export function getStorageUpgradeMarkerKey(uid: string | null): string {
   return `cineaste:library:${STORAGE_VERSION}:upgraded:${uid || "guest"}`;
 }

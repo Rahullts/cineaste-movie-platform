@@ -1,6 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { Movie, Collection, TimelineActivity } from "@/types";
+import {
+  isImportCreatedCollection,
+  isUuid,
+  parseIsoMs,
+  type ImportBatchRecord,
+  type ImportBatchStatus,
+  type ImportMovieSnapshot,
+} from "@/lib/import-batches";
 
 export interface FetchResult<T> {
   data: T[];
@@ -943,4 +951,394 @@ export async function recordMovieActivity(
 ): Promise<boolean> {
   const res = await recordMovieActivityResult(supabase, userId, activity);
   return res.ok;
+}
+
+export function isMissingImportSchemaError(err: {
+  code?: string;
+  message?: string;
+} | null | undefined): boolean {
+  if (!err) return false;
+  const code = String(err.code || "");
+  const msg = String(err.message || "").toLowerCase();
+  return (
+    code === "42P01" ||
+    code === "42883" ||
+    code === "PGRST202" ||
+    code === "PGRST205" ||
+    msg.includes("import_batches") && (msg.includes("does not exist") || msg.includes("could not find")) ||
+    msg.includes("undo_import_batch") && (msg.includes("does not exist") || msg.includes("could not find"))
+  );
+}
+
+/**
+ * Fetches tracked import batches for the authenticated user.
+ * Gracefully reports unsupported=true if migration 08 has not been run yet.
+ */
+export async function fetchUserImportBatchesResult(
+  supabase: SupabaseClient<Database>,
+  userId: string
+): Promise<FetchResult<ImportBatchRecord> & { unsupported?: boolean }> {
+  const { data, error } = await supabase
+    .from("import_batches")
+    .select("*")
+    .eq("user_id", userId)
+    .order("imported_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    if (isMissingImportSchemaError(error)) {
+      return { data: [], error: null, unsupported: true };
+    }
+    return { data: [], error: new Error(error.message) };
+  }
+
+  return {
+    error: null,
+    data: (data || []).map((row) => ({
+      id: row.id,
+      user_id: row.user_id,
+      filename: row.filename,
+      imported_at: row.imported_at,
+      added_tmdb_ids: Array.isArray(row.added_tmdb_ids) ? row.added_tmdb_ids : [],
+      updated_tmdb_ids: Array.isArray(row.updated_tmdb_ids) ? row.updated_tmdb_ids : [],
+      updated_snapshots: Array.isArray(row.updated_snapshots)
+        ? (row.updated_snapshots as unknown as ImportMovieSnapshot[])
+        : [],
+      skipped_tmdb_ids: Array.isArray(row.skipped_tmdb_ids) ? row.skipped_tmdb_ids : [],
+      collection_ids: Array.isArray(row.collection_ids) ? row.collection_ids : [],
+      activity_ids: Array.isArray(row.activity_ids) ? row.activity_ids : [],
+      total_parsed: row.total_parsed ?? 0,
+      unmatched_count: row.unmatched_count ?? 0,
+      status: (row.status as ImportBatchStatus) || "completed",
+      source: "tracked",
+      confidence: "exact",
+      removed_count: row.removed_count ?? 0,
+      undone_at: row.undone_at || undefined,
+      error_message: row.error_message || undefined,
+    })),
+  };
+}
+
+/**
+ * Inserts or updates a tracked import batch for the authenticated user.
+ * Never throws if migration 08 is not deployed yet.
+ */
+export async function upsertImportBatchResult(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  batch: ImportBatchRecord
+): Promise<RepoResult<{ unsupported?: boolean }>> {
+  if (!isUuid(batch.id)) {
+    return { ok: true, data: { unsupported: true } };
+  }
+
+  const uuidCollections = (batch.collection_ids || []).filter(isUuid);
+  const { error } = await supabase.from("import_batches").upsert(
+    {
+      id: batch.id,
+      user_id: userId,
+      filename: batch.filename || null,
+      imported_at: batch.imported_at,
+      added_tmdb_ids: batch.added_tmdb_ids,
+      updated_tmdb_ids: batch.updated_tmdb_ids,
+      updated_snapshots: (batch.updated_snapshots || []) as any,
+      skipped_tmdb_ids: batch.skipped_tmdb_ids,
+      collection_ids: uuidCollections,
+      activity_ids: batch.activity_ids,
+      total_parsed: batch.total_parsed,
+      unmatched_count: batch.unmatched_count,
+      status: batch.status,
+      removed_count: batch.removed_count ?? 0,
+      undone_at: batch.undone_at || null,
+      error_message: batch.error_message || null,
+    },
+    { onConflict: "id" }
+  );
+
+  if (error) {
+    if (isMissingImportSchemaError(error)) {
+      return { ok: true, data: { unsupported: true } };
+    }
+    return {
+      ok: false,
+      error: error.message,
+      code: error.code,
+      isAuthError: isSupabaseAuthFailure(error),
+    };
+  }
+
+  return { ok: true, data: {} };
+}
+
+/**
+ * Deletes strictly specified user_movies rows owned by userId in chunks of 50.
+ * Never touches shared public.movies catalog rows. Returns exact deleted tmdb_ids.
+ */
+export async function deleteUserMoviesBatchResult(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  tmdbIds: number[]
+): Promise<{
+  deletedIds: number[];
+  failedIds: number[];
+  error?: string;
+  isAuthError?: boolean;
+}> {
+  const uniqueIds = Array.from(
+    new Set(tmdbIds.filter((n) => Number.isInteger(n) && n > 0))
+  );
+  const deletedIds: number[] = [];
+  const failedIds: number[] = [];
+  let firstError: string | undefined;
+  let isAuthError = false;
+
+  for (let i = 0; i < uniqueIds.length; i += 50) {
+    const chunk = uniqueIds.slice(i, i + 50);
+    const { data, error } = await supabase
+      .from("user_movies")
+      .delete()
+      .eq("user_id", userId)
+      .in("tmdb_id", chunk)
+      .select("tmdb_id");
+
+    if (error) {
+      failedIds.push(...chunk);
+      if (!firstError) firstError = error.message;
+      if (isSupabaseAuthFailure(error)) {
+        isAuthError = true;
+        // Stop further attempts on auth failure
+        failedIds.push(...uniqueIds.slice(i + 50));
+        break;
+      }
+      continue;
+    }
+
+    for (const row of data || []) {
+      const id = Number(row.tmdb_id);
+      if (Number.isInteger(id) && id > 0) deletedIds.push(id);
+    }
+  }
+
+  return {
+    deletedIds,
+    failedIds,
+    error: firstError,
+    isAuthError,
+  };
+}
+
+/**
+ * Finds and removes only movie_activities rows belonging to userId created by the
+ * given import batch. Never deletes independent rated/reviewed/favorited diary events.
+ */
+export async function deleteMatchingImportActivitiesResult(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  params: {
+    batch: ImportBatchRecord;
+    tmdbIds: number[];
+  }
+): Promise<{ removedCount: number; error?: string }> {
+  const { batch, tmdbIds } = params;
+  const uniqueIds = Array.from(
+    new Set(tmdbIds.filter((n) => Number.isInteger(n) && n > 0))
+  );
+  if (uniqueIds.length === 0) return { removedCount: 0 };
+
+  const windowStartMs = parseIsoMs(batch.imported_at) - 2 * 60 * 1000;
+  const windowEndMs =
+    parseIsoMs(batch.imported_end_at || batch.imported_at) + 15 * 60 * 1000;
+  const preserveEventTypes = new Set([
+    "rated",
+    "reviewed",
+    "favorited",
+    "collected",
+    "created_collection",
+    "collection_created",
+  ]);
+
+  const matchedActivityIds: string[] = [];
+
+  for (let i = 0; i < uniqueIds.length; i += 50) {
+    const chunk = uniqueIds.slice(i, i + 50);
+    const { data, error } = await supabase
+      .from("movie_activities")
+      .select("id, tmdb_id, activity_type, created_at, metadata")
+      .eq("user_id", userId)
+      .in("tmdb_id", chunk);
+
+    if (error) {
+      return { removedCount: 0, error: error.message };
+    }
+
+    for (const row of data || []) {
+      const meta =
+        row.metadata && typeof row.metadata === "object"
+          ? (row.metadata as Record<string, unknown>)
+          : {};
+      const eventType = String(meta.event_type || row.activity_type || "");
+      const metaBatchId =
+        typeof meta.import_batch_id === "string" ? meta.import_batch_id : "";
+
+      if (metaBatchId && metaBatchId === batch.id) {
+        matchedActivityIds.push(row.id);
+        continue;
+      }
+
+      if (batch.source === "tracked") {
+        // Tracked batches only delete activities stamped with their exact batch ID
+        continue;
+      }
+
+      if (eventType === "imported") {
+        matchedActivityIds.push(row.id);
+        continue;
+      }
+
+      // Legacy fallback: only match 'added'/'watched' rows created inside the import burst window
+      if (preserveEventTypes.has(eventType)) continue;
+      if (row.activity_type !== "added" && row.activity_type !== "watched") continue;
+
+      const createdMs = parseIsoMs(row.created_at);
+      if (createdMs > 0 && createdMs >= windowStartMs && createdMs <= windowEndMs) {
+        matchedActivityIds.push(row.id);
+      }
+    }
+  }
+
+  let removedCount = 0;
+  for (let i = 0; i < matchedActivityIds.length; i += 100) {
+    const idChunk = matchedActivityIds.slice(i, i + 100);
+    const { data, error } = await supabase
+      .from("movie_activities")
+      .delete()
+      .eq("user_id", userId)
+      .in("id", idChunk)
+      .select("id");
+
+    if (error) {
+      return { removedCount, error: error.message };
+    }
+    removedCount += (data || []).length;
+  }
+
+  return { removedCount };
+}
+
+/**
+ * Deletes only import-created collections owned by userId.
+ * Double-checks that legacy candidates carry the Letterboxd import description prefix.
+ */
+export async function deleteImportCollectionsResult(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  collections: Collection[],
+  collectionIds: string[],
+  isTracked: boolean
+): Promise<{ removedIds: string[]; error?: string }> {
+  const removedIds: string[] = [];
+  const byId = new Map(collections.map((c) => [c.id, c]));
+
+  for (const colId of collectionIds) {
+    if (!isUuid(colId)) continue;
+    const col = byId.get(colId);
+    if (!isTracked && (!col || !isImportCreatedCollection(col))) {
+      continue;
+    }
+
+    const { data, error } = await supabase
+      .from("collections")
+      .delete()
+      .eq("user_id", userId)
+      .eq("id", colId)
+      .select("id");
+
+    if (error) {
+      return { removedIds, error: error.message };
+    }
+    if (data && data.length > 0) {
+      removedIds.push(colId);
+    }
+  }
+
+  return { removedIds };
+}
+
+/**
+ * Calls atomic undo_import_batch Postgres RPC when migration 08 is deployed.
+ * Returns unsupported=true when the RPC does not yet exist so callers fall back cleanly.
+ */
+export async function undoImportBatchRpcResult(
+  supabase: SupabaseClient<Database>,
+  params: {
+    batchId: string;
+    tmdbIds: number[];
+    removeCollections: boolean;
+    removeActivities: boolean;
+  }
+): Promise<
+  RepoResult<{
+    unsupported?: boolean;
+    alreadyUndone?: boolean;
+    removedMovies: number;
+    removedActivities: number;
+    removedCollections: number;
+    skippedMovies: number;
+    status?: ImportBatchStatus;
+  }>
+> {
+  if (!isUuid(params.batchId)) {
+    return {
+      ok: true,
+      data: {
+        unsupported: true,
+        removedMovies: 0,
+        removedActivities: 0,
+        removedCollections: 0,
+        skippedMovies: 0,
+      },
+    };
+  }
+
+  const { data, error } = await supabase.rpc("undo_import_batch", {
+    p_batch_id: params.batchId,
+    p_tmdb_ids: params.tmdbIds,
+    p_remove_collections: params.removeCollections,
+    p_remove_activities: params.removeActivities,
+  });
+
+  if (error) {
+    if (isMissingImportSchemaError(error)) {
+      return {
+        ok: true,
+        data: {
+          unsupported: true,
+          removedMovies: 0,
+          removedActivities: 0,
+          removedCollections: 0,
+          skippedMovies: 0,
+        },
+      };
+    }
+    return {
+      ok: false,
+      error: error.message,
+      code: error.code,
+      isAuthError: isSupabaseAuthFailure(error),
+    };
+  }
+
+  const obj = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  return {
+    ok: true,
+    data: {
+      unsupported: false,
+      alreadyUndone: Boolean(obj.already_undone),
+      removedMovies: Number(obj.removed_movies || 0),
+      removedActivities: Number(obj.removed_activities || 0),
+      removedCollections: Number(obj.removed_collections || 0),
+      skippedMovies: Number(obj.skipped_movies || 0),
+      status: obj.status as ImportBatchStatus | undefined,
+    },
+  };
 }
