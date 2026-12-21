@@ -87,7 +87,7 @@ export function Sidebar({
                 onClick={onMobileClose}
                 className="flex items-center gap-2.5"
               >
-                <div className="flex items-center justify-center h-8 w-8 rounded-full bg-[#00D664] text-black font-heading font-black text-sm shrink-0 shadow-sm">
+                <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground font-heading font-black text-sm shrink-0 shadow-sm">
                   C
                 </div>
                 <div className="flex flex-col">
@@ -120,12 +120,12 @@ export function Sidebar({
                         className={cn(
                           "relative flex items-center gap-3 rounded-xl h-9 px-3 text-[13px] font-medium transition-all duration-200 select-none",
                           isActive
-                            ? "bg-[rgba(0,214,100,0.1)] text-[#00D664] ring-1 ring-[rgba(0,214,100,0.25)] shadow-[0_8px_30px_-12px_rgba(0,214,100,0.4)]"
-                            : "text-[#9496A1] hover:text-[#F3F4F6] hover:bg-[#181820]/60"
+                            ? "bg-primary/15 text-primary ring-1 ring-primary/30"
+                            : "text-muted-foreground hover:text-foreground hover:bg-elevated"
                         )}
                       >
                         {isActive && (
-                          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-[#00D664]" />
+                          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-primary" />
                         )}
                         <Icon className="relative w-[17px] h-[17px] shrink-0" />
                         <span className="relative truncate">{item.label}</span>
@@ -143,7 +143,7 @@ export function Sidebar({
                 onClick={onMobileClose}
                 className="flex items-center gap-3 rounded-xl p-2 hover:bg-[#181820]/60 transition"
               >
-                <span className="w-9 h-9 rounded-full bg-[rgba(0,214,100,0.15)] grid place-items-center text-sm font-semibold text-[#00D664] ring-1 ring-[#1E1F2A] shrink-0 font-heading">
+                <span className="w-9 h-9 rounded-full bg-primary/15 grid place-items-center text-sm font-semibold text-primary ring-1 ring-border shrink-0 font-heading">
                   CR
                 </span>
                 <div className="min-w-0 flex-1">

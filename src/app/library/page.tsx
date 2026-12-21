@@ -1970,6 +1970,7 @@ function LibraryContent() {
             movies={library.movies}
             activities={library.activities}
             collections={library.collections}
+            showInsights={false}
             onOpenDetail={handleOpenMovieDetail}
             onNavigateToImport={() => handleTabChange("import")}
           />

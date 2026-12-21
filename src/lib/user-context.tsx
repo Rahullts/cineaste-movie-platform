@@ -40,7 +40,7 @@ const LEGACY_USER_STORAGE_KEY = "cineaste:user_profile:v1";
 
 const DEFAULT_SETTINGS: UserSettings = {
   theme: "dark",
-  accent: "emerald",
+  accent: "cinema_gold",
   density: "comfortable",
   autoplay_trailers: true,
   rating_system: "stars5",
@@ -309,7 +309,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
           subscription,
           settings: {
             theme: (prefs?.theme as any) || "dark",
-            accent: prefs?.accent_color || "emerald",
+            accent: prefs?.accent_color || "cinema_gold",
             density: (prefs?.interface_density as any) || "comfortable",
             autoplay_trailers: prefs?.autoplay_trailers ?? true,
             rating_system: (prefs?.rating_system as any) || "stars5",
@@ -451,8 +451,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   // Synchronize CSS custom properties and accessibility attributes with active user settings
   React.useEffect(() => {
     if (typeof window === "undefined" || !user?.settings) return;
-    const accentName = user.settings?.accent || "emerald";
-    const accent = ACCENT_MAP[accentName] || ACCENT_MAP.emerald;
+    const accentName = user.settings?.accent || "cinema_gold";
+    const accent = ACCENT_MAP[accentName] || ACCENT_MAP.cinema_gold || ACCENT_MAP.emerald;
     const rgbChannels = hexToRgbChannels(accent.hex);
     const root = document.documentElement;
     root.style.setProperty("--primary", accent.hex);

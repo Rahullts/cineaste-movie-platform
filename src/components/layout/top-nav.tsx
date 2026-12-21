@@ -257,7 +257,7 @@ export function TopNav({
 
   const baseIdleColor = isLightMode
     ? "text-foreground/85 hover:text-primary"
-    : "text-[#F3F4F6]/90 hover:text-[#00D664]";
+    : "text-[#F4F6F8]/90 hover:text-primary";
 
   const bareIconButtonClass = cn(
     "relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 p-0 bg-transparent hover:bg-transparent active:bg-transparent border-0 rounded-none transition-colors duration-150 cursor-pointer shrink-0",
@@ -273,15 +273,15 @@ export function TopNav({
         "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none border-0 transition-all duration-200",
         scrolled
           ? isLightMode
-            ? "pointer-events-auto bg-[#F6F7FB]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(10,11,15,0.08),0_8px_24px_-12px_rgba(10,11,15,0.12)]"
-            : "pointer-events-auto bg-[#141923]/90 backdrop-blur-2xl saturate-150 shadow-[0_1px_0_rgba(255,255,255,0.10),0_8px_24px_-12px_rgba(5,8,15,0.55)]"
+            ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(20,24,28,0.08),0_8px_24px_-12px_rgba(20,24,28,0.12)]"
+            : "pointer-events-auto bg-[#14181C]/95 backdrop-blur-2xl saturate-150 shadow-[0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(5,8,12,0.55)]"
           : isFullBleed
             ? isLightMode
-              ? "pointer-events-none bg-gradient-to-b from-[#F6F7FB]/75 via-[#F6F7FB]/35 to-transparent"
-              : "pointer-events-none bg-gradient-to-b from-[#141923]/65 via-[#141923]/20 to-transparent"
+              ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/35 to-transparent"
+              : "pointer-events-none bg-gradient-to-b from-[#14181C]/70 via-[#14181C]/25 to-transparent"
             : isLightMode
-              ? "pointer-events-auto bg-[#F6F7FB]/95 backdrop-blur-md"
-              : "pointer-events-auto bg-[#141923]/95 backdrop-blur-xl"
+              ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-md"
+              : "pointer-events-auto bg-[#14181C]/95 backdrop-blur-xl"
       )}
     >
       {/* Left Cluster: Bare Floating Logo + Discover & My Library */}

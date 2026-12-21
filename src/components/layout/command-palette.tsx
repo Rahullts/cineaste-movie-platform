@@ -277,7 +277,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
               <button
                 type="button"
                 onClick={handleSearchSubmit}
-                className="w-full py-2.5 rounded-xl bg-[#00D664] text-black font-semibold text-sm hover:bg-[#00B855] transition shadow-md"
+                className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:brightness-105 transition shadow-md"
               >
                 See all results on Discover &rarr;
               </button>

@@ -569,8 +569,8 @@ function ArchivePosterCard({
             className={cn(
               "flex-1 h-7 px-2 rounded-sm text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap",
               inWatchlist
-                ? "bg-white text-[#141923]"
-                : "bg-primary text-primary-foreground hover:brightness-105"
+                ? "bg-primary text-primary-foreground"
+                : "bg-white text-[#14181C] hover:bg-primary hover:text-primary-foreground"
             )}
           >
             {inWatchlist ? (

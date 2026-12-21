@@ -42,7 +42,7 @@ export function MobileNav() {
               href={item.to}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 flex-1 text-[10px] font-medium transition-colors",
-                isActive ? "text-[#00D664]" : "text-[#9496A1] hover:text-[#F3F4F6]"
+                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Icon

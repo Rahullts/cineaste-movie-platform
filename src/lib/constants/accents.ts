@@ -12,7 +12,16 @@ export interface AccentPaletteDef {
 }
 
 export const ACCENT_PALETTES: AccentPaletteDef[] = [
-  // Core Signature Studio Hues (Emerald always first & default)
+  // Core Signature Cinema Hues (Cinema Gold first & default — inspired by Letterboxd / IMDb)
+  {
+    id: "cinema_gold",
+    name: "Cinema Gold",
+    category: "solid",
+    hex: "#E5B94C",
+    hover: "#F0C65A",
+    glow: "rgba(229, 185, 76, 0.24)",
+    fg: "#14181C",
+  },
   {
     id: "emerald",
     name: "Cineaste Emerald",

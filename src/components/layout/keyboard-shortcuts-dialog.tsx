@@ -99,7 +99,7 @@ export function KeyboardShortcutsDialog({
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[#1E1F2A]">
           <div className="flex items-center gap-2.5">
-            <Keyboard className="w-5 h-5 text-[#00D664]" />
+            <Keyboard className="w-5 h-5 text-primary" />
             <h3 className="font-heading text-base font-bold text-[#F3F4F6]">
               Keyboard shortcuts
             </h3>
@@ -134,7 +134,7 @@ export function KeyboardShortcutsDialog({
                   <kbd className="px-1.5 py-0.5 rounded border border-[#1E1F2A] bg-[#181820] text-[10px] text-[#F3F4F6]">
                     g
                   </kbd>
-                  <kbd className="px-1.5 py-0.5 rounded border border-[#1E1F2A] bg-[#181820] text-[10px] text-[#00D664] font-bold">
+                  <kbd className="px-1.5 py-0.5 rounded border border-border bg-elevated text-[10px] text-primary font-bold">
                     {key}
                   </kbd>
                 </span>
