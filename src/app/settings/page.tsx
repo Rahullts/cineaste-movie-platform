@@ -658,7 +658,7 @@ function SettingsContent() {
         {/* Clean Borderless Single-Row Scrollable Pill Navigation Rail */}
         <nav
           aria-label="Settings Sections"
-          className="relative z-10 flex items-center gap-1.5 overflow-x-auto flex-nowrap no-scrollbar py-1"
+          className="relative z-10 flex items-center gap-1 overflow-x-auto flex-nowrap no-scrollbar py-1"
         >
           {SETTINGS_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -670,7 +670,7 @@ function SettingsContent() {
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => handleTabSelect(tab.id)}
                 className={cn(
-                  "min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 border-0 transition-all cursor-pointer shrink-0",
+                  "min-h-[44px] sm:min-h-0 px-3 lg:px-2.5 xl:px-3 py-2 rounded-full text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 border-0 transition-all cursor-pointer shrink-0",
                   isActive
                     ? tab.id === "danger"
                       ? "bg-rose-600 text-white shadow-sm font-semibold"
