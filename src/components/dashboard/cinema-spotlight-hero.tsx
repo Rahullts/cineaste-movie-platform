@@ -415,12 +415,12 @@ export function CinemaSpotlightHero({
             </p>
           )}
 
-          {/* Compact Icon-Forward Action Row */}
-          <div className="pt-1.5 sm:pt-2 flex flex-wrap items-center gap-2">
+          {/* Compact Borderless Icon-Only Action Row (unified with Movie & TV Details) */}
+          <div className="pt-1.5 sm:pt-2 flex flex-wrap items-center gap-1.5 sm:gap-2">
             <Link
               href="/discover"
               data-testid="dashboard-explore-movies-btn"
-              className="h-9 sm:h-10 px-4 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition active:scale-[0.98] shadow-md whitespace-nowrap"
+              className="h-9 sm:h-10 px-4 mr-1.5 rounded-full bg-primary hover:brightness-110 text-primary-foreground text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition active:scale-[0.98] shadow-md whitespace-nowrap"
             >
               <Compass className="w-4 h-4 stroke-[2]" />
               <span>Explore Movies</span>
@@ -433,16 +433,16 @@ export function CinemaSpotlightHero({
               aria-label={isWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
               title={isWatchlist ? "In Watchlist" : "Add to Watchlist"}
               className={cn(
-                "h-9 w-9 sm:h-10 sm:w-10 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
+                "h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] focus-visible:ring-2 focus-visible:ring-white/80",
                 isWatchlist
-                  ? "bg-primary/20 text-primary"
-                  : "bg-card/90 hover:bg-card text-foreground hover:text-primary"
+                  ? "text-[#16A34A] dark:text-[#22C55E]"
+                  : "text-foreground/85 hover:text-foreground"
               )}
             >
               {isWatchlist ? (
-                <Check className="w-4 h-4 stroke-[2.2]" />
+                <Check className="w-5 h-5 stroke-[2.2]" />
               ) : (
-                <Bookmark className="w-4 h-4 stroke-[1.9]" />
+                <Bookmark className="w-5 h-5 stroke-[1.75]" />
               )}
             </button>
 
@@ -454,13 +454,13 @@ export function CinemaSpotlightHero({
                 aria-label={isWatched ? "Remove from Watched" : "Mark as Watched"}
                 title={isWatched ? "Watched" : "Mark as Watched"}
                 className={cn(
-                  "h-9 w-9 sm:h-10 sm:w-10 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
+                  "h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] focus-visible:ring-2 focus-visible:ring-white/80",
                   isWatched
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-card/90 hover:bg-card text-foreground hover:text-primary"
+                    ? "text-[#16A34A] dark:text-[#22C55E]"
+                    : "text-foreground/85 hover:text-foreground"
                 )}
               >
-                <Eye className="w-4 h-4 stroke-[1.9]" />
+                <Eye className="w-5 h-5 stroke-[1.75]" />
               </button>
             )}
 
@@ -472,13 +472,13 @@ export function CinemaSpotlightHero({
                 aria-label={isFavorite ? "Remove from Favorites" : "Mark as Favorite"}
                 title={isFavorite ? "Favorited" : "Mark as Favorite"}
                 className={cn(
-                  "h-9 w-9 sm:h-10 sm:w-10 rounded-full grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm",
+                  "h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] focus-visible:ring-2 focus-visible:ring-white/80",
                   isFavorite
-                    ? "bg-rose-500 text-white"
-                    : "bg-card/90 hover:bg-card text-foreground hover:text-rose-500"
+                    ? "text-rose-500"
+                    : "text-foreground/85 hover:text-rose-400"
                 )}
               >
-                <Heart className={cn("w-4 h-4 stroke-[1.9]", isFavorite && "fill-current")} />
+                <Heart className={cn("w-5 h-5 stroke-[1.75]", isFavorite && "fill-rose-500")} />
               </button>
             )}
 
@@ -487,9 +487,9 @@ export function CinemaSpotlightHero({
               onClick={() => onOpenDetail(activeMovie)}
               aria-label={`View ${title} details`}
               title="Film Details"
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-card/90 hover:bg-card text-foreground hover:text-primary grid place-items-center transition active:scale-95 cursor-pointer backdrop-blur-md shadow-sm"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-transparent border-0 shadow-none outline-none text-foreground/85 hover:text-foreground grid place-items-center transition-all duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] focus-visible:ring-2 focus-visible:ring-white/80"
             >
-              <Info className="w-4 h-4 stroke-[1.9]" />
+              <Info className="w-5 h-5 stroke-[1.75]" />
             </button>
           </div>
         </div>

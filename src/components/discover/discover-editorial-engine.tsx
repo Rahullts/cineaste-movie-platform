@@ -1147,7 +1147,7 @@ export function DiscoverEditorialEngine({
                       className={cn(
                         "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active
-                          ? "bg-primary text-primary-foreground"
+                          ? "bg-foreground/[0.14] text-foreground font-semibold"
                           : "bg-card text-muted-foreground hover:bg-elevated hover:text-foreground"
                       )}
                     >
@@ -1173,8 +1173,8 @@ export function DiscoverEditorialEngine({
                           className={cn(
                             "rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
                             selectedMood.id === m.id
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-elevated text-foreground/85 hover:bg-accent"
+                              ? "bg-foreground/[0.16] text-foreground font-semibold"
+                              : "bg-elevated text-muted-foreground hover:bg-accent hover:text-foreground"
                           )}
                         >
                           {m.id}
@@ -1325,8 +1325,8 @@ export function DiscoverEditorialEngine({
                         className={cn(
                           "rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
                           activeGenre.id === g.id
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-elevated text-foreground/85 hover:bg-accent"
+                            ? "bg-foreground/[0.16] text-foreground font-semibold"
+                            : "bg-elevated text-muted-foreground hover:bg-accent hover:text-foreground"
                         )}
                       >
                         {g.label}
@@ -1347,8 +1347,8 @@ export function DiscoverEditorialEngine({
                         className={cn(
                           "rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
                           selectedCinema.id === region.id
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-elevated text-foreground/85 hover:bg-accent"
+                            ? "bg-foreground/[0.16] text-foreground font-semibold"
+                            : "bg-elevated text-muted-foreground hover:bg-accent hover:text-foreground"
                         )}
                       >
                         {region.label}
@@ -1387,15 +1387,15 @@ export function DiscoverEditorialEngine({
                           className={cn(
                             "rounded-xl p-4 text-left transition-colors cursor-pointer",
                             active
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-elevated text-foreground hover:bg-accent"
+                              ? "bg-foreground/[0.14] text-foreground"
+                              : "bg-elevated text-foreground/85 hover:bg-accent hover:text-foreground"
                           )}
                         >
                           <div className="text-sm font-semibold">{item.title}</div>
                           <div
                             className={cn(
                               "mt-1 text-xs",
-                              active ? "text-primary-foreground/75" : "text-muted-foreground"
+                              active ? "text-foreground/75" : "text-muted-foreground"
                             )}
                           >
                             {item.sub}

@@ -84,14 +84,14 @@ export function TrailerModal({
       aria-labelledby="trailer-dialog-title"
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
-      className="m-auto w-[min(92vw,960px)] max-w-4xl rounded-2xl bg-[#101715] text-[#E9E7DE] p-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#090C0D]/80 backdrop:backdrop-blur-md"
+      className="m-auto w-[min(92vw,960px)] max-w-4xl rounded-2xl bg-[#15181D] text-[#F2F4F7] p-0 border-0 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop:bg-[#0E1013]/85 backdrop:backdrop-blur-md"
     >
-      <div className="flex items-center justify-between px-5 py-3.5 bg-[#171F1C]">
+      <div className="flex items-center justify-between px-5 py-3.5 bg-[#1D2128]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Film className="w-4 h-4 text-[#35D18A] shrink-0" />
+          <Film className="w-4 h-4 text-[#22C55E] shrink-0" />
           <h3
             id="trailer-dialog-title"
-            className="font-heading text-sm sm:text-base font-semibold truncate text-[#E9E7DE]"
+            className="font-heading text-sm sm:text-base font-semibold truncate text-[#F2F4F7]"
           >
             {movieTitle} — Official Trailer
           </h3>
@@ -100,13 +100,13 @@ export function TrailerModal({
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close trailer modal"
-          className="w-9 h-9 rounded-lg bg-[#101715] hover:bg-[#090C0D] text-[#A6B2A8] hover:text-[#E9E7DE] grid place-items-center transition-colors cursor-pointer shrink-0"
+          className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[#A0A6B2] hover:text-[#F2F4F7] grid place-items-center transition-colors cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="aspect-video w-full bg-[#090C0D] relative">
+      <div className="aspect-video w-full bg-[#0E1013] relative">
         {isOpen && trailerKey ? (
           <iframe
             src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&rel=0`}
@@ -116,9 +116,9 @@ export function TrailerModal({
             className="w-full h-full border-0"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#A6B2A8] space-y-2">
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#A0A6B2] space-y-2">
             <Film className="w-10 h-10 opacity-30" />
-            <p className="text-sm font-semibold text-[#E9E7DE]">
+            <p className="text-sm font-semibold text-[#F2F4F7]">
               Trailer Not Available
             </p>
             <p className="text-xs max-w-sm">

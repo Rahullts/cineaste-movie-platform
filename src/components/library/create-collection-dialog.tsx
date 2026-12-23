@@ -7,7 +7,7 @@ import type { Movie, Collection } from "@/types";
 import { cn } from "@/lib/utils";
 
 const ACCENT_COLORS = [
-  { name: "Emerald", value: "#00D878" },
+  { name: "Emerald", value: "#22C55E" },
   { name: "Cobalt", value: "#4E6BFF" },
   { name: "Amber", value: "#E8A21A" },
   { name: "Rose", value: "#EC4899" },
@@ -66,7 +66,7 @@ function CreateCollectionDialogContent({
   const [description, setDescription] = React.useState(
     editCollection?.description ?? ""
   );
-  const [color, setColor] = React.useState(editCollection?.color ?? "#00D878");
+  const [color, setColor] = React.useState(editCollection?.color ?? "#22C55E");
   const [selectedMovieIds, setSelectedMovieIds] = React.useState<number[]>(() =>
     editCollection
       ? editCollection.movie_ids ||
@@ -143,7 +143,7 @@ function CreateCollectionDialogContent({
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="w-full max-h-[88vh] flex flex-col rounded-3xl bg-popover dark:bg-[#11131C] shadow-[0_32px_96px_-16px_rgba(0,0,0,0.9)] overflow-hidden"
+        className="w-full max-h-[88vh] flex flex-col rounded-3xl bg-popover dark:bg-[#15181D] shadow-[0_32px_96px_-16px_rgba(0,0,0,0.9)] overflow-hidden"
       >
         {/* Seamless Header */}
         <div className="px-6 pt-6 pb-3 flex items-center justify-between gap-3">
@@ -200,7 +200,7 @@ function CreateCollectionDialogContent({
                 if (errorMessage) setErrorMessage(null);
               }}
               placeholder="e.g. Neo-Noir Favorites, Late Night Essentials..."
-              className="w-full h-11 px-4 rounded-2xl bg-secondary focus:bg-accent dark:bg-[#171A26] dark:focus:bg-[#1E2232] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
+              className="w-full h-11 px-4 rounded-2xl bg-secondary focus:bg-accent dark:bg-[#1D2128] dark:focus:bg-[#242933] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
             />
             {errorMessage && (
               <p
@@ -228,7 +228,7 @@ function CreateCollectionDialogContent({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe the mood, era, or curatorial theme..."
-              className="w-full px-4 py-3 rounded-2xl bg-secondary focus:bg-accent dark:bg-[#171A26] dark:focus:bg-[#1E2232] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 resize-none transition-colors"
+              className="w-full px-4 py-3 rounded-2xl bg-secondary focus:bg-accent dark:bg-[#1D2128] dark:focus:bg-[#242933] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 resize-none transition-colors"
             />
           </div>
 
@@ -266,7 +266,7 @@ function CreateCollectionDialogContent({
                     }}
                   >
                     {isSelected && (
-                      <Check className="w-4 h-4 text-[#050608] stroke-[2.75]" />
+                      <Check className="w-4 h-4 text-[#0E1013] stroke-[2.75]" />
                     )}
                   </button>
                 );
@@ -280,13 +280,13 @@ function CreateCollectionDialogContent({
               <span className="text-xs font-medium text-muted-foreground">
                 Include Films from Vault
               </span>
-              <span className="text-xs font-medium text-[#00D878]">
+              <span className="text-xs font-medium text-[#22C55E]">
                 {selectedMovieIds.length} selected
               </span>
             </div>
 
             {availableMovies.length > 5 && (
-              <div className="relative flex items-center h-10 rounded-xl bg-secondary focus-within:bg-accent dark:bg-[#171A26] dark:focus-within:bg-[#1E2232] px-3.5 gap-2.5 transition-colors">
+              <div className="relative flex items-center h-10 rounded-xl bg-secondary focus-within:bg-accent dark:bg-[#1D2128] dark:focus-within:bg-[#242933] px-3.5 gap-2.5 transition-colors">
                 <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 <input
                   type="text"
@@ -299,11 +299,11 @@ function CreateCollectionDialogContent({
             )}
 
             {availableMovies.length === 0 ? (
-              <div className="rounded-2xl bg-secondary dark:bg-[#171A26] px-4 py-5 text-center text-xs text-muted-foreground">
+              <div className="rounded-2xl bg-secondary dark:bg-[#1D2128] px-4 py-5 text-center text-xs text-muted-foreground">
                 Save films to your library first, or create the shelf now and add films later.
               </div>
             ) : filteredMovies.length === 0 ? (
-              <div className="rounded-2xl bg-secondary dark:bg-[#171A26] px-4 py-4 text-center text-xs text-muted-foreground">
+              <div className="rounded-2xl bg-secondary dark:bg-[#1D2128] px-4 py-4 text-center text-xs text-muted-foreground">
                 No library films match &ldquo;{searchQuery}&rdquo;
               </div>
             ) : (
@@ -322,8 +322,8 @@ function CreateCollectionDialogContent({
                       className={cn(
                         "w-full flex items-center justify-between gap-3 p-2 rounded-2xl transition-colors text-left cursor-pointer",
                         isPicked
-                          ? "bg-[#00D878]/15"
-                          : "bg-secondary hover:bg-accent dark:bg-[#171A26] dark:hover:bg-[#1E2232]"
+                          ? "bg-[#22C55E]/15"
+                          : "bg-secondary hover:bg-accent dark:bg-[#1D2128] dark:hover:bg-[#242933]"
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -356,7 +356,7 @@ function CreateCollectionDialogContent({
                         className={cn(
                           "w-7 h-7 rounded-xl grid place-items-center shrink-0 transition-colors",
                           isPicked
-                            ? "bg-[#00D878] text-[#050608]"
+                            ? "bg-[#22C55E] text-[#0E1013]"
                             : "bg-background dark:bg-white/[0.07] text-muted-foreground"
                         )}
                       >
@@ -375,7 +375,7 @@ function CreateCollectionDialogContent({
         </div>
 
         {/* Seamless Action Footer */}
-        <div className="px-6 py-4 bg-muted dark:bg-[#0C0E15] flex items-center justify-end gap-2.5">
+        <div className="px-6 py-4 bg-muted dark:bg-[#0E1013] flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
@@ -385,7 +385,7 @@ function CreateCollectionDialogContent({
           </button>
           <button
             type="submit"
-            className="h-10 px-5 rounded-xl bg-[#00D878] hover:bg-[#00C26B] text-[#050608] font-heading font-semibold text-xs shadow-lg shadow-[#00D878]/15 transition active:scale-[0.98] cursor-pointer"
+            className="h-10 px-5 rounded-xl bg-[#F2F4F7] hover:bg-white text-[#0E1013] font-heading font-semibold text-xs shadow-lg transition active:scale-[0.98] cursor-pointer"
           >
             {editCollection ? "Save Changes" : "Create Collection"}
           </button>

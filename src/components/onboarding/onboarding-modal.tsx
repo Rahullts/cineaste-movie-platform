@@ -257,12 +257,12 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
     <dialog
       ref={dialogRef}
       aria-labelledby="onboarding-title"
-      className="fixed inset-0 m-auto w-[94vw] max-w-2xl rounded-3xl bg-[#10121C] text-foreground shadow-[0_32px_96px_-16px_rgba(0,0,0,0.9)] p-0 border-0 backdrop:bg-black/75 backdrop:backdrop-blur-sm overflow-hidden"
+      className="fixed inset-0 m-auto w-[94vw] max-w-2xl rounded-3xl bg-[#15181D] text-foreground shadow-[0_32px_96px_-16px_rgba(0,0,0,0.9)] p-0 border-0 backdrop:bg-black/75 backdrop:backdrop-blur-sm overflow-hidden"
     >
       <div className="p-6 sm:p-8 space-y-6 max-h-[88vh] overflow-y-auto">
         {/* Top Row: Step Progress & Skip */}
         <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#00D878]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#22C55E]">
             <Sparkles className="w-4 h-4" />
             <span>Step {step} of 3 • Personalize Cineaste</span>
           </div>
@@ -271,7 +271,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
             type="button"
             onClick={handleSkip}
             aria-label="Skip onboarding"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9496A1] hover:text-white transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A0A6B2] hover:text-white transition cursor-pointer"
           >
             <span>Skip for now</span>
             <X className="w-4 h-4" />
@@ -294,13 +294,13 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                 <div
                   className={cn(
                     "h-1.5 rounded-full transition-colors",
-                    step >= s.num ? "bg-[#00D878]" : "bg-white/[0.08]"
+                    step >= s.num ? "bg-[#22C55E]" : "bg-white/[0.08]"
                   )}
                 />
                 <span
                   className={cn(
                     "block text-[11px] font-medium",
-                    step === s.num ? "text-white" : "text-[#9496A1]"
+                    step === s.num ? "text-white" : "text-[#A0A6B2]"
                   )}
                 >
                   {s.label}
@@ -322,7 +322,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
               >
                 What genres pull you in?
               </h1>
-              <p className="text-xs sm:text-sm text-[#9496A1]">
+              <p className="text-xs sm:text-sm text-[#A0A6B2]">
                 Pick a few genres you enjoy. Cineaste uses this to seed your Personal Movie Intelligence.
               </p>
             </div>
@@ -339,7 +339,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                     className={cn(
                       "px-4 py-2 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer",
                       active
-                        ? "bg-[#00D878] text-black shadow-md shadow-[#00D878]/20"
+                        ? "bg-[#F2F4F7] text-[#0E1013] shadow-md"
                         : "bg-white/[0.06] text-[#D1D5DB] hover:bg-white/[0.12] hover:text-white"
                     )}
                   >
@@ -362,10 +362,10 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                 tabIndex={-1}
                 className="font-heading text-xl sm:text-2xl font-bold text-white outline-none flex items-center gap-2"
               >
-                <Globe2 className="w-5 h-5 text-[#00D878]" />
+                <Globe2 className="w-5 h-5 text-[#22C55E]" />
                 <span>Which film languages do you watch?</span>
               </h1>
-              <p className="text-xs sm:text-sm text-[#9496A1]">
+              <p className="text-xs sm:text-sm text-[#A0A6B2]">
                 Choose your favorite regional and world cinema industries—including South Indian &amp; Hindi cinema.
               </p>
             </div>
@@ -382,15 +382,15 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                     className={cn(
                       "px-3.5 py-2.5 rounded-2xl text-left transition flex items-center justify-between gap-2 cursor-pointer",
                       active
-                        ? "bg-[#00D878]/20 text-white ring-[#00D878]"
+                        ? "bg-[#22C55E]/18 text-white"
                         : "bg-white/[0.05] text-[#D1D5DB] hover:bg-white/[0.09]"
                     )}
                   >
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-semibold truncate">{lang.label}</p>
-                      <p className="text-[10px] text-[#9496A1] truncate">{lang.region}</p>
+                      <p className="text-[10px] text-[#A0A6B2] truncate">{lang.region}</p>
                     </div>
-                    {active && <Check className="w-4 h-4 text-[#00D878] shrink-0" />}
+                    {active && <Check className="w-4 h-4 text-[#22C55E] shrink-0" />}
                   </button>
                 );
               })}
@@ -410,18 +410,18 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
               >
                 Pick 1–3 films for your Watchlist
               </h1>
-              <p className="text-xs sm:text-sm text-[#9496A1]">
+              <p className="text-xs sm:text-sm text-[#A0A6B2]">
                 Live matches based on your selected tastes. Tap any poster to queue it.
               </p>
             </div>
 
             {isLoadingPicks ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-sm text-[#9496A1]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#00D878]" />
+              <div className="py-12 flex items-center justify-center gap-2 text-sm text-[#A0A6B2]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#22C55E]" />
                 <span>Finding films matching your preferences...</span>
               </div>
             ) : suggestedMovies.length === 0 ? (
-              <div className="py-10 text-center text-sm text-[#9496A1] rounded-2xl bg-white/[0.03]">
+              <div className="py-10 text-center text-sm text-[#A0A6B2] rounded-2xl bg-white/[0.03]">
                 No instant preview matched those exact filters—you can finish and explore the full Discover catalog!
               </div>
             ) : (
@@ -440,8 +440,8 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                     >
                       <div
                         className={cn(
-                          "relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#171A26] transition",
-                          picked ? "ring-[#00D878]" : "opacity-90 group-hover:opacity-100"
+                          "relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#1D2128] transition",
+                          picked ? "opacity-100 scale-[1.01] shadow-lg" : "opacity-85 group-hover:opacity-100"
                         )}
                       >
                         {posterUrl ? (
@@ -453,14 +453,14 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                             className="object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full grid place-items-center text-[#9496A1]">
+                          <div className="w-full h-full grid place-items-center text-[#A0A6B2]">
                             <Film className="w-6 h-6" />
                           </div>
                         )}
                         <div
                           className={cn(
                             "absolute top-2 right-2 w-7 h-7 rounded-full grid place-items-center transition",
-                            picked ? "bg-[#00D878] text-black" : "bg-black/75 text-white"
+                            picked ? "bg-[#22C55E] text-[#0E1013]" : "bg-black/75 text-white"
                           )}
                         >
                           {picked ? (
@@ -471,7 +471,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                         </div>
                       </div>
                       <p className="text-xs font-semibold text-white truncate">{m.title}</p>
-                      <p className="text-[10px] text-[#9496A1]">{formatYear(m.release_date)}</p>
+                      <p className="text-[10px] text-[#A0A6B2]">{formatYear(m.release_date)}</p>
                     </button>
                   );
                 })}
@@ -500,7 +500,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
               <button
                 type="button"
                 onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#00D878] hover:bg-[#FFFFFF] text-black text-xs sm:text-sm font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F2F4F7] hover:bg-white text-[#0E1013] text-xs sm:text-sm font-bold transition cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -510,7 +510,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                 type="button"
                 disabled={isSaving}
                 onClick={handleFinish}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#00D878] hover:bg-[#FFFFFF] disabled:opacity-60 text-black text-xs sm:text-sm font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#F2F4F7] hover:bg-white disabled:opacity-60 text-[#0E1013] text-xs sm:text-sm font-bold transition cursor-pointer"
               >
                 {isSaving ? (
                   <>

@@ -636,7 +636,7 @@ function FeaturedSpotlightHero({
 
       {/* Top editorial counter */}
       <div className="relative z-10 flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-7 mb-auto">
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-white/80">
+        <span className="font-medium text-[10.5px] uppercase tracking-[0.2em] text-white/80">
           Spotlight · {String(safeIdx + 1).padStart(2, "0")} / {String(movies.length).padStart(2, "0")}
         </span>
         <div className="flex items-center gap-1.5">
@@ -796,7 +796,7 @@ function EditorialTripleFeature({
     <section aria-label="Editor's Picks" className="space-y-4">
       <div className="flex items-end justify-between gap-4 pb-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+          <p className="font-medium text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
             Curated Selection
           </p>
           <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
@@ -836,7 +836,7 @@ function EditorialTripleFeature({
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"
           />
           <div className="relative z-10 p-5 sm:p-6 pb-14 sm:pb-16 space-y-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/70">
+            <span className="font-medium text-[10px] uppercase tracking-[0.18em] text-white/70">
               {formatYear(lead.release_date) || "Essential"}
               {leadGenres.length > 0 ? ` · ${leadGenres.join(" · ")}` : ""}
             </span>
@@ -941,7 +941,7 @@ function RankedTopTenShelf({
     <section aria-label="Top 10 Trending" className="space-y-4">
       <div className="flex items-end justify-between gap-4 pb-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+          <p className="font-medium text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
             Daily Global Chart
           </p>
           <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
@@ -1039,7 +1039,7 @@ function IndianCinemaSpotlight({
       <div className="flex flex-col gap-3 pb-3">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+            <p className="font-medium text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
               Regional Spotlight
             </p>
             <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
@@ -1132,7 +1132,7 @@ function IndianCinemaSpotlight({
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"
               />
               <div className="relative z-10 p-5 pb-14 space-y-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/75">
+                <span className="font-medium text-[10px] uppercase tracking-[0.18em] text-white/75">
                   Featured · {formatYear(lead.release_date) || "India"}
                 </span>
                 <h3 className="font-heading text-2xl font-bold text-white leading-tight">
@@ -1191,7 +1191,7 @@ function MoodDiscoveryBento({
   return (
     <section aria-label="Explore by Mood" className="space-y-4">
       <div className="pb-3">
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+        <p className="font-medium text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
           Curated Chapters
         </p>
         <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">
@@ -1263,7 +1263,7 @@ function ArrivingSoonStills({
     <section aria-label="Arriving Soon" className="space-y-4">
       <div className="flex items-end justify-between gap-4 pb-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
+          <p className="font-medium text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-1">
             Upcoming Theatrical Slate
           </p>
           <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.025em] text-foreground leading-none">

@@ -68,7 +68,7 @@ export function ProxiedImage({
         <span
           aria-hidden="true"
           className={cn(
-            "absolute inset-0 bg-gradient-to-br from-[#101715] via-[#171F1C] to-[#101715] animate-pulse",
+            "absolute inset-0 bg-gradient-to-br from-elevated via-secondary to-elevated animate-pulse",
             skeletonClassName
           )}
         />

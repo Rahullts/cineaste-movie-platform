@@ -413,7 +413,7 @@ export default function TvDetailClient({ id }: { id: string }) {
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-foreground/85 tabular-nums">
                 {typeof details.vote_average === "number" && details.vote_average > 0 && (
                   <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                    <Star className="w-3.5 h-3.5 fill-foreground text-foreground" />
+                    <Star className="w-3.5 h-3.5 fill-[#16A34A] text-[#16A34A] dark:fill-[#22C55E] dark:text-[#22C55E]" />
                     <span>{details.vote_average.toFixed(1)}</span>
                     <span className="text-[11px] font-medium text-muted-foreground">TMDB</span>
                   </span>

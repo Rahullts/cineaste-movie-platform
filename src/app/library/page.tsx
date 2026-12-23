@@ -1044,19 +1044,16 @@ function LibraryContent() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 py-8 sm:py-12"
         >
           <div className="lg:col-span-6 space-y-5 flex flex-col justify-center">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-emerald-400">
-              Personal Film &amp; Series Archive
-            </p>
-            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-[1.1]">
+            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-[1.1]">
               Build your permanent cinema shelf.
             </h2>
-            <p className="text-sm text-[#8A93A2] leading-relaxed max-w-md">
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
               Save movies and TV series from Discover, add titles manually, or import your Letterboxd history to bring your private archive to life.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <Link
                 href="/discover"
-                className="h-10 px-5 rounded-full bg-white text-[#090B10] text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-neutral-200 transition-colors"
+                className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:opacity-90 transition-opacity"
               >
                 <span>Browse Discover</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1064,7 +1061,7 @@ function LibraryContent() {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                className="h-10 px-5 rounded-full bg-[#161A24] hover:bg-[#1E2432] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-10 px-5 rounded-full bg-card hover:bg-elevated text-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add First Title</span>
@@ -1075,52 +1072,52 @@ function LibraryContent() {
           <div className="lg:col-span-6 flex flex-col gap-3 justify-center">
             <Link
               href="/discover"
-              className="group rounded-2xl bg-[#11141C] hover:bg-[#161A24] p-5 flex items-start gap-4 transition-colors"
+              className="group rounded-2xl bg-card hover:bg-elevated p-5 flex items-start gap-4 transition-colors"
             >
-              <span className="font-mono text-xs text-emerald-400 pt-0.5">01</span>
+              <span className="tabular-nums font-medium text-xs text-[#22C55E] pt-0.5">01</span>
               <div className="flex-1 min-w-0 space-y-1">
-                <h3 className="text-sm sm:text-base font-semibold text-white">
+                <h3 className="text-sm sm:text-base font-semibold text-foreground">
                   Discover global cinema &amp; TV series
                 </h3>
-                <p className="text-xs text-[#8A93A2] leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Explore trending films, acclaimed television, hidden gems, and Indian cinema across eight languages.
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#6E7787] group-hover:text-emerald-400 shrink-0 mt-0.5 transition-colors" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0 mt-0.5 transition-colors" />
             </Link>
 
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-              className="group rounded-2xl bg-[#11141C] hover:bg-[#161A24] p-5 flex items-start gap-4 text-left cursor-pointer w-full transition-colors"
+              className="group rounded-2xl bg-card hover:bg-elevated p-5 flex items-start gap-4 text-left cursor-pointer w-full transition-colors"
             >
-              <span className="font-mono text-xs text-emerald-400 pt-0.5">02</span>
+              <span className="tabular-nums font-medium text-xs text-[#22C55E] pt-0.5">02</span>
               <div className="flex-1 min-w-0 space-y-1">
-                <h3 className="text-sm sm:text-base font-semibold text-white">
+                <h3 className="text-sm sm:text-base font-semibold text-foreground">
                   Log titles you&apos;ve already watched
                 </h3>
-                <p className="text-xs text-[#8A93A2] leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Record watched dates, personal ratings, and notes to populate your screening diary and taste profile.
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#6E7787] group-hover:text-emerald-400 shrink-0 mt-0.5 transition-colors" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0 mt-0.5 transition-colors" />
             </button>
 
             <button
               type="button"
               onClick={() => navigateLibrary("import")}
-              className="group rounded-2xl bg-[#11141C] hover:bg-[#161A24] p-5 flex items-start gap-4 text-left cursor-pointer w-full transition-colors"
+              className="group rounded-2xl bg-card hover:bg-elevated p-5 flex items-start gap-4 text-left cursor-pointer w-full transition-colors"
             >
-              <span className="font-mono text-xs text-emerald-400 pt-0.5">03</span>
+              <span className="tabular-nums font-medium text-xs text-[#22C55E] pt-0.5">03</span>
               <div className="flex-1 min-w-0 space-y-1">
-                <h3 className="text-sm sm:text-base font-semibold text-white">
+                <h3 className="text-sm sm:text-base font-semibold text-foreground">
                   Import a Letterboxd CSV export
                 </h3>
-                <p className="text-xs text-[#8A93A2] leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Bring over your watched diary, watchlist, ratings, and custom lists with safe batch undo.
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#6E7787] group-hover:text-emerald-400 shrink-0 mt-0.5 transition-colors" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0 mt-0.5 transition-colors" />
             </button>
           </div>
         </section>
@@ -1137,20 +1134,20 @@ function LibraryContent() {
             : "Queue movies or TV series to watch next from Discover or Quick Add.";
 
     return (
-      <div className="py-12 px-4 rounded-2xl bg-[#11141C] text-center space-y-4">
-        <span className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-300 grid place-items-center mx-auto">
+      <div className="py-12 px-4 rounded-2xl bg-card text-center space-y-4">
+        <span className="w-12 h-12 rounded-2xl bg-foreground/[0.08] text-foreground grid place-items-center mx-auto">
           <Bookmark className="w-6 h-6 stroke-[1.75]" />
         </span>
         <div className="space-y-1.5 max-w-md mx-auto">
-          <h3 className="font-heading text-lg sm:text-xl font-bold text-white">
+          <h3 className="font-heading text-lg sm:text-xl font-bold text-foreground">
             Your Cinema Archive Starts Here
           </h3>
-          <p className="text-xs sm:text-sm text-[#8A93A2] leading-relaxed">{copy}</p>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{copy}</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           <Link
             href="/discover"
-            className="h-9 px-5 rounded-full bg-white text-[#090B10] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-neutral-200 transition-colors"
+            className="h-9 px-5 rounded-full bg-primary text-primary-foreground text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
           >
             <Compass className="w-4 h-4" />
             <span>Explore Discover</span>
@@ -1158,7 +1155,7 @@ function LibraryContent() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-            className="h-9 px-5 rounded-full bg-[#161A24] hover:bg-[#1E2432] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 px-5 rounded-full bg-elevated hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add Title</span>
@@ -1172,21 +1169,15 @@ function LibraryContent() {
 
   return (
     <AppShell>
-      <div
-        className="relative min-h-[calc(100vh-4rem)] pb-14"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 75% 45% at 50% -8%, rgba(0, 214, 100, 0.06), transparent 65%), radial-gradient(ellipse 55% 35% at 88% 12%, rgba(56, 189, 248, 0.035), transparent 60%)",
-        }}
-      >
+      <div className="relative min-h-[calc(100vh-4rem)] pb-14">
         <div className="mx-auto max-w-[1340px] pt-5 sm:pt-7 space-y-7">
           {/* SECTION 1 — HEADER ROW */}
           <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-emerald-400/85">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 Personal Film &amp; Series Archive
               </p>
-              <h1 className="mt-1 font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-none">
+              <h1 className="mt-1 font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-none">
                 My Library
               </h1>
             </div>
@@ -1197,7 +1188,7 @@ function LibraryContent() {
                 role="group"
                 aria-label="Filter by content type"
                 data-testid="library-media-type-filter"
-                className="inline-flex items-center rounded-full bg-[#11141C]/95 p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)]"
+                className="inline-flex items-center rounded-full bg-card/95 p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)]"
               >
                 {(
                   [
@@ -1217,15 +1208,15 @@ function LibraryContent() {
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer",
                         active
-                          ? "bg-white text-[#090B10]"
-                          : "text-[#8A93A2] hover:text-white"
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <span>{f.label}</span>
                       <span
                         className={cn(
                           "text-[10px] font-medium tabular-nums",
-                          active ? "text-[#090B10]/60" : "text-[#6E7787]"
+                          active ? "text-primary-foreground/65" : "text-muted-foreground/80"
                         )}
                       >
                         {f.count}
@@ -1236,26 +1227,26 @@ function LibraryContent() {
               </div>
 
               {/* Compact Collections & Add Title Controls */}
-              <div className="inline-flex items-center gap-1 rounded-full bg-[#11141C]/95 p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)]">
+              <div className="inline-flex items-center gap-1 rounded-full bg-card/95 p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)]">
                 <button
                   type="button"
                   onClick={() => navigateLibrary("curated", undefined, undefined, "collections")}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer",
                     isViewingCollections
-                      ? "bg-emerald-500/20 text-emerald-200"
-                      : "text-[#9CA5B5] hover:text-white hover:bg-white/[0.05]"
+                      ? "bg-[#22C55E]/15 text-[#22C55E]"
+                      : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
                   )}
                 >
                   <span>Collections</span>
-                  <span className="text-[10px] font-semibold text-emerald-400 tabular-nums">
+                  <span className="text-[10px] font-semibold text-[#22C55E] tabular-nums">
                     {library.collections.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                  className="rounded-full bg-white px-3 py-1 text-[11.5px] font-bold text-[#090B10] hover:bg-neutral-200 transition-colors cursor-pointer"
+                  className="rounded-full bg-primary px-3 py-1 text-[11.5px] font-bold text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   Add Title
                 </button>
@@ -1278,7 +1269,7 @@ function LibraryContent() {
             <div
               role="tablist"
               aria-label="Library Primary Sections"
-              className="inline-flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-full bg-[#11141C]/95 p-1.5 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.9)]"
+              className="inline-flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-full bg-card/95 p-1.5 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.9)]"
             >
               <button
                 role="tab"
@@ -1289,8 +1280,8 @@ function LibraryContent() {
                 className={cn(
                   "shrink-0 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
                   primaryPillar === "overview"
-                    ? "bg-white text-[#090B10]"
-                    : "text-[#8A93A2] hover:text-white"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 Overview
@@ -1305,15 +1296,15 @@ function LibraryContent() {
                 className={cn(
                   "shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
                   primaryPillar === "library"
-                    ? "bg-white text-[#090B10]"
-                    : "text-[#8A93A2] hover:text-white"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span>Library</span>
                 <span
                   className={cn(
                     "text-[11px] font-medium tabular-nums",
-                    primaryPillar === "library" ? "text-[#090B10]/65" : "text-[#6E7787]"
+                    primaryPillar === "library" ? "text-primary-foreground/65" : "text-muted-foreground/80"
                   )}
                 >
                   {library.movies.length}
@@ -1335,8 +1326,8 @@ function LibraryContent() {
                 className={cn(
                   "shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
                   primaryPillar === "tv"
-                    ? "bg-white text-[#090B10]"
-                    : "text-[#8A93A2] hover:text-white"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <Tv className="h-3.5 w-3.5" />
@@ -1344,7 +1335,7 @@ function LibraryContent() {
                 <span
                   className={cn(
                     "text-[11px] font-medium tabular-nums",
-                    primaryPillar === "tv" ? "text-[#090B10]/65" : "text-[#6E7787]"
+                    primaryPillar === "tv" ? "text-primary-foreground/65" : "text-muted-foreground/80"
                   )}
                 >
                   {tvRecords.length}
@@ -1366,8 +1357,8 @@ function LibraryContent() {
                 className={cn(
                   "shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
                   primaryPillar === "curated"
-                    ? "bg-white text-[#090B10]"
-                    : "text-[#8A93A2] hover:text-white"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span>Curated</span>
@@ -1388,8 +1379,8 @@ function LibraryContent() {
                 className={cn(
                   "shrink-0 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
                   primaryPillar === "import"
-                    ? "bg-white text-[#090B10]"
-                    : "text-[#8A93A2] hover:text-white"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 Import &amp; Export
@@ -1414,12 +1405,12 @@ function LibraryContent() {
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                       librarySub === sub.id
-                        ? "bg-[#1C212D] text-white"
-                        : "bg-[#11141C] text-[#8A93A2] hover:text-white"
+                        ? "bg-elevated text-foreground"
+                        : "bg-card text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <span>{sub.label}</span>
-                    <span className="text-[10.5px] text-[#6E7787] tabular-nums">{sub.count}</span>
+                    <span className="text-[10.5px] text-muted-foreground/80 tabular-nums">{sub.count}</span>
                   </button>
                 ))}
               </div>
@@ -1443,12 +1434,12 @@ function LibraryContent() {
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                       tvSub === sub.id
-                        ? "bg-[#1C212D] text-white"
-                        : "bg-[#11141C] text-[#8A93A2] hover:text-white"
+                        ? "bg-elevated text-foreground"
+                        : "bg-card text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <span>{sub.label}</span>
-                    <span className="text-[10.5px] text-[#6E7787] tabular-nums">{sub.count}</span>
+                    <span className="text-[10.5px] text-muted-foreground/80 tabular-nums">{sub.count}</span>
                   </button>
                 ))}
               </div>
@@ -1471,12 +1462,12 @@ function LibraryContent() {
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                       curatedSub === sub.id
-                        ? "bg-[#1C212D] text-white"
-                        : "bg-[#11141C] text-[#8A93A2] hover:text-white"
+                        ? "bg-elevated text-foreground"
+                        : "bg-card text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <span>{sub.label}</span>
-                    <span className="text-[10.5px] text-[#6E7787] tabular-nums">{sub.count}</span>
+                    <span className="text-[10.5px] text-muted-foreground/80 tabular-nums">{sub.count}</span>
                   </button>
                 ))}
               </div>

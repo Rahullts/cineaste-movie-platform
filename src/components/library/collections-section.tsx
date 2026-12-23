@@ -251,7 +251,7 @@ export function CollectionsSection({
                   <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#15181D] via-[#15181D]/80 to-transparent pointer-events-none" />
 
                   {/* Top Film Count Badge */}
-                  <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md text-[10px] font-mono text-white font-bold flex items-center gap-1.5 shadow-md">
+                  <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md text-[10px] tabular-nums text-white font-bold flex items-center gap-1.5 shadow-md">
                     <span
                       className="w-2 h-2 rounded-full"
                       style={{ backgroundColor: accentColor }}

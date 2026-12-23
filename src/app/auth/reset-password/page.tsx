@@ -173,7 +173,7 @@ export default function ResetPasswordPage() {
                   placeholder="Enter new password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-[#18191d] rounded-xl pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:border-[#F2F4F7]"
+                  className="w-full bg-[#18191d] rounded-xl pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:ring-1 focus:ring-[#F2F4F7]"
                 />
                 <button
                   type="button"
@@ -198,7 +198,7 @@ export default function ResetPasswordPage() {
                   placeholder="Confirm new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-[#18191d] rounded-xl pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:border-[#F2F4F7]"
+                  className="w-full bg-[#18191d] rounded-xl pl-9 pr-10 py-2.5 text-xs text-white placeholder-[#52525b] focus:outline-none focus:ring-1 focus:ring-[#F2F4F7]"
                 />
                 <button
                   type="button"

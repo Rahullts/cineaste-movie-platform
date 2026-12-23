@@ -153,7 +153,7 @@ export function MemoryInsights({
     <section aria-label="Personal Movie Memory" className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#00D878]" />
+          <Sparkles className="w-4 h-4 text-[#22C55E]" />
           <h2 className="font-heading text-lg font-semibold text-foreground">
             Personal Movie Memory
           </h2>
@@ -169,11 +169,11 @@ export function MemoryInsights({
           <button
             type="button"
             onClick={() => onOpenMovie(analytics.firstLoggedMovie!)}
-            className="text-left rounded-2xl bg-card dark:bg-[#10121C] hover:bg-accent/60 dark:hover:bg-[#151826] p-4 space-y-1.5 transition cursor-pointer"
+            className="text-left rounded-2xl bg-card dark:bg-[#15181D] hover:bg-accent/60 dark:hover:bg-[#1D2128] p-4 space-y-1.5 transition cursor-pointer"
           >
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <Film className="w-3.5 h-3.5 text-[#00D878]" />
+                <Film className="w-3.5 h-3.5 text-[#22C55E]" />
                 First Film Logged
               </span>
               <span className="tabular-nums">
@@ -192,14 +192,14 @@ export function MemoryInsights({
           <button
             type="button"
             onClick={() => onOpenMovie(analytics.highestRated!)}
-            className="text-left rounded-2xl bg-card dark:bg-[#10121C] hover:bg-accent/60 dark:hover:bg-[#151826] p-4 space-y-1.5 transition cursor-pointer"
+            className="text-left rounded-2xl bg-card dark:bg-[#15181D] hover:bg-accent/60 dark:hover:bg-[#1D2128] p-4 space-y-1.5 transition cursor-pointer"
           >
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <Star className="w-3.5 h-3.5 text-foreground fill-foreground" />
                 Highest Rated Film
               </span>
-              <span className="font-semibold text-[#00D878] tabular-nums">
+              <span className="font-semibold text-[#22C55E] tabular-nums">
                 {analytics.highestRated.rating}/10
               </span>
             </div>
@@ -213,11 +213,11 @@ export function MemoryInsights({
           <button
             type="button"
             onClick={() => onOpenMovie(analytics.latestWatched!)}
-            className="text-left rounded-2xl bg-card dark:bg-[#10121C] hover:bg-accent/60 dark:hover:bg-[#151826] p-4 space-y-1.5 transition cursor-pointer"
+            className="text-left rounded-2xl bg-card dark:bg-[#15181D] hover:bg-accent/60 dark:hover:bg-[#1D2128] p-4 space-y-1.5 transition cursor-pointer"
           >
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <Clapperboard className="w-3.5 h-3.5 text-[#00D878]" />
+                <Clapperboard className="w-3.5 h-3.5 text-[#22C55E]" />
                 Latest Screening
               </span>
               <span className="tabular-nums">
@@ -231,9 +231,9 @@ export function MemoryInsights({
             </p>
           </button>
         ) : (
-          <div className="rounded-2xl bg-card dark:bg-[#10121C] p-4 space-y-1.5">
+          <div className="rounded-2xl bg-card dark:bg-[#15181D] p-4 space-y-1.5">
             <span className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-[#00D878]" />
+              <Compass className="w-3.5 h-3.5 text-[#22C55E]" />
               Screenings Progress
             </span>
             <p className="text-sm font-medium text-foreground">
@@ -246,10 +246,10 @@ export function MemoryInsights({
       {/* Insights Row: Cadence + Taste Breakdown + Milestones */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Monthly Cadence */}
-        <div className="lg:col-span-5 rounded-2xl bg-card dark:bg-[#10121C] p-4 sm:p-5 space-y-4">
+        <div className="lg:col-span-5 rounded-2xl bg-card dark:bg-[#15181D] p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#00D878]" />
+              <Calendar className="w-3.5 h-3.5 text-[#22C55E]" />
               6-Month Screening Cadence
             </span>
             <span className="text-muted-foreground">Watched logs</span>
@@ -259,14 +259,14 @@ export function MemoryInsights({
               const heightPct = m.count > 0 ? Math.max(18, (m.count / analytics.maxMonthlyCount) * 100) : 8;
               return (
                 <div key={m.key} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                  <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
+                  <span className="text-[10px] font-medium tabular-nums text-muted-foreground">
                     {m.count}
                   </span>
                   <div
                     className="w-full max-w-[26px] rounded-t-md transition-all"
                     style={{
                       height: `${heightPct}%`,
-                      backgroundColor: m.count > 0 ? "#00D878" : "rgba(255,255,255,0.08)",
+                      backgroundColor: m.count > 0 ? "#22C55E" : "rgba(255,255,255,0.08)",
                     }}
                   />
                   <span className="text-[10px] text-muted-foreground">{m.label}</span>
@@ -277,9 +277,9 @@ export function MemoryInsights({
         </div>
 
         {/* Affinities & Directors */}
-        <div className="lg:col-span-4 rounded-2xl bg-card dark:bg-[#10121C] p-4 sm:p-5 space-y-3">
+        <div className="lg:col-span-4 rounded-2xl bg-card dark:bg-[#15181D] p-4 sm:p-5 space-y-3">
           <span className="font-semibold text-xs text-foreground inline-flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-[#00D878]" />
+            <TrendingUp className="w-3.5 h-3.5 text-[#22C55E]" />
             Genre &amp; Filmmaker Affinities
           </span>
           {analytics.topGenres.length > 0 && (
@@ -287,7 +287,7 @@ export function MemoryInsights({
               {analytics.topGenres.map(([name, count]) => (
                 <span
                   key={name}
-                  className="px-2.5 py-1 rounded-full bg-[#00D878]/15 text-[#00D878] text-xs font-medium"
+                  className="px-2.5 py-1 rounded-full bg-elevated text-foreground text-xs font-medium"
                 >
                   {name} ({count})
                 </span>

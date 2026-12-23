@@ -541,7 +541,7 @@ export default function ProfilePage() {
                     <p className="text-[11px] text-muted-foreground">Current plan &amp; billing</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold uppercase">
+                <span className="text-[10px] font-semibold tracking-wider px-2.5 py-0.5 rounded-full bg-primary/15 text-primary uppercase">
                   {user.subscription.status}
                 </span>
               </div>
@@ -588,7 +588,7 @@ export default function ProfilePage() {
                     <p className="text-[11px] text-muted-foreground">Personal screening progression</p>
                   </div>
                 </div>
-                <span className="text-xs font-mono font-bold text-primary">
+                <span className="text-xs font-bold tabular-nums text-primary">
                   {unlockedCount} / {achievements.length}
                 </span>
               </div>
@@ -616,7 +616,7 @@ export default function ProfilePage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-xs font-bold text-foreground truncate">{ach.label}</p>
-                            <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                            <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
                               {ach.metric}
                             </span>
                           </div>

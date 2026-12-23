@@ -302,31 +302,31 @@ export function AuthModal({
       aria-labelledby="auth-modal-title"
       {...({ closedby: "any" } as any)}
       data-testid="auth-modal"
-      className="m-auto w-[calc(100%-1.5rem)] max-w-3xl rounded-3xl bg-[#1D2432] text-[#F5F7FB] p-0 shadow-[0_32px_90px_rgba(5,8,15,0.65)] backdrop:bg-[#0E1013]/65 backdrop:backdrop-blur-md overflow-hidden select-none border-0"
+      className="m-auto w-[calc(100%-1.5rem)] max-w-3xl rounded-3xl bg-[#15181D] text-[#F2F4F7] p-0 shadow-[0_32px_90px_rgba(5,8,15,0.65)] backdrop:bg-[#0E1013]/75 backdrop:backdrop-blur-md overflow-hidden select-none border-0"
     >
       <div className="flex flex-col md:flex-row min-h-[500px]">
         {/* Left Editorial Film Stage */}
-        <div className="hidden md:flex md:w-[44%] relative flex-col justify-between p-8 bg-gradient-to-br from-[#283144] via-[#1A2130] to-[#0E1013] overflow-hidden">
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#00D878]/15 blur-3xl pointer-events-none" />
-          <div className="absolute -top-20 right-0 w-48 h-48 rounded-full bg-[#00D878]/8 blur-3xl pointer-events-none" />
+        <div className="hidden md:flex md:w-[44%] relative flex-col justify-between p-8 bg-gradient-to-br from-[#1D2128] via-[#15181D] to-[#0E1013] overflow-hidden">
+          <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-white/[0.04] blur-3xl pointer-events-none" />
+          <div className="absolute -top-20 right-0 w-48 h-48 rounded-full bg-[#22C55E]/[0.06] blur-3xl pointer-events-none" />
 
           <div className="relative z-10">
             <CineasteLogo size={34} showWordmark={true} forceLightWordmark={true} />
           </div>
 
           <div className="relative z-10 space-y-4 my-auto py-8">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#00D878] font-medium">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#22C55E] font-medium">
               Personal Cinema Archive
             </p>
             <h3 className="font-serif italic text-3xl leading-[1.15] text-white/95">
               Films worth keeping, organized in one quiet space.
             </h3>
-            <p className="text-sm text-[#B4B9C9] leading-relaxed">
+            <p className="text-sm text-[#A0A6B2] leading-relaxed">
               Save watchlists, log screenings, curate personal ratings, and organize collections seamlessly across devices.
             </p>
           </div>
 
-          <div className="relative z-10 flex items-center gap-4 text-xs text-[#8D93A8]">
+          <div className="relative z-10 flex items-center gap-4 text-xs text-[#8E95A2]">
             <span>Synced Watchlist</span>
             <span aria-hidden="true">•</span>
             <span>Private Diary</span>
@@ -336,7 +336,7 @@ export function AuthModal({
         </div>
 
         {/* Right Authentication Form Panel */}
-        <div className="flex-1 p-6 sm:p-8 lg:p-10 flex flex-col justify-between relative bg-[#0D0F16]">
+        <div className="flex-1 p-6 sm:p-8 lg:p-10 flex flex-col justify-between relative bg-[#0E1013]">
           <button
             type="button"
             onClick={onClose}
@@ -394,9 +394,9 @@ export function AuthModal({
             {successMsg && (
               <div
                 role="status"
-                className="p-3 rounded-xl bg-[#00D878]/15 text-[#4ADE80] text-xs flex items-start gap-2.5"
+                className="p-3 rounded-xl bg-[#22C55E]/15 text-[#4ADE80] text-xs flex items-start gap-2.5"
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#00D878]" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#22C55E]" />
                 <span className="leading-relaxed">{successMsg}</span>
               </div>
             )}
@@ -408,7 +408,7 @@ export function AuthModal({
                     type="button"
                     disabled={loading}
                     onClick={() => handleOAuthSignIn("google")}
-                    className="h-11 px-4 rounded-xl bg-[#161923] hover:bg-[#1E2230] text-white text-sm font-medium flex items-center justify-center gap-2.5 transition active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                    className="h-11 px-4 rounded-xl bg-[#15181D] hover:bg-[#1D2128] text-white text-sm font-medium flex items-center justify-center gap-2.5 transition active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                   >
                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                       <path
@@ -435,7 +435,7 @@ export function AuthModal({
                     type="button"
                     disabled={loading}
                     onClick={() => handleOAuthSignIn("github")}
-                    className="h-11 px-4 rounded-xl bg-[#161923] hover:bg-[#1E2230] text-white text-sm font-medium flex items-center justify-center gap-2.5 transition active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                    className="h-11 px-4 rounded-xl bg-[#15181D] hover:bg-[#1D2128] text-white text-sm font-medium flex items-center justify-center gap-2.5 transition active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                   >
                     <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
                       <path
@@ -448,12 +448,10 @@ export function AuthModal({
                   </button>
                 </div>
 
-                <div className="relative flex items-center justify-center">
-                  <div className="w-full h-px bg-white/10" />
-                  <span className="px-3 text-xs text-[#8D93A8] bg-[#0D0F16] shrink-0">
+                <div className="flex items-center justify-center py-0.5">
+                  <span className="text-xs text-[#8E95A2] shrink-0">
                     or continue with email
                   </span>
-                  <div className="w-full h-px bg-white/10" />
                 </div>
               </div>
             )}
@@ -461,11 +459,11 @@ export function AuthModal({
             <form noValidate onSubmit={handleSubmit} className="space-y-4">
               {mode === "signup" && (
                 <div className="space-y-1.5">
-                  <label htmlFor="auth-fullname" className="text-xs font-medium text-[#B4B9C9] block">
+                  <label htmlFor="auth-fullname" className="text-xs font-medium text-[#A0A6B2] block">
                     Display Name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8D93A8]" />
+                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E95A2]" />
                     <input
                       id="auth-fullname"
                       type="text"
@@ -476,7 +474,7 @@ export function AuthModal({
                         if (fullNameError) setFullNameError(null);
                       }}
                       placeholder="Your name or handle"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#161923] focus:bg-[#1B202D] text-sm text-white placeholder:text-[#6B7186] outline-none focus:ring-1 focus:ring-white/15 transition disabled:opacity-50"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#15181D] focus:bg-[#1D2128] text-sm text-white placeholder:text-[#6B7186] outline-none focus:ring-1 focus:ring-white/15 transition disabled:opacity-50"
                     />
                   </div>
                   {fullNameError && (
@@ -489,11 +487,11 @@ export function AuthModal({
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="auth-email" className="text-xs font-medium text-[#B4B9C9] block">
+                <label htmlFor="auth-email" className="text-xs font-medium text-[#A0A6B2] block">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8D93A8]" />
+                  <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E95A2]" />
                   <input
                     id="auth-email"
                     type="email"
@@ -505,7 +503,7 @@ export function AuthModal({
                       if (emailError) setEmailError(null);
                     }}
                     placeholder="name@example.com"
-                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#161923] focus:bg-[#1B202D] text-sm text-white placeholder:text-[#6B7186] outline-none focus:ring-1 focus:ring-white/15 transition disabled:opacity-50"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#15181D] focus:bg-[#1D2128] text-sm text-white placeholder:text-[#6B7186] outline-none focus:ring-1 focus:ring-white/15 transition disabled:opacity-50"
                   />
                 </div>
                 {emailError && (
@@ -519,7 +517,7 @@ export function AuthModal({
               {mode !== "reset" && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="auth-password" className="text-xs font-medium text-[#B4B9C9]">
+                    <label htmlFor="auth-password" className="text-xs font-medium text-[#A0A6B2]">
                       Password
                     </label>
                     {mode === "signin" && (
@@ -531,14 +529,14 @@ export function AuthModal({
                           setEmailError(null);
                           setPasswordError(null);
                         }}
-                        className="text-xs text-[#00D878] hover:underline font-medium cursor-pointer"
+                        className="text-xs text-[#22C55E] hover:underline font-medium cursor-pointer"
                       >
                         Forgot password?
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8D93A8]" />
+                    <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E95A2]" />
                     <input
                       id="auth-password"
                       type={showPassword ? "text" : "password"}
@@ -549,13 +547,13 @@ export function AuthModal({
                         if (passwordError) setPasswordError(null);
                       }}
                       placeholder="Enter your password"
-                      className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#161923] focus:bg-[#1B202D] text-sm text-white placeholder:text-[#6B7186] outline-none focus:ring-1 focus:ring-white/15 transition disabled:opacity-50"
+                      className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#15181D] focus:bg-[#1D2128] text-sm text-white placeholder:text-[#6B7186] outline-none focus:ring-1 focus:ring-white/15 transition disabled:opacity-50"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8D93A8] hover:text-white transition-colors p-1 cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E95A2] hover:text-white transition-colors p-1 cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -572,11 +570,11 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 mt-1 rounded-xl bg-[#00D878] hover:bg-[#00BF6A] text-black font-heading font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-lg shadow-[#00D878]/15 disabled:opacity-50 active:scale-[0.99] cursor-pointer"
+                className="w-full h-11 mt-1 rounded-xl bg-[#F2F4F7] hover:bg-white text-[#0E1013] font-heading font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-lg disabled:opacity-50 active:scale-[0.99] cursor-pointer"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-black" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#0E1013]" />
                     <span>
                       {mode === "signin"
                         ? "Signing in..."
@@ -601,7 +599,7 @@ export function AuthModal({
             </form>
           </div>
 
-          <div className="mt-5 text-center text-xs text-[#9FA5B8]">
+          <div className="mt-5 text-center text-xs text-[#A0A6B2]">
             {mode === "signin" ? (
               <p>
                 New to Cineaste?{" "}
@@ -614,7 +612,7 @@ export function AuthModal({
                     setPasswordError(null);
                     setFullNameError(null);
                   }}
-                  className="text-[#00D878] font-semibold hover:underline cursor-pointer"
+                  className="text-[#22C55E] font-semibold hover:underline cursor-pointer"
                 >
                   Create a free account
                 </button>
@@ -631,7 +629,7 @@ export function AuthModal({
                     setPasswordError(null);
                     setFullNameError(null);
                   }}
-                  className="text-[#00D878] font-semibold hover:underline cursor-pointer"
+                  className="text-[#22C55E] font-semibold hover:underline cursor-pointer"
                 >
                   Log in
                 </button>

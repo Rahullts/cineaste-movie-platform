@@ -629,9 +629,8 @@ function SettingsContent() {
                 {isAuthenticated ? "Cloud Sync Active" : "Local Guest Vault"}
               </span>
             </div>
-            <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-foreground flex items-center gap-3">
-              <Settings className="w-7 h-7 text-primary shrink-0" />
-              <span>Settings Studio</span>
+            <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-foreground">
+              Settings Studio
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
               Customize appearance, playback preferences, privacy, security, and vault backups.
@@ -656,10 +655,10 @@ function SettingsContent() {
           </div>
         </header>
 
-        {/* Clean Borderless Horizontal Pill Navigation Rail */}
+        {/* Clean Borderless Single-Row Scrollable Pill Navigation Rail */}
         <nav
           aria-label="Settings Sections"
-          className="relative z-10 flex items-center gap-2 overflow-x-auto md:flex-wrap md:overflow-visible no-scrollbar py-1"
+          className="relative z-10 flex items-center gap-1.5 overflow-x-auto flex-nowrap no-scrollbar py-1"
         >
           {SETTINGS_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -671,7 +670,7 @@ function SettingsContent() {
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => handleTabSelect(tab.id)}
                 className={cn(
-                  "min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-2 border-0 transition-all cursor-pointer shrink-0",
+                  "min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 border-0 transition-all cursor-pointer shrink-0",
                   isActive
                     ? tab.id === "danger"
                       ? "bg-rose-600 text-white shadow-sm font-semibold"
@@ -714,17 +713,19 @@ function SettingsContent() {
                     id: "dark" as Theme,
                     label: "Cinema Dark",
                     icon: Moon,
-                    desc: "Neutral #0E1013 gallery charcoal inspired by MUBI & Letterboxd",
+                    desc: "Deep gallery charcoal for cinema-first focus",
                     bgClass: "bg-[#0E1013] text-[#F2F4F7]",
-                    previewBar: "bg-primary/55",
+                    dotClass: "bg-[#F2F4F7]",
+                    previewBar: "bg-[#F2F4F7]/35",
                   },
                   {
                     id: "light" as Theme,
                     label: "Daylight Light",
                     icon: Sun,
-                    desc: "Neutral #F4F4F0 editorial paper surface for daylight reading",
+                    desc: "Warm editorial paper surface for bright reading",
                     bgClass: "bg-[#F4F4F0] text-[#0E1013]",
-                    previewBar: "bg-primary/35",
+                    dotClass: "bg-[#0E1013]/85",
+                    previewBar: "bg-[#0E1013]/25",
                   },
                   {
                     id: "system" as Theme,
@@ -732,7 +733,8 @@ function SettingsContent() {
                     icon: Laptop,
                     desc: "Matches your Windows / macOS appearance",
                     bgClass: "bg-gradient-to-r from-[#0E1013] via-[#1D2128] to-[#F4F4F0] text-white",
-                    previewBar: "bg-primary/45",
+                    dotClass: "bg-[#0E1013]/80",
+                    previewBar: "bg-white/35",
                   },
                 ].map((t) => {
                   const Icon = t.icon;
@@ -752,7 +754,7 @@ function SettingsContent() {
                       <div className={cn("w-full h-16 rounded-2xl p-3 flex flex-col justify-between", t.bgClass)}>
                         <div className="flex items-center justify-between">
                           <Icon className="w-4 h-4 shrink-0" />
-                          <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                          <span className={cn("w-2.5 h-2.5 rounded-full", t.dotClass)} />
                         </div>
                         <div className={cn("h-1.5 w-2/3 rounded-full", t.previewBar)} />
                       </div>

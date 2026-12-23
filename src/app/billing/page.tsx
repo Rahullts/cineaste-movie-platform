@@ -133,7 +133,7 @@ export default function BillingPage() {
                 <span className="text-sm sm:text-base font-bold text-foreground">
                   {CINEASTE_PLANS[currentPlan].name} Plan
                 </span>
-                <span className="text-[11px] font-mono text-primary uppercase">
+                <span className="text-[11px] font-semibold tracking-wider text-primary uppercase">
                   Active
                 </span>
               </div>
@@ -208,7 +208,7 @@ export default function BillingPage() {
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-heading text-lg font-bold text-foreground">{plan.name}</h3>
                       {isCurrent && (
-                        <span className="font-mono text-[10px] uppercase text-primary font-semibold">
+                        <span className="text-[10px] font-semibold tracking-wider uppercase text-primary">
                           Current
                         </span>
                       )}
@@ -264,7 +264,7 @@ export default function BillingPage() {
                   : `${CINEASTE_PLANS[selectedPlan].name} • ₹${checkoutAmount}/${billingCycle === "annual" ? "year" : "month"}`}
               </p>
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground uppercase">
+            <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Preview Mode — No Charge
             </span>
           </div>
@@ -312,7 +312,7 @@ export default function BillingPage() {
                       onChange={(e) => setUpiId(e.target.value)}
                       placeholder="yourname@upi"
                       autoComplete="off"
-                      className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                      className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </label>
                 ) : (
@@ -326,7 +326,7 @@ export default function BillingPage() {
                         onChange={(e) => setCardNumber(e.target.value)}
                         placeholder="0000 0000 0000 0000"
                         autoComplete="off"
-                        className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                        className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -338,7 +338,7 @@ export default function BillingPage() {
                           onChange={(e) => setCardExpiry(e.target.value)}
                           placeholder="MM/YY"
                           autoComplete="off"
-                          className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                          className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                       </label>
                       <label className="block space-y-1.5">
@@ -351,7 +351,7 @@ export default function BillingPage() {
                           onChange={(e) => setCardCvv(e.target.value)}
                           placeholder="•••"
                           autoComplete="off"
-                          className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                          className="w-full h-10 px-3 rounded-md bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                       </label>
                     </div>

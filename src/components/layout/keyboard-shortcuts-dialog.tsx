@@ -115,9 +115,9 @@ export function KeyboardShortcutsDialog({
 
         {/* Content */}
         <div className="space-y-4">
-          <p className="text-xs text-[#9496A1]">
+          <p className="text-xs text-[#A0A6B2]">
             Press{" "}
-            <kbd className="px-1.5 py-0.5 rounded bg-[#181820] text-xs font-mono text-[#F3F4F6]">
+            <kbd className="px-1.5 py-0.5 rounded bg-[#1D2128] text-xs font-medium text-[#F2F4F7]">
               g
             </kbd>{" "}
             then a letter to jump anywhere.
@@ -127,14 +127,14 @@ export function KeyboardShortcutsDialog({
             {Object.entries(KEYBOARD_SHORTCUTS).map(([key, item]) => (
               <div
                 key={key}
-                className="flex items-center justify-between text-xs rounded-lg bg-[#141520] px-3 py-2"
+                className="flex items-center justify-between text-xs rounded-lg bg-[#0E1013] px-3 py-2"
               >
-                <span className="text-[#9496A1]">{item.label}</span>
-                <span className="flex items-center gap-1 font-mono">
-                  <kbd className="px-1.5 py-0.5 rounded bg-[#181820] text-[10px] text-[#F3F4F6]">
+                <span className="text-[#A0A6B2]">{item.label}</span>
+                <span className="flex items-center gap-1 font-medium">
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#1D2128] text-[10px] text-[#F2F4F7]">
                     g
                   </kbd>
-                  <kbd className="px-1.5 py-0.5 rounded bg-elevated text-[10px] text-primary font-bold">
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#1D2128] text-[10px] text-[#22C55E] font-bold">
                     {key}
                   </kbd>
                 </span>
@@ -143,21 +143,21 @@ export function KeyboardShortcutsDialog({
           </div>
 
           <div className="pt-2 space-y-2">
-            <div className="flex items-center justify-between text-xs rounded-lg bg-[#141520] px-3 py-2">
-              <span className="text-[#9496A1]">Search films</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[#181820] text-[10px] font-mono text-[#F3F4F6]">
+            <div className="flex items-center justify-between text-xs rounded-lg bg-[#0E1013] px-3 py-2">
+              <span className="text-[#A0A6B2]">Search films</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[#1D2128] text-[10px] font-medium text-[#F2F4F7]">
                 /
               </kbd>
             </div>
-            <div className="flex items-center justify-between text-xs rounded-lg bg-[#141520] px-3 py-2">
-              <span className="text-[#9496A1]">Command palette</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[#181820] text-[10px] font-mono text-[#F3F4F6]">
+            <div className="flex items-center justify-between text-xs rounded-lg bg-[#0E1013] px-3 py-2">
+              <span className="text-[#A0A6B2]">Command palette</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[#1D2128] text-[10px] font-medium text-[#F2F4F7]">
                 ⌘K
               </kbd>
             </div>
-            <div className="flex items-center justify-between text-xs rounded-lg bg-[#141520] px-3 py-2">
-              <span className="text-[#9496A1]">Show this help</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[#181820] text-[10px] font-mono text-[#F3F4F6]">
+            <div className="flex items-center justify-between text-xs rounded-lg bg-[#0E1013] px-3 py-2">
+              <span className="text-[#A0A6B2]">Show this help</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[#1D2128] text-[10px] font-medium text-[#F2F4F7]">
                 ?
               </kbd>
             </div>

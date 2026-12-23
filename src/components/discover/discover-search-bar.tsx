@@ -144,7 +144,7 @@ export function DiscoverSearchBar({
               ? "Describe a vibe… e.g. time travel movie"
               : "Search films by title…"
           }
-          className="w-full h-12 sm:h-14 pl-12 pr-28 rounded-2xl bg-card dark:bg-[#12141F] backdrop-blur border-0 outline-none focus:outline-none focus:ring-0 text-base text-foreground placeholder:text-muted-foreground shadow-[0_12px_36px_-10px_rgba(0,0,0,0.5)] transition-colors"
+          className="w-full h-12 sm:h-14 pl-12 pr-28 rounded-2xl bg-card dark:bg-[#15181D] backdrop-blur border-0 outline-none focus:outline-none focus:ring-0 text-base text-foreground placeholder:text-muted-foreground shadow-[0_12px_36px_-10px_rgba(0,0,0,0.5)] transition-colors"
         />
 
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
@@ -154,7 +154,7 @@ export function DiscoverSearchBar({
               {[0, 1, 2, 3].map((idx) => (
                 <span
                   key={idx}
-                  className="w-1 rounded-full bg-[#00D878] animate-pulse"
+                  className="w-1 rounded-full bg-primary animate-pulse"
                   style={{
                     height: `${8 + (idx % 3) * 6}px`,
                     animationDelay: `${idx * 0.15}s`,
@@ -172,7 +172,7 @@ export function DiscoverSearchBar({
                 onChange("");
                 setIsFocused(true);
               }}
-              className="w-8 h-8 grid place-items-center rounded-lg text-[#9496A1] hover:bg-[#181820] hover:text-[#F3F4F6] transition-colors"
+              className="w-8 h-8 grid place-items-center rounded-lg text-muted-foreground hover:bg-elevated hover:text-foreground transition-colors"
               aria-label="Clear search"
             >
               <X className="w-4 h-4" />
@@ -185,8 +185,8 @@ export function DiscoverSearchBar({
             onClick={handleVoiceSearch}
             className={`w-8 h-8 grid place-items-center rounded-lg transition-colors ${
               isListening
-                ? "bg-[#00D878]/15 text-[#00D878]"
-                : "text-[#9496A1] hover:bg-[#181820] hover:text-[#F3F4F6]"
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:bg-elevated hover:text-foreground"
             }`}
             aria-label="Voice search"
           >
@@ -199,8 +199,8 @@ export function DiscoverSearchBar({
             onClick={onToggleAi}
             className={`w-8 h-8 grid place-items-center rounded-lg transition-colors ${
               aiMode
-                ? "bg-[#00D878]/15 text-[#00D878]"
-                : "text-[#9496A1] hover:bg-[#181820] hover:text-[#F3F4F6]"
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:bg-elevated hover:text-foreground"
             }`}
             aria-label="Mood & Vibe Tuner"
           >
@@ -211,11 +211,11 @@ export function DiscoverSearchBar({
 
       {/* Suggestion Dropdown (when focused and empty) */}
       {showDropdown && (
-        <div className="absolute top-full mt-2 left-0 right-0 rounded-2xl border-0 bg-popover dark:bg-[#12141F] backdrop-blur-xl shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] p-3 z-40 max-h-[60vh] overflow-y-auto no-scrollbar origin-top animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="absolute top-full mt-2 left-0 right-0 rounded-2xl border-0 bg-popover dark:bg-[#15181D] backdrop-blur-xl shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] p-3 z-40 max-h-[60vh] overflow-y-auto no-scrollbar origin-top animate-in fade-in slide-in-from-top-1 duration-150">
           {/* Mood Suggestions */}
           {aiMode && suggestions.length > 0 && (
             <div className="mb-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#00D878] mb-1.5 px-1">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-primary mb-1.5 px-1">
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>Curated suggestions</span>
               </div>
@@ -226,7 +226,7 @@ export function DiscoverSearchBar({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handlePickSearch(item)}
-                    className="text-xs sm:text-sm px-3 py-1.5 rounded-full border-0 bg-secondary dark:bg-[#1A1D2B] text-muted-foreground hover:bg-[#00D878]/15 hover:text-[#00D878] transition-colors cursor-pointer"
+                    className="text-xs sm:text-sm px-3 py-1.5 rounded-full border-0 bg-secondary dark:bg-[#1D2128] text-muted-foreground hover:bg-primary/15 hover:text-primary transition-colors cursor-pointer"
                   >
                     {item}
                   </button>
@@ -239,7 +239,7 @@ export function DiscoverSearchBar({
           {recentSearches.length > 0 && (
             <div className="mb-3">
               <div className="flex items-center justify-between mb-1.5 px-1">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9496A1]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                   <Clock className="w-3.5 h-3.5" />
                   Recent
                 </span>
@@ -247,7 +247,7 @@ export function DiscoverSearchBar({
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleClearRecent}
-                  className="text-xs text-[#9496A1] hover:text-[#00D878] cursor-pointer"
+                  className="text-xs text-muted-foreground hover:text-primary cursor-pointer"
                 >
                   Clear
                 </button>
@@ -259,7 +259,7 @@ export function DiscoverSearchBar({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handlePickSearch(item)}
-                    className="text-xs sm:text-sm px-3 py-1.5 rounded-full border-0 bg-secondary dark:bg-[#1A1D2B] text-muted-foreground hover:bg-[#00D878]/15 hover:text-[#00D878] transition-colors cursor-pointer"
+                    className="text-xs sm:text-sm px-3 py-1.5 rounded-full border-0 bg-secondary dark:bg-[#1D2128] text-muted-foreground hover:bg-primary/15 hover:text-primary transition-colors cursor-pointer"
                   >
                     {item}
                   </button>
@@ -271,7 +271,7 @@ export function DiscoverSearchBar({
           {/* Trending Searches */}
           {trending.length > 0 && (
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9496A1] mb-1.5 px-1">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mb-1.5 px-1">
                 <TrendingUp className="w-3.5 h-3.5" />
                 <span>Trending</span>
               </div>
@@ -282,7 +282,7 @@ export function DiscoverSearchBar({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handlePickSearch(item)}
-                    className="text-xs sm:text-sm px-3 py-1.5 rounded-full border-0 bg-secondary dark:bg-[#1A1D2B] text-muted-foreground hover:bg-[#00D878]/15 hover:text-[#00D878] transition-colors cursor-pointer"
+                    className="text-xs sm:text-sm px-3 py-1.5 rounded-full border-0 bg-secondary dark:bg-[#1D2128] text-muted-foreground hover:bg-primary/15 hover:text-primary transition-colors cursor-pointer"
                   >
                     {item}
                   </button>

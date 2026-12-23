@@ -1127,7 +1127,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => handleToggleAnnouncement(a.id)}
-                        className={`h-8 px-3 rounded-lg border text-xs font-semibold transition ${
+                        className={`h-8 px-3 rounded-lg text-xs font-semibold transition ${
                           a.active
                             ? "text-primary bg-primary/10"
                             : "text-muted-foreground bg-surface"

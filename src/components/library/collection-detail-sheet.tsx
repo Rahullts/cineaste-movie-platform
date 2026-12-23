@@ -108,7 +108,7 @@ export function CollectionDetailSheet({
     .map((id) => movieMap.get(id))
     .filter((m): m is Movie => Boolean(m));
 
-  const collectionColor = collection.color || "#00D878";
+  const collectionColor = collection.color || "#22C55E";
 
   return (
     <div
@@ -119,7 +119,7 @@ export function CollectionDetailSheet({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl h-full bg-[#0D0E14] flex flex-col shadow-2xl animate-slideDown overflow-hidden"
+        className="w-full max-w-2xl h-full bg-[#0E1013] flex flex-col shadow-2xl animate-slideDown overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Color Accent Top Bar */}
@@ -129,7 +129,7 @@ export function CollectionDetailSheet({
         />
 
         {/* Sheet Header */}
-        <div className="p-5 sm:p-6 bg-gradient-to-b from-[#141520] to-[#0D0E14] space-y-4">
+        <div className="p-5 sm:p-6 bg-gradient-to-b from-[#15181D] to-[#0E1013] space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <span
@@ -139,10 +139,10 @@ export function CollectionDetailSheet({
                 <FolderHeart className="w-5 h-5" />
               </span>
               <div>
-                <span className="text-[11px] uppercase tracking-wider font-medium text-[#9496A1]">
+                <span className="text-[11px] uppercase tracking-wider font-medium text-[#A0A6B2]">
                   Curated Collection
                 </span>
-                <h2 className="font-heading text-lg sm:text-xl font-bold text-white tracking-tight">
+                <h2 className="font-heading text-lg sm:text-xl font-bold text-[#F2F4F7] tracking-tight">
                   {collection.title}
                 </h2>
               </div>
@@ -153,7 +153,7 @@ export function CollectionDetailSheet({
                 type="button"
                 onClick={() => onEdit(collection)}
                 title="Edit Collection"
-                className="p-2 rounded-xl text-[#9496A1] hover:text-white hover:bg-white/8 transition cursor-pointer"
+                className="p-2 rounded-xl text-[#A0A6B2] hover:text-[#F2F4F7] hover:bg-white/[0.08] transition cursor-pointer"
               >
                 <Edit2 className="w-4 h-4" />
               </button>
@@ -161,7 +161,7 @@ export function CollectionDetailSheet({
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 title="Delete Collection"
-                className="p-2 rounded-xl text-[#9496A1] hover:text-red-400 hover:bg-red-500/15 transition cursor-pointer"
+                className="p-2 rounded-xl text-[#A0A6B2] hover:text-red-400 hover:bg-red-500/15 transition cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -169,7 +169,7 @@ export function CollectionDetailSheet({
                 type="button"
                 onClick={onClose}
                 title="Close"
-                className="p-2 rounded-xl text-[#9496A1] hover:text-white hover:bg-white/8 transition ml-1 cursor-pointer"
+                className="p-2 rounded-xl text-[#A0A6B2] hover:text-[#F2F4F7] hover:bg-white/[0.08] transition ml-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -178,15 +178,15 @@ export function CollectionDetailSheet({
 
           {/* Description */}
           {collection.description && (
-            <p className="text-xs text-[#9496A1] leading-relaxed">
+            <p className="text-xs text-[#A0A6B2] leading-relaxed">
               {collection.description}
             </p>
           )}
 
           {/* Metadata & Actions Ribbon */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-2 text-xs text-[#9496A1]">
-              <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] text-white font-semibold">
+            <div className="flex items-center gap-2 text-xs text-[#A0A6B2]">
+              <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] text-[#F2F4F7] font-semibold">
                 {collectionMovies.length} {collectionMovies.length === 1 ? "film" : "films"}
               </span>
               <span>•</span>
@@ -196,7 +196,7 @@ export function CollectionDetailSheet({
             <button
               type="button"
               onClick={() => setIsAddingFilm(!isAddingFilm)}
-              className="px-3.5 py-1.5 rounded-xl bg-[#00D878] text-black font-semibold text-xs inline-flex items-center gap-1.5 hover:bg-[#FFFFFF] transition shadow-md shadow-[#00D878]/15 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-[#F2F4F7] text-[#0E1013] font-semibold text-xs inline-flex items-center gap-1.5 hover:bg-white transition shadow-md cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>{isAddingFilm ? "Done Adding" : "Add Films"}</span>
@@ -209,7 +209,7 @@ export function CollectionDetailSheet({
               <p className="text-xs font-semibold text-red-400">
                 Delete collection &quot;{collection.title}&quot;?
               </p>
-              <p className="text-xs text-[#9496A1]">
+              <p className="text-xs text-[#A0A6B2]">
                 This will delete the collection shelf only. No movies or favorites will be removed from your vault.
               </p>
               <div className="flex items-center gap-2 pt-1">
@@ -233,23 +233,23 @@ export function CollectionDetailSheet({
 
           {/* Inline Add Films Search Dropdown */}
           {isAddingFilm && (
-            <div className="p-3.5 rounded-2xl bg-[#12141E] space-y-3 shadow-xl">
+            <div className="p-3.5 rounded-2xl bg-[#15181D] space-y-3 shadow-xl">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9496A1]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A0A6B2]" />
                 <input
                   type="text"
                   autoFocus
                   placeholder="Search TMDB or vault to add film..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#181B28] focus:bg-[#1E2233] text-xs text-white placeholder:text-[#9496A1]/60 outline-none border-0"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#1D2128] focus:bg-[#242933] text-xs text-[#F2F4F7] placeholder:text-[#A0A6B2]/60 outline-none border-0"
                 />
               </div>
 
               {/* Live Results */}
               <div className="space-y-1 max-h-48 overflow-y-auto scrollbar-thin">
                 {isSearchingTmdb ? (
-                  <p className="text-xs text-[#9496A1] py-2 text-center">Searching films...</p>
+                  <p className="text-xs text-[#A0A6B2] py-2 text-center">Searching films...</p>
                 ) : searchResults.length > 0 ? (
                   searchResults.map((m) => {
                     const mId = m.tmdb_id || m.id;
@@ -263,10 +263,10 @@ export function CollectionDetailSheet({
                     return (
                       <div
                         key={mId}
-                        className="flex items-center justify-between p-2 rounded-xl bg-[#161926]/80 hover:bg-[#1C2030] transition"
+                        className="flex items-center justify-between p-2 rounded-xl bg-[#1D2128]/80 hover:bg-[#242933] transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative w-7 h-10 rounded overflow-hidden bg-[#1E1F2A] shrink-0">
+                          <div className="relative w-7 h-10 rounded overflow-hidden bg-[#242933] shrink-0">
                             {posterUrl && (
                               <Image
                                 src={posterUrl}
@@ -278,8 +278,8 @@ export function CollectionDetailSheet({
                             )}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-white truncate">{m.title}</p>
-                            <p className="text-[11px] text-[#9496A1]">
+                            <p className="text-xs font-semibold text-[#F2F4F7] truncate">{m.title}</p>
+                            <p className="text-[11px] text-[#A0A6B2]">
                               {m.release_date ? m.release_date.split("-")[0] : ""}
                             </p>
                           </div>
@@ -291,8 +291,8 @@ export function CollectionDetailSheet({
                           onClick={() => onAddMovie(collection.id, m)}
                           className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
                             alreadyIn
-                              ? "bg-white/8 text-[#9496A1] cursor-default"
-                              : "bg-[#00D878] text-black hover:bg-[#FFFFFF]"
+                              ? "bg-white/8 text-[#A0A6B2] cursor-default"
+                              : "bg-[#F2F4F7] text-[#0E1013] hover:bg-white"
                           }`}
                         >
                           {alreadyIn ? "Added" : "Add"}
@@ -301,7 +301,7 @@ export function CollectionDetailSheet({
                     );
                   })
                 ) : searchQuery ? (
-                  <p className="text-xs text-[#9496A1] py-2 text-center">
+                  <p className="text-xs text-[#A0A6B2] py-2 text-center">
                     No films found matching &quot;{searchQuery}&quot;
                   </p>
                 ) : null}
@@ -314,17 +314,17 @@ export function CollectionDetailSheet({
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 scrollbar-thin">
           {collectionMovies.length === 0 ? (
             <div className="py-16 text-center space-y-3">
-              <span className="w-12 h-12 rounded-2xl bg-[#141520] grid place-items-center text-[#9496A1] mx-auto">
+              <span className="w-12 h-12 rounded-2xl bg-[#15181D] grid place-items-center text-[#A0A6B2] mx-auto">
                 <Film className="w-6 h-6" />
               </span>
-              <p className="text-sm font-semibold text-white">This collection is empty</p>
-              <p className="text-xs text-[#9496A1] max-w-sm mx-auto">
+              <p className="text-sm font-semibold text-[#F2F4F7]">This collection is empty</p>
+              <p className="text-xs text-[#A0A6B2] max-w-sm mx-auto">
                 Add films from your vault or search TMDB to build this curated shelf.
               </p>
               <button
                 type="button"
                 onClick={() => setIsAddingFilm(true)}
-                className="px-4 py-2 rounded-xl bg-[#00D878] text-black font-semibold text-xs hover:bg-[#FFFFFF] transition inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#F2F4F7] text-[#0E1013] font-semibold text-xs hover:bg-white transition inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add First Film</span>
@@ -339,11 +339,11 @@ export function CollectionDetailSheet({
                 return (
                   <div
                     key={mId}
-                    className="group relative rounded-2xl overflow-hidden bg-[#141520] transition-transform duration-200 hover:-translate-y-0.5 shadow-md flex flex-col"
+                    className="group relative rounded-2xl overflow-hidden bg-[#15181D] transition-transform duration-200 hover:-translate-y-0.5 shadow-md flex flex-col"
                   >
                     {/* Poster Artwork */}
                     <div
-                      className="relative aspect-[2/3] w-full bg-[#181922] cursor-pointer overflow-hidden"
+                      className="relative aspect-[2/3] w-full bg-[#1D2128] cursor-pointer overflow-hidden"
                       onClick={() => onSelectMovieForDetail(movie)}
                     >
                       {posterUrl ? (
@@ -355,7 +355,7 @@ export function CollectionDetailSheet({
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="w-full h-full grid place-items-center text-xs text-[#9496A1]">
+                        <div className="w-full h-full grid place-items-center text-xs text-[#A0A6B2]">
                           No Poster
                         </div>
                       )}
@@ -368,7 +368,7 @@ export function CollectionDetailSheet({
                           onRemoveMovie(collection.id, mId);
                         }}
                         title="Remove from collection"
-                        className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/80 hover:bg-red-600 text-[#9496A1] hover:text-white grid place-items-center opacity-0 group-hover:opacity-100 transition shadow-lg cursor-pointer"
+                        className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/80 hover:bg-red-600 text-[#A0A6B2] hover:text-white grid place-items-center opacity-0 group-hover:opacity-100 transition shadow-lg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -380,7 +380,7 @@ export function CollectionDetailSheet({
                           return (
                             <div
                               title="Your Personal Cineaste Rating"
-                              className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#00D878]"
+                              className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#22C55E]"
                             >
                               ★ {movie.rating}/10
                             </div>
@@ -390,7 +390,7 @@ export function CollectionDetailSheet({
                           return (
                             <div
                               title={`Verified ${ext.source} Rating`}
-                              className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#FBBF24]"
+                              className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#F2F4F7]"
                             >
                               ★ {ext.shortLabel} {ext.formatted}
                             </div>
@@ -403,12 +403,12 @@ export function CollectionDetailSheet({
                     {/* Metadata Footer */}
                     <div className="p-2.5 bg-[#15181D] space-y-0.5 flex-1 flex flex-col justify-between">
                       <p
-                        className="text-xs font-semibold text-white truncate cursor-pointer hover:text-[#00D878] transition"
+                        className="text-xs font-semibold text-[#F2F4F7] truncate cursor-pointer hover:text-[#22C55E] transition"
                         onClick={() => onSelectMovieForDetail(movie)}
                       >
                         {movie.title}
                       </p>
-                      <p className="text-[11px] text-[#9496A1] truncate">
+                      <p className="text-[11px] text-[#A0A6B2] truncate">
                         {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
                       </p>
                     </div>

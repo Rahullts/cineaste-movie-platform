@@ -7,7 +7,7 @@ import type { Movie, Collection } from "@/types";
 import { cn } from "@/lib/utils";
 
 const PRESET_COLORS = [
-  { name: "Emerald", value: "#00D878" },
+  { name: "Emerald", value: "#22C55E" },
   { name: "Cobalt", value: "#4E6BFF" },
   { name: "Amber", value: "#E8A21A" },
   { name: "Rose", value: "#EC4899" },
@@ -67,7 +67,7 @@ function AddToCollectionDialogContent({
 
   const [isCreatingNew, setIsCreatingNew] = React.useState(false);
   const [newTitle, setNewTitle] = React.useState("");
-  const [newColor, setNewColor] = React.useState("#00D878");
+  const [newColor, setNewColor] = React.useState("#22C55E");
   const [createError, setCreateError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -123,11 +123,11 @@ function AddToCollectionDialogContent({
       }}
       className="fixed inset-0 m-auto w-[min(94vw,460px)] max-h-[84vh] p-0 border-0 bg-transparent text-foreground rounded-3xl overflow-visible backdrop:bg-black/75 backdrop:backdrop-blur-md open:flex open:flex-col animate-in fade-in zoom-in-95 duration-200"
     >
-      <div className="w-full max-h-[84vh] flex flex-col rounded-3xl bg-popover dark:bg-[#11131C] shadow-[0_32px_96px_-16px_rgba(0,0,0,0.9)] overflow-hidden">
+      <div className="w-full max-h-[84vh] flex flex-col rounded-3xl bg-popover dark:bg-[#15181D] shadow-[0_32px_96px_-16px_rgba(0,0,0,0.9)] overflow-hidden">
         {/* Top Bar */}
         <div className="px-6 pt-5 pb-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#00D878]/15 text-[#00D878] grid place-items-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#22C55E]/15 text-[#22C55E] grid place-items-center shrink-0">
               <Bookmark className="w-4 h-4" />
             </div>
             <h2
@@ -150,7 +150,7 @@ function AddToCollectionDialogContent({
 
         {/* Selected Film Preview Card — borderless tonal card */}
         <div className="px-6 pb-4">
-          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-secondary dark:bg-[#171A26]">
+          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-secondary dark:bg-[#1D2128]">
             <div className="w-10 h-14 rounded-xl overflow-hidden bg-background shrink-0">
               {posterUrl ? (
                 <img
@@ -180,7 +180,7 @@ function AddToCollectionDialogContent({
         {/* Collections List & Inline Create */}
         <div className="px-6 pb-5 overflow-y-auto flex-1 space-y-2">
           {collections.length === 0 && !isCreatingNew ? (
-            <div className="rounded-2xl bg-secondary dark:bg-[#171A26] p-6 text-center space-y-1">
+            <div className="rounded-2xl bg-secondary dark:bg-[#1D2128] p-6 text-center space-y-1">
               <p className="text-sm font-medium text-foreground">
                 No collections yet
               </p>
@@ -195,7 +195,7 @@ function AddToCollectionDialogContent({
                 col.movies?.map((m) => m.tmdb_id || m.id) ||
                 [];
               const isInside = memberIds.includes(movieId);
-              const accent = col.color || "#00D878";
+              const accent = col.color || "#22C55E";
 
               return (
                 <button
@@ -205,8 +205,8 @@ function AddToCollectionDialogContent({
                   className={cn(
                     "w-full flex items-center justify-between gap-3 p-3 rounded-2xl transition-colors text-left cursor-pointer",
                     isInside
-                      ? "bg-[#00D878]/15"
-                      : "bg-secondary hover:bg-accent dark:bg-[#171A26] dark:hover:bg-[#1E2232]"
+                      ? "bg-[#22C55E]/15"
+                      : "bg-secondary hover:bg-accent dark:bg-[#1D2128] dark:hover:bg-[#242933]"
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -229,7 +229,7 @@ function AddToCollectionDialogContent({
                     className={cn(
                       "w-7 h-7 rounded-xl grid place-items-center shrink-0 transition-colors",
                       isInside
-                        ? "bg-[#00D878] text-[#050608]"
+                        ? "bg-[#22C55E] text-[#0E1013]"
                         : "bg-background dark:bg-white/[0.07] text-muted-foreground"
                     )}
                   >
@@ -248,7 +248,7 @@ function AddToCollectionDialogContent({
             <form
               noValidate
               onSubmit={handleQuickCreate}
-              className="rounded-2xl bg-secondary dark:bg-[#171A26] p-4 space-y-3 mt-2"
+              className="rounded-2xl bg-secondary dark:bg-[#1D2128] p-4 space-y-3 mt-2"
             >
               <div className="space-y-1.5">
                 <label
@@ -267,7 +267,7 @@ function AddToCollectionDialogContent({
                     if (createError) setCreateError(null);
                   }}
                   placeholder="e.g. Weekend Watchlist, Coen Classics..."
-                  className="w-full h-10 px-3.5 rounded-xl bg-background focus:bg-accent dark:bg-[#0E1018] dark:focus:bg-[#121521] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background focus:bg-accent dark:bg-[#0E1013] dark:focus:bg-[#15181D] text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 transition-colors"
                 />
                 {createError && (
                   <p
@@ -297,7 +297,7 @@ function AddToCollectionDialogContent({
                         style={{ backgroundColor: c.value }}
                       >
                         {active && (
-                          <Check className="w-3 h-3 text-[#050608] stroke-[2.75]" />
+                          <Check className="w-3 h-3 text-[#0E1013] stroke-[2.75]" />
                         )}
                       </button>
                     );
@@ -317,7 +317,7 @@ function AddToCollectionDialogContent({
                   </button>
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 rounded-lg bg-[#00D878] hover:bg-[#00C26B] text-[#050608] text-xs font-semibold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#F2F4F7] hover:bg-white text-[#0E1013] text-xs font-semibold cursor-pointer"
                   >
                     Create
                   </button>
@@ -328,12 +328,12 @@ function AddToCollectionDialogContent({
         </div>
 
         {/* Seamless Footer */}
-        <div className="px-6 py-4 bg-muted dark:bg-[#0C0E15] flex items-center justify-between gap-3">
+        <div className="px-6 py-4 bg-muted dark:bg-[#0E1013] flex items-center justify-between gap-3">
           {!isCreatingNew ? (
             <button
               type="button"
               onClick={() => setIsCreatingNew(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00D878] hover:text-[#00BF6A] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#22C55E] hover:opacity-85 transition cursor-pointer"
             >
               <FolderPlus className="w-4 h-4" />
               <span>New Collection</span>

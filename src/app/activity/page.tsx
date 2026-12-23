@@ -114,7 +114,7 @@ function ActivityHubContent() {
       <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 pb-6">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#F2F4F7] bg-[#F2F4F7]/10 px-3 py-1 rounded-full">
+            <span className="text-xs font-semibold uppercase tracking-widest text-foreground/85 bg-foreground/[0.08] px-3 py-1 rounded-full">
               Cinema Chronicle
             </span>
           </div>
@@ -127,7 +127,7 @@ function ActivityHubContent() {
         </div>
 
         {/* Unified Segmented Internal Navigation */}
-        <div className="flex items-center flex-wrap gap-1 p-1 rounded-2xl bg-card dark:bg-[#141520] shadow-inner">
+        <div className="flex items-center flex-wrap gap-1 p-1 rounded-2xl bg-card shadow-inner">
           {/* Tab 0: Activity Overview */}
           <button
             type="button"
@@ -135,8 +135,8 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("overview")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "overview"
-                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
             }`}
           >
             <span>Activity</span>
@@ -149,8 +149,8 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("timeline")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "timeline"
-                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
             }`}
           >
             <Calendar className="w-4 h-4" />
@@ -164,8 +164,8 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("import")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "import"
-                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
             }`}
           >
             <Upload className="w-4 h-4" />
@@ -179,17 +179,17 @@ function ActivityHubContent() {
             onClick={() => handleTabChange("collections")}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
               activeTab === "collections"
-                ? "bg-[#F2F4F7] text-black shadow-lg shadow-[#F2F4F7]/25"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
             }`}
           >
             <Gem className="w-4 h-4" />
             <span>Collections</span>
             <span
-              className={`px-2 py-0.5 rounded-full text-xs font-mono font-black ${
+              className={`px-2 py-0.5 rounded-full text-xs font-bold tabular-nums ${
                 activeTab === "collections"
-                  ? "bg-black/20 text-black"
-                  : "bg-muted dark:bg-white/10 text-foreground"
+                  ? "bg-black/20 text-primary-foreground"
+                  : "bg-elevated text-foreground"
               }`}
             >
               {library.collections.length}

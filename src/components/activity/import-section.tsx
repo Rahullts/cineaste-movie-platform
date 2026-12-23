@@ -718,7 +718,7 @@ export function ImportSection({
                           : "Saving to your library & generating timeline…"}
                       </span>
                     </span>
-                    <span className="font-mono text-[#F2F4F7]">{matchProgress}%</span>
+                    <span className="tabular-nums text-[#F2F4F7]">{matchProgress}%</span>
                   </div>
                   <div className="h-2 rounded-full bg-[#181922] overflow-hidden">
                     <div

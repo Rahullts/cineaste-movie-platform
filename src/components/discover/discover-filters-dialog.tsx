@@ -212,7 +212,7 @@ export function DiscoverFiltersDialog({
                       ? "bg-primary/15 text-primary font-semibold"
                       : isLight
                         ? "bg-secondary text-muted-foreground hover:text-foreground"
-                        : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                        : "bg-elevated text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <Icon className="w-4 h-4 stroke-[1.75]" />
@@ -244,7 +244,7 @@ export function DiscoverFiltersDialog({
                           ? "bg-primary/15 text-primary font-semibold"
                           : isLight
                             ? "bg-secondary text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            : "bg-elevated text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {g.name}
@@ -271,7 +271,7 @@ export function DiscoverFiltersDialog({
                           ? "bg-primary/15 text-primary font-semibold"
                           : isLight
                             ? "bg-secondary text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            : "bg-elevated text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {opt.l}
@@ -298,7 +298,7 @@ export function DiscoverFiltersDialog({
                           ? "bg-primary/15 text-primary font-semibold"
                           : isLight
                             ? "bg-secondary text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            : "bg-elevated text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {opt.l}
@@ -326,7 +326,7 @@ export function DiscoverFiltersDialog({
                           ? "bg-primary/15 text-primary font-semibold"
                           : isLight
                             ? "bg-secondary text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            : "bg-elevated text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {yr || "Any"}
@@ -357,7 +357,7 @@ export function DiscoverFiltersDialog({
                           ? "bg-primary/15 text-primary font-semibold"
                           : isLight
                             ? "bg-secondary text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            : "bg-elevated text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {opt.l}
@@ -384,7 +384,7 @@ export function DiscoverFiltersDialog({
                           ? "bg-primary/15 text-primary font-semibold"
                           : isLight
                             ? "bg-secondary text-foreground hover:bg-accent"
-                            : "bg-[#171F1C] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                            : "bg-elevated text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {opt.l}
@@ -405,7 +405,7 @@ export function DiscoverFiltersDialog({
                 "h-9 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                 isLight
                   ? "bg-secondary hover:bg-accent text-foreground"
-                  : "bg-[#171F1C] hover:bg-[#1E2724] text-[#A6B2A8] hover:text-[#E9E7DE]"
+                  : "bg-elevated hover:bg-accent text-muted-foreground hover:text-foreground"
               )}
             >
               Cancel

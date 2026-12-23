@@ -156,7 +156,7 @@ function FiveStarReadout({ rating10 }: { rating10: number }) {
           );
         })}
       </span>
-      <span className="font-mono text-[11px] text-foreground font-medium tabular-nums">
+      <span className="font-medium text-[11px] text-foreground font-medium tabular-nums">
         {rating10}/10
       </span>
     </span>
@@ -478,7 +478,7 @@ export function TimelineSection({
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
                 aria-label="Filter diary by year"
-                className="h-9 px-3 rounded-md bg-card text-xs text-foreground focus:outline-none focus:border-primary cursor-pointer"
+                className="h-9 px-3 rounded-md bg-card text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 <option value="all">All Years</option>
                 {availableYears.map((yr) => (
@@ -651,7 +651,7 @@ export function TimelineSection({
                   <div className="flex items-center justify-between">
                     <span
                       className={cn(
-                        "font-mono text-[11px] tabular-nums",
+                        "font-medium text-[11px] tabular-nums",
                         lead ? "text-foreground font-semibold" : "text-muted-foreground/60"
                       )}
                     >
@@ -751,7 +751,7 @@ export function TimelineSection({
                 <h3 className="font-heading text-base sm:text-lg font-bold tracking-[-0.015em] text-foreground">
                   {group.monthLabel}
                 </h3>
-                <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground tabular-nums">
+                <div className="flex items-center gap-3 font-medium text-[11px] text-muted-foreground tabular-nums">
                   <span>
                     {group.entries.length} {group.entries.length === 1 ? "entry" : "entries"}
                   </span>
@@ -800,7 +800,7 @@ export function TimelineSection({
                             {ev.title}
                           </span>
                           {releaseYear && releaseYear !== "--" && (
-                            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                            <span className="font-medium text-[11px] text-muted-foreground tabular-nums">
                               {releaseYear}
                             </span>
                           )}
