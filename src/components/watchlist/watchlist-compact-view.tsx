@@ -6,12 +6,13 @@ import { Trash2, Film, Star, Heart, FolderPlus } from "lucide-react";
 import { formatYear } from "@/lib/utils";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
-import type { Movie } from "@/types";
+import { getCompositeKey, getMediaType, isTvSeries } from "@/lib/media-identity";
+import type { MediaType, Movie } from "@/types";
 
 interface WatchlistCompactViewProps {
   items: Movie[];
   onOpenDetail: (movie: Movie) => void;
-  onRemove: (id: number) => void;
+  onRemove: (id: number, mediaType?: MediaType) => void;
   onToggleFavorite?: (movie: Movie) => void;
   onAddToCollection?: (movie: Movie) => void;
 }
@@ -34,20 +35,21 @@ export function WatchlistCompactView({
   onToggleFavorite,
   onAddToCollection,
 }: WatchlistCompactViewProps) {
-  const [failedImages, setFailedImages] = React.useState<Record<number, boolean>>({});
+  const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
 
   return (
     <div className="rounded-[26px] bg-card cinema-surface-soft border-0 overflow-hidden space-y-1 p-2">
       {items.map((movie) => {
         const mId = movie.tmdb_id || movie.id;
+        const ck = getCompositeKey(movie);
         const status = STATUS_SHORT[movie.status || "want"] || STATUS_SHORT.want;
-        const posterUrl = !failedImages[mId]
+        const posterUrl = !failedImages[ck]
           ? getTmdbImageUrl(movie.poster_path, "w185")
           : null;
 
         return (
           <div
-            key={mId}
+            key={ck}
             className="flex items-center gap-3.5 px-3.5 py-2.5 hover:bg-muted/50 rounded-xl transition group/compact"
           >
             {/* 32px Mini Poster Thumbnail via reliable /api/image proxy */}
@@ -63,7 +65,7 @@ export function WatchlistCompactView({
                   fill
                   sizes="36px"
                   className="object-cover"
-                  onError={() => setFailedImages((prev) => ({ ...prev, [mId]: true }))}
+                  onError={() => setFailedImages((prev) => ({ ...prev, [ck]: true }))}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground">
@@ -76,9 +78,14 @@ export function WatchlistCompactView({
             <button
               type="button"
               onClick={() => onOpenDetail(movie)}
-              className="flex-1 min-w-0 text-left text-sm sm:text-base font-semibold text-foreground hover:text-primary transition-colors truncate cursor-pointer"
+              className="flex-1 min-w-0 text-left text-sm sm:text-base font-semibold text-foreground hover:text-primary transition-colors truncate cursor-pointer inline-flex items-center gap-2"
             >
-              {movie.title}
+              <span className="truncate">{movie.title}</span>
+              {isTvSeries(movie) && (
+                <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  TV
+                </span>
+              )}
             </button>
 
             {/* Release Year */}
@@ -160,9 +167,9 @@ export function WatchlistCompactView({
             {/* Remove Action */}
             <button
               type="button"
-              onClick={() => onRemove(mId)}
+              onClick={() => onRemove(mId, getMediaType(movie))}
               aria-label={`Remove ${movie.title}`}
-              title="Remove film"
+              title={isTvSeries(movie) ? "Remove series" : "Remove film"}
               className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-7 md:h-7 grid place-items-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition shrink-0 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />

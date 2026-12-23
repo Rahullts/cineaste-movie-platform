@@ -1060,9 +1060,10 @@ function LibraryContent() {
   );
 
   const renderCollectionView = (items: Movie[]) => {
-    const removeScoped = (id: number) => {
-      const target = items.find((m) => (m.tmdb_id || m.id) === id);
-      void library.removeFromWatchlist(id, getMediaType(target));
+    const removeScoped = (id: number, mediaType?: "movie" | "tv") => {
+      const resolvedType =
+        mediaType || getMediaType(items.find((m) => (m.tmdb_id || m.id) === id));
+      void library.removeFromWatchlist(id, resolvedType);
     };
     if (viewMode === "list") {
       return (

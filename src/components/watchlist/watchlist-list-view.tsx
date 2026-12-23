@@ -15,17 +15,18 @@ import { formatYear, formatRuntime } from "@/lib/utils";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { getMovieLanguageCode, getMovieLanguageLabel } from "@/lib/library-metadata";
+import { getCompositeKey, getMediaType, isTvSeries } from "@/lib/media-identity";
 import {
   VaultMark,
   OrbitMark,
   CompletionFrameMark,
 } from "./watchlist-icons";
-import type { Movie } from "@/types";
+import type { MediaType, Movie } from "@/types";
 
 interface WatchlistListViewProps {
   items: Movie[];
   onOpenDetail: (movie: Movie) => void;
-  onRemove: (id: number) => void;
+  onRemove: (id: number, mediaType?: MediaType) => void;
   onToggleWatched: (movie: Movie) => void;
   onToggleFavorite?: (movie: Movie) => void;
   onAddToCollection?: (movie: Movie) => void;
@@ -69,12 +70,13 @@ export function WatchlistListView({
   onToggleFavorite,
   onAddToCollection,
 }: WatchlistListViewProps) {
-  const [failedImages, setFailedImages] = React.useState<Record<number, boolean>>({});
+  const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
 
   return (
     <div className="rounded-[26px] bg-card cinema-surface-soft border-0 overflow-hidden space-y-1 p-2">
       {items.map((movie) => {
         const mId = movie.tmdb_id || movie.id;
+        const ck = getCompositeKey(movie);
         const status = STATUS_BADGES[movie.status || "want"] || STATUS_BADGES.want;
         const StatusIcon = status.icon;
         const langCode = getMovieLanguageCode(movie);
@@ -92,7 +94,7 @@ export function WatchlistListView({
         })();
         const displayYear = formatYear(movie.release_date);
 
-        const posterUrl = !failedImages[mId]
+        const posterUrl = !failedImages[ck]
           ? getTmdbImageUrl(movie.poster_path, "w185")
           : null;
 
@@ -102,7 +104,7 @@ export function WatchlistListView({
 
         return (
           <div
-            key={mId}
+            key={ck}
             className="flex items-center gap-4 sm:gap-5 p-3 sm:p-4 hover:bg-muted/50 rounded-xl transition-colors group/row"
           >
             {/* Poster Thumbnail via /api/image proxy */}
@@ -117,7 +119,7 @@ export function WatchlistListView({
                   fill
                   sizes="64px"
                   className="object-cover group-hover/row:scale-105 transition-transform duration-300"
-                  onError={() => setFailedImages((prev) => ({ ...prev, [mId]: true }))}
+                  onError={() => setFailedImages((prev) => ({ ...prev, [ck]: true }))}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground">
@@ -135,6 +137,11 @@ export function WatchlistListView({
                 <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover/row:text-primary transition-colors truncate">
                   {movie.title}
                 </h3>
+                {isTvSeries(movie) && (
+                  <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    TV
+                  </span>
+                )}
                 {displayYear && displayYear !== "--" && (
                   <span className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
                     {displayYear}
@@ -276,9 +283,9 @@ export function WatchlistListView({
 
               <button
                 type="button"
-                onClick={() => onRemove(mId)}
+                onClick={() => onRemove(mId, getMediaType(movie))}
                 aria-label={`Remove ${movie.title}`}
-                title="Remove film"
+                title={isTvSeries(movie) ? "Remove series" : "Remove film"}
                 className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg grid place-items-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />

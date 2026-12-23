@@ -24,6 +24,7 @@ import {
   getMovieLanguageCode,
   getMovieLanguageLabel,
 } from "@/lib/library-metadata";
+import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import type { Movie } from "@/types";
 
 interface FavoritesSectionProps {
@@ -308,13 +309,12 @@ export function FavoritesSection({
         /* Compact Responsive Poster Grid (150-190px cards on desktop) */
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
           {processedFavorites.map((movie) => {
-            const mId = movie.tmdb_id || movie.id;
             const posterUrl = getTmdbImageUrl(movie.poster_path, "w500");
             const langLabel = getMovieLanguageLabel(getMovieLanguageCode(movie));
 
             return (
               <div
-                key={mId}
+                key={getCompositeKey(movie)}
                 className="group relative flex flex-col gap-2"
               >
                 {/* Poster Artwork */}
@@ -414,13 +414,12 @@ export function FavoritesSection({
         /* List View */
         <div className="space-y-2">
           {processedFavorites.map((movie) => {
-            const mId = movie.tmdb_id || movie.id;
             const posterUrl = getTmdbImageUrl(movie.poster_path, "w185");
             const langLabel = getMovieLanguageLabel(getMovieLanguageCode(movie));
 
             return (
               <div
-                key={mId}
+                key={getCompositeKey(movie)}
                 className="group flex items-center justify-between p-3 rounded-2xl bg-card cinema-surface-soft border-0 hover:bg-muted/50 transition gap-4"
               >
                 <div
@@ -439,8 +438,13 @@ export function FavoritesSection({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm sm:text-base font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                      {movie.title}
+                    <p className="text-sm sm:text-base font-semibold text-foreground truncate group-hover:text-primary transition-colors inline-flex items-center gap-2 max-w-full">
+                      <span className="truncate">{movie.title}</span>
+                      {isTvSeries(movie) && (
+                        <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          TV
+                        </span>
+                      )}
                     </p>
                     <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 tabular-nums">
                       {movie.release_date ? movie.release_date.split("-")[0] : "Cinema"}
