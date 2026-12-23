@@ -232,11 +232,11 @@ export function AtlasHeroSearch({
         </div>
       )}
 
-      {/* Clean Editorial Underline Index Bar */}
+      {/* Clean Editorial Underline Index Bar (wraps cleanly on narrower laptops, scrolls only on small phones) */}
       <div
         role="group"
         aria-label="Discover Categories"
-        className="relative z-10 flex flex-nowrap items-center justify-start gap-6 overflow-x-auto no-scrollbar w-full pb-1"
+        className="relative z-10 flex flex-nowrap md:flex-wrap items-center justify-start gap-x-4 lg:gap-x-5 xl:gap-x-6 gap-y-2 overflow-x-auto md:overflow-visible no-scrollbar w-full pb-1"
       >
         {categories.map((cat) => {
           const active = selectedCategory === cat.id;

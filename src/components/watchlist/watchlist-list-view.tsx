@@ -37,24 +37,24 @@ const STATUS_BADGES: Record<
   { label: string; cls: string; icon: React.ComponentType<{ size?: number; className?: string }> }
 > = {
   want: {
-    label: "In Watchlist",
-    cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
+    label: "Unwatched",
+    cls: "bg-elevated text-foreground/85",
     icon: VaultMark,
   },
   watching: {
-    label: "In Watchlist",
-    cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
-    icon: OrbitMark,
+    label: "Unwatched",
+    cls: "bg-elevated text-foreground/85",
+    icon: VaultMark,
   },
   watched: {
     label: "Watched",
-    cls: "bg-primary/15 text-primary",
+    cls: "bg-brand/15 text-brand",
     icon: CompletionFrameMark,
   },
   dropped: {
-    label: "Dropped",
-    cls: "bg-red-500/15 text-red-500 dark:text-red-300",
-    icon: Trash2,
+    label: "Unwatched",
+    cls: "bg-elevated text-muted-foreground",
+    icon: VaultMark,
   },
 };
 

@@ -6,6 +6,7 @@ import { filterSafePublicMovies } from "@/lib/content-safety";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
 
@@ -616,10 +617,7 @@ export function DiscoverPosterCard({
   loading?: "eager" | "lazy";
 }) {
   const yr = formatYear(movie.release_date);
-  const rating =
-    typeof movie.vote_average === "number" && movie.vote_average > 0
-      ? movie.vote_average.toFixed(1)
-      : null;
+  const { primary: extRating } = getVerifiedExternalRatings(movie);
 
   return (
     <article
@@ -676,10 +674,13 @@ export function DiscoverPosterCard({
           <span className="truncate">
             {yr && yr !== "--" ? yr : isTvSeries(movie) ? "Series" : "Film"} · {getLangLabel(movie)}
           </span>
-          {rating && (
-            <span className="shrink-0 inline-flex items-center gap-0.5 font-medium text-foreground/90">
-              <Star className="h-2.5 w-2.5 text-[#16A34A] dark:text-[#22C55E] fill-current" />
-              {rating}
+          {extRating && (
+            <span
+              title={`${extRating.source} rating (10-point scale)`}
+              className="shrink-0 inline-flex items-center gap-1 font-medium text-foreground/90"
+            >
+              <span className="text-[10px] text-muted-foreground">{extRating.shortLabel}</span>
+              <span>{extRating.scoreText}</span>
             </span>
           )}
         </div>

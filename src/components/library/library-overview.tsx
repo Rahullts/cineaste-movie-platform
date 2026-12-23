@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight,
+  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -11,11 +11,10 @@ import {
   Film,
   Heart,
   Play,
-  Plus,
   Star,
-  Tv,
 } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
+import { RatingDisplay } from "@/components/ui/rating-display";
 import {
   formatWatchDuration,
   getMovieGenreNames,
@@ -23,6 +22,7 @@ import {
   getMovieLanguageLabel,
 } from "@/lib/library-metadata";
 import { getCompositeKey, getMediaType, isTvSeries } from "@/lib/media-identity";
+import { isWatchedStatus, isUnwatchedStatus } from "@/lib/status-utils";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
 import type { Movie, TimelineActivity } from "@/types";
 
@@ -117,13 +117,13 @@ function getActivityLabel(act: TimelineActivity): string {
     case "watched":
       return `Watched ${title}`;
     case "added":
-      return `Added ${title} to Watchlist`;
+      return `Saved ${title} to Watchlist`;
     case "favorited":
       return `Favorited ${title}`;
     case "rated":
       return act.rating ? `Rated ${title} ${act.rating}/10` : `Rated ${title}`;
     case "reviewed":
-      return act.review && act.review.length < 56 ? `Reviewed ${title}` : `Reviewed ${title}`;
+      return `Reviewed ${title}`;
     case "collected":
       return collectionName ? `Added ${title} to ${collectionName}` : `Collected ${title}`;
     case "created_collection":
@@ -151,18 +151,20 @@ export interface LibraryOverviewProps {
   onJump: (pillar: OverviewPrimaryPillar, sub?: string) => void;
 }
 
+/**
+ * Unified Library Overview using Cineaste design tokens, verified IMDb/Letterboxd ratings only,
+ * and simplified Watched / Unwatched viewing statuses (legacy "watching" classified safely as Unwatched).
+ */
 export function LibraryOverview({
   allMovies,
   activities,
   mediaFilter,
   vibeBadge,
-  onChangeMediaFilter,
   onOpenDetail,
   onToggleWatched,
   onToggleFavorite,
   onAddToCollection,
   onRemove,
-  onUpdateStatus,
   onJump,
 }: LibraryOverviewProps) {
   const [spotlightIdx, setSpotlightIdx] = React.useState(0);
@@ -181,12 +183,10 @@ export function LibraryOverview({
     [allMovies, matchesMedia]
   );
 
-  // Scoped metrics matching active Everything / Movies / TV Series filter
   const scopedStats = React.useMemo(() => {
-    let watchlist = 0;
-    let watchlistMovies = 0;
-    let watchlistTv = 0;
-    let watching = 0;
+    let unwatched = 0;
+    let unwatchedMovies = 0;
+    let unwatchedTv = 0;
     let watched = 0;
     let watchedMovies = 0;
     let watchedTv = 0;
@@ -199,21 +199,15 @@ export function LibraryOverview({
 
     for (const m of scopedMovies) {
       const mt = getMediaType(m);
-      const st = m.status || "want";
-      if (st === "want") {
-        watchlist += 1;
-        if (mt === "tv") watchlistTv += 1;
-        else watchlistMovies += 1;
-      } else if (st === "watching") {
-        watching += 1;
-        watchlist += 1;
-        if (mt === "tv") watchlistTv += 1;
-        else watchlistMovies += 1;
-      } else if (st === "watched") {
+      if (isWatchedStatus(m.status)) {
         watched += 1;
         if (mt === "tv") watchedTv += 1;
         else watchedMovies += 1;
         if (typeof m.runtime === "number" && m.runtime > 0) totalMinutes += m.runtime;
+      } else {
+        unwatched += 1;
+        if (mt === "tv") unwatchedTv += 1;
+        else unwatchedMovies += 1;
       }
       if (m.is_favorite) {
         favorites += 1;
@@ -232,10 +226,9 @@ export function LibraryOverview({
     return {
       movieCount,
       tvCount,
-      watchlist,
-      watchlistMovies,
-      watchlistTv,
-      watching,
+      unwatched,
+      unwatchedMovies,
+      unwatchedTv,
       watched,
       watchedMovies,
       watchedTv,
@@ -266,41 +259,20 @@ export function LibraryOverview({
   }, [scopedMovies]);
 
   const spotlightPicks = React.useMemo(() => {
-    const active = scopedMovies
-      .filter((m) => m.status === "watching" || (m.status || "want") === "want")
-      .sort((a, b) => {
-        const aScore = a.status === "watching" ? 2 : 1;
-        const bScore = b.status === "watching" ? 2 : 1;
-        if (aScore !== bScore) return bScore - aScore;
-        return (
+    const unwatchedList = scopedMovies
+      .filter((m) => isUnwatchedStatus(m.status))
+      .sort(
+        (a, b) =>
           new Date(b.created_date || b.updated_date || 0).getTime() -
           new Date(a.created_date || a.updated_date || 0).getTime()
-        );
-      });
-    const fallback = scopedMovies.filter((m) => m.status !== "watching" && (m.status || "want") !== "want");
-    return [...active, ...fallback].slice(0, 6);
+      );
+    const fallback = scopedMovies.filter((m) => isWatchedStatus(m.status));
+    return [...unwatchedList, ...fallback].slice(0, 6);
   }, [scopedMovies]);
 
   const currentSpotlight =
     spotlightPicks.length > 0 ? spotlightPicks[spotlightIdx % spotlightPicks.length] : null;
   const spotlightIsTv = isTvSeries(currentSpotlight);
-
-  const activeWatching = React.useMemo(
-    () =>
-      scopedMovies
-        .filter((m) => m.status === "watching")
-        .sort(
-          (a, b) =>
-            new Date(b.updated_date || b.created_date || 0).getTime() -
-            new Date(a.updated_date || a.created_date || 0).getTime()
-        ),
-    [scopedMovies]
-  );
-
-  const anyTvWatchingCount = React.useMemo(
-    () => allMovies.filter((m) => isTvSeries(m) && m.status === "watching").length,
-    [allMovies]
-  );
 
   const recentlyAdded = React.useMemo(
     () =>
@@ -317,7 +289,7 @@ export function LibraryOverview({
   const recentlyWatched = React.useMemo(
     () =>
       scopedMovies
-        .filter((m) => m.status === "watched")
+        .filter((m) => isWatchedStatus(m.status))
         .sort(
           (a, b) =>
             new Date(b.watched_date || b.watched_at || b.updated_date || 0).getTime() -
@@ -351,11 +323,11 @@ export function LibraryOverview({
 
   return (
     <div className="space-y-10 sm:space-y-11">
-      {/* SECTION 1 — UP NEXT / TONIGHT (8 cols) + TASTE PROFILE (4 cols) */}
+      {/* SECTION 1 — UP NEXT TONIGHT (8 cols) + TASTE PROFILE (4 cols) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
         <div className="lg:col-span-8 flex">
           {currentSpotlight ? (
-            <div className="group relative w-full rounded-2xl overflow-hidden bg-[#11141C] shadow-[0_28px_70px_-28px_rgba(0,0,0,0.95)] min-h-[340px] sm:min-h-[365px] flex flex-col justify-end">
+            <div className="group relative w-full rounded-2xl overflow-hidden bg-card shadow-[0_28px_70px_-28px_rgba(0,0,0,0.92)] min-h-[340px] sm:min-h-[365px] flex flex-col justify-end">
               {/* Backdrop Artwork */}
               <div className="absolute inset-0">
                 <LibraryArtworkImg
@@ -374,7 +346,7 @@ export function LibraryOverview({
                         className="h-full w-full object-cover object-[center_20%] opacity-60"
                       />
                     ) : (
-                      <div className="h-full w-full bg-gradient-to-br from-[#141A26] via-[#0E1118] to-[#090B10]" />
+                      <div className="h-full w-full bg-gradient-to-br from-elevated via-card to-background" />
                     )
                   }
                 />
@@ -382,28 +354,19 @@ export function LibraryOverview({
                   className="absolute inset-0"
                   style={{
                     background:
-                      "linear-gradient(180deg, rgba(9,11,16,0.22) 0%, rgba(9,11,16,0.48) 44%, rgba(9,11,16,0.96) 100%), linear-gradient(90deg, rgba(9,11,16,0.78) 0%, transparent 62%)",
+                      "linear-gradient(180deg, rgba(14,16,19,0.22) 0%, rgba(14,16,19,0.48) 44%, rgba(14,16,19,0.94) 100%), linear-gradient(90deg, rgba(14,16,19,0.78) 0%, transparent 62%)",
                   }}
                 />
               </div>
 
-              {/* Top Row: Live Badge + Prev/Next */}
+              {/* Top Row: Badge + Prev/Next */}
               <div className="relative z-10 flex items-center justify-between gap-2 p-4 sm:p-6 pb-0 mb-auto">
-                <div className="inline-flex items-center gap-2 rounded-full bg-[#090B10]/65 backdrop-blur-md px-3 py-1 min-w-0">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+                <div className="inline-flex items-center gap-2 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 min-w-0">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
                   <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 truncate whitespace-nowrap">
-                    {currentSpotlight.status === "watching"
-                      ? "UP NEXT"
-                      : "UP NEXT TONIGHT"}
+                    {isWatchedStatus(currentSpotlight.status) ? "RECENTLY WATCHED" : "UP NEXT TONIGHT"}
                   </span>
-                  <span
-                    className={cn(
-                      "shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider",
-                      spotlightIsTv
-                        ? "bg-emerald-500/20 text-emerald-200"
-                        : "bg-white/15 text-white"
-                    )}
-                  >
+                  <span className="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-white/15 text-white">
                     {spotlightIsTv ? "TV" : "MOVIE"}
                   </span>
                 </div>
@@ -416,7 +379,7 @@ export function LibraryOverview({
                       onClick={() =>
                         setSpotlightIdx((i) => (i - 1 + spotlightPicks.length) % spotlightPicks.length)
                       }
-                      className="p-2 rounded-full bg-[#090B10]/70 backdrop-blur-md text-white hover:bg-white hover:text-[#090B10] transition-colors cursor-pointer"
+                      className="p-2 rounded-full bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-[#0E1013] transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -424,7 +387,7 @@ export function LibraryOverview({
                       type="button"
                       aria-label="Next spotlight"
                       onClick={() => setSpotlightIdx((i) => (i + 1) % spotlightPicks.length)}
-                      className="p-2 rounded-full bg-[#090B10]/70 backdrop-blur-md text-white hover:bg-white hover:text-[#090B10] transition-colors cursor-pointer"
+                      className="p-2 rounded-full bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-[#0E1013] transition-colors cursor-pointer"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -435,7 +398,7 @@ export function LibraryOverview({
               {/* Bottom Hero Info */}
               <div className="relative z-10 p-5 sm:p-7 space-y-4">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-white/75 mb-1.5 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-white/80 mb-1.5 tabular-nums">
                     {formatYear(currentSpotlight.release_date) &&
                       formatYear(currentSpotlight.release_date) !== "--" && (
                         <span>{formatYear(currentSpotlight.release_date)}</span>
@@ -463,16 +426,11 @@ export function LibraryOverview({
                           </span>
                         </>
                       )}
-                    {typeof currentSpotlight.vote_average === "number" &&
-                      currentSpotlight.vote_average > 0 && (
-                        <>
-                          <span className="opacity-40">·</span>
-                          <span className="inline-flex items-center gap-1 text-white font-semibold">
-                            <Star className="h-3 w-3 text-emerald-400 fill-emerald-400" />
-                            <span>{currentSpotlight.vote_average.toFixed(1)}</span>
-                          </span>
-                        </>
-                      )}
+                    <RatingDisplay
+                      sourceData={currentSpotlight}
+                      variant="compact"
+                      className="[&_span]:text-white/90"
+                    />
                   </div>
 
                   <h2 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
@@ -490,7 +448,7 @@ export function LibraryOverview({
                   <button
                     type="button"
                     onClick={() => onOpenDetail(currentSpotlight)}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#090B10] hover:bg-neutral-200 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#0E1013] hover:bg-neutral-200 transition-colors cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
                     <span>{spotlightIsTv ? "Open Series" : "Open Film"}</span>
@@ -498,31 +456,31 @@ export function LibraryOverview({
                   <button
                     type="button"
                     onClick={() => onToggleWatched(currentSpotlight)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#161A24]/90 backdrop-blur-md px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1E2432] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/25 transition-colors cursor-pointer"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>
-                      {currentSpotlight.status === "watched" ? "Move to Watchlist" : "Mark Watched"}
+                      {isWatchedStatus(currentSpotlight.status) ? "Mark Unwatched" : "Mark Watched"}
                     </span>
                   </button>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="w-full min-h-[280px] rounded-2xl bg-[#11141C] p-6 sm:p-8 flex flex-col justify-center gap-3">
-              <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+            <div className="w-full min-h-[280px] rounded-2xl bg-card p-6 sm:p-8 flex flex-col justify-center gap-3">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-brand">
                 Up Next Tonight
               </p>
-              <h2 className="font-heading text-2xl font-bold text-white tracking-tight">
+              <h2 className="font-heading text-2xl font-bold text-foreground tracking-tight">
                 No {mediaFilter === "tv" ? "TV series" : mediaFilter === "movie" ? "movies" : "titles"} queued yet.
               </h2>
-              <p className="text-xs sm:text-sm text-[#8A93A2] max-w-sm leading-relaxed">
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-sm leading-relaxed">
                 Save titles from Discover or click Add Title to stage tonight&apos;s watch here.
               </p>
               <div className="pt-1">
                 <Link
                   href="/discover"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-bold text-[#090B10] hover:bg-neutral-200 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity"
                 >
                   <Compass className="h-3.5 w-3.5" />
                   <span>Explore Discover</span>
@@ -535,17 +493,17 @@ export function LibraryOverview({
         {/* Right (4 cols): Taste Profile */}
         <aside
           aria-label="Taste Profile"
-          className="lg:col-span-4 rounded-2xl bg-gradient-to-b from-[#141822] to-[#10131B] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)] p-6 flex flex-col justify-between gap-6"
+          className="lg:col-span-4 rounded-2xl bg-card shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)] p-6 flex flex-col justify-between gap-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">
                 Taste Profile
               </p>
-              <h2 className="mt-1.5 font-heading text-2xl font-bold tracking-tight text-white leading-tight">
+              <h2 className="mt-1.5 font-heading text-2xl font-bold tracking-tight text-foreground leading-tight">
                 {vibeBadge}
               </h2>
-              <p className="mt-1 text-xs text-[#8A93A2]">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {mediaFilter === "all"
                   ? `${scopedStats.movieCount} films & ${scopedStats.tvCount} series indexed`
                   : mediaFilter === "movie"
@@ -563,7 +521,7 @@ export function LibraryOverview({
                     title={fav.title}
                     aria-label={`Open ${fav.title}`}
                     onClick={() => onOpenDetail(fav)}
-                    className="w-11 aspect-[2/3] rounded-lg overflow-hidden bg-[#161A24] shadow-lg cursor-pointer hover:-translate-y-1 transition-transform"
+                    className="w-11 aspect-[2/3] rounded-lg overflow-hidden bg-elevated shadow-lg cursor-pointer hover:-translate-y-1 transition-transform"
                   >
                     <LibraryArtworkImg
                       path={fav.poster_path}
@@ -572,7 +530,7 @@ export function LibraryOverview({
                       loading="eager"
                       className="h-full w-full object-cover"
                       fallback={
-                        <div className="h-full w-full grid place-items-center text-[#6E7787]">
+                        <div className="h-full w-full grid place-items-center text-muted-foreground">
                           <Film className="h-3.5 w-3.5" />
                         </div>
                       }
@@ -585,35 +543,35 @@ export function LibraryOverview({
 
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#161A24] p-4">
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6E7787]">
+              <div className="rounded-xl bg-elevated p-4">
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                   Total Runtime
                 </div>
-                <div className="mt-1.5 font-heading text-xl font-bold text-white tabular-nums">
+                <div className="mt-1.5 font-heading text-xl font-bold text-foreground tabular-nums">
                   {scopedStats.runtimeLabel}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#161A24] p-4">
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6E7787]">
-                  Avg Rating
+              <div className="rounded-xl bg-elevated p-4">
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                  Avg Score
                 </div>
-                <div className="mt-1.5 font-heading text-2xl font-bold text-white tabular-nums">
+                <div className="mt-1.5 font-heading text-2xl font-bold text-foreground tabular-nums">
                   {scopedStats.avgRating}
-                  <span className="text-xs font-medium text-[#6E7787]">/10</span>
+                  <span className="text-xs font-medium text-muted-foreground">/10</span>
                 </div>
               </div>
             </div>
 
             {topGenres.length > 0 && (
-              <div className="rounded-xl bg-[#161A24] px-4 py-3 flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6E7787] shrink-0">
+              <div className="rounded-xl bg-elevated px-4 py-3 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground shrink-0">
                   Top Genres
                 </span>
                 <div className="flex flex-wrap justify-end gap-1.5">
                   {topGenres.map((g) => (
                     <span
                       key={g}
-                      className="rounded-full bg-[#090B10] px-2.5 py-0.5 text-[10.5px] font-semibold text-white/90"
+                      className="rounded-full bg-background px-2.5 py-0.5 text-[10.5px] font-semibold text-foreground/90"
                     >
                       {g}
                     </span>
@@ -625,150 +583,20 @@ export function LibraryOverview({
         </aside>
       </section>
 
-      {/* SECTION 2 — CONTINUE WATCHING */}
-      <section aria-label="Continue Watching">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            <h2 className="font-heading text-xl font-bold tracking-tight text-white">
-              Continue Watching
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => onJump(mediaFilter === "tv" ? "tv" : "library", "watching")}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A93A2] hover:text-white transition-colors cursor-pointer"
-          >
-            <span>View All</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        {mediaFilter === "movie" && activeWatching.length === 0 && anyTvWatchingCount > 0 ? (
-          <div className="rounded-2xl bg-[#11141C] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs text-[#8A93A2]">
-              You have <span className="text-white font-semibold">{anyTvWatchingCount}</span> active TV{" "}
-              {anyTvWatchingCount === 1 ? "series" : "series"} in progress. Switch back to{" "}
-              <span className="text-white font-semibold">Everything</span> or{" "}
-              <span className="text-white font-semibold">TV Series</span> to continue watching.
-            </p>
-            <button
-              type="button"
-              onClick={() => onChangeMediaFilter("all")}
-              className="self-start sm:self-auto shrink-0 rounded-full bg-[#161A24] px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-[#1E2432] transition-colors cursor-pointer"
-            >
-              Show Active Series
-            </button>
-          </div>
-        ) : activeWatching.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {activeWatching.slice(0, 8).map((item) => {
-              const isTv = isTvSeries(item);
-              const yr = formatYear(item.release_date);
-              return (
-                <article
-                  key={getCompositeKey(item)}
-                  className="group rounded-2xl bg-[#11141C] shadow-[0_16px_40px_-20px_rgba(0,0,0,0.85)] overflow-hidden hover:bg-[#161A25] transition-colors duration-200 flex flex-col"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onOpenDetail(item)}
-                    className="relative aspect-video w-full overflow-hidden bg-[#161A24] cursor-pointer text-left"
-                  >
-                    <LibraryArtworkImg
-                      path={item.backdrop_path || item.poster_path}
-                      size="w780"
-                      alt={item.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                      fallback={
-                        <div className="h-full w-full grid place-items-center text-[#6E7787]">
-                          {isTv ? <Tv className="h-6 w-6 opacity-40" /> : <Film className="h-6 w-6 opacity-40" />}
-                        </div>
-                      }
-                    />
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#090B10]/80 backdrop-blur-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      <span>{isTv ? "TV Series" : "Movie"}</span>
-                    </span>
-                  </button>
-
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3
-                        onClick={() => onOpenDetail(item)}
-                        title={item.title}
-                        className="text-sm font-bold text-white truncate cursor-pointer group-hover:text-emerald-300 transition-colors"
-                      >
-                        {item.title}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#8A93A2] truncate tabular-nums">
-                        {[
-                          yr && yr !== "--" ? yr : null,
-                          isTv && item.number_of_seasons
-                            ? `${item.number_of_seasons} ${item.number_of_seasons === 1 ? "Season" : "Seasons"}`
-                            : null,
-                          isTv && item.number_of_episodes ? `${item.number_of_episodes} Eps` : null,
-                          !isTv && item.runtime ? formatRuntime(item.runtime) : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "In Progress"}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => onOpenDetail(item)}
-                        className="text-[11px] font-semibold text-[#8A93A2] hover:text-white transition-colors cursor-pointer"
-                      >
-                        {isTv ? "View Episodes" : "Details"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onUpdateStatus(item, "watched")}
-                        className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#090B10] hover:bg-neutral-200 transition-colors cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>{isTv ? "Complete" : "Watched"}</span>
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-[#11141C] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs sm:text-sm text-[#8A93A2]">
-              Nothing currently in progress. Mark any saved film or TV series as <span className="text-white font-semibold">Watching</span> to track it here.
-            </p>
-            <button
-              type="button"
-              onClick={() => onJump("library", "watchlist")}
-              className="self-start sm:self-auto shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#161A24] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1E2432] transition-colors cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Open Watchlist</span>
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* SECTION 3 — RECENTLY ADDED */}
+      {/* SECTION 2 — RECENTLY ADDED */}
       {recentlyAdded.length > 0 && (
         <section aria-label="Recently Added">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="font-heading text-xl font-bold tracking-tight text-white">
+            <h2 className="font-heading text-xl font-bold tracking-tight text-foreground">
               Recently Added
             </h2>
             <button
               type="button"
               onClick={() => onJump("library", "all")}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A93A2] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
             >
               <span>All Titles</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </div>
 
@@ -780,8 +608,8 @@ export function LibraryOverview({
                   variant="grid"
                   shape="poster"
                   index={idx}
-                  isWatchlist={(movie.status || "want") === "want" || movie.status === "watching"}
-                  isWatched={movie.status === "watched"}
+                  isWatchlist={isUnwatchedStatus(movie.status)}
+                  isWatched={isWatchedStatus(movie.status)}
                   isFavorite={Boolean(movie.is_favorite)}
                   personalRating={typeof movie.rating === "number" ? movie.rating : undefined}
                   enableWatchedAction={true}
@@ -797,30 +625,22 @@ export function LibraryOverview({
         </section>
       )}
 
-      {/* SECTION 4 — FILTER-AWARE 4-COLUMN STATS ROW */}
+      {/* SECTION 3 — SIMPLIFIED 3-COLUMN STATS ROW (Unwatched / Watched / Favorites) */}
       <section aria-label="Library Statistics">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             {
-              id: "watchlist",
-              label: "Watchlist",
-              value: scopedStats.watchlist,
+              id: "unwatched",
+              label: "Unwatched",
+              value: scopedStats.unwatched,
               detail:
                 mediaFilter === "all"
-                  ? `${scopedStats.watchlistMovies} ${scopedStats.watchlistMovies === 1 ? "movie" : "movies"} · ${scopedStats.watchlistTv} series`
+                  ? `${scopedStats.unwatchedMovies} ${scopedStats.unwatchedMovies === 1 ? "movie" : "movies"} · ${scopedStats.unwatchedTv} series`
                   : mediaFilter === "movie"
                     ? "Saved movies to watch"
-                    : "Saved TV series",
-              accentDot: false,
-              onClick: () => onJump(mediaFilter === "tv" ? "tv" : "library", "watchlist"),
-            },
-            {
-              id: "watching",
-              label: "Watching",
-              value: scopedStats.watching,
-              detail: "Currently in progress",
-              accentDot: true,
-              onClick: () => onJump(mediaFilter === "tv" ? "tv" : "library", "watching"),
+                    : "Saved TV series to watch",
+              onClick: () =>
+                onJump(mediaFilter === "tv" ? "tv" : "library", mediaFilter === "tv" ? "unwatched" : "unwatched"),
             },
             {
               id: "watched",
@@ -830,10 +650,9 @@ export function LibraryOverview({
                 mediaFilter === "all"
                   ? `${scopedStats.watchedMovies} ${scopedStats.watchedMovies === 1 ? "movie" : "movies"} · ${scopedStats.watchedTv} series`
                   : mediaFilter === "movie"
-                    ? "Completed movies"
-                    : "Completed series",
-              accentDot: false,
-              onClick: () => onJump(mediaFilter === "tv" ? "tv" : "library", mediaFilter === "tv" ? "completed" : "watched"),
+                    ? "Watched movies"
+                    : "Watched series",
+              onClick: () => onJump(mediaFilter === "tv" ? "tv" : "library", "watched"),
             },
             {
               id: "favorites",
@@ -845,7 +664,6 @@ export function LibraryOverview({
                   : mediaFilter === "movie"
                     ? "Favorite movies"
                     : "Favorite series",
-              accentDot: false,
               onClick: () => onJump("curated", "favorites"),
             },
           ].map((stat) => (
@@ -853,21 +671,20 @@ export function LibraryOverview({
               key={stat.id}
               type="button"
               onClick={stat.onClick}
-              className="group text-left rounded-2xl bg-gradient-to-b from-[#141822] to-[#10131B] shadow-[0_14px_34px_-18px_rgba(0,0,0,0.85)] hover:from-[#171C28] hover:to-[#121620] p-5 transition-colors duration-200 flex flex-col justify-between min-h-[120px] cursor-pointer"
+              className="group text-left rounded-2xl bg-card hover:bg-elevated p-5 transition-colors duration-200 flex flex-col justify-between min-h-[120px] cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#8A93A2]">
-                  {stat.accentDot && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
-                  <span>{stat.label}</span>
-                </div>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#6E7787] group-hover:text-emerald-400 transition-colors" />
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                  {stat.label}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-brand group-hover:translate-x-0.5 transition-all" />
               </div>
 
               <div className="mt-3">
-                <div className="font-heading text-3xl font-extrabold tracking-tight text-white tabular-nums">
+                <div className="font-heading text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
                   {stat.value}
                 </div>
-                <div className="mt-1 text-[11px] font-medium text-[#6E7787] truncate">
+                <div className="mt-1 text-[11px] font-medium text-muted-foreground truncate">
                   {stat.detail}
                 </div>
               </div>
@@ -876,22 +693,23 @@ export function LibraryOverview({
         </div>
       </section>
 
-      {/* SECTION 5 — RECENTLY WATCHED (7 cols) & RECENT ACTIVITY (5 cols) */}
+      {/* SECTION 4 — RECENTLY WATCHED (7 cols) & RECENT ACTIVITY (5 cols) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-2xl bg-[#11141C] shadow-[0_18px_44px_-22px_rgba(0,0,0,0.85)] p-6">
+        <div className="lg:col-span-7 rounded-2xl bg-card p-6">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="font-heading text-lg font-bold text-white">Recently Watched</h2>
+            <h2 className="font-heading text-lg font-bold text-foreground">Recently Watched</h2>
             <button
               type="button"
               onClick={() => onJump("curated", "diary")}
-              className="text-xs font-semibold text-[#8A93A2] hover:text-emerald-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer group"
             >
-              Viewing Diary →
+              <span>Viewing Diary</span>
+              <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </div>
 
           {recentlyWatched.length === 0 ? (
-            <p className="text-xs text-[#8A93A2] py-6 text-center">
+            <p className="text-xs text-muted-foreground py-6 text-center">
               Mark a film or series as Watched to start populating your screening log.
             </p>
           ) : (
@@ -903,9 +721,9 @@ export function LibraryOverview({
                     key={getCompositeKey(movie)}
                     type="button"
                     onClick={() => onOpenDetail(movie)}
-                    className="w-full flex items-center gap-3.5 rounded-xl bg-[#161A25]/90 p-2.5 hover:bg-[#1C212F] transition-colors cursor-pointer text-left"
+                    className="w-full flex items-center gap-3.5 rounded-xl bg-elevated/80 p-2.5 hover:bg-elevated transition-colors cursor-pointer text-left"
                   >
-                    <div className="w-11 aspect-[2/3] shrink-0 rounded-lg overflow-hidden bg-[#0E1118]">
+                    <div className="w-11 aspect-[2/3] shrink-0 rounded-lg overflow-hidden bg-background">
                       <LibraryArtworkImg
                         path={movie.poster_path}
                         size="w185"
@@ -913,7 +731,7 @@ export function LibraryOverview({
                         loading="lazy"
                         className="h-full w-full object-cover"
                         fallback={
-                          <div className="h-full w-full grid place-items-center text-[#6E7787]">
+                          <div className="h-full w-full grid place-items-center text-muted-foreground">
                             <Film className="h-3.5 w-3.5 opacity-45" />
                           </div>
                         }
@@ -921,35 +739,35 @@ export function LibraryOverview({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm font-semibold text-white truncate">
+                        <span className="text-sm font-semibold text-foreground truncate">
                           {movie.title}
                         </span>
                         <span
                           className={cn(
                             "shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider",
                             isTv
-                              ? "bg-emerald-500/15 text-emerald-300"
-                              : "bg-white/[0.07] text-[#8A93A2]"
+                              ? "bg-brand/15 text-brand"
+                              : "bg-foreground/[0.08] text-muted-foreground"
                           )}
                         >
                           {isTv ? "TV" : "FILM"}
                         </span>
                         {movie.is_favorite && (
-                          <Heart className="h-3 w-3 text-rose-400 fill-rose-400 shrink-0" />
+                          <Heart className="h-3 w-3 text-rose-500 fill-rose-500 shrink-0" />
                         )}
                       </div>
-                      <div className="text-[11px] text-[#6E7787] tabular-nums">
+                      <div className="text-[11px] text-muted-foreground tabular-nums">
                         {formatShortDate(movie.watched_date || movie.watched_at || movie.updated_date)}
                       </div>
                       {movie.review && (
-                        <p className="mt-0.5 text-[11px] text-[#8A93A2] italic truncate">
+                        <p className="mt-0.5 text-[11px] text-muted-foreground italic truncate">
                           &ldquo;{movie.review}&rdquo;
                         </p>
                       )}
                     </div>
                     {typeof movie.rating === "number" && movie.rating > 0 && (
-                      <div className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#090B10] px-2.5 py-1 text-xs font-bold text-white tabular-nums">
-                        <Star className="h-3 w-3 text-emerald-400 fill-emerald-400" />
+                      <div className="shrink-0 inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-xs font-bold text-foreground tabular-nums">
+                        <Star className="h-3 w-3 text-brand fill-current" />
                         <span>{movie.rating.toFixed(1)}</span>
                       </div>
                     )}
@@ -960,10 +778,10 @@ export function LibraryOverview({
           )}
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl bg-[#11141C] shadow-[0_18px_44px_-22px_rgba(0,0,0,0.85)] p-6">
-          <h2 className="font-heading text-lg font-bold text-white mb-5">Recent Activity</h2>
+        <div className="lg:col-span-5 rounded-2xl bg-card p-6">
+          <h2 className="font-heading text-lg font-bold text-foreground mb-5">Recent Activity</h2>
           {filteredActivity.length === 0 ? (
-            <p className="text-xs text-[#8A93A2] py-6 text-center">
+            <p className="text-xs text-muted-foreground py-6 text-center">
               Activity updates automatically as you save, rate, and organize titles.
             </p>
           ) : (
@@ -978,14 +796,14 @@ export function LibraryOverview({
                     disabled={!target}
                     onClick={() => target && onOpenDetail(target)}
                     className={cn(
-                      "w-full flex items-center justify-between gap-3 rounded-xl bg-[#161A25]/90 px-3.5 py-3 text-left transition-colors",
-                      target ? "hover:bg-[#1C212F] cursor-pointer" : "cursor-default"
+                      "w-full flex items-center justify-between gap-3 rounded-xl bg-elevated/80 px-3.5 py-3 text-left transition-colors",
+                      target ? "hover:bg-elevated cursor-pointer" : "cursor-default"
                     )}
                   >
-                    <span className="text-xs font-medium text-white truncate">
+                    <span className="text-xs font-medium text-foreground truncate">
                       {getActivityLabel(act)}
                     </span>
-                    <span className="shrink-0 text-[10.5px] text-[#6E7787] tabular-nums">
+                    <span className="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">
                       {formatRelativeTime(act.occurred_at)}
                     </span>
                   </button>

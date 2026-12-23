@@ -30,6 +30,9 @@ import {
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useExternalRatingsMap } from "@/lib/use-external-ratings";
+import { RatingDisplay } from "@/components/ui/rating-display";
+import { isWatchedStatus } from "@/lib/status-utils";
 import {
   categorizeMovieCrew,
   normalizeMovieCast,
@@ -42,10 +45,8 @@ import { formatRuntime, formatYear, cn } from "@/lib/utils";
 import type { Movie, MovieStatus } from "@/types";
 
 const STATUS_OPTIONS: { value: MovieStatus; label: string }[] = [
-  { value: "want", label: "Watchlist" },
-  { value: "watching", label: "Watching" },
+  { value: "want", label: "Unwatched" },
   { value: "watched", label: "Watched" },
-  { value: "dropped", label: "Dropped" },
 ];
 
 const GENRE_NAME_MAP: Record<number, string> = {
@@ -316,40 +317,7 @@ export function MovieDossierDetails({
     }
   }, [reviewSaveState, isEditingReview]);
 
-  // Ratings (strictly real/verified — never fabricated)
-  const { imdb: imdbScore, letterboxd: letterboxdScore } = getVerifiedExternalRatings(movie);
-  const tmdbScore =
-    typeof movie?.vote_average === "number" && movie.vote_average > 0
-      ? movie.vote_average.toFixed(1)
-      : null;
-  const ratingCards = React.useMemo(() => {
-    const cards: { label: string; score: string; denom: string; sub: string }[] = [];
-    if (tmdbScore) {
-      cards.push({
-        label: "TMDB",
-        score: tmdbScore,
-        denom: "/10",
-        sub: formatVotes(Number(movie?.vote_count)) || "Community score",
-      });
-    }
-    if (imdbScore !== null) {
-      cards.push({
-        label: "IMDb",
-        score: imdbScore.toFixed(1),
-        denom: "/10",
-        sub: "Verified rating",
-      });
-    }
-    if (letterboxdScore !== null) {
-      cards.push({
-        label: "Letterboxd",
-        score: letterboxdScore.toFixed(1),
-        denom: "/5",
-        sub: "Verified rating",
-      });
-    }
-    return cards;
-  }, [tmdbScore, movie?.vote_count, imdbScore, letterboxdScore]);
+  // Verified external ratings only (IMDb & Letterboxd on 10-point scale — never TMDB)
 
   // Theme pills: real genres + real TMDB keywords (deduped)
   const themePills = React.useMemo(() => {
@@ -388,28 +356,39 @@ export function MovieDossierDetails({
     return [];
   }, [fullCrew, movie?.categorizedCrew]);
 
-  // Flatten top craft cards for the 2-col "Behind the Film" grid (matching reference layout)
+  // Merge multi-role crew entries by person.id so e.g. Bong Joon Ho appears once as "Director · Screenplay"
   const primaryCraftCards = React.useMemo(() => {
-    const cards: { id: number; name: string; role: string; key: string }[] = [];
-    const seen = new Set<string>();
+    const byPerson = new Map<number, { id: number; name: string; roles: string[]; key: string }>();
     const targetGroups = showMoreCrew
       ? groupedCrew
       : groupedCrew.filter((g) => g.priority === "primary");
     for (const g of targetGroups) {
       const maxPerGroup = g.key === "director" ? 2 : g.key === "writers" ? 2 : 1;
       for (const m of g.members.slice(0, maxPerGroup)) {
-        const dedup = `${g.key}-${m.id}`;
-        if (!m.id || seen.has(dedup)) continue;
-        seen.add(dedup);
-        cards.push({
-          id: m.id,
-          name: m.name,
-          role: m.jobs[0] || g.role,
-          key: dedup,
-        });
+        if (!m.id) continue;
+        const roleLabel = m.jobs[0] || g.role;
+        const existing = byPerson.get(m.id);
+        if (existing) {
+          if (roleLabel && !existing.roles.some((r) => r.toLowerCase() === roleLabel.toLowerCase())) {
+            existing.roles.push(roleLabel);
+          }
+        } else {
+          byPerson.set(m.id, {
+            id: m.id,
+            name: m.name,
+            roles: roleLabel ? [roleLabel] : [],
+            key: `person-${m.id}`,
+          });
+        }
       }
     }
-    return showMoreCrew ? cards : cards.slice(0, 6);
+    const merged = Array.from(byPerson.values()).map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      role: entry.roles.join(" · "),
+      key: entry.key,
+    }));
+    return showMoreCrew ? merged : merged.slice(0, 6);
   }, [groupedCrew, showMoreCrew]);
 
   const hasSecondaryCrew = React.useMemo(
@@ -672,13 +651,19 @@ export function MovieDossierDetails({
     return out;
   }, [movie?.recommendations, movie?.similar, activeMovieId]);
 
+  const { enrichMovie: enrichSimilarRating } = useExternalRatingsMap(similarMovies);
+  const ratedSimilarMovies = React.useMemo(
+    () => similarMovies.map(enrichSimilarRating),
+    [similarMovies, enrichSimilarRating]
+  );
+
   const activeSimilar = React.useMemo(() => {
-    if (similarMovies.length === 0) return null;
+    if (ratedSimilarMovies.length === 0) return null;
     return (
-      similarMovies.find((f) => Number(f.tmdb_id || f.id) === activeSimilarId) ||
-      similarMovies[0]
+      ratedSimilarMovies.find((f) => Number(f.tmdb_id || f.id) === activeSimilarId) ||
+      ratedSimilarMovies[0]
     );
-  }, [similarMovies, activeSimilarId]);
+  }, [ratedSimilarMovies, activeSimilarId]);
 
   const activeSimilarIdNum = activeSimilar ? Number(activeSimilar.tmdb_id || activeSimilar.id) : 0;
   const activeSimilarGenres = activeSimilar ? getMovieGenreNames(activeSimilar) : [];
@@ -735,7 +720,7 @@ export function MovieDossierDetails({
             className={cn(
               "h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition cursor-pointer",
               personalRating >= 6
-                ? "bg-[#16A34A]/20 text-[#16A34A] dark:bg-[#22C55E]/20 dark:text-[#22C55E]"
+                ? "bg-brand/15 text-brand"
                 : "bg-foreground/[0.06] text-muted-foreground hover:text-foreground"
             )}
           >
@@ -824,7 +809,7 @@ export function MovieDossierDetails({
               className={cn(
                 "w-7 h-7 rounded-full text-[11px] tabular-nums transition-all cursor-pointer",
                 active
-                  ? "bg-[#16A34A]/20 text-[#16A34A] dark:bg-[#22C55E]/20 dark:text-[#22C55E] font-semibold"
+                  ? "bg-brand/15 text-brand font-semibold"
                   : "bg-foreground/[0.05] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.1]"
               )}
             >
@@ -837,13 +822,13 @@ export function MovieDossierDetails({
   };
 
   return (
-    <div className="space-y-24 sm:space-y-28 py-14 sm:py-20">
+    <div className="space-y-14 sm:space-y-16 pt-10 sm:pt-12 pb-6 sm:pb-8">
       {/* ==================================================================
           01 · THE STORY (12-col Asymmetric Split + Widescreen Still + Reception Panel)
          ================================================================== */}
       <section data-testid="section-the-story" aria-label="The Story">
         <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-10 flex items-center gap-3 tabular-nums">
-          <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">01</span>
+          <span className="text-brand font-semibold">01</span>
           <span>THE STORY</span>
         </div>
 
@@ -920,33 +905,7 @@ export function MovieDossierDetails({
 
             {/* Borderless Reception Panel + Docked Synced Personal Rating */}
             <div className="rounded-2xl bg-card overflow-hidden">
-              {ratingCards.length > 0 && (
-                <div
-                  className={cn(
-                    "grid gap-4 p-6",
-                    ratingCards.length === 1
-                      ? "grid-cols-1"
-                      : ratingCards.length === 2
-                        ? "grid-cols-2"
-                        : "grid-cols-3"
-                  )}
-                >
-                  {ratingCards.map((r) => (
-                    <div key={r.label}>
-                      <span className="block text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground">
-                        {r.label}
-                      </span>
-                      <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-                        <span className="font-heading text-3xl font-bold text-foreground">
-                          {r.score}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{r.denom}</span>
-                      </div>
-                      <span className="text-[11px] text-muted-foreground tabular-nums">{r.sub}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <RatingDisplay sourceData={movie} variant="panel" className="p-6" />
 
               <div className="bg-elevated px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -982,7 +941,7 @@ export function MovieDossierDetails({
       <section data-testid="section-where-to-watch" aria-label="Where to Watch">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-6">
           <div className="flex items-center gap-3 text-[11px] tracking-[0.26em] uppercase text-muted-foreground tabular-nums">
-            <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">02</span>
+            <span className="text-brand font-semibold">02</span>
             <span>WHERE TO WATCH</span>
           </div>
           <span className="text-[11px] text-muted-foreground">
@@ -1039,7 +998,7 @@ export function MovieDossierDetails({
                               />
                             </span>
                           )}
-                          <span className="truncate max-w-[110px]">{p.provider_name}</span>
+                          <span className="whitespace-nowrap">{p.provider_name}</span>
                         </button>
                       );
                     })
@@ -1061,7 +1020,7 @@ export function MovieDossierDetails({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
             <div>
               <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">03</span>
+                <span className="text-brand font-semibold">03</span>
                 <span>ENSEMBLE &amp; PERFORMANCE</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
@@ -1077,7 +1036,7 @@ export function MovieDossierDetails({
                   setDrawerTab("cast");
                   setShowAllCredits(true);
                 }}
-                className="text-xs font-semibold tracking-wide text-[#16A34A] dark:text-[#22C55E] hover:text-foreground transition-colors cursor-pointer self-start sm:self-auto"
+                className="text-xs font-semibold tracking-wide text-brand hover:text-foreground transition-colors cursor-pointer self-start sm:self-auto"
               >
                 Full Cast &amp; All Credits &rarr;
               </button>
@@ -1107,7 +1066,7 @@ export function MovieDossierDetails({
                         <ProxiedImage
                           src={profileUrl}
                           alt={actor.name}
-                          loading="lazy"
+                          loading={idx < 6 ? "eager" : "lazy"}
                           className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                           fallback={
                             <div className="w-full h-full grid place-items-center bg-gradient-to-b from-elevated to-card">
@@ -1177,7 +1136,7 @@ export function MovieDossierDetails({
           <div className="lg:col-span-7 space-y-8">
             <div>
               <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">04</span>
+                <span className="text-brand font-semibold">04</span>
                 <span>THE CRAFT</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
@@ -1264,7 +1223,7 @@ export function MovieDossierDetails({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
             <div>
               <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">05</span>
+                <span className="text-brand font-semibold">05</span>
                 <span>VISUAL ARCHIVE</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
@@ -1300,72 +1259,94 @@ export function MovieDossierDetails({
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            {filteredMedia.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`media-tile-${idx}`}
-                onClick={() => setLightboxIndex(idx)}
-                className={cn(
-                  "group relative text-left rounded-2xl overflow-hidden bg-card p-6 flex flex-col justify-between cursor-pointer shadow-[0_18px_46px_rgba(0,0,0,0.42)]",
-                  mediaFilter === "All"
-                    ? item.spanClass
-                    : "md:col-span-6",
-                  mediaFilter === "All"
-                    ? item.category === "Posters" || item.isVideo
-                      ? "min-h-[320px] md:min-h-[420px]"
-                      : item.aspectClass
-                    : item.category === "Posters"
-                      ? "aspect-[2/3] max-h-[540px]"
-                      : "aspect-video"
-                )}
-              >
-                {item.image && (
-                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                    <ProxiedImage
-                      src={item.image}
-                      alt={item.title}
-                      loading="lazy"
-                      className={cn(
-                        "block w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-700",
-                        item.category === "Posters" ? "object-top" : "object-center"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredMedia
+              .filter((m) => m.category !== "Posters")
+              .map((item) => {
+                const idx = filteredMedia.findIndex((f) => f.id === item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`media-tile-${idx}`}
+                    onClick={() => setLightboxIndex(idx)}
+                    className="group relative text-left rounded-2xl overflow-hidden bg-card aspect-video flex flex-col justify-between p-5 cursor-pointer shadow-[0_18px_46px_rgba(0,0,0,0.42)]"
+                  >
+                    {item.image && (
+                      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                        <ProxiedImage
+                          src={item.image}
+                          alt={item.title}
+                          loading="lazy"
+                          className="block w-full h-full object-cover object-center opacity-85 group-hover:scale-105 transition-transform duration-700"
+                        />
+                      </div>
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/25"
+                    />
+                    <div className="relative z-10 flex items-center justify-between w-full">
+                      <span className="text-[10px] font-medium tracking-[0.18em] uppercase px-3 py-1 rounded-full bg-black/55 backdrop-blur-md text-white">
+                        {item.type}
+                      </span>
+                      {!item.isVideo && (
+                        <Maximize2 className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={1.7} />
                       )}
-                    />
-                  </div>
-                )}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/22 to-black/28"
-                />
-
-                <div className="relative z-10 flex items-center justify-between w-full">
-                  <span className="text-[10px] font-medium tracking-[0.18em] uppercase px-3 py-1 rounded-full bg-black/55 backdrop-blur-md text-white">
-                    {item.type}
-                  </span>
-                  {!item.isVideo && (
-                    <Maximize2
-                      className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                      strokeWidth={1.7}
-                    />
-                  )}
-                </div>
-
-                {item.isVideo && (
-                  <div className="relative z-10 self-center my-auto w-14 h-14 rounded-full bg-white/18 backdrop-blur-md flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-[#22C55E] group-hover:text-[#07080A] transition-all">
-                    <Play className="w-5 h-5 fill-current ml-0.5" strokeWidth={1.7} />
-                  </div>
-                )}
-
-                <div className="relative z-10 mt-auto pt-6">
-                  <h3 className="font-heading text-lg sm:text-xl font-bold text-white leading-tight line-clamp-1">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs text-white/75 mt-1 line-clamp-1">{item.caption}</p>
-                </div>
-              </button>
-            ))}
+                    </div>
+                    {item.isVideo && (
+                      <div className="relative z-10 self-center my-auto w-12 h-12 rounded-full bg-white/18 backdrop-blur-md flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-brand group-hover:text-brand-foreground transition-all">
+                        <Play className="w-5 h-5 fill-current ml-0.5" strokeWidth={1.7} />
+                      </div>
+                    )}
+                    <div className="relative z-10 mt-auto pt-4">
+                      <h3 className="font-heading text-sm sm:text-base font-bold text-white leading-snug line-clamp-2">
+                        {item.title}
+                      </h3>
+                      <p className="text-[11px] text-white/75 mt-1">{item.caption}</p>
+                    </div>
+                  </button>
+                );
+              })}
           </div>
+          {filteredMedia.some((m) => m.category === "Posters") && (
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+              {filteredMedia
+                .filter((m) => m.category === "Posters")
+                .map((item) => {
+                  const idx = filteredMedia.findIndex((f) => f.id === item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`media-tile-${idx}`}
+                      onClick={() => setLightboxIndex(idx)}
+                      className="group relative text-left rounded-2xl overflow-hidden bg-card aspect-[2/3] flex flex-col justify-between p-4 cursor-pointer shadow-[0_18px_46px_rgba(0,0,0,0.42)]"
+                    >
+                      {item.image && (
+                        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                          <ProxiedImage
+                            src={item.image}
+                            alt={item.title}
+                            loading="lazy"
+                            className="block w-full h-full object-cover object-top opacity-90 group-hover:scale-105 transition-transform duration-700"
+                          />
+                        </div>
+                      )}
+                      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/88 via-transparent to-black/25" />
+                      <span className="relative z-10 self-start text-[10px] font-medium tracking-[0.16em] uppercase px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white">
+                        {item.type}
+                      </span>
+                      <div className="relative z-10 mt-auto">
+                        <h3 className="font-heading text-sm font-bold text-white leading-snug line-clamp-2">
+                          {item.title}
+                        </h3>
+                      </div>
+                    </button>
+                  );
+                })}
+            </div>
+          )}
         </section>
       )}
 
@@ -1392,7 +1373,7 @@ export function MovieDossierDetails({
           <div className="lg:col-span-4 space-y-6">
             <div>
               <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">06</span>
+                <span className="text-brand font-semibold">06</span>
                 <span>PERSONAL LOG</span>
               </div>
               <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
@@ -1411,20 +1392,24 @@ export function MovieDossierDetails({
                     className={cn(
                       "text-xs font-semibold capitalize",
                       hasLibraryEntry && currentStatus === "watched"
-                        ? "text-[#16A34A] dark:text-[#22C55E]"
+                        ? "text-brand"
                         : "text-foreground/85"
                     )}
                   >
                     {!hasLibraryEntry
                       ? "Not Logged"
-                      : currentStatus === "want"
-                        ? "In Watchlist"
-                        : currentStatus}
+                      : isWatchedStatus(currentStatus)
+                        ? "Watched"
+                        : "Unwatched"}
                   </span>
                 </div>
-                <div className="grid grid-cols-4 gap-1">
+                <div className="grid grid-cols-2 gap-1.5">
                   {STATUS_OPTIONS.map((opt) => {
-                    const active = hasLibraryEntry && currentStatus === opt.value;
+                    const active =
+                      hasLibraryEntry &&
+                      (opt.value === "watched"
+                        ? isWatchedStatus(currentStatus)
+                        : !isWatchedStatus(currentStatus));
                     return (
                       <button
                         key={opt.value}
@@ -1437,7 +1422,7 @@ export function MovieDossierDetails({
                         className={cn(
                           "py-1.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer",
                           active
-                            ? "bg-[#16A34A]/20 text-[#16A34A] dark:bg-[#22C55E]/20 dark:text-[#22C55E]"
+                            ? "bg-brand/15 text-brand"
                             : "bg-elevated/70 text-muted-foreground hover:text-foreground"
                         )}
                       >
@@ -1526,7 +1511,7 @@ export function MovieDossierDetails({
                         onReminderChange(tmr);
                         onNotify("Watch reminder set", tmr);
                       }}
-                      className="mt-1.5 text-[11px] text-[#16A34A] dark:text-[#22C55E] hover:underline cursor-pointer"
+                      className="mt-1.5 text-[11px] text-brand hover:underline cursor-pointer"
                     >
                       Quick set for tomorrow
                     </button>
@@ -1540,7 +1525,7 @@ export function MovieDossierDetails({
                   <span className="text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground">
                     Personal Rating
                   </span>
-                  <span className="text-xs font-semibold text-[#16A34A] dark:text-[#22C55E] tabular-nums">
+                  <span className="text-xs font-semibold text-brand tabular-nums">
                     {personalRating > 0 ? `${personalRating} / 10` : "Unrated"}
                   </span>
                 </div>
@@ -1572,7 +1557,7 @@ export function MovieDossierDetails({
                     type="button"
                     disabled={isSavingReview}
                     onClick={handleSaveReviewClick}
-                    className="px-5 py-2.5 rounded-full bg-[#16A34A] dark:bg-[#22C55E] text-white dark:text-[#07080A] text-xs font-semibold cursor-pointer disabled:opacity-60 hover:brightness-110 transition"
+                    className="px-5 py-2.5 rounded-full bg-brand text-brand-foreground text-xs font-semibold cursor-pointer disabled:opacity-60 hover:brightness-110 transition"
                   >
                     {isSavingReview ? "Saving..." : "Save Review"}
                   </button>
@@ -1656,7 +1641,7 @@ export function MovieDossierDetails({
           className="scroll-mt-24"
         >
           <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-            <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">07</span>
+            <span className="text-brand font-semibold">07</span>
             <span>CURATED DISCOVERY</span>
           </div>
           <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight mb-12">
@@ -1685,7 +1670,7 @@ export function MovieDossierDetails({
               </button>
 
               <div className="sm:col-span-7 space-y-4">
-                <span className="text-[10px] font-semibold tracking-[0.22em] uppercase text-[#16A34A] dark:text-[#22C55E]">
+                <span className="text-[10px] font-semibold tracking-[0.22em] uppercase text-brand">
                   WHY IT CONNECTS
                 </span>
                 <h3
@@ -1728,7 +1713,7 @@ export function MovieDossierDetails({
                     className={cn(
                       "w-10 h-10 bg-transparent border-0 shadow-none grid place-items-center transition-transform hover:scale-110 cursor-pointer",
                       watchlistMap[activeSimilarIdNum]
-                        ? "text-[#16A34A] dark:text-[#22C55E]"
+                        ? "text-brand"
                         : "text-foreground/70 hover:text-foreground"
                     )}
                   >
@@ -1771,14 +1756,11 @@ export function MovieDossierDetails({
 
             {/* Right 5 cols: Numbered Interactive Editorial Index */}
             <div className="lg:col-span-5 space-y-2">
-              {similarMovies.map((film, idx) => {
+              {ratedSimilarMovies.map((film, idx) => {
                 const fid = Number(film.tmdb_id || film.id);
                 const isSelected = fid === activeSimilarIdNum;
                 const fGenre = getMovieGenreNames(film)[0];
-                const fScore =
-                  typeof film.vote_average === "number" && film.vote_average > 0
-                    ? film.vote_average.toFixed(1)
-                    : null;
+                const fExt = getVerifiedExternalRatings(film).primary;
                 return (
                   <button
                     key={fid}
@@ -1797,7 +1779,7 @@ export function MovieDossierDetails({
                         className={cn(
                           "text-xs font-semibold tabular-nums shrink-0",
                           isSelected
-                            ? "text-[#16A34A] dark:text-[#22C55E]"
+                            ? "text-brand"
                             : "text-muted-foreground"
                         )}
                       >
@@ -1813,10 +1795,13 @@ export function MovieDossierDetails({
                         </div>
                       </div>
                     </div>
-                    {fScore && (
-                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums shrink-0">
-                        <Star className="w-3 h-3 fill-current" />
-                        {fScore}
+                    {fExt && (
+                      <span
+                        title={`${fExt.source} rating (10-point scale)`}
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums shrink-0"
+                      >
+                        <span>{fExt.shortLabel}</span>
+                        <span className="font-semibold text-foreground">{fExt.formatted}</span>
                       </span>
                     )}
                   </button>
@@ -1845,7 +1830,7 @@ export function MovieDossierDetails({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#16A34A] dark:text-[#22C55E]">
+                <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-brand">
                   {movie?.title}
                   {movie?.release_date ? ` (${formatYear(movie.release_date)})` : ""}
                 </span>
@@ -1925,7 +1910,7 @@ export function MovieDossierDetails({
               <div className="space-y-6">
                 {groupedCrew.map((group) => (
                   <div key={`dr-grp-${group.key}`} className="space-y-2">
-                    <h4 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#16A34A] dark:text-[#22C55E]">
+                    <h4 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-brand">
                       {group.role} ({group.members.length})
                     </h4>
                     {group.members.map((m, idx) => (

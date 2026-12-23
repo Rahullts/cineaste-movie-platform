@@ -3,10 +3,11 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Compass, Plus } from "lucide-react";
+import { ArrowRight, Compass, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { CinemaSpotlightHero } from "@/components/dashboard/cinema-spotlight-hero";
 import { MoviePosterCard } from "@/components/movie-poster-card";
+import { PosterCarousel } from "@/components/dashboard/poster-carousel";
 import { RecentlyWatchedSection } from "@/components/dashboard/recently-watched-section";
 import { BecauseYouWatchedSection } from "@/components/dashboard/because-you-watched-section";
 import { MovieRatingModal } from "@/components/dashboard/movie-rating-modal";
@@ -19,6 +20,7 @@ import { DiscoveryCaptureDialog } from "@/components/capture/discovery-capture-d
 import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
 import { tmdbFetch } from "@/lib/tmdb-service";
+import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getGreeting } from "@/lib/utils";
 import { getCompositeKey, getMediaDetailPath, getMediaType, isSameMedia } from "@/lib/media-identity";
 import type { Movie } from "@/types";
@@ -112,14 +114,10 @@ function DashboardContent() {
     [router]
   );
 
-  // Real user library segments (includes both Movies & TV Series)
-  const watchingItems = React.useMemo(() => {
-    return (library.movies || []).filter((m) => m?.status === "watching");
-  }, [library.movies]);
-
+  // Real user library segments (simplified to Watched / Unwatched; legacy "watching" treated as Unwatched)
   const recentlyAddedItems = React.useMemo(() => {
     return [...(library.movies || [])]
-      .filter((m) => m?.status === "want" || m?.status === "watching")
+      .filter((m) => m?.status !== "watched")
       .sort((a, b) => {
         const at = new Date(a.created_date || a.updated_date || 0).getTime();
         const bt = new Date(b.created_date || b.updated_date || 0).getTime();
@@ -129,14 +127,25 @@ function DashboardContent() {
   }, [library.movies]);
 
   const savedMovies = React.useMemo(() => {
-    return (library.movies || []).filter(
-      (m) => m?.status === "want" || m?.status === "watching"
-    );
+    return (library.movies || []).filter((m) => m?.status !== "watched");
   }, [library.movies]);
 
   const watchedMovies = React.useMemo(() => {
     return (library.movies || []).filter((m) => m?.status === "watched");
   }, [library.movies]);
+
+  const { enrichMovie: enrichRating } = useExternalRatingsMap([
+    ...recentlyAddedItems,
+    ...watchedMovies,
+  ]);
+  const enrichedRecentlyAdded = React.useMemo(
+    () => recentlyAddedItems.map(enrichRating),
+    [recentlyAddedItems, enrichRating]
+  );
+  const enrichedWatched = React.useMemo(
+    () => watchedMovies.map(enrichRating),
+    [watchedMovies, enrichRating]
+  );
 
   // Existing 4-state adaptive state detection
   const dashboardState = React.useMemo<"new_user" | "saved_only" | "watched_only" | "established">(() => {
@@ -416,67 +425,36 @@ function DashboardContent() {
           </div>
         )}
 
-        {/* Continue Watching (Movies & TV Series in progress) */}
-        {watchingItems.length > 0 && (
-          <section aria-label="Continue Watching" data-testid="dashboard-continue-watching" className="space-y-4">
+        {/* Recently Added (includes saved Movies & TV Series — matched carousel poster sizing) */}
+        {enrichedRecentlyAdded.length > 0 && (
+          <section aria-label="Recently Added" data-testid="dashboard-recently-added" className="space-y-2.5 sm:space-y-3 w-full">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                  Continue Watching
-                </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Pick up where you left off across movies and TV series.
-                </p>
-              </div>
-              <Link href="/library?tab=watchlist" className="text-xs font-medium text-muted-foreground hover:text-foreground transition shrink-0">
-                View Library
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {watchingItems.slice(0, 6).map((item, idx) => (
-                <MoviePosterCard
-                  key={getCompositeKey(item)}
-                  movie={item}
-                  variant="grid"
-                  shape="poster"
-                  index={idx}
-                  editorialDashboard
-                  enableWatchedAction
-                  onOpenDetail={handleOpenDetail}
-                  onToggleWatchlist={handleToggleWatchlist}
-                  onToggleWatched={handleToggleWatchedIcon}
-                  onToggleFavorite={handleToggleFavorite}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Recently Added (includes saved Movies & TV Series) */}
-        {recentlyAddedItems.length > 0 && (
-          <section aria-label="Recently Added" data-testid="dashboard-recently-added" className="space-y-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                <h2 className="font-heading text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-[-0.015em] leading-snug text-foreground">
                   Recently Added
                 </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Latest movies and TV series saved to your watchlist.
+                <p className="text-xs sm:text-[13px] text-muted-foreground mt-0.5">
+                  Latest unwatched movies and TV series saved to your watchlist
                 </p>
               </div>
-              <Link href="/library?tab=watchlist" className="text-xs font-medium text-muted-foreground hover:text-foreground transition shrink-0">
-                View All
+              <Link
+                href="/library?tab=watchlist"
+                className="text-[13px] text-foreground/80 hover:text-primary font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
+              >
+                <span>View All</span>
+                <ArrowRight className="w-3.5 h-3.5 stroke-[1.9] group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {recentlyAddedItems.slice(0, 6).map((item, idx) => (
+            <PosterCarousel>
+              {enrichedRecentlyAdded.map((item, idx) => (
                 <MoviePosterCard
                   key={getCompositeKey(item)}
                   movie={item}
-                  variant="grid"
+                  variant="carousel"
                   shape="poster"
                   index={idx}
                   editorialDashboard
+                  strictRatingSource
                   enableWatchedAction
                   onOpenDetail={handleOpenDetail}
                   onToggleWatchlist={handleToggleWatchlist}
@@ -484,14 +462,14 @@ function DashboardContent() {
                   onToggleFavorite={handleToggleFavorite}
                 />
               ))}
-            </div>
+            </PosterCarousel>
           </section>
         )}
 
         {/* Personal Section 1: Recently Watched */}
         {(dashboardState === "watched_only" || dashboardState === "established") && (
           <RecentlyWatchedSection
-            movies={watchedMovies}
+            movies={enrichedWatched}
             onOpenDetail={handleOpenDetail}
             onToggleWatchlist={handleToggleWatchlist}
             onToggleWatched={handleToggleWatchedIcon}

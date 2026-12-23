@@ -122,9 +122,6 @@ function LandscapeShelfCard({
           </p>
           <p className="text-[11px] text-muted-foreground tabular-nums truncate">
             {year || "Cinema"}
-            {typeof movie.vote_average === "number" && movie.vote_average > 0
-              ? ` · ★ ${movie.vote_average.toFixed(1)}`
-              : ""}
           </p>
         </div>
       </div>

@@ -43,6 +43,11 @@ const config: Config = {
           DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
           foreground: "var(--accent-foreground)",
         },
+        brand: {
+          DEFAULT: "rgb(var(--brand-accent-rgb) / <alpha-value>)",
+          hover: "var(--brand-accent-hover)",
+          foreground: "var(--brand-accent-foreground)",
+        },
         destructive: {
           DEFAULT: "#E53935",
           foreground: "#FFFFFF",

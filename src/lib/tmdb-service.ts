@@ -127,11 +127,21 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
         ...(typeof item.show_status === "string" ? { show_status: item.show_status } : {}),
         vote_average: item.vote_average ?? 0,
         vote_count: item.vote_count ?? 0,
+        ...(typeof item.imdb_id === "string" && item.imdb_id ? { imdb_id: item.imdb_id } : {}),
         ...(typeof item.imdb_rating === "number" && item.imdb_rating > 0
           ? { imdb_rating: item.imdb_rating }
           : {}),
         ...(typeof item.letterboxd_rating === "number" && item.letterboxd_rating > 0
           ? { letterboxd_rating: item.letterboxd_rating }
+          : {}),
+        ...(item.letterboxd_scale === 5 || item.letterboxd_scale === 10
+          ? { letterboxd_scale: item.letterboxd_scale }
+          : {}),
+        ...(typeof item.source_imdb === "string" && item.source_imdb
+          ? { source_imdb: item.source_imdb }
+          : {}),
+        ...(typeof item.rating_updated_at === "string" && item.rating_updated_at
+          ? { rating_updated_at: item.rating_updated_at }
           : {}),
         genre_ids: item.genre_ids || [],
         ...(Array.isArray(item.genres) && item.genres.length > 0 ? { genres: item.genres } : {}),

@@ -159,7 +159,8 @@ export function MoviePosterCard({
   }, [posterUrl]);
 
   const { primary: verifiedExternalRating } = getVerifiedExternalRatings(movie);
-  const imdbScore = verifiedExternalRating?.source === "IMDb" ? verifiedExternalRating.formatted : null;
+  const imdbScore =
+    verifiedExternalRating?.source === "IMDb" ? verifiedExternalRating.formatted : null;
   const letterboxdScore =
     verifiedExternalRating?.source === "Letterboxd" ? verifiedExternalRating.formatted : null;
 
@@ -320,24 +321,23 @@ export function MoviePosterCard({
             )}
           />
 
-          {/* Verified External Rating Badge (IMDb / Letterboxd only; hidden when unavailable) */}
+          {/* Verified External Rating Badge (IMDb / Letterboxd on 10-point scale only; never TMDB) */}
           <div className="absolute z-10 top-2.5 left-2.5 flex items-center gap-1.5 pointer-events-none">
             {imdbScore ? (
               <span
                 data-testid="card-rating-badge"
-                title="Verified IMDb Rating"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/95 dark:bg-[#0E1013]/90 backdrop-blur-md text-foreground shadow-sm"
+                title="Verified IMDb Rating (10-point scale)"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 dark:bg-[#0E1013]/92 backdrop-blur-md text-foreground shadow-sm"
               >
-                <Star className="w-2.5 h-2.5 fill-current stroke-none" />
                 <span>IMDb {imdbScore}</span>
               </span>
             ) : letterboxdScore ? (
               <span
                 data-testid="card-rating-badge"
-                title="Verified Letterboxd Rating"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-white/90 dark:bg-[#15181D]/90 backdrop-blur-md text-foreground shadow-sm"
+                title="Verified Letterboxd Rating (10-point scale)"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 dark:bg-[#0E1013]/92 backdrop-blur-md text-foreground shadow-sm"
               >
-                <span>LB {letterboxdScore}</span>
+                <span>Letterboxd {letterboxdScore}</span>
               </span>
             ) : null}
 

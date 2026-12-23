@@ -10,6 +10,7 @@ import {
   type CrewCredit,
   type PersonFilmCredit,
 } from "@/lib/tmdb-credits";
+import { resolveExternalRatingsServer } from "@/lib/ratings-server";
 
 const BASE44_APP_ID = "6a60f806337b57053bc5bc05";
 export const BASE44_PROXY_URL = `https://eminent-cine-vault-flow.base44.app/api/apps/${BASE44_APP_ID}/functions/tmdbProxy`;
@@ -574,14 +575,23 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
       }
 
       const logoPath = pickBestTmdbLogoPath(m.images?.logos, m.original_language);
-      const logoUrl = logoPath
-        ? `https://image.tmdb.org/t/p/w500${logoPath}`
-        : await resolvePublicMovieLogoUrl({
-            tmdbId: movieId,
-            title: m.title,
-            releaseDate: m.release_date,
-            imdbId: m.imdb_id || null,
-          });
+      const [logoUrl, externalRatings] = await Promise.all([
+        logoPath
+          ? Promise.resolve(`https://image.tmdb.org/t/p/w500${logoPath}`)
+          : resolvePublicMovieLogoUrl({
+              tmdbId: movieId,
+              title: m.title,
+              releaseDate: m.release_date,
+              imdbId: m.imdb_id || null,
+            }),
+        resolveExternalRatingsServer({
+          tmdbId: movieId,
+          mediaType: "movie",
+          title: m.title,
+          releaseDate: m.release_date,
+          imdbId: m.imdb_id || null,
+        }),
+      ]);
 
       const bundle = creditsRes.ok && creditsRes.data
         ? creditsRes.data
@@ -590,7 +600,7 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
       const normalized = {
         id: movieId,
         tmdb_id: movieId,
-        imdb_id: m.imdb_id || null,
+        imdb_id: externalRatings.imdb_id || m.imdb_id || null,
         title: m.title,
         original_title: m.original_title,
         tagline: m.tagline || "",
@@ -605,6 +615,11 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         genre_ids: Array.isArray(m.genres) ? m.genres.map((g: any) => g.id).filter(Boolean) : [],
         vote_average: m.vote_average ?? 0,
         vote_count: m.vote_count ?? 0,
+        imdb_rating: externalRatings.imdb_rating,
+        letterboxd_rating: externalRatings.letterboxd_rating,
+        letterboxd_scale: externalRatings.letterboxd_scale,
+        source_imdb: externalRatings.source_imdb,
+        rating_updated_at: externalRatings.rating_updated_at,
         status: m.status || "Released",
         budget: m.budget || 0,
         revenue: m.revenue || 0,
@@ -654,19 +669,34 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
   const bundle = buildMovieCreditsBundle(movieId, b44.data.cast, b44.data.crew, "base44_details_credits");
   setTmdbCache(`v2:movie:credits:${movieId}`, bundle);
 
-  const fallbackLogoUrl =
-    b44.data.logo_url ||
-    (await resolvePublicMovieLogoUrl({
+  const [fallbackLogoUrl, fallbackRatings] = await Promise.all([
+    b44.data.logo_url
+      ? Promise.resolve(b44.data.logo_url)
+      : resolvePublicMovieLogoUrl({
+          tmdbId: movieId,
+          title: b44.data.title,
+          releaseDate: b44.data.release_date,
+          imdbId: b44.data.imdb_id || null,
+        }),
+    resolveExternalRatingsServer({
       tmdbId: movieId,
+      mediaType: "movie",
       title: b44.data.title,
       releaseDate: b44.data.release_date,
       imdbId: b44.data.imdb_id || null,
-    }));
+    }),
+  ]);
 
   const normalized = {
     ...b44.data,
     id: movieId,
     tmdb_id: movieId,
+    imdb_id: fallbackRatings.imdb_id || b44.data.imdb_id || null,
+    imdb_rating: fallbackRatings.imdb_rating ?? b44.data.imdb_rating ?? null,
+    letterboxd_rating: fallbackRatings.letterboxd_rating ?? b44.data.letterboxd_rating ?? null,
+    letterboxd_scale: fallbackRatings.letterboxd_scale ?? null,
+    source_imdb: fallbackRatings.source_imdb,
+    rating_updated_at: fallbackRatings.rating_updated_at,
     logo_path: b44.data.logo_path || null,
     logo_url: fallbackLogoUrl,
     cast: bundle.cast,
@@ -1229,13 +1259,25 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
 
   const res = await fetchOfficialTmdb<any>(`/tv/${tvId}`, {
     language: "en-US",
-    append_to_response: "credits,videos,recommendations,watch/providers,content_ratings",
+    append_to_response: "credits,videos,recommendations,watch/providers,content_ratings,external_ids",
   });
   if (!res.ok || !res.data) return res;
 
   const d = res.data;
   const base = normalizeTmdbTvItem(d);
   if (!base) return { ok: false, status: 404, error: "TV series not found." };
+
+  const tvImdbId =
+    typeof d.external_ids?.imdb_id === "string" && /^tt\d+$/.test(d.external_ids.imdb_id)
+      ? d.external_ids.imdb_id
+      : null;
+  const tvRatings = await resolveExternalRatingsServer({
+    tmdbId: tvId,
+    mediaType: "tv",
+    title: base.title,
+    releaseDate: base.first_air_date || base.release_date,
+    imdbId: tvImdbId,
+  });
 
   const contentRatings: any[] = Array.isArray(d.content_ratings?.results)
     ? d.content_ratings.results
@@ -1245,6 +1287,12 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
 
   const payload = {
     ...base,
+    imdb_id: tvRatings.imdb_id || tvImdbId,
+    imdb_rating: tvRatings.imdb_rating,
+    letterboxd_rating: tvRatings.letterboxd_rating,
+    letterboxd_scale: tvRatings.letterboxd_scale,
+    source_imdb: tvRatings.source_imdb,
+    rating_updated_at: tvRatings.rating_updated_at,
     tagline: typeof d.tagline === "string" ? d.tagline : "",
     in_production: Boolean(d.in_production),
     type: typeof d.type === "string" ? d.type : undefined,

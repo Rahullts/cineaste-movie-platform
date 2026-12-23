@@ -18,10 +18,10 @@ interface WatchlistCompactViewProps {
 }
 
 const STATUS_SHORT: Record<string, { label: string; cls: string }> = {
-  want: { label: "In Watchlist", cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300" },
-  watching: { label: "In Watchlist", cls: "bg-blue-500/15 text-blue-600 dark:text-blue-300" },
-  watched: { label: "Watched", cls: "bg-primary/15 text-primary" },
-  dropped: { label: "Dropped", cls: "bg-red-500/15 text-red-500 dark:text-red-300" },
+  want: { label: "Unwatched", cls: "bg-elevated text-foreground/85" },
+  watching: { label: "Unwatched", cls: "bg-elevated text-foreground/85" },
+  watched: { label: "Watched", cls: "bg-brand/15 text-brand" },
+  dropped: { label: "Unwatched", cls: "bg-elevated text-muted-foreground" },
 };
 
 /**
@@ -110,11 +110,10 @@ export function WatchlistCompactView({
               if (ext) {
                 return (
                   <span
-                    title={`Verified ${ext.source} Rating`}
-                    className="text-sm text-[#FBBF24] font-mono shrink-0 hidden sm:inline-flex items-center gap-1"
+                    title={`Verified ${ext.source} Rating (10-point scale)`}
+                    className="text-xs text-foreground font-medium tabular-nums shrink-0 hidden sm:inline-flex items-center gap-1"
                   >
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    <span className="text-xs text-muted-foreground">{ext.shortLabel}</span>
+                    <span className="text-muted-foreground">{ext.shortLabel}</span>
                     <span>{ext.formatted}</span>
                   </span>
                 );

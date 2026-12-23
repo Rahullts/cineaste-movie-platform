@@ -15,6 +15,8 @@ import {
   type HydratedPerson,
 } from "@/components/discover/discover-cinema-shared";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { cn, formatYear } from "@/lib/utils";
 import type { Movie } from "@/types";
 
@@ -274,8 +276,12 @@ export function DoubleFeatureSection({
     };
   }, [current, resolvedPair]);
 
-  const leftItem = resolvedPair[`${current.left.mediaType}:${current.left.tmdbId}`] || fallbackPool[0] || null;
-  const rightItem = resolvedPair[`${current.right.mediaType}:${current.right.tmdbId}`] || fallbackPool[1] || null;
+  const leftItemRaw = resolvedPair[`${current.left.mediaType}:${current.left.tmdbId}`] || fallbackPool[0] || null;
+  const rightItemRaw = resolvedPair[`${current.right.mediaType}:${current.right.tmdbId}`] || fallbackPool[1] || null;
+
+  const { enrichMovie } = useExternalRatingsMap([leftItemRaw, rightItemRaw]);
+  const leftItem = leftItemRaw ? enrichMovie(leftItemRaw) : null;
+  const rightItem = rightItemRaw ? enrichMovie(rightItemRaw) : null;
 
   if (!leftItem || !rightItem) return null;
 
@@ -307,10 +313,7 @@ export function DoubleFeatureSection({
           {[leftItem, rightItem].map((item, slot) => {
             const ck = getCompositeKey(item);
             const yr = formatYear(item.release_date);
-            const rating =
-              typeof item.vote_average === "number" && item.vote_average > 0
-                ? item.vote_average.toFixed(1)
-                : null;
+            const { imdb, letterboxd } = getVerifiedExternalRatings(item);
             return (
               <article
                 key={`${current.id}-${slot}-${ck}`}
@@ -342,7 +345,7 @@ export function DoubleFeatureSection({
                 </div>
                 <div className="flex flex-col justify-between min-w-0 flex-1">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#16A34A] dark:text-[#22C55E]">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">
                       Feature 0{slot + 1} · {isTvSeries(item) ? "TV Series" : "Film"}
                     </span>
                     <h3 className="mt-1 font-heading text-xl font-bold text-foreground truncate">
@@ -352,12 +355,19 @@ export function DoubleFeatureSection({
                       <span>{yr && yr !== "--" ? yr : "Cinema"}</span>
                       <span>·</span>
                       <span>{getLangLabel(item)}</span>
-                      {rating && (
+                      {imdb && (
                         <>
                           <span>·</span>
-                          <span className="inline-flex items-center gap-1 text-foreground font-medium">
-                            <Star className="h-3 w-3 text-[#16A34A] dark:text-[#22C55E] fill-current" />
-                            TMDB {rating}
+                          <span className="text-foreground font-semibold">
+                            IMDb {imdb.formatted}
+                          </span>
+                        </>
+                      )}
+                      {letterboxd && (
+                        <>
+                          <span>·</span>
+                          <span className="text-foreground font-semibold">
+                            Letterboxd {letterboxd.formatted}
                           </span>
                         </>
                       )}

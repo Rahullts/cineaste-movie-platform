@@ -73,8 +73,12 @@ export interface Movie {
   created_by?: TvCreator[];
   vote_average?: number;
   vote_count?: number;
-  imdb_rating?: number;
-  letterboxd_rating?: number;
+  imdb_id?: string | null;
+  imdb_rating?: number | null;
+  letterboxd_rating?: number | null;
+  letterboxd_scale?: 5 | 10 | null;
+  rating_updated_at?: string | null;
+  source_imdb?: "omdb" | "cinemeta" | null;
   director?: string;
   original_language?: string;
   origin_country?: string[];

@@ -42,6 +42,8 @@ import { LibraryExportBar } from "@/components/library/library-export-bar";
 import { TimelineSection } from "@/components/activity/timeline-section";
 import { ImportSection } from "@/components/activity/import-section";
 import { useLibrary } from "@/lib/library-store";
+import { useExternalRatingsMap } from "@/lib/use-external-ratings";
+import { isWatchedStatus, isUnwatchedStatus } from "@/lib/status-utils";
 import {
   INDIAN_LANGUAGE_SET,
   computeLibraryStats,
@@ -61,7 +63,7 @@ import {
 import type { Collection, Movie } from "@/types";
 
 export type PrimaryPillar = "overview" | "library" | "tv" | "curated" | "import";
-export type LibrarySubTab = "watching" | "watchlist" | "watched" | "all";
+export type LibrarySubTab = "unwatched" | "watchlist" | "watched" | "all";
 export type CuratedSubTab = "favorites" | "collections" | "diary";
 
 export type ViewMode = "grid" | "list" | "compact";
@@ -85,34 +87,31 @@ function resolveRouteFromParam(raw: string | null): {
   curatedSub: CuratedSubTab;
 } {
   const clean = (raw || "").toLowerCase();
-  if (clean === "watching") {
-    return { pillar: "library", librarySub: "watching", tvSub: "watching", curatedSub: "favorites" };
-  }
-  if (clean === "watchlist") {
-    return { pillar: "library", librarySub: "watchlist", tvSub: "watching", curatedSub: "favorites" };
+  if (clean === "watching" || clean === "unwatched" || clean === "watchlist") {
+    return { pillar: "library", librarySub: "unwatched", tvSub: "unwatched", curatedSub: "favorites" };
   }
   if (clean === "watched") {
-    return { pillar: "library", librarySub: "watched", tvSub: "watching", curatedSub: "favorites" };
+    return { pillar: "library", librarySub: "watched", tvSub: "watched", curatedSub: "favorites" };
   }
   if (clean === "all-films" || clean === "all") {
-    return { pillar: "library", librarySub: "all", tvSub: "watching", curatedSub: "favorites" };
+    return { pillar: "library", librarySub: "all", tvSub: "all", curatedSub: "favorites" };
   }
   if (clean === "tv" || clean === "series") {
-    return { pillar: "tv", librarySub: "watching", tvSub: "watching", curatedSub: "favorites" };
+    return { pillar: "tv", librarySub: "unwatched", tvSub: "unwatched", curatedSub: "favorites" };
   }
   if (clean === "favorites") {
-    return { pillar: "curated", librarySub: "watching", tvSub: "watching", curatedSub: "favorites" };
+    return { pillar: "curated", librarySub: "unwatched", tvSub: "unwatched", curatedSub: "favorites" };
   }
   if (clean === "collections") {
-    return { pillar: "curated", librarySub: "watching", tvSub: "watching", curatedSub: "collections" };
+    return { pillar: "curated", librarySub: "unwatched", tvSub: "unwatched", curatedSub: "collections" };
   }
   if (clean === "timeline" || clean === "activity" || clean === "diary") {
-    return { pillar: "curated", librarySub: "watching", tvSub: "watching", curatedSub: "diary" };
+    return { pillar: "curated", librarySub: "unwatched", tvSub: "unwatched", curatedSub: "diary" };
   }
   if (clean === "import" || clean === "export") {
-    return { pillar: "import", librarySub: "watching", tvSub: "watching", curatedSub: "favorites" };
+    return { pillar: "import", librarySub: "unwatched", tvSub: "unwatched", curatedSub: "favorites" };
   }
-  return { pillar: "overview", librarySub: "watching", tvSub: "watching", curatedSub: "favorites" };
+  return { pillar: "overview", librarySub: "unwatched", tvSub: "unwatched", curatedSub: "favorites" };
 }
 
 function getParamForLocation(
@@ -125,6 +124,7 @@ function getParamForLocation(
   if (pillar === "import") return "import";
   if (pillar === "library") {
     if (librarySub === "all") return "all-films";
+    if (librarySub === "unwatched" || librarySub === "watchlist") return "watchlist";
     return librarySub;
   }
   if (curatedSub === "diary") return "activity";
@@ -304,37 +304,35 @@ function LibraryContent() {
     () => library.movies.filter((m) => isTvSeries(m)),
     [library.movies]
   );
-  const watchingItems = React.useMemo(
-    () => library.movies.filter((m) => m.status === "watching"),
-    [library.movies]
+  const { enrichMovie: enrichLibraryRating } = useExternalRatingsMap(library.movies);
+  const ratedLibraryMovies = React.useMemo(
+    () => library.movies.map(enrichLibraryRating),
+    [library.movies, enrichLibraryRating]
   );
-  const watchlistMovies = React.useMemo(
-    () =>
-      library.movies.filter(
-        (m) => (m.status || "want") === "want" || m.status === "watching"
-      ),
-    [library.movies]
+  const tvRecordsRated = React.useMemo(
+    () => ratedLibraryMovies.filter((m) => isTvSeries(m)),
+    [ratedLibraryMovies]
+  );
+  const unwatchedMovies = React.useMemo(
+    () => ratedLibraryMovies.filter((m) => isUnwatchedStatus(m.status)),
+    [ratedLibraryMovies]
   );
   const watchedMovies = React.useMemo(
-    () => library.movies.filter((m) => m.status === "watched"),
-    [library.movies]
+    () => ratedLibraryMovies.filter((m) => isWatchedStatus(m.status)),
+    [ratedLibraryMovies]
   );
   const favoriteMovies = React.useMemo(
-    () => library.movies.filter((m) => Boolean(m.is_favorite)),
-    [library.movies]
+    () => ratedLibraryMovies.filter((m) => Boolean(m.is_favorite)),
+    [ratedLibraryMovies]
   );
 
-  const tvWatchingCount = React.useMemo(
-    () => tvRecords.filter((m) => m.status === "watching").length,
-    [tvRecords]
+  const tvUnwatchedCount = React.useMemo(
+    () => tvRecordsRated.filter((m) => isUnwatchedStatus(m.status)).length,
+    [tvRecordsRated]
   );
-  const tvWatchlistCount = React.useMemo(
-    () => tvRecords.filter((m) => (m.status || "want") === "want").length,
-    [tvRecords]
-  );
-  const tvCompletedCount = React.useMemo(
-    () => tvRecords.filter((m) => m.status === "watched").length,
-    [tvRecords]
+  const tvWatchedCount = React.useMemo(
+    () => tvRecordsRated.filter((m) => isWatchedStatus(m.status)).length,
+    [tvRecordsRated]
   );
 
   const stats = React.useMemo(
@@ -371,13 +369,12 @@ function LibraryContent() {
 
   const activeTabSourceMovies = React.useMemo(() => {
     if (primaryPillar === "library") {
-      if (librarySub === "watching") return watchingItems;
-      if (librarySub === "watchlist") return watchlistMovies;
+      if (librarySub === "unwatched" || librarySub === "watchlist") return unwatchedMovies;
       if (librarySub === "watched") return watchedMovies;
     }
     if (primaryPillar === "curated" && curatedSub === "favorites") return favoriteMovies;
-    return library.movies;
-  }, [primaryPillar, librarySub, curatedSub, watchingItems, watchlistMovies, watchedMovies, favoriteMovies, library.movies]);
+    return ratedLibraryMovies;
+  }, [primaryPillar, librarySub, curatedSub, unwatchedMovies, watchedMovies, favoriteMovies, ratedLibraryMovies]);
 
   const availableGenres = React.useMemo(() => {
     const set = new Set<string>();
@@ -446,19 +443,15 @@ function LibraryContent() {
           return false;
         }
         if (allowStatusFilter && statusFilter !== "all") {
-          const st = m.status || "want";
-          if (statusFilter === "want" && st !== "want") return false;
-          if (statusFilter === "watched" && st !== "watched") return false;
-          if (statusFilter === "watching" && st !== "watching") return false;
-          if (statusFilter === "dropped" && st !== "dropped") return false;
+          if (statusFilter === "unwatched" && isWatchedStatus(m.status)) return false;
+          if (statusFilter === "watched" && !isWatchedStatus(m.status)) return false;
           if (statusFilter === "favorites" && !m.is_favorite) return false;
         }
         if (filters.status) {
-          const st = m.status || "want";
-          if (filters.status === "watchlist" && st !== "want" && st !== "watching") {
+          if ((filters.status === "unwatched" || filters.status === "watchlist") && isWatchedStatus(m.status)) {
             return false;
           }
-          if (filters.status === "watched" && st !== "watched") return false;
+          if (filters.status === "watched" && !isWatchedStatus(m.status)) return false;
           if (filters.status === "favorites" && !m.is_favorite) return false;
         }
         if (q) {
@@ -575,21 +568,17 @@ function LibraryContent() {
     [searchTerm, statusFilter, mediaTypeFilter, filters, sortBy, sortDirection]
   );
 
-  const processedWatching = React.useMemo(
-    () => filterAndSortMovies(watchingItems, false),
-    [filterAndSortMovies, watchingItems]
-  );
-  const processedWatchlistMovies = React.useMemo(
-    () => filterAndSortMovies(watchlistMovies, false),
-    [filterAndSortMovies, watchlistMovies]
+  const processedUnwatchedMovies = React.useMemo(
+    () => filterAndSortMovies(unwatchedMovies, false),
+    [filterAndSortMovies, unwatchedMovies]
   );
   const processedWatchedMovies = React.useMemo(
     () => filterAndSortMovies(watchedMovies, false),
     [filterAndSortMovies, watchedMovies]
   );
   const processedAllMovies = React.useMemo(
-    () => filterAndSortMovies(library.movies, true),
-    [filterAndSortMovies, library.movies]
+    () => filterAndSortMovies(ratedLibraryMovies, true),
+    [filterAndSortMovies, ratedLibraryMovies]
   );
   const scopedFavorites = React.useMemo(
     () =>
@@ -733,21 +722,21 @@ function LibraryContent() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           {/* Left: Inline Search + Status / Genre / Language selectors */}
           <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-            <div className="flex items-center gap-2 rounded-full bg-[#11141C] px-3.5 h-9 min-w-[180px] flex-1 max-w-xs">
-              <Search className="h-3.5 w-3.5 text-[#6E7787] shrink-0" />
+            <div className="flex items-center gap-2 rounded-full bg-card px-3.5 h-9 min-w-[180px] flex-1 max-w-xs">
+              <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search titles, directors, notes..."
-                className="w-full bg-transparent text-xs text-white placeholder-[#6E7787] focus:outline-none"
+                className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
               {searchTerm && (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => setSearchTerm("")}
-                  className="text-[#6E7787] hover:text-white cursor-pointer"
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -761,11 +750,9 @@ function LibraryContent() {
                 onChange={setStatusFilter}
                 options={[
                   { value: "all", label: "All Statuses" },
-                  { value: "want", label: "In Watchlist" },
-                  { value: "watching", label: "Watching" },
+                  { value: "unwatched", label: "Unwatched" },
                   { value: "watched", label: "Watched" },
                   { value: "favorites", label: "Favorites" },
-                  { value: "dropped", label: "Dropped" },
                 ]}
               />
             )}
@@ -822,7 +809,7 @@ function LibraryContent() {
                 }
                 aria-label="Flip sort order"
                 aria-pressed={sortDirection === "asc"}
-                className="min-h-[40px] min-w-[40px] md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-full bg-[#11141C] hover:bg-[#1C212D] text-[#8A93A2] hover:text-white grid place-items-center transition-colors cursor-pointer"
+                className="min-h-[40px] min-w-[40px] md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-full bg-card hover:bg-accent text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
               </button>
@@ -835,8 +822,8 @@ function LibraryContent() {
               className={cn(
                 "min-h-[40px] md:min-h-0 md:h-9 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer",
                 isFiltersOpen || hasAdvancedTrayFilters
-                  ? "bg-white text-[#090B10] font-semibold"
-                  : "bg-[#11141C] text-[#8A93A2] hover:text-white hover:bg-[#1C212D]"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "bg-card text-muted-foreground hover:text-foreground hover:bg-accent"
               )}
             >
               <CinematicFilterPrismIcon size={14} />
@@ -846,7 +833,7 @@ function LibraryContent() {
             <div
               role="group"
               aria-label="Archive View Mode"
-              className="flex items-center rounded-full bg-[#11141C] p-1 gap-0.5"
+              className="flex items-center rounded-full bg-card p-1 gap-0.5"
             >
               {[
                 { mode: "grid" as const, label: "Poster Grid View", title: "Poster Grid", Icon: LayoutGrid },
@@ -866,8 +853,8 @@ function LibraryContent() {
                     className={cn(
                       "w-7 h-7 rounded-full grid place-items-center transition-colors",
                       viewMode === mode
-                        ? "bg-white text-[#090B10]"
-                        : "text-[#8A93A2] hover:text-white"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -881,7 +868,7 @@ function LibraryContent() {
         {/* Regional Indian Cinema Quick Pills */}
         {hasIndianCinema && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[10.5px] uppercase tracking-[0.14em] text-[#6E7787] font-semibold mr-1">
+            <span className="text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground font-semibold mr-1">
               Indian Cinema
             </span>
             <button
@@ -895,8 +882,8 @@ function LibraryContent() {
               className={cn(
                 "px-2.5 py-1 rounded-full transition cursor-pointer text-[11px] font-medium",
                 filters.language === "indian"
-                  ? "bg-emerald-500/20 text-emerald-200 font-semibold"
-                  : "bg-[#11141C] text-[#8A93A2] hover:text-white"
+                  ? "bg-brand/15 text-brand font-semibold"
+                  : "bg-card text-muted-foreground hover:text-foreground"
               )}
             >
               All Indian
@@ -916,8 +903,8 @@ function LibraryContent() {
                   className={cn(
                     "px-2.5 py-1 rounded-full transition cursor-pointer text-[11px] font-medium",
                     filters.language === l.code
-                      ? "bg-emerald-500/20 text-emerald-200 font-semibold"
-                      : "bg-[#11141C] text-[#8A93A2] hover:text-white"
+                      ? "bg-brand/15 text-brand font-semibold"
+                      : "bg-card text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {l.label} ({l.count})
@@ -962,8 +949,8 @@ function LibraryContent() {
           variant="grid"
           shape="poster"
           index={idx}
-          isWatchlist={(movie.status || "want") === "want" || movie.status === "watching"}
-          isWatched={movie.status === "watched"}
+          isWatchlist={isUnwatchedStatus(movie.status)}
+          isWatched={isWatchedStatus(movie.status)}
           isFavorite={Boolean(movie.is_favorite)}
           watchedDate={formatShortDate(movie.watched_date || movie.watched_at)}
           personalRating={typeof movie.rating === "number" ? movie.rating : undefined}
@@ -1011,25 +998,25 @@ function LibraryContent() {
   };
 
   const renderEmptyArchive = (
-    kind: "overview" | "watching" | "watchlist" | "watched" | "all",
+    kind: "overview" | "unwatched" | "watchlist" | "watched" | "all",
     isFiltered: boolean
   ) => {
     if (isFiltered) {
       return (
-        <div className="rounded-2xl bg-[#11141C] py-12 px-4 text-center space-y-3">
-          <Film className="w-8 h-8 text-[#6E7787] mx-auto stroke-[1.5]" />
+        <div className="rounded-2xl bg-card py-12 px-4 text-center space-y-3">
+          <Film className="w-8 h-8 text-muted-foreground mx-auto stroke-[1.5]" />
           <div className="space-y-1">
-            <h3 className="font-heading text-base font-semibold text-white">
+            <h3 className="font-heading text-base font-semibold text-foreground">
               No titles match these filters
             </h3>
-            <p className="text-xs sm:text-sm text-[#8A93A2] max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
               Reset active search terms or filters to inspect the rest of your archive.
             </p>
           </div>
           <button
             type="button"
             onClick={handleResetFilters}
-            className="h-9 px-5 rounded-full bg-white text-[#090B10] text-xs font-bold cursor-pointer hover:bg-neutral-200 transition-colors"
+            className="h-9 px-5 rounded-full bg-primary text-primary-foreground text-xs font-bold cursor-pointer hover:bg-neutral-200 transition-colors"
           >
             Reset Filters
           </button>
@@ -1074,7 +1061,7 @@ function LibraryContent() {
               href="/discover"
               className="group rounded-2xl bg-card hover:bg-elevated p-5 flex items-start gap-4 transition-colors"
             >
-              <span className="tabular-nums font-medium text-xs text-[#22C55E] pt-0.5">01</span>
+              <span className="tabular-nums font-medium text-xs text-brand pt-0.5">01</span>
               <div className="flex-1 min-w-0 space-y-1">
                 <h3 className="text-sm sm:text-base font-semibold text-foreground">
                   Discover global cinema &amp; TV series
@@ -1091,7 +1078,7 @@ function LibraryContent() {
               onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
               className="group rounded-2xl bg-card hover:bg-elevated p-5 flex items-start gap-4 text-left cursor-pointer w-full transition-colors"
             >
-              <span className="tabular-nums font-medium text-xs text-[#22C55E] pt-0.5">02</span>
+              <span className="tabular-nums font-medium text-xs text-brand pt-0.5">02</span>
               <div className="flex-1 min-w-0 space-y-1">
                 <h3 className="text-sm sm:text-base font-semibold text-foreground">
                   Log titles you&apos;ve already watched
@@ -1108,7 +1095,7 @@ function LibraryContent() {
               onClick={() => navigateLibrary("import")}
               className="group rounded-2xl bg-card hover:bg-elevated p-5 flex items-start gap-4 text-left cursor-pointer w-full transition-colors"
             >
-              <span className="tabular-nums font-medium text-xs text-[#22C55E] pt-0.5">03</span>
+              <span className="tabular-nums font-medium text-xs text-brand pt-0.5">03</span>
               <div className="flex-1 min-w-0 space-y-1">
                 <h3 className="text-sm sm:text-base font-semibold text-foreground">
                   Import a Letterboxd CSV export
@@ -1127,8 +1114,8 @@ function LibraryContent() {
     const copy =
       kind === "watched"
         ? "Mark any film or series as Watched on its page or quick controls to build your screening history."
-        : kind === "watching"
-          ? "Set any saved film or TV series status to Watching to track what you're currently watching."
+        : kind === "unwatched"
+          ? "Saved movies and TV series you haven't marked as watched yet appear here."
           : kind === "all"
             ? "Save titles from Discover, add manually, or import your Letterboxd history."
             : "Queue movies or TV series to watch next from Discover or Quick Add.";
@@ -1234,12 +1221,12 @@ function LibraryContent() {
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer",
                     isViewingCollections
-                      ? "bg-[#22C55E]/15 text-[#22C55E]"
+                      ? "bg-brand/15 text-brand"
                       : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
                   )}
                 >
                   <span>Collections</span>
-                  <span className="text-[10px] font-semibold text-[#22C55E] tabular-nums">
+                  <span className="text-[10px] font-semibold text-brand tabular-nums">
                     {library.collections.length}
                   </span>
                 </button>
@@ -1391,10 +1378,9 @@ function LibraryContent() {
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                 {(
                   [
-                    { id: "watching" as const, label: "Watching", count: watchingItems.length },
-                    { id: "watchlist" as const, label: "Watchlist", count: watchlistMovies.length },
+                    { id: "unwatched" as const, label: "Unwatched", count: unwatchedMovies.length },
                     { id: "watched" as const, label: "Watched", count: watchedMovies.length },
-                    { id: "all" as const, label: "All Titles", count: library.movies.length },
+                    { id: "all" as const, label: "All Titles", count: ratedLibraryMovies.length },
                   ]
                 ).map((sub) => (
                   <button
@@ -1420,10 +1406,9 @@ function LibraryContent() {
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                 {(
                   [
-                    { id: "watching" as const, label: "Watching", count: tvWatchingCount },
-                    { id: "watchlist" as const, label: "Plan to Watch", count: tvWatchlistCount },
-                    { id: "completed" as const, label: "Completed", count: tvCompletedCount },
-                    { id: "all" as const, label: "All Series", count: tvRecords.length },
+                    { id: "unwatched" as const, label: "Unwatched", count: tvUnwatchedCount },
+                    { id: "watched" as const, label: "Watched", count: tvWatchedCount },
+                    { id: "all" as const, label: "All Series", count: tvRecordsRated.length },
                   ]
                 ).map((sub) => (
                   <button
@@ -1480,7 +1465,7 @@ function LibraryContent() {
               renderEmptyArchive("overview", false)
             ) : (
               <LibraryOverview
-                allMovies={library.movies}
+                allMovies={ratedLibraryMovies}
                 activities={library.activities}
                 mediaFilter={mediaTypeFilter}
                 vibeBadge={vibeBadge}
@@ -1493,7 +1478,7 @@ function LibraryContent() {
                 onUpdateStatus={handleUpdateStatus}
                 onJump={(pillar, sub) => {
                   if (pillar === "library") {
-                    navigateLibrary("library", (sub as LibrarySubTab) || "watching");
+                    navigateLibrary("library", (sub as LibrarySubTab) || "unwatched");
                   } else if (pillar === "tv") {
                     navigateLibrary("tv", undefined, (sub as TvHubSub) || "all");
                   } else if (pillar === "curated") {
@@ -1506,54 +1491,42 @@ function LibraryContent() {
             )
           )}
 
-          {primaryPillar === "library" && librarySub === "watching" && (
+          {primaryPillar === "library" && (librarySub === "unwatched" || librarySub === "watchlist") && (
             <section className="space-y-5">
-              {watchingItems.length > 0 &&
-                renderCommandToolbar(processedWatching.length, {
+              {unwatchedMovies.length > 0 &&
+                renderCommandToolbar(processedUnwatchedMovies.length, {
                   hideTrayStatusFilter: true,
                 })}
-              {processedWatching.length === 0
-                ? renderEmptyArchive("watching", watchingItems.length > 0 && (hasActiveFilters || mediaTypeFilter !== "all"))
-                : renderCollectionView(processedWatching)}
-            </section>
-          )}
-
-          {primaryPillar === "library" && librarySub === "watchlist" && (
-            <section className="space-y-5">
-              {watchlistMovies.length > 0 &&
-                renderCommandToolbar(processedWatchlistMovies.length, {
-                  hideTrayStatusFilter: true,
-                })}
-              {processedWatchlistMovies.length === 0
-                ? renderEmptyArchive("watchlist", watchlistMovies.length > 0 && (hasActiveFilters || mediaTypeFilter !== "all"))
-                : renderCollectionView(processedWatchlistMovies)}
+              {processedUnwatchedMovies.length === 0
+                ? renderEmptyArchive("unwatched", unwatchedMovies.length > 0 && (hasActiveFilters || mediaTypeFilter !== "all"))
+                : renderCollectionView(processedUnwatchedMovies)}
             </section>
           )}
 
           {primaryPillar === "library" && librarySub === "watched" && (
             <section className="space-y-5">
               {watchedMovies.length > 0 && (
-                <div className="rounded-2xl bg-[#11141C] px-5 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm tabular-nums">
+                <div className="rounded-2xl bg-card px-5 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm tabular-nums">
                   <div>
-                    <span className="font-semibold text-white">{watchedSummaryStats.count}</span>{" "}
-                    <span className="text-[#8A93A2]">
+                    <span className="font-semibold text-foreground">{watchedSummaryStats.count}</span>{" "}
+                    <span className="text-muted-foreground">
                       {watchedSummaryStats.count === 1 ? "Title Completed" : "Titles Completed"}
                     </span>
                   </div>
                   {watchedSummaryStats.watchTimeLabel && (
                     <div>
-                      <span className="font-semibold text-emerald-400">
+                      <span className="font-semibold text-brand">
                         {watchedSummaryStats.watchTimeLabel}
                       </span>{" "}
-                      <span className="text-[#8A93A2]">Total Runtime</span>
+                      <span className="text-muted-foreground">Total Runtime</span>
                     </div>
                   )}
                   {watchedSummaryStats.avgRating !== null && (
                     <div>
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold text-foreground">
                         {watchedSummaryStats.avgRating}/10
                       </span>{" "}
-                      <span className="text-[#8A93A2]">Average Rating</span>
+                      <span className="text-muted-foreground">Average Rating</span>
                     </div>
                   )}
                 </div>
@@ -1586,7 +1559,7 @@ function LibraryContent() {
           {primaryPillar === "tv" && (
             <LibraryTvHub
               sub={tvSub}
-              allMovies={library.movies}
+              allMovies={ratedLibraryMovies}
               onOpenDetail={handleOpenMovieDetail}
               onToggleWatched={handleToggleWatched}
               onToggleFavorite={(m) => library.toggleFavorite(m)}
@@ -1702,7 +1675,7 @@ function LibraryContent() {
 
 export default function LibraryPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-[#090B10]" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-background" />}>
       <LibraryContent />
     </React.Suspense>
   );

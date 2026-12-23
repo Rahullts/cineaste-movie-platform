@@ -25,7 +25,7 @@ import { getTmdbImageUrl } from "@/lib/image-util";
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { useUser } from "@/lib/user-context";
 import { useTheme } from "@/lib/theme-context";
-import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { RatingDisplay } from "@/components/ui/rating-display";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
 
 const CLIP_DURATION_SEC = 25;
@@ -215,11 +215,23 @@ export function MovieEditorialHero({
     });
   }, [clipElapsed, sendYouTubeCommand, onWhisper]);
 
-  const { imdb: imdbScore, letterboxd: letterboxdScore } = getVerifiedExternalRatings(movie);
-  const tmdbFallbackScore =
-    imdbScore === null && typeof movie?.vote_average === "number" && movie.vote_average > 0
-      ? movie.vote_average
-      : null;
+  React.useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      if (typeof ev.origin !== "string" || !ev.origin.includes("youtube")) return;
+      try {
+        const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+        if (data?.event === "onStateChange" && data?.info === 1) {
+          setIsTeaserReady(true);
+        } else if (data?.event === "infoDelivery" && data?.info?.playerState === 1) {
+          setIsTeaserReady(true);
+        }
+      } catch {
+        // Ignore unrelated postMessages
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
 
   const trailerKey = movie?.trailer_key ? String(movie.trailer_key) : "";
   const showTeaserIframe = shouldAutoplayTeaser && !clipEnded && !isLightboxOpen;
@@ -232,7 +244,7 @@ export function MovieEditorialHero({
   return (
     <section
       aria-label="Film Overview Hero"
-      className="relative min-h-[700px] lg:h-[92svh] lg:max-h-[960px] w-full flex flex-col justify-between pt-20 sm:pt-24 pb-10 sm:pb-14 overflow-hidden bg-background"
+      className="relative min-h-[540px] lg:h-[78svh] lg:max-h-[760px] w-full flex flex-col justify-between pt-20 sm:pt-24 pb-8 sm:pb-12 overflow-hidden bg-background"
     >
       <style>{`
         @keyframes cineEqBar {
@@ -284,12 +296,12 @@ export function MovieEditorialHero({
               allow="autoplay; encrypted-media; picture-in-picture"
               tabIndex={-1}
               onLoad={() => {
-                if (teaserReadyTimerRef.current !== null) {
-                  window.clearTimeout(teaserReadyTimerRef.current);
-                }
-                teaserReadyTimerRef.current = window.setTimeout(() => {
-                  setIsTeaserReady(true);
-                }, 1400);
+                try {
+                  teaserIframeRef.current?.contentWindow?.postMessage(
+                    JSON.stringify({ event: "listening", id: "cineaste-teaser" }),
+                    "*"
+                  );
+                } catch {}
               }}
               className={cn(
                 "w-[100vw] h-[56.25vw] min-w-[177.78vh] min-h-full scale-[1.24] pointer-events-none border-0 transition-opacity duration-700",
@@ -329,7 +341,7 @@ export function MovieEditorialHero({
                 </span>
                 <div className="w-12 sm:w-24 h-[2px] rounded-full bg-foreground/20 overflow-hidden">
                   <div
-                    className="h-full bg-[#16A34A] dark:bg-[#22C55E] transition-all duration-200"
+                    className="h-full bg-brand transition-all duration-200"
                     style={{ width: `${clipPct}%` }}
                   />
                 </div>
@@ -365,9 +377,9 @@ export function MovieEditorialHero({
                   <VolumeX className="w-3.5 h-3.5 text-foreground/75" strokeWidth={1.7} />
                 ) : (
                   <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
-                    <span className="w-[2px] bg-[#16A34A] dark:bg-[#22C55E] rounded-full cine-eq-1" />
-                    <span className="w-[2px] bg-[#16A34A] dark:bg-[#22C55E] rounded-full cine-eq-2" />
-                    <span className="w-[2px] bg-[#16A34A] dark:bg-[#22C55E] rounded-full cine-eq-3" />
+                    <span className="w-[2px] bg-brand rounded-full cine-eq-1" />
+                    <span className="w-[2px] bg-brand rounded-full cine-eq-2" />
+                    <span className="w-[2px] bg-brand rounded-full cine-eq-3" />
                   </span>
                 )}
               </button>
@@ -451,25 +463,7 @@ export function MovieEditorialHero({
 
             {/* Crisp Dot-Separated Metadata Row */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs sm:text-sm text-foreground/85 tabular-nums mb-4">
-              {imdbScore !== null && (
-                <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                  <Star className="w-3.5 h-3.5 text-[#FFD60A] fill-[#FFD60A]" />
-                  <span>{imdbScore.toFixed(1)}</span>
-                  <span className="text-[11px] font-medium text-muted-foreground">IMDb</span>
-                </span>
-              )}
-              {tmdbFallbackScore !== null && (
-                <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                  <Star className="w-3.5 h-3.5 text-[#16A34A] fill-[#16A34A] dark:text-[#22C55E] dark:fill-[#22C55E]" />
-                  <span>{tmdbFallbackScore.toFixed(1)}</span>
-                  <span className="text-[11px] font-medium text-muted-foreground">TMDB</span>
-                </span>
-              )}
-              {letterboxdScore !== null && (
-                <span className="inline-flex items-center gap-1 font-semibold text-[#16A34A] dark:text-[#22C55E]">
-                  <span>LB {letterboxdScore.toFixed(1)}</span>
-                </span>
-              )}
+              <RatingDisplay sourceData={movie} variant="inline" showUnavailable={true} />
               {movie.release_date && (
                 <span className="inline-flex items-center gap-2.5">
                   <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
@@ -508,7 +502,7 @@ export function MovieEditorialHero({
                   {directorPersonId ? (
                     <Link
                       href={`/person/${directorPersonId}`}
-                      className="text-foreground font-medium hover:text-[#16A34A] dark:hover:text-[#22C55E] transition-colors"
+                      className="text-foreground font-medium hover:text-[#16A34A] hover:text-brand transition-colors"
                     >
                       {directorName}
                     </Link>
@@ -524,13 +518,13 @@ export function MovieEditorialHero({
               {statusLabel && statusLabel !== "Released" && (
                 <>
                   <span aria-hidden="true" className="opacity-40">·</span>
-                  <span className="text-[#16A34A] dark:text-[#22C55E] font-medium">{statusLabel}</span>
+                  <span className="text-brand font-medium">{statusLabel}</span>
                 </>
               )}
               {personalRating > 0 && (
                 <>
                   <span aria-hidden="true" className="opacity-40">·</span>
-                  <span className="inline-flex items-center gap-1 text-[#16A34A] dark:text-[#22C55E] font-semibold tabular-nums">
+                  <span className="inline-flex items-center gap-1 text-brand font-semibold tabular-nums">
                     <Star className="w-3 h-3 fill-current" />
                     Your Score {personalRating}/10
                   </span>
@@ -572,7 +566,7 @@ export function MovieEditorialHero({
                   className={cn(
                     "w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring rounded-full",
                     isInWatchlist
-                      ? "text-[#16A34A] dark:text-[#22C55E]"
+                      ? "text-brand"
                       : "text-foreground/75 hover:text-foreground"
                   )}
                 >
@@ -596,7 +590,7 @@ export function MovieEditorialHero({
                   className={cn(
                     "w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring rounded-full",
                     isWatched
-                      ? "text-[#16A34A] dark:text-[#22C55E]"
+                      ? "text-brand"
                       : "text-foreground/75 hover:text-foreground"
                   )}
                 >
@@ -652,7 +646,7 @@ export function MovieEditorialHero({
                   className={cn(
                     "relative w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring rounded-full",
                     collectionCount > 0
-                      ? "text-[#16A34A] dark:text-[#22C55E]"
+                      ? "text-brand"
                       : "text-foreground/75 hover:text-foreground"
                   )}
                 >
@@ -660,7 +654,7 @@ export function MovieEditorialHero({
                   {collectionCount > 0 && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-1.5 right-1 text-[10px] font-semibold leading-none tabular-nums text-[#16A34A] dark:text-[#22C55E]"
+                      className="absolute top-1.5 right-1 text-[10px] font-semibold leading-none tabular-nums text-brand"
                     >
                       {collectionCount}
                     </span>
@@ -684,7 +678,7 @@ export function MovieEditorialHero({
                   role="status"
                   aria-live="polite"
                   data-testid="hero-action-whisper"
-                  className="text-[11px] font-medium text-[#16A34A] dark:text-[#22C55E] animate-fadeIn"
+                  className="text-[11px] font-medium text-brand animate-fadeIn"
                 >
                   {actionWhisper}
                 </p>

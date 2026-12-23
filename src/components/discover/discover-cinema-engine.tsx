@@ -41,6 +41,8 @@ import {
   DoubleFeatureSection,
 } from "@/components/discover/discover-cinema-spotlights";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { cn, formatYear } from "@/lib/utils";
 import type { Movie } from "@/types";
 
@@ -188,11 +190,21 @@ export function DiscoverCinemaEngine({
     };
   }, [trendingWindow, isTvMode, contentType, tvSupported, movieTrendingDay.length, tvTrendingDay.length]);
 
-  // Normalized safe pools
+  const todayIso = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const onlyReleased = React.useCallback(
+    (items: Movie[]) =>
+      items.filter((m) => {
+        const rd = String(m.release_date || m.first_air_date || "").slice(0, 10);
+        return !rd || rd <= todayIso;
+      }),
+    [todayIso]
+  );
+
+  // Normalized safe pools (curated shelves exclude unreleased future titles; Coming Soon keeps them)
   const safeTrending = React.useMemo(() => dedupeSafe(trendingMovies, 18), [trendingMovies]);
-  const safeAcclaimed = React.useMemo(() => dedupeSafe(acclaimedMovies, 16), [acclaimedMovies]);
-  const safeGems = React.useMemo(() => dedupeSafe(hiddenGemsMovies, 16), [hiddenGemsMovies]);
-  const safeIndian = React.useMemo(() => dedupeSafe(indianMovies, 16), [indianMovies]);
+  const safeAcclaimed = React.useMemo(() => dedupeSafe(onlyReleased(acclaimedMovies), 16), [acclaimedMovies, onlyReleased]);
+  const safeGems = React.useMemo(() => dedupeSafe(onlyReleased(hiddenGemsMovies), 16), [hiddenGemsMovies, onlyReleased]);
+  const safeIndian = React.useMemo(() => dedupeSafe(onlyReleased(indianMovies), 16), [indianMovies, onlyReleased]);
   const safeBeyond = React.useMemo(() => dedupeSafe(beyondMovies, 16), [beyondMovies]);
   const safeSciFi = React.useMemo(() => dedupeSafe(sciFiMovies, 16), [sciFiMovies]);
   const safeAdrenaline = React.useMemo(() => dedupeSafe(adrenalineMovies, 16), [adrenalineMovies]);
@@ -404,8 +416,13 @@ export function DiscoverCinemaEngine({
     req
       .then((res) => {
         if (!cancelled && res.length > 0) {
-          // Filter out low-vote outliers so recognized global masterpieces lead the diptych
-          const vetted = res.filter((m) => (Number(m.vote_count) || 0) >= (isTvMode ? 150 : 600));
+          // Filter out low-vote outliers and unreleased titles so recognized global masterpieces lead the diptych
+          const nowIso = new Date().toISOString().slice(0, 10);
+          const vetted = res.filter((m) => {
+            const rd = String(m.release_date || m.first_air_date || "").slice(0, 10);
+            if (rd && rd > nowIso) return false;
+            return (Number(m.vote_count) || 0) >= (isTvMode ? 150 : 600);
+          });
           const sorted = (vetted.length >= 4 ? vetted : res)
             .slice()
             .sort((a, b) => {
@@ -606,8 +623,37 @@ export function DiscoverCinemaEngine({
   }, [isTvMode, tvSupported, exploreCol.id, safeTvPop, safeTvTop, safeTvWeek, safeBeyond, safeIndian, under120Films, safeGems, safeSciFi, safeAdrenaline, safeAcclaimed, intlMasterpieces]);
 
   const activeIndianTab = INDIAN_TABS.find((t) => t.code === indianLang) || INDIAN_TABS[0];
-  const indianLead = safeIndian[0] || null;
-  const indianGrid = safeIndian.slice(1, 5);
+  const indianLeadRaw = safeIndian[0] || null;
+  const indianGridRaw = safeIndian.slice(1, 5);
+
+  const visibleForRatings = React.useMemo(
+    () => [
+      ...previewStrip,
+      trendingLead,
+      ...trendingRest,
+      indianLeadRaw,
+      ...indianGridRaw,
+      ...rankedFilms,
+      ...freshItems,
+      ...worldDiptych,
+      ...worldCompanions,
+      ...exploreItems,
+      surpriseFilm,
+    ].filter((x): x is Movie => Boolean(x)),
+    [previewStrip, trendingLead, trendingRest, indianLeadRaw, indianGridRaw, rankedFilms, freshItems, worldDiptych, worldCompanions, exploreItems, surpriseFilm]
+  );
+  const { enrichMovie: enrichDiscoverRating } = useExternalRatingsMap(visibleForRatings);
+  const ratedPreviewStrip = React.useMemo(() => previewStrip.map(enrichDiscoverRating), [previewStrip, enrichDiscoverRating]);
+  const ratedTrendingLead = trendingLead ? enrichDiscoverRating(trendingLead) : null;
+  const ratedTrendingRest = React.useMemo(() => trendingRest.map(enrichDiscoverRating), [trendingRest, enrichDiscoverRating]);
+  const indianLead = indianLeadRaw ? enrichDiscoverRating(indianLeadRaw) : null;
+  const indianGrid = React.useMemo(() => indianGridRaw.map(enrichDiscoverRating), [indianGridRaw, enrichDiscoverRating]);
+  const ratedRankedFilms = React.useMemo(() => rankedFilms.map(enrichDiscoverRating), [rankedFilms, enrichDiscoverRating]);
+  const ratedFreshItems = React.useMemo(() => freshItems.map(enrichDiscoverRating), [freshItems, enrichDiscoverRating]);
+  const ratedWorldDiptych = React.useMemo(() => worldDiptych.map(enrichDiscoverRating), [worldDiptych, enrichDiscoverRating]);
+  const ratedWorldCompanions = React.useMemo(() => worldCompanions.map(enrichDiscoverRating), [worldCompanions, enrichDiscoverRating]);
+  const ratedExploreItems = React.useMemo(() => exploreItems.map(enrichDiscoverRating), [exploreItems, enrichDiscoverRating]);
+  const ratedSurpriseFilm = surpriseFilm ? enrichDiscoverRating(surpriseFilm) : null;
 
   const modes = [
     { id: "mood" as const, label: "Pick Your Mood", icon: Sparkles },
@@ -918,9 +964,9 @@ export function DiscoverCinemaEngine({
                           onChange={(e) => setSurpriseMinRating(Number(e.target.value))}
                           className="rounded-xl bg-elevated px-3 py-2.5 text-xs text-foreground outline-none cursor-pointer"
                         >
-                          <option value={6.5}>6.5+ TMDB</option>
-                          <option value={7.5}>7.5+ TMDB</option>
-                          <option value={8.0}>8.0+ TMDB</option>
+                          <option value={6.5}>6.5+ Acclaimed</option>
+                          <option value={7.5}>7.5+ High Score</option>
+                          <option value={8.0}>8.0+ Masterworks</option>
                         </select>
                         <button
                           type="button"
@@ -933,74 +979,85 @@ export function DiscoverCinemaEngine({
                         </button>
                       </div>
 
-                      {surpriseFilm && (
+                      {ratedSurpriseFilm && (() => {
+                        const sRatings = getVerifiedExternalRatings(ratedSurpriseFilm);
+                        return (
                         <div className="mt-5 flex flex-col sm:flex-row gap-5 rounded-xl bg-elevated/80 p-4 sm:p-5">
                           <div className="w-28 sm:w-32 shrink-0 rounded-xl overflow-hidden">
-                            <DiscoverArtwork movie={surpriseFilm} aspect="poster" loading="eager" showOverlay={false} />
+                            <DiscoverArtwork movie={ratedSurpriseFilm} aspect="poster" loading="eager" showOverlay={false} />
                           </div>
                           <div className="flex flex-col justify-between min-w-0">
                             <div>
                               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                                <span>{formatYear(surpriseFilm.release_date) || "Cinema"}</span>
+                                <span>{formatYear(ratedSurpriseFilm.release_date) || "Cinema"}</span>
                                 <span>·</span>
-                                <span>{getLangLabel(surpriseFilm)}</span>
-                                {typeof surpriseFilm.vote_average === "number" && surpriseFilm.vote_average > 0 && (
+                                <span>{getLangLabel(ratedSurpriseFilm)}</span>
+                                {sRatings.imdb && (
                                   <>
                                     <span>·</span>
                                     <span className="text-foreground font-semibold">
-                                      TMDB {surpriseFilm.vote_average.toFixed(1)}
+                                      IMDb {sRatings.imdb.formatted}
+                                    </span>
+                                  </>
+                                )}
+                                {sRatings.letterboxd && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="text-foreground font-semibold">
+                                      Letterboxd {sRatings.letterboxd.formatted}
                                     </span>
                                   </>
                                 )}
                               </div>
                               <h3 className="mt-1.5 font-heading text-xl font-bold text-foreground">
-                                {surpriseFilm.title}
+                                {ratedSurpriseFilm.title}
                               </h3>
-                              {surpriseFilm.overview && (
+                              {ratedSurpriseFilm.overview && (
                                 <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-3">
-                                  {surpriseFilm.overview}
+                                  {ratedSurpriseFilm.overview}
                                 </p>
                               )}
                             </div>
                             <div className="mt-4 flex flex-wrap items-center gap-2.5">
                               <button
                                 type="button"
-                                onClick={() => onOpenDetail(surpriseFilm)}
+                                onClick={() => onOpenDetail(ratedSurpriseFilm)}
                                 className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 cursor-pointer"
                               >
-                                <span>{isTvSeries(surpriseFilm) ? "Open Series" : "Open Film"}</span>
+                                <span>{isTvSeries(ratedSurpriseFilm) ? "Open Series" : "Open Film"}</span>
                                 <ArrowUpRight className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => onToggleWatchlist(surpriseFilm)}
+                                onClick={() => onToggleWatchlist(ratedSurpriseFilm)}
                                 className="inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-accent cursor-pointer"
                               >
                                 <Bookmark
                                   className="h-3.5 w-3.5"
-                                  fill={watchlistMap[getCompositeKey(surpriseFilm)] ? "currentColor" : "none"}
+                                  fill={watchlistMap[getCompositeKey(ratedSurpriseFilm)] ? "currentColor" : "none"}
                                 />
                                 <span>
-                                  {watchlistMap[getCompositeKey(surpriseFilm)] ? "In Watchlist" : "Watchlist"}
+                                  {watchlistMap[getCompositeKey(ratedSurpriseFilm)] ? "In Watchlist" : "Watchlist"}
                                 </span>
                               </button>
                             </div>
                           </div>
                         </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   )}
 
                   {mode !== "surprise" && (
-                    <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
-                      {canvasLoading || (isLoading && previewStrip.length === 0)
+                    <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3.5 sm:gap-4">
+                      {canvasLoading || (isLoading && ratedPreviewStrip.length === 0)
                         ? Array.from({ length: 6 }).map((_, i) => (
                             <div key={i} className="space-y-2 animate-pulse">
                               <div className="aspect-[2/3] rounded-xl bg-elevated" />
                               <div className="h-3 w-3/4 rounded bg-elevated" />
                             </div>
                           ))
-                        : previewStrip.map((m) => {
+                        : ratedPreviewStrip.map((m) => {
                             const ck = getCompositeKey(m);
                             return (
                               <DiscoverPosterCard
@@ -1036,8 +1093,8 @@ export function DiscoverCinemaEngine({
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
                 <div>
                   <p className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                    <Flame className="h-3.5 w-3.5 text-[#16A34A] dark:text-[#22C55E]" />
-                    <span>Global Momentum · Live TMDB Pulse</span>
+                    <Flame className="h-3.5 w-3.5 text-brand" />
+                    <span>Global Momentum · Live Pulse</span>
                   </p>
                   <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                     {isTvMode ? "Trending Series" : "Trending Cinema"}
@@ -1130,15 +1187,29 @@ export function DiscoverCinemaEngine({
                       <span>{formatYear(trendingLead.release_date) || "Cinema"}</span>
                       <span>·</span>
                       <span>{getLangLabel(trendingLead)}</span>
-                      {typeof trendingLead.vote_average === "number" && trendingLead.vote_average > 0 && (
-                        <>
-                          <span>·</span>
-                          <span className="inline-flex items-center gap-1 text-foreground font-semibold">
-                            <Star className="h-3 w-3 text-[#16A34A] dark:text-[#22C55E] fill-current" />
-                            TMDB {trendingLead.vote_average.toFixed(1)}
-                          </span>
-                        </>
-                      )}
+                      {ratedTrendingLead && (() => {
+                        const tr = getVerifiedExternalRatings(ratedTrendingLead);
+                        return (
+                          <>
+                            {tr.imdb && (
+                              <>
+                                <span>·</span>
+                                <span className="text-foreground font-semibold">
+                                  IMDb {tr.imdb.formatted}
+                                </span>
+                              </>
+                            )}
+                            {tr.letterboxd && (
+                              <>
+                                <span>·</span>
+                                <span className="text-foreground font-semibold">
+                                  Letterboxd {tr.letterboxd.formatted}
+                                </span>
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                     <h3 className="mt-2.5 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                       {trendingLead.title}
@@ -1160,7 +1231,7 @@ export function DiscoverCinemaEngine({
 
               {/* #02–#10 Ranked Horizontal Reel */}
               <div ref={trendingRailRef} className="flex gap-4 overflow-x-auto no-scrollbar snap-x pb-2">
-                {trendingRest.map((m, idx) => {
+                {ratedTrendingRest.map((m, idx) => {
                   const ck = getCompositeKey(m);
                   return (
                     <div key={ck} className="w-[44vw] sm:w-[178px] md:w-[190px] shrink-0 snap-start">
@@ -1225,7 +1296,7 @@ export function DiscoverCinemaEngine({
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-stretch">
                   {indianLead && (
                     <article
                       role="button"
@@ -1241,10 +1312,10 @@ export function DiscoverCinemaEngine({
                           onOpenDetail(indianLead);
                         }
                       }}
-                      className="group lg:col-span-7 flex flex-col rounded-2xl bg-card shadow-[0_22px_54px_-22px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer"
+                      className="group lg:col-span-7 h-full flex flex-col rounded-2xl bg-card shadow-[0_22px_54px_-22px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer"
                     >
-                      <div className="relative overflow-hidden">
-                        <DiscoverArtwork movie={indianLead} aspect="still" imageSize="w780" />
+                      <div className="relative flex-1 min-h-[260px] lg:min-h-[380px] overflow-hidden">
+                        <DiscoverArtwork movie={indianLead} aspect="still" imageSize="w780" className="h-full" />
                         <DiscoverActionIcons
                           movie={indianLead}
                           inWatchlist={Boolean(watchlistMap[getCompositeKey(indianLead)])}
@@ -1259,14 +1330,29 @@ export function DiscoverCinemaEngine({
                           <span className="uppercase tracking-wider">{getLangLabel(indianLead)}</span>
                           <span>·</span>
                           <span>{formatYear(indianLead.release_date) || "Cinema"}</span>
-                          {typeof indianLead.vote_average === "number" && indianLead.vote_average > 0 && (
-                            <>
-                              <span>·</span>
-                              <span className="text-foreground font-semibold">
-                                TMDB {indianLead.vote_average.toFixed(1)}
-                              </span>
-                            </>
-                          )}
+                          {(() => {
+                            const ir = getVerifiedExternalRatings(indianLead);
+                            return (
+                              <>
+                                {ir.imdb && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="text-foreground font-semibold">
+                                      IMDb {ir.imdb.formatted}
+                                    </span>
+                                  </>
+                                )}
+                                {ir.letterboxd && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="text-foreground font-semibold">
+                                      Letterboxd {ir.letterboxd.formatted}
+                                    </span>
+                                  </>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                         <h3 className="mt-2 font-heading text-2xl font-bold text-foreground">
                           {indianLead.title}
@@ -1312,7 +1398,7 @@ export function DiscoverCinemaEngine({
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
               <div>
                 <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                  Curated Rankings · TMDB Scores
+                  Curated Rankings · IMDb Scores
                 </p>
                 <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                   {isTvMode ? "Best TV Series" : contentType === "movie" ? "Best Movies" : "Best Movies & TV Series"}
@@ -1339,7 +1425,7 @@ export function DiscoverCinemaEngine({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {rankedFilms.map((m, idx) => {
+              {ratedRankedFilms.map((m, idx) => {
                 const ck = getCompositeKey(m);
                 return (
                   <article
@@ -1389,11 +1475,32 @@ export function DiscoverCinemaEngine({
                       className="shrink-0"
                     />
 
-                    <div className="shrink-0 pr-1 text-right">
-                      <div className="text-sm font-bold text-foreground tabular-nums">
-                        {typeof m.vote_average === "number" && m.vote_average > 0 ? m.vote_average.toFixed(1) : "—"}
-                      </div>
-                      <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">TMDB</div>
+                    <div className="shrink-0 pr-1 text-right tabular-nums">
+                      {(() => {
+                        const rr = getVerifiedExternalRatings(m);
+                        if (rr.imdb) {
+                          return (
+                            <>
+                              <div className="text-sm font-bold text-foreground">{rr.imdb.formatted}</div>
+                              <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">IMDb</div>
+                            </>
+                          );
+                        }
+                        if (rr.letterboxd) {
+                          return (
+                            <>
+                              <div className="text-sm font-bold text-foreground">{rr.letterboxd.formatted}</div>
+                              <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">Letterboxd</div>
+                            </>
+                          );
+                        }
+                        return (
+                          <>
+                            <div className="text-sm font-semibold text-muted-foreground/70">—</div>
+                            <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">IMDb</div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </article>
                 );
@@ -1456,7 +1563,7 @@ export function DiscoverCinemaEngine({
             </div>
 
             <div ref={freshRailRef} className="flex gap-5 overflow-x-auto no-scrollbar snap-x pb-1">
-              {freshItems.map((m) => {
+              {ratedFreshItems.map((m) => {
                 const ck = getCompositeKey(m);
                 return (
                   <article
@@ -1497,11 +1604,14 @@ export function DiscoverCinemaEngine({
                     </div>
                     <div className="mt-2.5 flex items-baseline justify-between gap-2 px-0.5">
                       <h3 className="text-sm font-semibold text-foreground truncate">{m.title}</h3>
-                      {typeof m.vote_average === "number" && m.vote_average > 0 && (
-                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                          TMDB {m.vote_average.toFixed(1)}
-                        </span>
-                      )}
+                      {(() => {
+                        const fr = getVerifiedExternalRatings(m).primary;
+                        return fr ? (
+                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                            {fr.source} {fr.formatted}
+                          </span>
+                        ) : null;
+                      })()}
                     </div>
                   </article>
                 );
@@ -1551,7 +1661,7 @@ export function DiscoverCinemaEngine({
             ) : (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-7">
-                  {worldDiptych.map((m) => {
+                  {ratedWorldDiptych.map((m) => {
                     const ck = getCompositeKey(m);
                     return (
                       <article
@@ -1602,12 +1712,14 @@ export function DiscoverCinemaEngine({
                           <p className="text-xs text-muted-foreground line-clamp-1">
                             {m.overview || "Acclaimed international cinema on Cineaste."}
                           </p>
-                          {typeof m.vote_average === "number" && m.vote_average > 0 && (
-                            <span className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
-                              <Star className="h-3 w-3 text-[#16A34A] dark:text-[#22C55E] fill-current" />
-                              {m.vote_average.toFixed(1)}
-                            </span>
-                          )}
+                          {(() => {
+                            const wr = getVerifiedExternalRatings(m).primary;
+                            return wr ? (
+                              <span className="shrink-0 text-xs font-semibold text-foreground tabular-nums">
+                                {wr.source} {wr.formatted}
+                              </span>
+                            ) : null;
+                          })()}
                         </div>
                       </article>
                     );
@@ -1616,7 +1728,7 @@ export function DiscoverCinemaEngine({
 
                 {worldCompanions.length > 0 && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
-                    {worldCompanions.map((m) => {
+                    {ratedWorldCompanions.map((m) => {
                       const ck = getCompositeKey(m);
                       return (
                         <DiscoverPosterCard
@@ -1695,7 +1807,7 @@ export function DiscoverCinemaEngine({
             <p className="mb-6 text-sm text-muted-foreground">{exploreCol.note}</p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-              {exploreItems.map((m) => {
+              {ratedExploreItems.map((m) => {
                 const ck = getCompositeKey(m);
                 return (
                   <DiscoverPosterCard

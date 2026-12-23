@@ -78,7 +78,7 @@ export function RecentlyAddedSection({
             variant="carousel"
             shape="poster"
             index={idx}
-            subLabel={movie.status === "watching" ? "Watching" : "Watchlist"}
+            subLabel="Unwatched"
             editorialDashboard={true}
             strictRatingSource={true}
             enableWatchedAction={true}

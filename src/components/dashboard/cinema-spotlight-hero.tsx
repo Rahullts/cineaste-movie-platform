@@ -226,14 +226,20 @@ export function CinemaSpotlightHero({
     ? `${Math.floor(runtimeMin / 60)}h ${runtimeMin % 60 > 0 ? `${runtimeMin % 60}m` : ""}`.trim()
     : null;
 
-  // Rating Source Accuracy: display IMDb or Letterboxd only when genuinely provided.
+  // Strict rating source accuracy: IMDb & Letterboxd on unified 10-point scale only.
   // Never display TMDB vote_average as IMDb or fabricate external scores.
   const rawImdb = details?.imdb_rating ?? (activeMovie as any)?.imdb_rating;
-  const imdbRating = typeof rawImdb === "number" && rawImdb > 0 ? formatScore(rawImdb) : null;
+  const imdbRating =
+    typeof rawImdb === "number" && Number.isFinite(rawImdb) && rawImdb > 0
+      ? `${rawImdb.toFixed(1)}/10`
+      : null;
 
   const rawLetterboxd = details?.letterboxd_rating ?? (activeMovie as any)?.letterboxd_rating;
+  const lbScale = details?.letterboxd_scale ?? (activeMovie as any)?.letterboxd_scale;
   const letterboxdRating =
-    typeof rawLetterboxd === "number" && rawLetterboxd > 0 ? formatScore(rawLetterboxd) : null;
+    typeof rawLetterboxd === "number" && Number.isFinite(rawLetterboxd) && rawLetterboxd > 0
+      ? `${(lbScale === 10 || rawLetterboxd > 5 ? rawLetterboxd : rawLetterboxd * 2).toFixed(1)}/10`
+      : null;
 
   const resolvedUserRating =
     typeof userRating === "number" && userRating > 0
@@ -348,22 +354,21 @@ export function CinemaSpotlightHero({
             </p>
           )}
 
-          {/* Compact Metadata Strip */}
+          {/* Compact Metadata Strip (IMDb & Letterboxd on 10-point scale only) */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] sm:text-sm text-muted-foreground">
             {imdbRating && (
               <span
-                title="Verified IMDb Rating"
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card/85 shadow-sm text-foreground dark:text-foreground font-semibold tabular-nums backdrop-blur-md"
+                title="Verified IMDb Rating (10-point scale)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card/90 shadow-sm text-foreground font-semibold tabular-nums backdrop-blur-md"
               >
-                <Star className="w-3 h-3 fill-current stroke-none" />
                 <span>IMDb {imdbRating}</span>
               </span>
             )}
 
             {letterboxdRating && (
               <span
-                title="Verified Letterboxd Rating"
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-card/85 shadow-sm text-foreground font-semibold tabular-nums backdrop-blur-md"
+                title="Verified Letterboxd Rating (10-point scale)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card/90 shadow-sm text-foreground font-semibold tabular-nums backdrop-blur-md"
               >
                 <span>Letterboxd {letterboxdRating}</span>
               </span>

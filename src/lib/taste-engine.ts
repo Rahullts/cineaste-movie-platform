@@ -173,15 +173,15 @@ export function analyzeUserTaste(
     .map((g) => g.name)
     .join(" & ");
   const nonEnglishLang = topLanguages.find((l) => l.code !== "en");
-  const parts: string[] = [];
-  if (watched.length > 0) parts.push(`${watched.length} screened film${watched.length > 1 ? "s" : ""}`);
-  if (genreLabel) parts.push(`${genreLabel} affinity`);
-  if (nonEnglishLang) parts.push(`${nonEnglishLang.label} cinema`);
-  if (topDirectors[0]) parts.push(`${topDirectors[0].name} craft`);
+  const summaryParts: string[] = [];
+  if (watched.length > 0) summaryParts.push(`${watched.length} screened film${watched.length > 1 ? "s" : ""}`);
+  if (genreLabel) summaryParts.push(`${genreLabel} affinity`);
+  if (nonEnglishLang) summaryParts.push(`${nonEnglishLang.label} cinema`);
+  if (topDirectors[0]) summaryParts.push(`${topDirectors[0].name} craft`);
 
   const summaryReason =
-    parts.length > 0
-      ? `Synthesized from your ${parts.join(" • ")}`
+    summaryParts.length > 0
+      ? `Across your library: ${summaryParts.join(" • ")}`
       : "Personalized suggestions tailored to your library.";
 
   return {
@@ -217,13 +217,8 @@ export function buildReasonForRecommendation(
       resolveMovieGenreIds(anchorMovie).includes(gid)
     );
     const sharedGenre = sharedGenreId ? GENRE_ID_TO_NAME.get(sharedGenreId) : null;
-    if (anchorMovie.rating && anchorMovie.rating >= 8) {
-      return sharedGenre
-        ? `${sharedGenre} • Rated ${anchorMovie.rating}/10`
-        : `Rated ${anchorMovie.title} ${anchorMovie.rating}/10`;
-    }
     return sharedGenre
-      ? `${sharedGenre} • Like ${anchorMovie.title}`
+      ? `${sharedGenre} · Similar to ${anchorMovie.title}`
       : `Similar to ${anchorMovie.title}`;
   }
 

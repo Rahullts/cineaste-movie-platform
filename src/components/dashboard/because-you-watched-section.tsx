@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Compass, Sparkles, Loader2 } from "lucide-react";
+import { ArrowRight, Sparkles, Loader2 } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
 import { PosterCarousel } from "@/components/dashboard/poster-carousel";
 import { tmdbFetch } from "@/lib/tmdb-service";
@@ -10,6 +10,7 @@ import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { analyzeUserTaste, buildReasonForRecommendation } from "@/lib/taste-engine";
+import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import type { Movie } from "@/types";
 
 interface BecauseYouWatchedSectionProps {
@@ -200,6 +201,12 @@ export function BecauseYouWatchedSection({
     return filtered;
   }, [taggedPool, libraryIdsKey]);
 
+  const { enrichMovie } = useExternalRatingsMap(recommendations);
+  const ratedRecommendations = React.useMemo(
+    () => recommendations.map(enrichMovie),
+    [recommendations, enrichMovie]
+  );
+
   if ((movies.length === 0 && !isLoading) || (!isLoading && recommendations.length === 0)) {
     return null;
   }
@@ -268,7 +275,7 @@ export function BecauseYouWatchedSection({
           className="text-[13px] text-foreground/80 hover:text-primary font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
         >
           <span>Explore Discover</span>
-          <Compass className="w-3.5 h-3.5 stroke-[1.9] group-hover:rotate-45 transition-transform" />
+          <ArrowRight className="w-3.5 h-3.5 stroke-[1.9] group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </div>
 
@@ -290,7 +297,7 @@ export function BecauseYouWatchedSection({
         </div>
       ) : (
         <PosterCarousel>
-          {recommendations.map((movie, idx) => (
+          {ratedRecommendations.map((movie, idx) => (
             <MoviePosterCard
               key={getCompositeKey(movie)}
               movie={movie}

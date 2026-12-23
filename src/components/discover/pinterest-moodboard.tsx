@@ -69,8 +69,8 @@ function PinterestPinCard({
   const year = formatYear(movie.release_date);
   const genres = resolvePinGenres(movie, 2);
   const { imdb, letterboxd } = getVerifiedExternalRatings(movie);
-  const imdbScore = imdb !== null ? imdb.toFixed(1) : null;
-  const letterboxdScore = letterboxd !== null ? letterboxd.toFixed(1) : null;
+  const imdbScore = imdb !== null ? imdb.scoreText : null;
+  const letterboxdScore = letterboxd !== null ? letterboxd.scoreText : null;
 
   const posterUrl = movie.poster_path
     ? movie.poster_path.startsWith("http")

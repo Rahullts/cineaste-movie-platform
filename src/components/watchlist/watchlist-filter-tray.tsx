@@ -134,7 +134,7 @@ export function WatchlistFilterTray({
             onChange={(val) => onChange({ status: val })}
             options={[
               { value: "", label: "All Statuses" },
-              { value: "watchlist", label: "In Watchlist" },
+              { value: "unwatched", label: "Unwatched" },
               { value: "watched", label: "Watched" },
               { value: "favorites", label: "Favorites" },
             ]}

@@ -592,7 +592,7 @@ export function MovieDetailView({
   const languageLabel = formatLanguageName(movie?.original_language);
 
   return (
-    <div className="pb-16">
+    <div className="pb-0">
       <MovieEditorialHero
         movie={movie}
         isInWatchlist={isInWatchlist}
@@ -709,7 +709,7 @@ export function MovieDetailView({
           data-testid="movie-toast"
           className="fixed bottom-6 right-6 z-40 flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-popover/95 dark:bg-[#161922]/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] animate-fadeIn"
         >
-          <span className="w-2 h-2 rounded-full bg-[#16A34A] dark:bg-[#22C55E] shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-brand shrink-0" />
           <div>
             <div className="text-xs font-medium text-foreground">{toast.title}</div>
             {toast.detail && (
