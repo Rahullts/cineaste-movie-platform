@@ -1,7 +1,9 @@
 import type { ExternalRatingPayload } from "@/lib/external-ratings";
 
 const POSITIVE_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
-const NEGATIVE_TTL_MS = 1000 * 60 * 60 * 6; // 6 hours
+const NEGATIVE_TTL_MS = 1000 * 60 * 60; // 1 hour (confirmed missing only; transient errors are NOT cached)
+const REQUEST_TIMEOUT_MS = 6500;
+const RETRY_DELAY_MS = 450;
 const MAX_ENTRIES = 1200;
 
 const ratingCache = new Map<string, { data: ExternalRatingPayload; expiry: number }>();
@@ -32,6 +34,8 @@ function setCached(key: string, data: ExternalRatingPayload) {
 
 function normalizeTitle(raw?: string | null): string {
   return String(raw || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -49,6 +53,36 @@ function parseYear(raw?: string | null): number {
   return m ? Number(m[0]) : 0;
 }
 
+async function fetchJsonWithRetry(
+  url: string,
+  timeoutMs: number = REQUEST_TIMEOUT_MS,
+  maxRetries: number = 1
+): Promise<{ ok: true; json: any } | { ok: false; transient: boolean }> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+      if (res.ok) {
+        const json = await res.json().catch(() => null);
+        if (json !== null) return { ok: true, json };
+        return { ok: false, transient: false };
+      }
+      const isTransient = res.status === 429 || res.status >= 500;
+      if (isTransient && attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
+        continue;
+      }
+      return { ok: false, transient: isTransient };
+    } catch {
+      if (attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
+        continue;
+      }
+      return { ok: false, transient: true };
+    }
+  }
+  return { ok: false, transient: true };
+}
+
 /**
  * Fetches IMDb rating via official OMDb API when OMDB_API_KEY is configured server-side.
  */
@@ -57,38 +91,35 @@ async function fetchFromOmdb(opts: {
   title?: string | null;
   releaseDate?: string | null;
   mediaType: "movie" | "tv";
-}): Promise<{ rating: number | null; imdbId: string | null } | null> {
+}): Promise<{ rating: number | null; imdbId: string | null; transientError: boolean } | null> {
   const apiKey = (process.env.OMDB_API_KEY || "").trim();
   if (!apiKey) return null;
 
-  try {
-    const url = new URL("https://www.omdbapi.com/");
-    url.searchParams.set("apikey", apiKey);
-    if (opts.imdbId && /^tt\d+$/.test(opts.imdbId)) {
-      url.searchParams.set("i", opts.imdbId);
-    } else if (opts.title) {
-      url.searchParams.set("t", opts.title);
-      url.searchParams.set("type", opts.mediaType === "tv" ? "series" : "movie");
-      const yr = parseYear(opts.releaseDate);
-      if (yr > 1880) url.searchParams.set("y", String(yr));
-    } else {
-      return null;
-    }
-
-    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(4000) });
-    if (!res.ok) return null;
-    const json = await res.json().catch(() => null);
-    if (!json || json.Response !== "True") return null;
-
-    const rating = parseScore10(json.imdbRating);
-    const resolvedImdbId =
-      typeof json.imdbID === "string" && /^tt\d+$/.test(json.imdbID)
-        ? json.imdbID
-        : opts.imdbId || null;
-    return { rating, imdbId: resolvedImdbId };
-  } catch {
+  const url = new URL("https://www.omdbapi.com/");
+  url.searchParams.set("apikey", apiKey);
+  if (opts.imdbId && /^tt\d+$/.test(opts.imdbId)) {
+    url.searchParams.set("i", opts.imdbId);
+  } else if (opts.title) {
+    url.searchParams.set("t", opts.title);
+    url.searchParams.set("type", opts.mediaType === "tv" ? "series" : "movie");
+    const yr = parseYear(opts.releaseDate);
+    if (yr > 1880) url.searchParams.set("y", String(yr));
+  } else {
     return null;
   }
+
+  const res = await fetchJsonWithRetry(url.toString(), 5000, 1);
+  if (!res.ok) {
+    return { rating: null, imdbId: opts.imdbId || null, transientError: res.transient };
+  }
+  if (!res.json || res.json.Response !== "True") return null;
+
+  const rating = parseScore10(res.json.imdbRating);
+  const resolvedImdbId =
+    typeof res.json.imdbID === "string" && /^tt\d+$/.test(res.json.imdbID)
+      ? res.json.imdbID
+      : opts.imdbId || null;
+  return { rating, imdbId: resolvedImdbId, transientError: false };
 }
 
 /**
@@ -100,47 +131,45 @@ async function fetchFromCinemeta(opts: {
   title?: string | null;
   releaseDate?: string | null;
   mediaType: "movie" | "tv";
-}): Promise<{ rating: number | null; imdbId: string | null } | null> {
+}): Promise<{ rating: number | null; imdbId: string | null; transientError: boolean }> {
   const typeSeg = opts.mediaType === "tv" ? "series" : "movie";
   let imdbId = opts.imdbId && /^tt\d+$/.test(opts.imdbId) ? opts.imdbId : null;
 
-  try {
-    if (!imdbId && opts.title) {
-      const targetTitle = normalizeTitle(opts.title);
-      const targetYear = parseYear(opts.releaseDate);
-      const searchUrl = `https://v3-cinemeta.strem.io/catalog/${typeSeg}/top/search=${encodeURIComponent(
-        opts.title
-      )}.json`;
-      const searchRes = await fetch(searchUrl, { signal: AbortSignal.timeout(3500) });
-      if (searchRes.ok) {
-        const searchJson = await searchRes.json().catch(() => null);
-        const metas = Array.isArray(searchJson?.metas) ? searchJson.metas : [];
-        const match = metas.find((m: any) => {
-          if (!m?.id || !/^tt\d+$/.test(String(m.id))) return false;
-          if (normalizeTitle(m.name) !== targetTitle) return false;
-          const metaYear = parseYear(m.releaseInfo || m.year);
-          if (targetYear > 1880 && metaYear > 1880 && Math.abs(metaYear - targetYear) > 1) {
-            return false;
-          }
-          return true;
-        });
-        if (match?.id) imdbId = String(match.id);
-      }
+  if (!imdbId && opts.title) {
+    const targetTitle = normalizeTitle(opts.title);
+    const targetYear = parseYear(opts.releaseDate);
+    const searchUrl = `https://v3-cinemeta.strem.io/catalog/${typeSeg}/top/search=${encodeURIComponent(
+      opts.title
+    )}.json`;
+    const searchRes = await fetchJsonWithRetry(searchUrl, REQUEST_TIMEOUT_MS, 1);
+    if (!searchRes.ok) {
+      return { rating: null, imdbId: null, transientError: searchRes.transient };
     }
-
-    if (!imdbId) return null;
-
-    const metaRes = await fetch(
-      `https://v3-cinemeta.strem.io/meta/${typeSeg}/${imdbId}.json`,
-      { signal: AbortSignal.timeout(3500) }
-    );
-    if (!metaRes.ok) return { rating: null, imdbId };
-    const metaJson = await metaRes.json().catch(() => null);
-    const rating = parseScore10(metaJson?.meta?.imdbRating);
-    return { rating, imdbId };
-  } catch {
-    return null;
+    const metas = Array.isArray(searchRes.json?.metas) ? searchRes.json.metas : [];
+    const match = metas.find((m: any) => {
+      if (!m?.id || !/^tt\d+$/.test(String(m.id))) return false;
+      if (normalizeTitle(m.name) !== targetTitle) return false;
+      const metaYear = parseYear(m.releaseInfo || m.year);
+      if (targetYear > 1880 && metaYear > 1880 && Math.abs(metaYear - targetYear) > 1) {
+        return false;
+      }
+      return true;
+    });
+    if (match?.id) imdbId = String(match.id);
   }
+
+  if (!imdbId) return { rating: null, imdbId: null, transientError: false };
+
+  const metaRes = await fetchJsonWithRetry(
+    `https://v3-cinemeta.strem.io/meta/${typeSeg}/${imdbId}.json`,
+    REQUEST_TIMEOUT_MS,
+    1
+  );
+  if (!metaRes.ok) {
+    return { rating: null, imdbId, transientError: metaRes.transient };
+  }
+  const rating = parseScore10(metaRes.json?.meta?.imdbRating);
+  return { rating, imdbId, transientError: false };
 }
 
 /**
@@ -167,6 +196,7 @@ export async function resolveExternalRatingsServer(opts: {
   let resolvedImdbId: string | null =
     opts.imdbId && /^tt\d+$/.test(opts.imdbId) ? opts.imdbId : null;
   let sourceImdb: "omdb" | "cinemeta" | null = null;
+  let transientError = false;
 
   const omdbRes = await fetchFromOmdb({
     imdbId: resolvedImdbId,
@@ -174,10 +204,14 @@ export async function resolveExternalRatingsServer(opts: {
     releaseDate: opts.releaseDate,
     mediaType: opts.mediaType,
   });
+  if (omdbRes?.transientError) {
+    transientError = true;
+  }
   if (omdbRes?.rating !== null && omdbRes?.rating !== undefined) {
     imdbRating = omdbRes.rating;
     resolvedImdbId = omdbRes.imdbId ?? resolvedImdbId;
     sourceImdb = "omdb";
+    transientError = false;
   } else {
     const cinemetaRes = await fetchFromCinemeta({
       imdbId: resolvedImdbId,
@@ -185,12 +219,13 @@ export async function resolveExternalRatingsServer(opts: {
       releaseDate: opts.releaseDate,
       mediaType: opts.mediaType,
     });
-    if (cinemetaRes) {
-      resolvedImdbId = cinemetaRes.imdbId ?? resolvedImdbId;
-      if (cinemetaRes.rating !== null) {
-        imdbRating = cinemetaRes.rating;
-        sourceImdb = "cinemeta";
-      }
+    resolvedImdbId = cinemetaRes.imdbId ?? resolvedImdbId;
+    if (cinemetaRes.rating !== null) {
+      imdbRating = cinemetaRes.rating;
+      sourceImdb = "cinemeta";
+      transientError = false;
+    } else if (cinemetaRes.transientError) {
+      transientError = true;
     }
   }
 
@@ -204,6 +239,8 @@ export async function resolveExternalRatingsServer(opts: {
     rating_updated_at: imdbRating !== null ? new Date().toISOString() : null,
   };
 
-  setCached(cacheKey, payload);
+  if (imdbRating !== null || !transientError) {
+    setCached(cacheKey, payload);
+  }
   return payload;
 }

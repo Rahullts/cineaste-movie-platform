@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   }
 
   const results: Record<string, ExternalRatingPayload> = {};
-  const CONCURRENCY = 6;
+  const CONCURRENCY = 4;
 
   for (let i = 0; i < rawItems.length; i += CONCURRENCY) {
     const slice = rawItems.slice(i, i + CONCURRENCY);

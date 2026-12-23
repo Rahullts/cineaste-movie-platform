@@ -128,19 +128,32 @@ export interface ExternalRatingPayload {
   rating_updated_at: string | null;
 }
 
-const clientRatingCache = new Map<string, ExternalRatingPayload>();
-const inflightBatchKeys = new Set<string>();
+const POSITIVE_CLIENT_TTL_MS = 1000 * 60 * 60 * 24;
+const NEGATIVE_CLIENT_TTL_MS = 1000 * 60 * 5;
+const clientRatingCache = new Map<string, { data: ExternalRatingPayload; expiry: number }>();
+const inflightPromises = new Map<string, Promise<ExternalRatingPayload | null>>();
 
 export function getCachedExternalRating(key: string): ExternalRatingPayload | null {
-  return clientRatingCache.get(key) ?? null;
+  const hit = clientRatingCache.get(key);
+  if (!hit) return null;
+  if (hit.expiry <= Date.now()) {
+    clientRatingCache.delete(key);
+    return null;
+  }
+  return hit.data;
 }
 
 export function seedCachedExternalRating(key: string, payload: ExternalRatingPayload) {
-  clientRatingCache.set(key, payload);
+  const hasScore = payload.imdb_rating !== null || payload.letterboxd_rating !== null;
+  clientRatingCache.set(key, {
+    data: payload,
+    expiry: Date.now() + (hasScore ? POSITIVE_CLIENT_TTL_MS : NEGATIVE_CLIENT_TTL_MS),
+  });
 }
 
 /**
  * Fetches verified IMDb & Letterboxd ratings in safe deduplicated batches via /api/ratings.
+ * Re-renders awaiting callers even if an earlier React effect was superseded mid-flight.
  * Never exposes API keys in frontend code and never substitutes TMDB vote_average.
  */
 export async function fetchExternalRatingsBatch(
@@ -148,20 +161,24 @@ export async function fetchExternalRatingsBatch(
 ): Promise<Record<string, ExternalRatingPayload>> {
   const out: Record<string, ExternalRatingPayload> = {};
   const missing: ExternalRatingBatchItem[] = [];
+  const awaited: Array<{ key: string; promise: Promise<ExternalRatingPayload | null> }> = [];
+  const seenKeys = new Set<string>();
 
   for (const item of items) {
-    if (!item.key || !item.tmdb_id) continue;
-    const hit = clientRatingCache.get(item.key);
+    if (!item.key || !item.tmdb_id || seenKeys.has(item.key)) continue;
+    seenKeys.add(item.key);
+    const hit = getCachedExternalRating(item.key);
     if (hit) {
       out[item.key] = hit;
       continue;
     }
-    if (!inflightBatchKeys.has(item.key)) {
+    const existing = inflightPromises.get(item.key);
+    if (existing) {
+      awaited.push({ key: item.key, promise: existing });
+    } else {
       missing.push(item);
     }
   }
-
-  if (missing.length === 0) return out;
 
   // Chunk into batches of 20 to keep request payloads small and respectful of upstream APIs
   const chunks: ExternalRatingBatchItem[][] = [];
@@ -169,8 +186,15 @@ export async function fetchExternalRatingsBatch(
     chunks.push(missing.slice(i, i + 20));
   }
 
-  for (const chunk of chunks) {
-    chunk.forEach((c) => inflightBatchKeys.add(c.key));
+  const chunkTasks = chunks.map(async (chunk) => {
+    const resolvers = new Map<string, (val: ExternalRatingPayload | null) => void>();
+    for (const c of chunk) {
+      const promise = new Promise<ExternalRatingPayload | null>((resolve) => {
+        resolvers.set(c.key, resolve);
+      });
+      inflightPromises.set(c.key, promise);
+    }
+
     try {
       const res = await fetch("/api/ratings", {
         method: "POST",
@@ -181,25 +205,31 @@ export async function fetchExternalRatingsBatch(
         const json = await res.json().catch(() => null);
         const ratings = json?.ratings || {};
         for (const c of chunk) {
-          const entry: ExternalRatingPayload = ratings[c.key] ?? {
-            imdb_rating: null,
-            letterboxd_rating: null,
-            letterboxd_scale: null,
-            imdb_id: c.imdb_id ?? null,
-            source_imdb: null,
-            source_letterboxd: null,
-            rating_updated_at: null,
-          };
-          clientRatingCache.set(c.key, entry);
-          out[c.key] = entry;
+          const entry: ExternalRatingPayload | null = ratings[c.key] ?? null;
+          if (entry) {
+            seedCachedExternalRating(c.key, entry);
+            out[c.key] = entry;
+          }
+          resolvers.get(c.key)?.(entry);
         }
+      } else {
+        for (const c of chunk) resolvers.get(c.key)?.(null);
       }
     } catch {
       // Leave uncached so a later view can retry gracefully without fabricating ratings
+      for (const c of chunk) resolvers.get(c.key)?.(null);
     } finally {
-      chunk.forEach((c) => inflightBatchKeys.delete(c.key));
+      for (const c of chunk) inflightPromises.delete(c.key);
     }
-  }
+  });
+
+  await Promise.all([
+    ...chunkTasks,
+    ...awaited.map(async ({ key, promise }) => {
+      const resolved = await promise;
+      if (resolved) out[key] = resolved;
+    }),
+  ]);
 
   return out;
 }
