@@ -205,7 +205,7 @@ export function MoviePosterCard({
     if (onToggleWatched) {
       onToggleWatched(userMovie || movie);
     } else if (isWatchedMovie) {
-      library.updateStatus(tmdbId, "want");
+      library.updateStatus(tmdbId, "want", undefined, movie.media_type);
     } else {
       library.markWatched(userMovie || movie);
     }
