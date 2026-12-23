@@ -393,18 +393,27 @@ export function DiscoverCinemaEngine({
       ? fetchTvQuery("tv_discover", {
           language: worldTab.lang,
           sort_by: "vote_average.desc",
-          min_votes: worldTab.id === "en" ? 400 : 100,
+          min_votes: worldTab.id === "en" ? 600 : 250,
           without_genres: "10767|10763",
         })
       : fetchDiscoverQuery({
           language: worldTab.lang,
           sort_by: "vote_average.desc",
-          min_votes: worldTab.id === "en" ? 2000 : 350,
+          min_votes: worldTab.id === "en" ? 4500 : 1200,
         });
     req
       .then((res) => {
         if (!cancelled && res.length > 0) {
-          setWorldCache((prev) => ({ ...prev, [cacheKey]: res.slice(0, 8) }));
+          // Filter out low-vote outliers so recognized global masterpieces lead the diptych
+          const vetted = res.filter((m) => (Number(m.vote_count) || 0) >= (isTvMode ? 150 : 600));
+          const sorted = (vetted.length >= 4 ? vetted : res)
+            .slice()
+            .sort((a, b) => {
+              const scoreA = (Number(a.vote_average) || 0) * Math.log10(Math.max(10, Number(a.vote_count) || 10));
+              const scoreB = (Number(b.vote_average) || 0) * Math.log10(Math.max(10, Number(b.vote_count) || 10));
+              return scoreB - scoreA;
+            });
+          setWorldCache((prev) => ({ ...prev, [cacheKey]: sorted.slice(0, 8) }));
         }
       })
       .finally(() => {
@@ -732,7 +741,7 @@ export function DiscoverCinemaEngine({
                 <div className="mt-4 rounded-2xl bg-card/95 p-5 sm:p-6 shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)]">
                   {mode === "mood" && (
                     <div>
-                      <div className="flex flex-wrap items-center justify-center gap-2">
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
                         {MOODS.map((m) => (
                           <button
                             key={m.id}
@@ -740,7 +749,7 @@ export function DiscoverCinemaEngine({
                             aria-pressed={selectedMood.id === m.id}
                             onClick={() => setSelectedMood(m)}
                             className={cn(
-                              "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                              "rounded-full px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-colors cursor-pointer",
                               selectedMood.id === m.id
                                 ? "bg-foreground/[0.16] text-foreground font-semibold"
                                 : "bg-elevated text-muted-foreground hover:bg-accent hover:text-foreground"

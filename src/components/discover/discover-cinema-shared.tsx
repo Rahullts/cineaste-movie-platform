@@ -414,29 +414,29 @@ export const DOUBLE_FEATURES: DoubleFeatureSeed[] = [
     id: "df-class",
     theme: "The Architecture of Class & Ambition",
     note: "Bong Joon-ho's razor-sharp Seoul masterpiece paired with Vetrimaaran's sprawling North Madras chronicle.",
-    left: { mediaType: "movie", tmdbId: 496243 }, // Parasite
-    right: { mediaType: "movie", tmdbId: 465224 }, // Vada Chennai
+    left: { mediaType: "movie", tmdbId: 496243 }, // Parasite (verified)
+    right: { mediaType: "movie", tmdbId: 410331 }, // Vada Chennai (verified)
   },
   {
     id: "df-memory",
     theme: "Labyrinths of Memory & Identity",
     note: "Corporate sci-fi mystery paired with a rain-slicked sci-fi neo-noir puzzle across fractured waking dreams.",
-    left: { mediaType: "tv", tmdbId: 95396 }, // Severance
-    right: { mediaType: "movie", tmdbId: 218312 }, // Lucia
+    left: { mediaType: "tv", tmdbId: 95396 }, // Severance (verified)
+    right: { mediaType: "movie", tmdbId: 219343 }, // Lucia (verified)
   },
   {
     id: "df-myth",
     theme: "Monochrome Myth & Monsoon Gothic",
     note: "Two landmark Indian folk-horror masterworks steeped in ancient curses, shadows, and greed.",
-    left: { mediaType: "movie", tmdbId: 1165441 }, // Bramayugam
-    right: { mediaType: "movie", tmdbId: 538858 }, // Tumbbad
+    left: { mediaType: "movie", tmdbId: 1166133 }, // Bramayugam (verified)
+    right: { mediaType: "movie", tmdbId: 538858 }, // Tumbbad (verified)
   },
   {
     id: "df-longing",
     theme: "Unspoken Longing Across Time",
     note: "Wong Kar-wai's velvet 1962 Hong Kong corridors paired with Tamil cinema's tender golden-hour reunion.",
-    left: { mediaType: "movie", tmdbId: 843 }, // In the Mood for Love
-    right: { mediaType: "movie", tmdbId: 544401 }, // 96
+    left: { mediaType: "movie", tmdbId: 843 }, // In the Mood for Love (verified)
+    right: { mediaType: "movie", tmdbId: 441717 }, // 96 (verified)
   },
 ];
 

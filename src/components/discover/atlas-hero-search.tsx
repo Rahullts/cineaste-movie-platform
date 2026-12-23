@@ -98,7 +98,7 @@ export function AtlasHeroSearch({
           </p>
         </div>
 
-        <div className="w-full md:max-w-[500px] flex items-center gap-2">
+        <div className="w-full md:max-w-[540px] flex items-center gap-2">
           <form
             onSubmit={onSearchSubmit}
             className="flex-1 min-w-0 h-10 flex items-center gap-1.5 rounded-full bg-card pl-3.5 pr-1 transition-colors focus-within:ring-2 focus-within:ring-ring/40"
@@ -123,7 +123,7 @@ export function AtlasHeroSearch({
               placeholder={
                 isAiMode
                   ? "Describe a mood or era..."
-                  : "Search films, series or people..."
+                  : "Search films or people..."
               }
               className="flex-1 min-w-0 bg-transparent text-xs sm:text-[13px] text-foreground placeholder:text-muted-foreground outline-none border-0"
             />
