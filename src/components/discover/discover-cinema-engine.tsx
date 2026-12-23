@@ -487,6 +487,17 @@ export function DiscoverCinemaEngine({
 
   // Best Movies & TV Series ranked list
   const rankedFilms = React.useMemo(() => {
+    const score = (m: Movie) => {
+      const rating = Number(m.vote_average) || 0;
+      const votes = Math.max(10, Number((m as any).vote_count) || 10);
+      return rating * Math.log10(votes);
+    };
+    const sortByQuality = (list: Movie[], minVotes: number) => {
+      const vetted = list.filter((m) => (Number((m as any).vote_count) || 0) >= minVotes);
+      const pool = vetted.length >= 4 ? vetted : list;
+      return [...pool].sort((a, b) => score(b) - score(a));
+    };
+
     if (isTvMode) {
       if (!tvSupported) return [];
       const src =
@@ -497,9 +508,10 @@ export function DiscoverCinemaEngine({
             : bestTab === "hidden_gem"
               ? safeTvAir
               : safeTvPop;
-      return [...src].sort((a, b) => (Number(b.vote_average) || 0) - (Number(a.vote_average) || 0)).slice(0, 8);
+      return sortByQuality(src, 200).slice(0, 8);
     }
-    let src: Movie[] =
+
+    const movieSrc: Movie[] =
       bestTab === "top_rated"
         ? blendGlobalAndIndian(safeAcclaimed, safeIndian, 16)
         : bestTab === "acclaimed"
@@ -509,10 +521,16 @@ export function DiscoverCinemaEngine({
             : intlMasterpieces.length > 0
               ? intlMasterpieces
               : safeIndian;
+    const sortedMovies = sortByQuality(movieSrc, bestTab === "hidden_gem" ? 150 : 600);
+
     if (contentType === "everything" && tvSupported && safeTvTop.length > 0) {
-      src = mixMovieAndTv(src, safeTvTop, 16);
+      const sortedTv = sortByQuality(
+        bestTab === "hidden_gem" ? safeTvAir : safeTvTop,
+        bestTab === "hidden_gem" ? 120 : 400
+      );
+      return mixMovieAndTv(sortedMovies, sortedTv, 8);
     }
-    return [...src].sort((a, b) => (Number(b.vote_average) || 0) - (Number(a.vote_average) || 0)).slice(0, 8);
+    return sortedMovies.slice(0, 8);
   }, [isTvMode, contentType, tvSupported, bestTab, safeTvTop, safeTvAir, safeTvPop, safeAcclaimed, safeIndian, safeGems, intlMasterpieces]);
 
   // Fresh & Upcoming 16:9 stills row
