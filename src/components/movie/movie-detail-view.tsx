@@ -10,6 +10,7 @@ import { MovieFilmJournal } from "@/components/movie/movie-film-journal";
 import { MovieDossierDetails } from "@/components/movie/movie-dossier-details";
 import { TrailerModal } from "@/components/movie/trailer-modal";
 import { useLibrary } from "@/lib/library-store";
+import { isSameMedia, isTvSeries } from "@/lib/media-identity";
 import type { Movie, MovieStatus } from "@/types";
 
 const LANGUAGE_MAP: Record<string, string> = {
@@ -76,7 +77,8 @@ export function MovieDetailView({
     if (!tmdbId) return null;
     return (
       library.movies.find(
-        (m) => m.tmdb_id === tmdbId || m.id === tmdbId
+        (m) =>
+          !isTvSeries(m) && (m.tmdb_id === tmdbId || m.id === tmdbId)
       ) || null
     );
   }, [library.movies, tmdbId]);
@@ -85,6 +87,7 @@ export function MovieDetailView({
     const lib: Record<number, Movie> = {};
     const wl: Record<number, Movie> = {};
     for (const m of library.movies) {
+      if (isTvSeries(m)) continue;
       const id = m.tmdb_id || m.id;
       if (!id) continue;
       lib[id] = m;
@@ -92,6 +95,19 @@ export function MovieDetailView({
     }
     return { libraryMap: lib, watchlistMap: wl };
   }, [library.movies]);
+
+  const collectionCount = React.useMemo(() => {
+    if (!tmdbId) return 0;
+    let count = 0;
+    for (const col of library.collections) {
+      const hasMovies = Array.isArray(col.movies) && col.movies.length > 0;
+      const found = hasMovies
+        ? col.movies!.some((m) => isSameMedia(m, { tmdb_id: tmdbId, media_type: "movie" }))
+        : Boolean(col.movie_ids?.includes(tmdbId));
+      if (found) count++;
+    }
+    return count;
+  }, [library.collections, tmdbId]);
 
   const isInWatchlist = Boolean(
     userMovie && (userMovie.status === "want" || userMovie.status === "watching")
@@ -186,11 +202,12 @@ export function MovieDetailView({
     setPendingAction("watchlist");
     try {
       if (isInWatchlist) {
-        const res = await library.removeFromWatchlist(tmdbId);
+        const res = await library.removeFromWatchlist(tmdbId, "movie");
         if (!res.ok) setJournalSyncError(res.error || "Could not update watchlist.");
       } else {
         const res = await library.addToWatchlist({
           ...movie,
+          media_type: "movie",
           tmdb_id: tmdbId,
           id: tmdbId,
           status: "want",
@@ -208,17 +225,17 @@ export function MovieDetailView({
     setPendingAction("watched");
     try {
       if (isWatched) {
-        const res = await library.updateStatus(tmdbId, "want");
+        const res = await library.updateStatus(tmdbId, "want", undefined, "movie");
         if (!res.ok) setJournalSyncError(res.error || "Could not update watch status.");
       } else {
         const dateStr = watchedDateRef.current || new Date().toISOString().slice(0, 10);
         setWatchedDate(dateStr);
         if (userMovie) {
-          const res = await library.updateStatus(tmdbId, "watched", dateStr);
+          const res = await library.updateStatus(tmdbId, "watched", dateStr, "movie");
           if (!res.ok) setJournalSyncError(res.error || "Could not mark film watched.");
         } else {
           const res = await library.markWatched(
-            { ...movie, tmdb_id: tmdbId, id: tmdbId, watched_date: dateStr },
+            { ...movie, media_type: "movie", tmdb_id: tmdbId, id: tmdbId, watched_date: dateStr },
             personalRatingRef.current > 0 ? personalRatingRef.current : undefined,
             personalReviewRef.current.trim() || undefined
           );
@@ -528,6 +545,7 @@ export function MovieDetailView({
         isInWatchlist={isInWatchlist}
         isWatched={isWatched}
         isFavorite={isFavorite}
+        collectionCount={collectionCount}
         pendingAction={pendingAction}
         personalRating={personalRating}
         directorName={directorName}

@@ -5,11 +5,12 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Bookmark,
-  Check,
+  BookmarkCheck,
+  CheckCircle2,
   Eye,
   Film,
-  FolderPlus,
   Heart,
+  Layers,
   Loader2,
   Play,
   Share2,
@@ -24,13 +25,13 @@ import { useUser } from "@/lib/user-context";
 import { useTheme } from "@/lib/theme-context";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
-import type { Movie } from "@/types";
 
 interface MovieEditorialHeroProps {
   movie: any;
   isInWatchlist: boolean;
   isWatched: boolean;
   isFavorite: boolean;
+  collectionCount?: number;
   pendingAction?: "watchlist" | "watched" | "favorite" | null;
   personalRating: number;
   directorName: string | null;
@@ -53,6 +54,7 @@ export function MovieEditorialHero({
   isInWatchlist,
   isWatched,
   isFavorite,
+  collectionCount = 0,
   pendingAction = null,
   personalRating,
   directorName,
@@ -193,7 +195,7 @@ export function MovieEditorialHero({
             }}
             className={cn(
               "absolute inset-0 w-full h-full object-cover object-[center_20%] scale-[1.01] transition-opacity duration-700",
-              isTeaserReady ? "opacity-0" : "opacity-85 dark:opacity-92 brightness-[1.05]"
+              isTeaserReady ? "opacity-0" : "opacity-85 dark:opacity-90 brightness-[1.04]"
             )}
           />
         )}
@@ -225,20 +227,20 @@ export function MovieEditorialHero({
           </div>
         )}
 
-        {/* Left-to-right scrim keeps focal copy razor-sharp while letting the trailer shine */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 dark:from-[#0E1013]/85 dark:via-[#0E1013]/35 to-transparent" />
-        {/* Bottom-to-top melt seamlessly transitions into Cinema Slate canvas */}
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background via-background/65 dark:from-[#0E1013] dark:via-[#0E1013]/50 to-transparent" />
+        {/* Feathered left-to-right scrim keeps focal copy razor-sharp while letting artwork & trailer shine */}
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/68 dark:from-[#0E1013]/92 dark:via-[#0E1013]/48 to-transparent" />
+        {/* Bottom-to-top melt seamlessly transitions into Cineaste charcoal canvas */}
+        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-background via-background/72 dark:from-[#0E1013] dark:via-[#0E1013]/62 to-transparent" />
         {/* Gentle top fade for transparent header legibility */}
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/60 dark:from-[#0E1013]/50 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/70 dark:from-[#0E1013]/60 to-transparent" />
       </div>
 
-      {/* Top Navigation Row (scrolls naturally — never overlaps CTA bar) */}
+      {/* Top Navigation Row (scrolls naturally — borderless, unobtrusive) */}
       <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-[#1D2432]/75 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground hover:text-primary transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 rounded-full bg-background/55 dark:bg-black/35 backdrop-blur-xl border-0 text-xs font-medium text-foreground/90 hover:text-foreground transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
@@ -252,12 +254,12 @@ export function MovieEditorialHero({
               onClick={handleToggleMute}
               aria-pressed={!isMuted}
               aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
-              className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 sm:px-4 rounded-full bg-card/85 dark:bg-[#1D2432]/75 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/95 hover:text-primary transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 rounded-full bg-background/55 dark:bg-black/35 backdrop-blur-xl border-0 text-xs font-medium text-foreground/90 hover:text-foreground transition-colors cursor-pointer"
             >
               {isMuted ? (
                 <VolumeX className="w-3.5 h-3.5" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5 text-primary" />
+                <Volume2 className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#22C55E]" />
               )}
               <span className="hidden sm:inline">
                 {isMuted ? "Unmute trailer" : "Mute trailer"}
@@ -268,7 +270,7 @@ export function MovieEditorialHero({
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-4 rounded-full bg-card/85 dark:bg-[#1D2432]/75 backdrop-blur-xl glass-rim border-0 text-xs font-medium text-foreground/90 hover:text-primary transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 rounded-full bg-background/55 dark:bg-black/35 backdrop-blur-xl border-0 text-xs font-medium text-foreground/90 hover:text-foreground transition-colors cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{shareFeedback || "Share"}</span>
@@ -276,7 +278,7 @@ export function MovieEditorialHero({
         </div>
       </div>
 
-      {/* Bottom-Anchored Primeflix-Inspired Editorial Hero Stack */}
+      {/* Bottom-Anchored Editorial Hero Stack */}
       <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-24 sm:pt-32">
         <div className="flex flex-col md:flex-row gap-6 md:gap-10 items-start md:items-end">
           {/* Show vertical 2:3 poster only when backdrop is absent */}
@@ -350,7 +352,7 @@ export function MovieEditorialHero({
               )}
             </div>
 
-            {/* Clean Dot-Separated Metadata Row (Primeflix Scannability + Verified Cineaste Facts) */}
+            {/* Clean Dot-Separated Metadata Row */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs sm:text-sm text-foreground/85 tabular-nums">
               {imdbScore !== null && (
                 <span className="inline-flex items-center gap-1 font-semibold text-foreground">
@@ -361,44 +363,44 @@ export function MovieEditorialHero({
               )}
               {tmdbFallbackScore !== null && (
                 <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                  <Star className="w-3.5 h-3.5 text-primary fill-primary" />
+                  <Star className="w-3.5 h-3.5 text-foreground fill-foreground" />
                   <span>{tmdbFallbackScore.toFixed(1)}</span>
                   <span className="text-[11px] font-medium text-muted-foreground">TMDB</span>
                 </span>
               )}
               {letterboxdScore !== null && (
-                <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                <span className="inline-flex items-center gap-1 font-semibold text-[#16A34A] dark:text-[#22C55E]">
                   <span>LB {letterboxdScore.toFixed(1)}</span>
                 </span>
               )}
               {movie.release_date && (
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/40" />
+                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/35" />
                   <span className="font-medium">{formatYear(movie.release_date)}</span>
                 </span>
               )}
               {movie.runtime > 0 && (
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/40" />
+                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/35" />
                   <span>{formatRuntime(movie.runtime)}</span>
                 </span>
               )}
               {genreList.length > 0 && (
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="hidden sm:inline-block w-1 h-1 rounded-full bg-foreground/40" />
+                  <span aria-hidden="true" className="hidden sm:inline-block w-1 h-1 rounded-full bg-foreground/35" />
                   <span className="text-foreground/80">{genreList.slice(0, 3).join(" · ")}</span>
                 </span>
               )}
               {movie?.certification && (
-                <span className="px-2 py-0.5 rounded bg-foreground/10 backdrop-blur-sm text-[11px] font-semibold tracking-wider text-foreground">
+                <span className="px-2 py-0.5 rounded bg-foreground/12 backdrop-blur-sm text-[11px] font-semibold tracking-wider text-foreground">
                   {movie.certification}
                 </span>
               )}
             </div>
 
-            {/* Directly Visible Synopsis (avoids hidden-until-hover friction) */}
+            {/* Directly Visible Synopsis */}
             {movie?.overview && (
-              <p className="text-sm sm:text-base lg:text-[17px] text-foreground/85 max-w-2xl leading-[1.6] line-clamp-4">
+              <p className="text-sm sm:text-base lg:text-[17px] text-foreground/85 max-w-2xl leading-[1.62] line-clamp-4">
                 {movie.overview}
               </p>
             )}
@@ -411,7 +413,7 @@ export function MovieEditorialHero({
                   {directorPersonId ? (
                     <Link
                       href={`/person/${directorPersonId}`}
-                      className="text-foreground font-semibold hover:text-primary transition-colors"
+                      className="text-foreground font-semibold hover:text-[#16A34A] dark:hover:text-[#22C55E] transition-colors"
                     >
                       {directorName}
                     </Link>
@@ -424,127 +426,151 @@ export function MovieEditorialHero({
                 <span>{languageLabel}</span>
               )}
               {statusLabel && statusLabel !== "Released" && (
-                <span className="text-primary font-semibold">{statusLabel}</span>
+                <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">{statusLabel}</span>
               )}
               {personalRating > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold text-xs tabular-nums">
-                  <Star className="w-3 h-3 fill-primary text-primary" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-foreground/10 text-foreground font-semibold text-xs tabular-nums">
+                  <Star className="w-3 h-3 fill-[#16A34A] text-[#16A34A] dark:fill-[#22C55E] dark:text-[#22C55E]" />
                   <span>Your Score {personalRating}/10</span>
                 </span>
               )}
             </div>
 
-            {/* High-Contrast Action Row (Primeflix Visual Weight + Cineaste Tracking Actions) */}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={pendingAction === "watchlist"}
-                onClick={onToggleWatchlist}
-                aria-pressed={isInWatchlist}
-                data-testid="detail-watchlist-btn"
-                className={cn(
-                  "h-10 sm:h-12 px-4 sm:px-6 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer disabled:opacity-75 shadow-lg active:scale-[0.98] whitespace-nowrap",
-                  isInWatchlist
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-foreground text-background hover:opacity-90"
-                )}
-              >
-                {pendingAction === "watchlist" ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : isInWatchlist ? (
-                  <Check className="w-4 h-4 stroke-[2.5]" />
-                ) : (
-                  <Bookmark className="w-4 h-4 stroke-[2]" />
-                )}
-                <span>
-                  {pendingAction === "watchlist"
-                    ? "Saving..."
-                    : isInWatchlist
-                      ? "In Watchlist"
-                      : "Watchlist"}
-                </span>
-              </button>
-
+            {/* Minimal Action Row: High-contrast Play Trailer + 4 Borderless Icon-Only Media Controls */}
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-2.5">
               <button
                 type="button"
                 onClick={onOpenTrailer}
                 data-testid="detail-trailer-btn"
                 className={cn(
-                  "h-10 sm:h-12 px-3.5 sm:px-5 rounded-full backdrop-blur-xl glass-rim border-0 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap",
+                  "h-10 sm:h-11 px-5 sm:px-6 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap",
                   hasTrailer
-                    ? "bg-foreground/12 text-foreground hover:bg-foreground/20"
-                    : "bg-foreground/8 text-muted-foreground hover:text-foreground hover:bg-foreground/15"
+                    ? "bg-foreground text-background hover:opacity-90"
+                    : "bg-foreground/15 text-foreground hover:bg-foreground/25"
                 )}
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Trailer</span>
+                <span>Play Trailer</span>
               </button>
 
-              <button
-                type="button"
-                disabled={pendingAction === "watched"}
-                onClick={onToggleWatched}
-                aria-pressed={isWatched}
-                data-testid="detail-watched-btn"
-                title={isWatched ? "Watched" : "Mark as Watched"}
-                className={cn(
-                  "h-10 w-10 sm:w-auto sm:h-12 sm:px-4 rounded-full backdrop-blur-xl glass-rim border-0 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-75 whitespace-nowrap",
-                  isWatched
-                    ? "bg-primary/20 text-primary font-semibold"
-                    : "bg-foreground/12 text-foreground hover:bg-foreground/20"
-                )}
+              {/* Four Borderless, Container-Free Icon-Only Media Actions */}
+              <div
+                role="group"
+                aria-label="Library actions"
+                className="inline-flex items-center gap-0.5 sm:gap-1 pl-1 dark:[&_button]:drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)]"
               >
-                {pendingAction === "watched" ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Eye className="w-4 h-4 stroke-[1.9]" />
-                )}
-                <span className="hidden sm:inline">
-                  {pendingAction === "watched"
-                    ? "Updating..."
-                    : isWatched
-                      ? "Watched"
-                      : "Mark Watched"}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  disabled={pendingAction === "watchlist"}
+                  onClick={onToggleWatchlist}
+                  aria-pressed={isInWatchlist}
+                  aria-label={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+                  title={isInWatchlist ? "In Watchlist" : "Add to Watchlist"}
+                  data-testid="detail-watchlist-btn"
+                  className={cn(
+                    "w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring rounded-full",
+                    isInWatchlist
+                      ? "text-[#16A34A] dark:text-[#22C55E]"
+                      : "text-foreground/75 hover:text-foreground"
+                  )}
+                >
+                  {pendingAction === "watchlist" ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : isInWatchlist ? (
+                    <BookmarkCheck className="w-[21px] h-[21px] stroke-[1.9] fill-current/20" />
+                  ) : (
+                    <Bookmark className="w-[21px] h-[21px] stroke-[1.7]" />
+                  )}
+                </button>
 
-              <button
-                type="button"
-                disabled={pendingAction === "favorite"}
-                onClick={onToggleFavorite}
-                data-testid="detail-favorite-btn"
-                aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-                aria-pressed={isFavorite}
-                title={isFavorite ? "Favorited" : "Favorite"}
-                className={cn(
-                  "h-10 w-10 sm:h-12 sm:w-12 rounded-full backdrop-blur-xl glass-rim border-0 grid place-items-center transition-colors cursor-pointer disabled:opacity-75 shrink-0",
-                  isFavorite
-                    ? "bg-rose-500/20 text-rose-500"
-                    : "bg-foreground/12 text-foreground/85 hover:text-foreground hover:bg-foreground/20"
-                )}
-              >
-                {pendingAction === "favorite" ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Heart
-                    className={cn("w-4 h-4 stroke-[1.9]", isFavorite && "fill-rose-500 text-rose-500")}
-                  />
-                )}
-              </button>
+                <button
+                  type="button"
+                  disabled={pendingAction === "watched"}
+                  onClick={onToggleWatched}
+                  aria-pressed={isWatched}
+                  aria-label={isWatched ? "Watched — click to mark unwatched" : "Mark as Watched"}
+                  title={isWatched ? "Watched" : "Mark as Watched"}
+                  data-testid="detail-watched-btn"
+                  className={cn(
+                    "w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring rounded-full",
+                    isWatched
+                      ? "text-[#16A34A] dark:text-[#22C55E]"
+                      : "text-foreground/75 hover:text-foreground"
+                  )}
+                >
+                  {pendingAction === "watched" ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : isWatched ? (
+                    <CheckCircle2 className="w-[21px] h-[21px] stroke-[1.9]" />
+                  ) : (
+                    <Eye className="w-[21px] h-[21px] stroke-[1.7]" />
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={onOpenCollection}
-                aria-label="Add to Collection"
-                title="Add to Collection"
-                className="h-10 w-10 sm:h-12 sm:w-12 rounded-full backdrop-blur-xl glass-rim border-0 bg-foreground/12 text-foreground/85 hover:text-foreground hover:bg-foreground/20 grid place-items-center transition-colors cursor-pointer shrink-0"
-              >
-                <FolderPlus className="w-4 h-4 stroke-[1.9]" />
-              </button>
+                <button
+                  type="button"
+                  disabled={pendingAction === "favorite"}
+                  onClick={onToggleFavorite}
+                  data-testid="detail-favorite-btn"
+                  aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                  aria-pressed={isFavorite}
+                  title={isFavorite ? "Favorited" : "Add to Favorites"}
+                  className={cn(
+                    "w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring rounded-full",
+                    isFavorite
+                      ? "text-rose-500"
+                      : "text-foreground/75 hover:text-rose-400"
+                  )}
+                >
+                  {pendingAction === "favorite" ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Heart
+                      className={cn(
+                        "w-[21px] h-[21px] stroke-[1.7]",
+                        isFavorite && "fill-rose-500 text-rose-500"
+                      )}
+                    />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenCollection}
+                  data-testid="detail-collection-btn"
+                  aria-label={
+                    collectionCount > 0
+                      ? `Manage Collections (${collectionCount})`
+                      : "Add to Collection"
+                  }
+                  aria-pressed={collectionCount > 0}
+                  title={
+                    collectionCount > 0
+                      ? `In ${collectionCount} collection${collectionCount === 1 ? "" : "s"}`
+                      : "Add to Collection"
+                  }
+                  className={cn(
+                    "relative w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring rounded-full",
+                    collectionCount > 0
+                      ? "text-[#16A34A] dark:text-[#22C55E]"
+                      : "text-foreground/75 hover:text-foreground"
+                  )}
+                >
+                  <Layers className="w-[21px] h-[21px] stroke-[1.7]" />
+                  {collectionCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1.5 right-1 text-[10px] font-semibold leading-none tabular-nums text-[#16A34A] dark:text-[#22C55E]"
+                    >
+                      {collectionCount}
+                    </span>
+                  )}
+                </button>
+              </div>
 
               <a
                 href="#similars"
-                className="hidden md:inline-flex items-center gap-1.5 h-12 px-5 rounded-full backdrop-blur-xl glass-rim bg-foreground/10 hover:bg-foreground/20 text-xs sm:text-sm font-medium text-foreground/90 hover:text-foreground transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 h-10 px-3 text-xs sm:text-sm font-medium text-foreground/70 hover:text-foreground transition-colors ml-1"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Similars</span>

@@ -159,8 +159,8 @@ export function MovieFilmJournal({
         </div>
       )}
 
-      {/* Sleek Single-Row Rating & Quick Note Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/85 glass-rim px-4 sm:px-5 py-3">
+      {/* Sleek Single-Row Borderless Rating & Quick Note Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/85 px-4 sm:px-6 py-3.5">
         {/* Left: Instant Inline Rater matching User Rating Preference */}
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">

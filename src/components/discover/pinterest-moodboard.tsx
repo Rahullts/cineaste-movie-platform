@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Film, Heart, Plus, Star } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Film, Heart, Plus, Star } from "lucide-react";
 import { ProxiedImage } from "@/components/ui/proxied-image";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { filterSafePublicMovies } from "@/lib/content-safety";
@@ -175,35 +175,15 @@ function PinterestPinCard({
           </div>
         )}
 
-        {/* In-Poster Save & Favorite Controls — identical inside the poster on desktop & mobile */}
+        {/* Borderless Icon-Only In-Poster Save & Favorite Controls */}
         <div
           className={cn(
-            "flex items-center gap-1 absolute top-2 right-2 z-20 transition-opacity duration-150",
+            "flex items-center gap-0.5 absolute top-2 right-2 z-20 transition-opacity duration-150",
             isWatchlist || isFavorite
               ? "opacity-100"
-              : "opacity-95 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+              : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
           )}
         >
-          <button
-            type="button"
-            data-testid="card-favorite-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleFavorite(movie);
-            }}
-            aria-pressed={isFavorite}
-            aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-            title={isFavorite ? "Favorited" : "Favorite"}
-            className={cn(
-              "w-8 h-8 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
-              isFavorite
-                ? "bg-rose-500 text-white"
-                : "bg-black/65 hover:bg-rose-500 text-white"
-            )}
-          >
-            <Heart className={cn("w-3.5 h-3.5", isFavorite && "fill-current")} />
-          </button>
-
           <button
             type="button"
             data-testid="card-watchlist-btn"
@@ -213,24 +193,35 @@ function PinterestPinCard({
             }}
             aria-pressed={isWatchlist}
             aria-label={isWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+            title={isWatchlist ? "In Watchlist" : "Add to Watchlist"}
             className={cn(
-              "h-8 px-3 rounded-full inline-flex items-center gap-1 text-[11px] font-semibold transition-all cursor-pointer shadow-md backdrop-blur-md",
-              isWatchlist
-                ? "bg-white/95 text-[#0E1013]"
-                : "bg-primary hover:brightness-110 text-primary-foreground"
+              "w-8 h-8 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] focus-visible:ring-2 focus-visible:ring-white/80 rounded-full",
+              isWatchlist ? "text-[#22C55E]" : "text-white/90 hover:text-white"
             )}
           >
             {isWatchlist ? (
-              <>
-                <Check className="w-3.5 h-3.5 stroke-[2.4]" />
-                <span>Saved</span>
-              </>
+              <BookmarkCheck className="w-[18px] h-[18px] stroke-[2] fill-[#22C55E]/25" />
             ) : (
-              <>
-                <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
-                <span>Save</span>
-              </>
+              <Bookmark className="w-[18px] h-[18px] stroke-[1.8]" />
             )}
+          </button>
+
+          <button
+            type="button"
+            data-testid="card-favorite-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite(movie);
+            }}
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+            title={isFavorite ? "Favorited" : "Add to Favorites"}
+            className={cn(
+              "w-8 h-8 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] focus-visible:ring-2 focus-visible:ring-white/80 rounded-full",
+              isFavorite ? "text-rose-500" : "text-white/90 hover:text-rose-400"
+            )}
+          >
+            <Heart className={cn("w-[18px] h-[18px] stroke-[1.8]", isFavorite && "fill-rose-500")} />
           </button>
         </div>
 

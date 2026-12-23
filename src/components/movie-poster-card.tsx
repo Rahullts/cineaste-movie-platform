@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Check, CheckCircle2, Eye, Film, FolderPlus, Heart, Plus, Star } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, CheckCircle2, Eye, Film, FolderPlus, Heart, Layers, Plus, Star } from "lucide-react";
 import { useLibrary } from "@/lib/library-store";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatYear, cn } from "@/lib/utils";
@@ -32,6 +32,8 @@ export interface MoviePosterCardProps {
   strictRatingSource?: boolean;
   /** Show Watched / Rate trigger inside poster quick actions */
   enableWatchedAction?: boolean;
+  /** Icon treatment: 'default' preserves existing Library/Dashboard controls; 'minimal' renders borderless icon-only controls */
+  actionStyle?: "default" | "minimal";
   /** Explicitly elevate fetchpriority for visible above-the-fold LCP cards only */
   prioritize?: boolean;
   onOpenDetail?: (movie: Movie) => void;
@@ -65,6 +67,7 @@ export function MoviePosterCard({
   editorialDashboard = false,
   strictRatingSource: _strictRatingSource = true,
   enableWatchedAction = false,
+  actionStyle = "default",
   prioritize = false,
   onOpenDetail,
   onToggleWatchlist,
@@ -349,7 +352,7 @@ export function MoviePosterCard({
             )}
           </div>
 
-          {/* In-Poster Action Controls — consistent inside the poster across laptop, tablet & mobile */}
+          {/* In-Poster Action Controls — 'minimal' uses borderless icon-only controls; 'default' preserves existing Library/Dashboard controls */}
           {showActions && (
             <div
               onClick={(e) => {
@@ -357,8 +360,11 @@ export function MoviePosterCard({
                 e.stopPropagation();
               }}
               className={cn(
-                "flex items-center gap-1 absolute top-2 right-2 z-20 transition-opacity duration-150",
-                "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                "flex items-center absolute top-2 right-2 z-20 transition-opacity duration-150",
+                actionStyle === "minimal" ? "gap-0.5" : "gap-1",
+                actionStyle === "minimal" && (activeWatchlist || activeFavorite || isWatchedMovie)
+                  ? "opacity-100"
+                  : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
               )}
             >
               {enableWatchedAction && (
@@ -370,13 +376,24 @@ export function MoviePosterCard({
                   aria-label={isWatchedMovie ? "Mark as Unwatched" : "Mark as Watched"}
                   title={isWatchedMovie ? "Watched • Click to move to Watchlist" : "Mark as Watched"}
                   className={cn(
-                    "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
-                    isWatchedMovie
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                    actionStyle === "minimal"
+                      ? cn(
+                          "w-8 h-8 bg-transparent border-0 shadow-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]",
+                          isWatchedMovie ? "text-[#22C55E]" : "text-white/90 hover:text-white"
+                        )
+                      : cn(
+                          "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
+                          isWatchedMovie
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                        )
                   )}
                 >
-                  <Eye className="w-3.5 h-3.5 stroke-[1.85]" />
+                  {actionStyle === "minimal" && isWatchedMovie ? (
+                    <CheckCircle2 className="w-[17px] h-[17px] stroke-[2]" />
+                  ) : (
+                    <Eye className={cn(actionStyle === "minimal" ? "w-[17px] h-[17px] stroke-[1.8]" : "w-3.5 h-3.5 stroke-[1.85]")} />
+                  )}
                 </button>
               )}
 
@@ -388,13 +405,26 @@ export function MoviePosterCard({
                 aria-label={activeWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
                 title={activeWatchlist ? "In Watchlist • Click to Remove" : "Add to Watchlist"}
                 className={cn(
-                  "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
-                  activeWatchlist
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                  actionStyle === "minimal"
+                    ? cn(
+                        "w-8 h-8 bg-transparent border-0 shadow-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]",
+                        activeWatchlist ? "text-[#22C55E]" : "text-white/90 hover:text-white"
+                      )
+                    : cn(
+                        "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
+                        activeWatchlist
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                      )
                 )}
               >
-                {activeWatchlist ? (
+                {actionStyle === "minimal" ? (
+                  activeWatchlist ? (
+                    <BookmarkCheck className="w-[17px] h-[17px] stroke-[2] fill-[#22C55E]/25" />
+                  ) : (
+                    <Bookmark className="w-[17px] h-[17px] stroke-[1.8]" />
+                  )
+                ) : activeWatchlist ? (
                   <Check className="w-3.5 h-3.5 stroke-[2.25]" />
                 ) : (
                   <Plus className="w-3.5 h-3.5 stroke-[2]" />
@@ -409,13 +439,25 @@ export function MoviePosterCard({
                 aria-label={activeFavorite ? "Remove from Favorites" : "Add to Favorites"}
                 title={activeFavorite ? "Favorited • Click to Remove" : "Add to Favorites"}
                 className={cn(
-                  "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
-                  activeFavorite
-                    ? "bg-rose-500 text-white"
-                    : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-rose-500 hover:text-white text-foreground"
+                  actionStyle === "minimal"
+                    ? cn(
+                        "w-8 h-8 bg-transparent border-0 shadow-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]",
+                        activeFavorite ? "text-rose-500" : "text-white/90 hover:text-rose-400"
+                      )
+                    : cn(
+                        "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
+                        activeFavorite
+                          ? "bg-rose-500 text-white"
+                          : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-rose-500 hover:text-white text-foreground"
+                      )
                 )}
               >
-                <Heart className={cn("w-3.5 h-3.5 stroke-[1.85]", activeFavorite && "fill-current")} />
+                <Heart
+                  className={cn(
+                    actionStyle === "minimal" ? "w-[17px] h-[17px] stroke-[1.8]" : "w-3.5 h-3.5 stroke-[1.85]",
+                    activeFavorite && "fill-current"
+                  )}
+                />
               </button>
 
               {onAddToCollection && (
@@ -425,9 +467,17 @@ export function MoviePosterCard({
                   onClick={handleAddToCollectionClick}
                   aria-label="Add to Collection"
                   title="Add to Collection"
-                  className="w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                  className={cn(
+                    actionStyle === "minimal"
+                      ? "w-8 h-8 bg-transparent border-0 shadow-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] text-white/90 hover:text-white"
+                      : "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                  )}
                 >
-                  <FolderPlus className="w-3.5 h-3.5 stroke-[1.85]" />
+                  {actionStyle === "minimal" ? (
+                    <Layers className="w-[17px] h-[17px] stroke-[1.8]" />
+                  ) : (
+                    <FolderPlus className="w-3.5 h-3.5 stroke-[1.85]" />
+                  )}
                 </button>
               )}
             </div>

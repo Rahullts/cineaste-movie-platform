@@ -17,7 +17,7 @@ export interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const isDashboard = pathname === "/" || pathname === "/dashboard";
-  const isMovieDetail = pathname.startsWith("/movie/");
+  const isMovieDetail = pathname.startsWith("/movie/") || pathname.startsWith("/tv/");
   const isFullBleed = isDashboard || isMovieDetail;
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = React.useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = React.useState(false);

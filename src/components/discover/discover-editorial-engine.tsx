@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   ArrowUpRight,
   Bookmark,
+  BookmarkCheck,
   Film,
   Globe,
   Heart,
@@ -402,43 +403,54 @@ function EditorialPosterCard({
     >
       <div className="relative overflow-hidden rounded-xl bg-elevated">
         <TmdbArtwork movie={movie} aspect="poster" loading={loading} />
-        {/* In-Poster Quick Actions (always inside poster on desktop, tablet & mobile) */}
-        <div className="absolute top-2 right-2 z-20 flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-150">
+        {/* Borderless Icon-Only In-Poster Actions (always inside poster on desktop, tablet & mobile) */}
+        <div
+          className={cn(
+            "absolute top-2 right-2 z-20 flex items-center gap-0.5 transition-opacity duration-150",
+            inWatchlist || inFavorite
+              ? "opacity-100"
+              : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+          )}
+        >
           <button
             type="button"
             data-testid="card-watchlist-btn"
             aria-label={inWatchlist ? `Remove ${movie.title} from Watchlist` : `Add ${movie.title} to Watchlist`}
+            title={inWatchlist ? "In Watchlist" : "Add to Watchlist"}
             aria-pressed={inWatchlist}
             onClick={(e) => {
               e.stopPropagation();
               onToggleWatchlist(movie);
             }}
             className={cn(
-              "p-1.5 rounded-full backdrop-blur-md transition-colors cursor-pointer",
-              inWatchlist
-                ? "bg-primary text-primary-foreground"
-                : "bg-black/70 text-white hover:bg-primary hover:text-primary-foreground"
+              "w-8 h-8 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] focus-visible:ring-2 focus-visible:ring-white/80 rounded-full",
+              inWatchlist ? "text-[#22C55E]" : "text-white/90 hover:text-white"
             )}
           >
-            <Bookmark className="h-3.5 w-3.5" fill={inWatchlist ? "currentColor" : "none"} />
+            {inWatchlist ? (
+              <BookmarkCheck className="h-[18px] w-[18px] stroke-[2] fill-[#22C55E]/25" />
+            ) : (
+              <Bookmark className="h-[18px] w-[18px] stroke-[1.8]" />
+            )}
           </button>
           <button
             type="button"
             data-testid="card-favorite-btn"
             aria-label={inFavorite ? `Unfavorite ${movie.title}` : `Favorite ${movie.title}`}
+            title={inFavorite ? "Favorited" : "Add to Favorites"}
             aria-pressed={inFavorite}
             onClick={(e) => {
               e.stopPropagation();
               onToggleFavorite(movie);
             }}
             className={cn(
-              "p-1.5 rounded-full backdrop-blur-md transition-colors cursor-pointer",
-              inFavorite
-                ? "bg-rose-500 text-white"
-                : "bg-black/70 text-white hover:bg-white/25"
+              "w-8 h-8 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] focus-visible:ring-2 focus-visible:ring-white/80 rounded-full",
+              inFavorite ? "text-rose-500" : "text-white/90 hover:text-rose-400"
             )}
           >
-            <Heart className="h-3.5 w-3.5" fill={inFavorite ? "currentColor" : "none"} />
+            <Heart
+              className={cn("h-[18px] w-[18px] stroke-[1.8]", inFavorite && "fill-rose-500")}
+            />
           </button>
         </div>
       </div>
@@ -665,7 +677,7 @@ export function DiscoverEditorialEngine({
           tvKey = `tv:mood:${selectedMood.id}`;
           const mappedGenres =
             selectedMood.id === "Mind-Bending" ? "10765|9648" : selectedMood.id === "Thrilling" ? "10759|80|9648" : selectedMood.genres;
-          tvParams = { with_genres: mappedGenres, sort_by: "popularity.desc", min_votes: 100 };
+          tvParams = { with_genres: mappedGenres, without_genres: "10767|10763", sort_by: "popularity.desc", min_votes: 120 };
         } else if (mode === "genre") {
           tvKey = `tv:genre:${activeGenre.id}`;
           tvParams = { with_genres: activeGenre.id, sort_by: "popularity.desc", min_votes: 100 };
@@ -1526,43 +1538,52 @@ export function DiscoverEditorialEngine({
                 >
                   <div className="relative">
                     <TmdbArtwork movie={indianLead} aspect="still" />
-                    <div className="absolute top-3 right-3 z-20 flex gap-1.5">
+                    <div className="absolute top-3 right-3 z-20 flex items-center gap-0.5">
                       <button
                         type="button"
+                        data-testid="card-watchlist-btn"
+                        aria-pressed={Boolean(watchlistMap[getCompositeKey(indianLead)])}
                         aria-label={watchlistMap[getCompositeKey(indianLead)] ? "Remove from Watchlist" : "Add to Watchlist"}
+                        title={watchlistMap[getCompositeKey(indianLead)] ? "In Watchlist" : "Add to Watchlist"}
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleWatchlist(indianLead);
                         }}
                         className={cn(
-                          "p-2 rounded-full backdrop-blur-md transition-colors cursor-pointer",
+                          "w-9 h-9 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] focus-visible:ring-2 focus-visible:ring-white/80 rounded-full",
                           watchlistMap[getCompositeKey(indianLead)]
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-black/70 text-white hover:bg-primary hover:text-primary-foreground"
+                            ? "text-[#22C55E]"
+                            : "text-white/90 hover:text-white"
                         )}
                       >
-                        <Bookmark
-                          className="h-4 w-4"
-                          fill={watchlistMap[getCompositeKey(indianLead)] ? "currentColor" : "none"}
-                        />
+                        {watchlistMap[getCompositeKey(indianLead)] ? (
+                          <BookmarkCheck className="h-5 w-5 stroke-[2] fill-[#22C55E]/25" />
+                        ) : (
+                          <Bookmark className="h-5 w-5 stroke-[1.8]" />
+                        )}
                       </button>
                       <button
                         type="button"
+                        data-testid="card-favorite-btn"
+                        aria-pressed={Boolean(libraryMap[getCompositeKey(indianLead)]?.is_favorite)}
                         aria-label={libraryMap[getCompositeKey(indianLead)]?.is_favorite ? "Unfavorite" : "Favorite"}
+                        title={libraryMap[getCompositeKey(indianLead)]?.is_favorite ? "Favorited" : "Add to Favorites"}
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleFavorite(indianLead);
                         }}
                         className={cn(
-                          "p-2 rounded-full backdrop-blur-md transition-colors cursor-pointer",
+                          "w-9 h-9 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] focus-visible:ring-2 focus-visible:ring-white/80 rounded-full",
                           libraryMap[getCompositeKey(indianLead)]?.is_favorite
-                            ? "bg-rose-500 text-white"
-                            : "bg-black/70 text-white hover:bg-white/25"
+                            ? "text-rose-500"
+                            : "text-white/90 hover:text-rose-400"
                         )}
                       >
                         <Heart
-                          className="h-4 w-4"
-                          fill={libraryMap[getCompositeKey(indianLead)]?.is_favorite ? "currentColor" : "none"}
+                          className={cn(
+                            "h-5 w-5 stroke-[1.8]",
+                            libraryMap[getCompositeKey(indianLead)]?.is_favorite && "fill-rose-500"
+                          )}
                         />
                       </button>
                     </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { MovieDetailView } from "@/components/movie/movie-detail-view";
 import { useLibrary } from "@/lib/library-store";
+import { isTvSeries } from "@/lib/media-identity";
 import { tmdbFetchMovieCredits } from "@/lib/tmdb-service";
 
 interface MovieDetailClientProps {
@@ -13,15 +14,16 @@ export default function MovieDetailClient({ id }: MovieDetailClientProps) {
   const library = useLibrary();
   const parsedId = Number(id);
 
-  // Live reactive lookup from shared LibraryContext
+  // Live reactive lookup from shared LibraryContext (strictly Movies only)
   const libraryMovie = React.useMemo(() => {
     if (!library.movies || library.movies.length === 0) return null;
     return (
       library.movies.find(
         (m) =>
-          m.tmdb_id === parsedId ||
-          m.id === parsedId ||
-          String(m.id) === id
+          !isTvSeries(m) &&
+          (m.tmdb_id === parsedId ||
+            m.id === parsedId ||
+            String(m.id) === id)
       ) || null
     );
   }, [library.movies, parsedId, id]);

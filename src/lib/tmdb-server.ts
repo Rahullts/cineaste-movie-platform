@@ -1008,6 +1008,7 @@ export async function fetchOfficialTvDiscover(params: Record<string, any> = {}):
     sort_by: typeof params.sort_by === "string" ? params.sort_by : "popularity.desc",
   };
   if (params.with_genres) queryParams.with_genres = String(params.with_genres);
+  if (params.without_genres) queryParams.without_genres = String(params.without_genres);
   if (params.with_original_language || params.language) {
     queryParams.with_original_language = String(params.with_original_language || params.language);
   }
