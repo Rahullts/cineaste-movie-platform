@@ -38,14 +38,44 @@ export function setTmdbCache(key: string, data: any) {
   memoryCache.set(key, { data, expiry: Date.now() + CACHE_TTL_MS });
 }
 
+function stripWrappingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function isLikelyJwtToken(value: string): boolean {
+  return value.split(".").length === 3 && value.length > 60;
+}
+
 function getTmdbCredentials() {
-  const apiKey = (process.env.TMDB_API_KEY || "").trim();
-  const readToken = (
+  const rawApiKey = stripWrappingQuotes(process.env.TMDB_API_KEY || "");
+  const rawReadToken = stripWrappingQuotes(
     process.env.TMDB_READ_ACCESS_TOKEN ||
-    process.env.TMDB_BEARER_TOKEN ||
-    ""
-  ).trim();
-  const baseUrl = (process.env.TMDB_BASE_URL || "https://api.themoviedb.org/3").replace(/\/+$/, "");
+      process.env.TMDB_BEARER_TOKEN ||
+      ""
+  );
+  const baseUrl = stripWrappingQuotes(
+    process.env.TMDB_BASE_URL || "https://api.themoviedb.org/3"
+  ).replace(/\/+$/, "");
+
+  // Support either env var regardless of whether a user pasted the v3 API Key or v4 Read Access Token (JWT)
+  let apiKey = rawApiKey;
+  let readToken = rawReadToken;
+  if (!readToken && apiKey && isLikelyJwtToken(apiKey)) {
+    readToken = apiKey;
+    apiKey = "";
+  } else if (!apiKey && readToken && !isLikelyJwtToken(readToken)) {
+    apiKey = readToken;
+    readToken = "";
+  }
+
   return {
     apiKey,
     readToken,
@@ -63,7 +93,7 @@ export interface UpstreamResult<T = any> {
 
 /**
  * Queries official TMDB v3 REST API endpoints cleanly with server-side credentials,
- * rate-limit (429 Retry-After) handling, and timeout guards.
+ * v3/v4 auth auto-detection, rate-limit (429 Retry-After) handling, and timeout guards.
  */
 async function fetchOfficialTmdb<T = any>(
   endpointPath: string,
@@ -74,64 +104,90 @@ async function fetchOfficialTmdb<T = any>(
     return { ok: false, status: 501, error: "TMDB direct API credentials are not configured." };
   }
 
-  const url = new URL(`${baseUrl}${endpointPath.startsWith("/") ? endpointPath : `/${endpointPath}`}`);
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== "") {
-      url.searchParams.set(k, String(v));
-    }
-  }
-  if (apiKey && !readToken) {
-    url.searchParams.set("api_key", apiKey);
-  }
-
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-  };
+  // Build candidate auth modes so misnamed v3/v4 env vars or a stale secondary var never break live requests
+  const authModes: Array<{ mode: "bearer" | "api_key"; value: string }> = [];
   if (readToken) {
-    headers.Authorization = `Bearer ${readToken}`;
+    authModes.push(
+      isLikelyJwtToken(readToken)
+        ? { mode: "bearer", value: readToken }
+        : { mode: "api_key", value: readToken }
+    );
+  }
+  if (apiKey) {
+    authModes.push(
+      isLikelyJwtToken(apiKey)
+        ? { mode: "bearer", value: apiKey }
+        : { mode: "api_key", value: apiKey }
+    );
   }
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetch(url.toString(), {
-        method: "GET",
-        headers,
-        signal: AbortSignal.timeout(8500),
-      });
+  let sawAuthError = false;
+  for (const auth of authModes) {
+    const url = new URL(`${baseUrl}${endpointPath.startsWith("/") ? endpointPath : `/${endpointPath}`}`);
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== "") {
+        url.searchParams.set(k, String(v));
+      }
+    }
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+    };
+    if (auth.mode === "bearer") {
+      headers.Authorization = `Bearer ${auth.value}`;
+    } else {
+      url.searchParams.set("api_key", auth.value);
+    }
 
-      if (res.status === 429 && attempt === 0) {
-        const retrySec = Number(res.headers.get("retry-after") || "1");
-        const delayMs = Math.min(2500, Math.max(300, (Number.isFinite(retrySec) ? retrySec : 1) * 1000));
-        await new Promise((r) => setTimeout(r, delayMs));
-        continue;
-      }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(url.toString(), {
+          method: "GET",
+          headers,
+          signal: AbortSignal.timeout(8500),
+        });
 
-      if (res.status === 404) {
-        return { ok: false, status: 404, error: "Record not found on TMDB." };
-      }
-      if (res.status === 401 || res.status === 403) {
-        return { ok: false, status: 502, error: "TMDB upstream authentication rejected." };
-      }
-      if (!res.ok) {
-        return { ok: false, status: 502, error: `TMDB returned status ${res.status}.` };
-      }
+        if (res.status === 429 && attempt === 0) {
+          const retrySec = Number(res.headers.get("retry-after") || "1");
+          const delayMs = Math.min(2500, Math.max(300, (Number.isFinite(retrySec) ? retrySec : 1) * 1000));
+          await new Promise((r) => setTimeout(r, delayMs));
+          continue;
+        }
 
-      const json = await res.json().catch(() => null);
-      if (!json || typeof json !== "object") {
-        return { ok: false, status: 502, error: "Malformed JSON returned by TMDB." };
-      }
-      return { ok: true, status: 200, data: json as T };
-    } catch (err: any) {
-      if (attempt === 1) {
-        return {
-          ok: false,
-          status: 502,
-          error: err?.name === "TimeoutError" ? "TMDB request timed out." : "Unable to reach TMDB.",
-        };
+        if (res.status === 404) {
+          return { ok: false, status: 404, error: "Record not found on TMDB." };
+        }
+        if (res.status === 401 || res.status === 403) {
+          sawAuthError = true;
+          break; // Try alternate configured credential if available
+        }
+        if (!res.ok) {
+          return { ok: false, status: 502, error: `TMDB returned status ${res.status}.` };
+        }
+
+        const json = await res.json().catch(() => null);
+        if (!json || typeof json !== "object") {
+          return { ok: false, status: 502, error: "Malformed JSON returned by TMDB." };
+        }
+        return { ok: true, status: 200, data: json as T };
+      } catch (err: any) {
+        if (attempt === 1) {
+          return {
+            ok: false,
+            status: 502,
+            error: err?.name === "TimeoutError" ? "TMDB request timed out." : "Unable to reach TMDB.",
+          };
+        }
       }
     }
   }
 
+  if (sawAuthError) {
+    return {
+      ok: false,
+      status: 502,
+      error: "TMDB rejected the configured API key/token (HTTP 401/403). Please verify TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN in TMDB Settings → API.",
+    };
+  }
   return { ok: false, status: 502, error: "Unable to reach TMDB." };
 }
 
