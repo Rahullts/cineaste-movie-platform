@@ -214,17 +214,25 @@ function TmdbArtwork({
   aspect = "poster",
   loading = "lazy",
   className,
+  imgClassName,
+  imageSize,
+  showOverlay = true,
+  hoverScale = true,
 }: {
   movie: Movie;
   aspect?: "poster" | "still";
   loading?: "eager" | "lazy";
   className?: string;
+  imgClassName?: string;
+  imageSize?: "w342" | "w500" | "w780";
+  showOverlay?: boolean;
+  hoverScale?: boolean;
 }) {
   const path =
     aspect === "still"
       ? movie.backdrop_path || movie.poster_path
       : movie.poster_path || movie.backdrop_path;
-  const size = aspect === "still" ? "w780" : "w342";
+  const size = imageSize ?? (aspect === "still" ? "w780" : "w342");
   const isAbs = Boolean(path && path.startsWith("http"));
   const directSrc = path ? (isAbs ? path : `https://image.tmdb.org/t/p/${size}${path}`) : null;
   const proxySrc =
@@ -262,8 +270,10 @@ function TmdbArtwork({
             }
           }}
           className={cn(
-            "h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none",
-            aspect === "poster" ? "object-top" : "object-center"
+            "h-full w-full object-cover transition-[transform,filter] duration-500 ease-out motion-reduce:transition-none",
+            hoverScale && "group-hover:scale-[1.03] motion-reduce:group-hover:scale-100",
+            aspect === "poster" ? "object-top" : "object-center",
+            imgClassName
           )}
         />
       ) : (
@@ -271,10 +281,12 @@ function TmdbArtwork({
           <Film className="w-6 h-6 opacity-40" />
         </div>
       )}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60"
-      />
+      {showOverlay && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60"
+        />
+      )}
     </div>
   );
 }
@@ -310,11 +322,20 @@ function EditorialPosterCard({
     <article
       data-testid="movie-card"
       data-movie-id={movie.tmdb_id || movie.id}
+      role="button"
+      tabIndex={0}
       onClick={(e) => {
         if ((e.target as HTMLElement)?.closest("button, a")) return;
         onSelect(movie);
       }}
-      className="group flex flex-col text-left cursor-pointer"
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(movie);
+        }
+      }}
+      className="group flex flex-col text-left cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <div className="relative overflow-hidden rounded-xl bg-elevated">
         <TmdbArtwork movie={movie} aspect="poster" loading={loading} />
@@ -693,36 +714,80 @@ export function DiscoverEditorialEngine({
       {/* PART 1 — "YOUR NEXT MOVIE STARTS HERE" INTERACTIVE DISCOVERY HUB  */}
       {/* ================================================================= */}
       <section aria-label="Interactive Discovery Canvas" className="relative overflow-hidden pt-4 pb-6 md:pt-8 md:pb-10">
-        {/* Ambient staggered peripheral columns (real TMDB global + Indian posters) */}
+        {/* Ambient staggered peripheral poster groups (real TMDB global + Indian posters) */}
         {ambientLeft.length >= 4 && ambientRight.length >= 4 && (
           <div
-            aria-hidden="true"
-            className="pointer-events-none hidden xl:flex justify-between absolute inset-x-0 top-6 bottom-6 px-2 opacity-25 select-none"
+            data-testid="ambient-hero-posters"
+            className="pointer-events-none hidden min-[1360px]:flex justify-between absolute inset-x-0 top-6 bottom-6 px-1 select-none"
           >
-            <div className="grid grid-cols-2 gap-3 w-48 -translate-x-6">
-              {ambientLeft.map((m, idx) => (
-                <div
-                  key={m.tmdb_id || m.id}
-                  className={cn("rounded-lg overflow-hidden", idx % 2 === 1 && "translate-y-8")}
-                >
-                  <TmdbArtwork movie={m} aspect="poster" loading="eager" />
-                </div>
-              ))}
+            <div
+              data-testid="ambient-posters-left"
+              className="grid grid-cols-2 gap-3.5 w-44 min-[1440px]:w-48 2xl:w-52 content-start"
+            >
+              {ambientLeft.map((m, idx) => {
+                const yr = formatYear(m.release_date);
+                return (
+                  <button
+                    key={m.tmdb_id || m.id}
+                    type="button"
+                    data-testid="ambient-poster-btn"
+                    onClick={() => onOpenDetail(m)}
+                    aria-label={`Open ${m.title}`}
+                    title={yr && yr !== "--" ? `${m.title} (${yr})` : m.title}
+                    className={cn(
+                      "pointer-events-auto group relative rounded-xl overflow-hidden opacity-100 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)] hover:shadow-[0_24px_48px_-10px_rgba(0,0,0,0.75)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                      idx % 2 === 1 && "translate-y-8"
+                    )}
+                  >
+                    <TmdbArtwork
+                      movie={m}
+                      aspect="poster"
+                      imageSize="w500"
+                      loading="eager"
+                      showOverlay={false}
+                      hoverScale={false}
+                      imgClassName="opacity-100 brightness-[1.15] contrast-[1.08] saturate-[1.05] duration-300 group-hover:brightness-[1.20]"
+                    />
+                  </button>
+                );
+              })}
             </div>
-            <div className="grid grid-cols-2 gap-3 w-48 translate-x-6">
-              {ambientRight.map((m, idx) => (
-                <div
-                  key={m.tmdb_id || m.id}
-                  className={cn("rounded-lg overflow-hidden", idx % 2 === 0 && "translate-y-8")}
-                >
-                  <TmdbArtwork movie={m} aspect="poster" loading="eager" />
-                </div>
-              ))}
+            <div
+              data-testid="ambient-posters-right"
+              className="grid grid-cols-2 gap-3.5 w-44 min-[1440px]:w-48 2xl:w-52 content-start"
+            >
+              {ambientRight.map((m, idx) => {
+                const yr = formatYear(m.release_date);
+                return (
+                  <button
+                    key={m.tmdb_id || m.id}
+                    type="button"
+                    data-testid="ambient-poster-btn"
+                    onClick={() => onOpenDetail(m)}
+                    aria-label={`Open ${m.title}`}
+                    title={yr && yr !== "--" ? `${m.title} (${yr})` : m.title}
+                    className={cn(
+                      "pointer-events-auto group relative rounded-xl overflow-hidden opacity-100 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)] hover:shadow-[0_24px_48px_-10px_rgba(0,0,0,0.75)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                      idx % 2 === 0 && "translate-y-8"
+                    )}
+                  >
+                    <TmdbArtwork
+                      movie={m}
+                      aspect="poster"
+                      imageSize="w500"
+                      loading="eager"
+                      showOverlay={false}
+                      hoverScale={false}
+                      imgClassName="opacity-100 brightness-[1.15] contrast-[1.08] saturate-[1.05] duration-300 group-hover:brightness-[1.20]"
+                    />
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
-        <div className="relative z-10 mx-auto max-w-5xl">
+        <div className="relative z-10 mx-auto max-w-5xl min-[1360px]:max-w-[920px] min-[1440px]:max-w-[928px] 2xl:max-w-5xl">
           <div className="text-center max-w-2xl mx-auto px-2">
             <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-muted-foreground">
               Cineaste Discovery Engine
@@ -736,7 +801,7 @@ export function DiscoverEditorialEngine({
           </div>
 
           {/* 5-Mode Switcher */}
-          <div className="mt-7 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div className="mt-7 flex items-center justify-start lg:justify-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             {modes.map((m) => {
               const Icon = m.icon;
               const active = mode === m.id;
@@ -747,7 +812,7 @@ export function DiscoverEditorialEngine({
                   aria-pressed={active}
                   onClick={() => setMode(m.id)}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer",
+                    "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "bg-primary text-primary-foreground"
                       : "bg-card text-muted-foreground hover:bg-elevated hover:text-foreground"
@@ -1006,7 +1071,7 @@ export function DiscoverEditorialEngine({
             {mode !== "surprise" && (
               <div
                 className={cn(
-                  "mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 transition-opacity duration-200",
+                  "mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 transition-opacity duration-200",
                   canvasLoading && previewStrip.length > 0 && "opacity-60"
                 )}
               >
@@ -1265,7 +1330,7 @@ export function DiscoverEditorialEngine({
                 key={id}
                 type="button"
                 onClick={() => onOpenDetail(movie)}
-                className="group flex items-center gap-4 rounded-xl bg-card p-3 hover:bg-elevated transition-colors text-left cursor-pointer"
+                className="group flex items-center gap-4 rounded-xl bg-card p-3 hover:bg-elevated transition-colors duration-200 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="w-8 shrink-0 text-center font-heading text-lg font-semibold tabular-nums text-muted-foreground/55 group-hover:text-foreground transition-colors">
                   {String(idx + 1).padStart(2, "0")}
