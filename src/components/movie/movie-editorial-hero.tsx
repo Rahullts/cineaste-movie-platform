@@ -312,8 +312,8 @@ export function MovieEditorialHero({
         )}
 
         {/* Feathered Studio Scrims (Zero Hard Edges) */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 dark:from-[#0E1013]/94 dark:via-[#0E1013]/56 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-background via-background/76 dark:from-[#0E1013] dark:via-[#0E1013]/70 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 dark:from-[#0E1013]/95 dark:via-[#0E1013]/55 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-background via-background/75 dark:from-[#0E1013] dark:via-[#0E1013]/70 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/70 dark:from-[#0E1013]/65 to-transparent" />
       </div>
 
@@ -483,7 +483,7 @@ export function MovieEditorialHero({
                 </span>
               )}
               {movie?.certification && (
-                <span className="px-2 py-0.5 rounded bg-foreground/12 backdrop-blur-sm text-[11px] font-semibold tracking-wider text-foreground">
+                <span className="px-2 py-0.5 rounded bg-foreground/10 backdrop-blur-sm text-[11px] font-semibold tracking-wider text-foreground">
                   {movie.certification}
                 </span>
               )}

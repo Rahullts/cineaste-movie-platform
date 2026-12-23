@@ -322,12 +322,12 @@ export function MoviePosterCard({
           />
 
           {/* Verified External Rating Badge (IMDb / Letterboxd on 10-point scale only; never TMDB) */}
-          <div className="absolute z-10 top-2.5 left-2.5 flex items-center gap-1.5 pointer-events-none">
+          <div className="absolute z-10 top-2 left-2 flex items-center gap-1.5 pointer-events-none">
             {imdbScore ? (
               <span
                 data-testid="card-rating-badge"
                 title="Verified IMDb Rating (10-point scale)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 dark:bg-[#0E1013]/92 backdrop-blur-md text-foreground shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#0E1013]/90 dark:text-[#F2F4F7] backdrop-blur-md shadow-sm"
               >
                 <span>IMDb {imdbScore}</span>
               </span>
@@ -335,7 +335,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-rating-badge"
                 title="Verified Letterboxd Rating (10-point scale)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 dark:bg-[#0E1013]/92 backdrop-blur-md text-foreground shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#0E1013]/90 dark:text-[#F2F4F7] backdrop-blur-md shadow-sm"
               >
                 <span>Letterboxd {letterboxdScore}</span>
               </span>
@@ -352,7 +352,7 @@ export function MoviePosterCard({
             )}
           </div>
 
-          {/* In-Poster Action Controls — 'minimal' uses borderless icon-only controls; 'default' preserves existing Library/Dashboard controls */}
+          {/* In-Poster Action Controls — bottom-right on mobile to avoid covering top-left IMDb badge, top-right on desktop hover */}
           {showActions && (
             <div
               onClick={(e) => {
@@ -360,7 +360,7 @@ export function MoviePosterCard({
                 e.stopPropagation();
               }}
               className={cn(
-                "flex items-center absolute top-2 right-2 z-20 transition-opacity duration-150",
+                "flex items-center absolute bottom-2 right-2 md:bottom-auto md:top-2 z-20 transition-opacity duration-150",
                 actionStyle === "minimal" ? "gap-0.5" : "gap-1",
                 actionStyle === "minimal" && (activeWatchlist || activeFavorite || isWatchedMovie)
                   ? "opacity-100"

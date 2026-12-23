@@ -1449,7 +1449,7 @@ export function DiscoverCinemaEngine({
                       {String(idx + 1).padStart(2, "0")}
                     </span>
                     <div className="w-12 shrink-0 rounded-lg overflow-hidden shadow-md bg-elevated">
-                      <DiscoverArtwork movie={m} aspect="poster" showOverlay={false} />
+                      <DiscoverArtwork movie={m} aspect="poster" showOverlay={false} loading="eager" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-semibold text-foreground truncate">{m.title}</h3>

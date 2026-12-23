@@ -1295,7 +1295,7 @@ export function MovieDossierDetails({
                       )}
                     </div>
                     {item.isVideo && (
-                      <div className="relative z-10 self-center my-auto w-12 h-12 rounded-full bg-white/18 backdrop-blur-md flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-brand group-hover:text-brand-foreground transition-all">
+                      <div className="relative z-10 self-center my-auto w-12 h-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-brand group-hover:text-brand-foreground transition-all">
                         <Play className="w-5 h-5 fill-current ml-0.5" strokeWidth={1.7} />
                       </div>
                     )}
@@ -1333,7 +1333,7 @@ export function MovieDossierDetails({
                           />
                         </div>
                       )}
-                      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/88 via-transparent to-black/25" />
+                      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/25" />
                       <span className="relative z-10 self-start text-[10px] font-medium tracking-[0.16em] uppercase px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white">
                         {item.type}
                       </span>
@@ -1943,7 +1943,7 @@ export function MovieDossierDetails({
           role="dialog"
           aria-modal="true"
           aria-label={activeLightboxItem.title}
-          className="fixed inset-0 z-[60] bg-black/92 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8"
           onClick={() => setLightboxIndex(null)}
         >
           <div
