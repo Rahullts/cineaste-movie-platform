@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Eye } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
 import { PosterCarousel } from "@/components/dashboard/poster-carousel";
+import { getCompositeKey } from "@/lib/media-identity";
 import type { Movie } from "@/types";
 
 interface RecentlyWatchedSectionProps {
@@ -79,7 +80,7 @@ export function RecentlyWatchedSection({
             </h2>
           </div>
           <p className="text-xs sm:text-[13px] text-muted-foreground font-normal mt-0.5">
-            Your screened films, watched dates and personal ratings
+            Your screened films &amp; series, watched dates and personal ratings
           </p>
         </div>
 
@@ -96,7 +97,7 @@ export function RecentlyWatchedSection({
       <PosterCarousel>
         {watchedMovies.map((movie, idx) => (
           <MoviePosterCard
-            key={movie.tmdb_id || movie.id}
+            key={getCompositeKey(movie)}
             movie={movie}
             variant="carousel"
             shape="poster"

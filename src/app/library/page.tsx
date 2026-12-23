@@ -59,6 +59,7 @@ import {
   getMovieLanguageLabel,
 } from "@/lib/library-metadata";
 import { formatYear, formatRuntime, cn } from "@/lib/utils";
+import { getCompositeKey, getMediaDetailPath, getMediaType } from "@/lib/media-identity";
 import type { Collection, Movie } from "@/types";
 
 export type LibraryTabKey =
@@ -211,6 +212,7 @@ function LibraryContent() {
   const [sortBy, setSortBy] = React.useState<SortOption>("recent");
   const [sortDirection, setSortDirection] = React.useState<SortDirection>("desc");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [mediaTypeFilter, setMediaTypeFilter] = React.useState<"all" | "movie" | "tv">("all");
   const [isFiltersOpen, setIsFiltersOpen] = React.useState<boolean>(false);
   const [searchTerm, setSearchTerm] = React.useState<string>("");
   const [filters, setFilters] = React.useState<FilterState>(INITIAL_FILTER_STATE);
@@ -405,6 +407,7 @@ function LibraryContent() {
       Boolean(
         searchTerm.trim() ||
           statusFilter !== "all" ||
+          mediaTypeFilter !== "all" ||
           filters.genre ||
           filters.language ||
           filters.year ||
@@ -413,7 +416,7 @@ function LibraryContent() {
           filters.minRating ||
           filters.addedWindow
       ),
-    [searchTerm, statusFilter, filters]
+    [searchTerm, statusFilter, mediaTypeFilter, filters]
   );
 
   const filterAndSortMovies = React.useCallback(
@@ -424,6 +427,9 @@ function LibraryContent() {
       const currentYearPrefix = `${now.getFullYear()}-`;
 
       const result = source.filter((m) => {
+        if (mediaTypeFilter !== "all" && getMediaType(m) !== mediaTypeFilter) {
+          return false;
+        }
         if (allowStatusFilter && statusFilter !== "all") {
           const st = m.status || "want";
           if (statusFilter === "want" && st !== "want") return false;
@@ -551,7 +557,7 @@ function LibraryContent() {
 
       return result;
     },
-    [searchTerm, statusFilter, filters, sortBy, sortDirection]
+    [searchTerm, statusFilter, mediaTypeFilter, filters, sortBy, sortDirection]
   );
 
   const processedWatchlistMovies = React.useMemo(
@@ -641,7 +647,7 @@ function LibraryContent() {
   const handleOpenMovieDetail = React.useCallback(
     (movie: Movie) => {
       const mId = movie.tmdb_id || movie.id;
-      if (mId) router.push(`/movie/${mId}`);
+      if (mId) router.push(getMediaDetailPath(movie));
     },
     [router]
   );
@@ -651,7 +657,7 @@ function LibraryContent() {
       const mId = movie.tmdb_id || movie.id;
       if (!mId) return;
       if (movie.status === "watched") {
-        library.updateStatus(mId, "want");
+        library.updateStatus(mId, "want", undefined, getMediaType(movie));
       } else {
         library.markWatched(movie);
       }
@@ -759,8 +765,42 @@ function LibraryContent() {
     return (
       <div className="space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          {/* Left: Quick Status / Genre / Language selectors */}
+          {/* Left: Media Type + Quick Status / Genre / Language selectors */}
           <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div
+              role="group"
+              aria-label="Filter by content type"
+              data-testid="library-media-type-filter"
+              className="inline-flex items-center rounded-full bg-card p-0.5 shrink-0"
+            >
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "movie", label: "Movies" },
+                  { id: "tv", label: "TV Series" },
+                ] as const
+              ).map((opt) => {
+                const active = mediaTypeFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`library-type-${opt.id}`}
+                    onClick={() => setMediaTypeFilter(opt.id)}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
             {options?.allowStatusFilter && (
               <BrandedSelect
                 label="Status"
@@ -997,7 +1037,7 @@ function LibraryContent() {
         const mId = movie.tmdb_id || movie.id;
         return (
           <MoviePosterCard
-            key={mId}
+            key={getCompositeKey(movie)}
             movie={movie}
             variant="grid"
             shape="poster"
@@ -1012,7 +1052,7 @@ function LibraryContent() {
             onToggleWatched={handleToggleWatched}
             onToggleFavorite={(m) => library.toggleFavorite(m)}
             onAddToCollection={(m) => setMovieForAddDialog(m)}
-            onRemove={(id) => library.removeFromWatchlist(id)}
+            onRemove={(id) => library.removeFromWatchlist(id, getMediaType(movie))}
           />
         );
       })}
@@ -1020,6 +1060,10 @@ function LibraryContent() {
   );
 
   const renderCollectionView = (items: Movie[]) => {
+    const removeScoped = (id: number) => {
+      const target = items.find((m) => (m.tmdb_id || m.id) === id);
+      void library.removeFromWatchlist(id, getMediaType(target));
+    };
     if (viewMode === "list") {
       return (
         <WatchlistListView
@@ -1028,7 +1072,7 @@ function LibraryContent() {
           onToggleWatched={handleToggleWatched}
           onToggleFavorite={(m) => library.toggleFavorite(m)}
           onAddToCollection={(m) => setMovieForAddDialog(m)}
-          onRemove={(id) => library.removeFromWatchlist(id)}
+          onRemove={removeScoped}
         />
       );
     }
@@ -1039,7 +1083,7 @@ function LibraryContent() {
           onOpenDetail={handleOpenMovieDetail}
           onToggleFavorite={(m) => library.toggleFavorite(m)}
           onAddToCollection={(m) => setMovieForAddDialog(m)}
-          onRemove={(id) => library.removeFromWatchlist(id)}
+          onRemove={removeScoped}
         />
       );
     }
@@ -1519,7 +1563,7 @@ function LibraryContent() {
                         >
                           {favoriteMovies.slice(0, 3).map((fav, i) => (
                             <div
-                              key={fav.tmdb_id || fav.id}
+                              key={getCompositeKey(fav)}
                               className={cn(
                                 "w-11 h-16 rounded-md overflow-hidden bg-elevated shadow-lg",
                                 i === 0 ? "-rotate-3" : i === 2 ? "rotate-3" : "z-10 -translate-y-0.5"
@@ -1583,15 +1627,13 @@ function LibraryContent() {
 
                 {/* 1. More in Watchlist (Excludes Up Next Tonight; adapts cleanly when only 1 film remains!) */}
                 {(() => {
-                  const featuredId =
+                  const featuredItem =
                     processedWatchlistMovies.length > 0
-                      ? Number(
-                          processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length]?.tmdb_id ||
-                            processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length]?.id
-                        )
+                      ? processedWatchlistMovies[upNextCursor % processedWatchlistMovies.length]
                       : null;
+                  const featuredKey = featuredItem ? getCompositeKey(featuredItem) : null;
                   const remainingWatchlist = processedWatchlistMovies.filter(
-                    (m) => Number(m.tmdb_id || m.id) !== featuredId
+                    (m) => getCompositeKey(m) !== featuredKey
                   );
                   if (remainingWatchlist.length === 0) return null;
                   return (
@@ -1735,14 +1777,13 @@ function LibraryContent() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {overviewRecentWatched.slice(0, 6).map((movie) => {
-                        const mId = movie.tmdb_id || movie.id;
                         const watchedLabel = formatShortDate(
                           movie.watched_date || movie.watched_at
                         );
                         const yr = formatYear(movie.release_date);
                         return (
                           <button
-                            key={mId}
+                            key={getCompositeKey(movie)}
                             type="button"
                             onClick={() => handleOpenMovieDetail(movie)}
                             className="group rounded-2xl bg-card p-3.5 flex items-start gap-3.5 text-left transition-colors cursor-pointer"

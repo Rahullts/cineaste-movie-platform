@@ -899,3 +899,372 @@ export async function fetchPersonProfile(
   setTmdbCache(cacheKey, payload);
   return { ok: true, status: 200, data: payload };
 }
+
+// ==============================================================================
+// OFFICIAL TMDB V3 TV SERIES ENDPOINTS (Server-side only — never uses Base44 proxy
+// because Base44 silently ignores media_type='tv' and returns Movie records.)
+// ==============================================================================
+
+export const TV_CREDENTIALS_REQUIRED_ERROR =
+  "Live TV Series data requires TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN configured on the server.";
+
+export function normalizeTmdbTvItem(raw: any) {
+  if (!raw || typeof raw !== "object") return null;
+  const id = Number(raw.id || raw.tmdb_id);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const title = String(raw.name || raw.title || raw.original_name || "").trim() || "Untitled Series";
+  const firstAirDate = typeof raw.first_air_date === "string" ? raw.first_air_date : typeof raw.release_date === "string" ? raw.release_date : "";
+  return {
+    id,
+    tmdb_id: id,
+    media_type: "tv" as const,
+    title,
+    original_title: raw.original_name || raw.original_title || title,
+    overview: typeof raw.overview === "string" ? raw.overview : "",
+    poster_path: raw.poster_path || null,
+    backdrop_path: raw.backdrop_path || null,
+    first_air_date: firstAirDate,
+    release_date: firstAirDate,
+    last_air_date: typeof raw.last_air_date === "string" ? raw.last_air_date : undefined,
+    vote_average: typeof raw.vote_average === "number" ? raw.vote_average : 0,
+    vote_count: typeof raw.vote_count === "number" ? raw.vote_count : 0,
+    popularity: typeof raw.popularity === "number" ? raw.popularity : 0,
+    genre_ids: Array.isArray(raw.genre_ids) ? raw.genre_ids : Array.isArray(raw.genres) ? raw.genres.map((g: any) => Number(g?.id)).filter(Boolean) : [],
+    genres: Array.isArray(raw.genres) ? raw.genres : undefined,
+    original_language: typeof raw.original_language === "string" ? raw.original_language.toLowerCase() : undefined,
+    origin_country: Array.isArray(raw.origin_country) ? raw.origin_country : undefined,
+    adult: Boolean(raw.adult),
+    number_of_seasons: typeof raw.number_of_seasons === "number" ? raw.number_of_seasons : undefined,
+    number_of_episodes: typeof raw.number_of_episodes === "number" ? raw.number_of_episodes : undefined,
+    episode_run_time: Array.isArray(raw.episode_run_time) ? raw.episode_run_time : undefined,
+    show_status: typeof raw.status === "string" ? raw.status : undefined,
+  };
+}
+
+export async function fetchOfficialTvDiscover(params: Record<string, any> = {}): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const queryParams: Record<string, string | number | undefined> = {
+    include_adult: "false",
+    language: "en-US",
+    page: Math.max(1, Number(params.page) || 1),
+    sort_by: typeof params.sort_by === "string" ? params.sort_by : "popularity.desc",
+  };
+  if (params.with_genres) queryParams.with_genres = String(params.with_genres);
+  if (params.with_original_language || params.language) {
+    queryParams.with_original_language = String(params.with_original_language || params.language);
+  }
+  if (params.min_votes || params["vote_count.gte"]) {
+    queryParams["vote_count.gte"] = Number(params.min_votes || params["vote_count.gte"]);
+  }
+  if (params.max_votes || params["vote_count.lte"]) {
+    queryParams["vote_count.lte"] = Number(params.max_votes || params["vote_count.lte"]);
+  }
+  if (params.min_rating || params["vote_average.gte"]) {
+    queryParams["vote_average.gte"] = Number(params.min_rating || params["vote_average.gte"]);
+  }
+  if (params.year || params.first_air_date_year) {
+    queryParams.first_air_date_year = Number(params.year || params.first_air_date_year);
+  }
+
+  const res = await fetchOfficialTmdb<any>("/discover/tv", queryParams);
+  if (!res.ok || !res.data) return res;
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      page: res.data.page || 1,
+      total_pages: Math.min(500, res.data.total_pages || 1),
+      total_results: res.data.total_results || 0,
+      results: (Array.isArray(res.data.results) ? res.data.results : [])
+        .map(normalizeTmdbTvItem)
+        .filter(Boolean),
+    },
+  };
+}
+
+export async function fetchOfficialTvList(
+  kind: "trending" | "popular" | "top_rated" | "on_the_air" | "airing_today",
+  page = 1,
+  timeWindow: "day" | "week" = "week"
+): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const path =
+    kind === "trending"
+      ? `/trending/tv/${timeWindow === "day" ? "day" : "week"}`
+      : `/tv/${kind}`;
+  const res = await fetchOfficialTmdb<any>(path, {
+    language: "en-US",
+    page: Math.max(1, Number(page) || 1),
+  });
+  if (!res.ok || !res.data) return res;
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      page: res.data.page || 1,
+      total_pages: Math.min(500, res.data.total_pages || 1),
+      total_results: res.data.total_results || 0,
+      results: (Array.isArray(res.data.results) ? res.data.results : [])
+        .map(normalizeTmdbTvItem)
+        .filter(Boolean),
+    },
+  };
+}
+
+export async function fetchOfficialTvGenres(): Promise<UpstreamResult<{ genres: { id: number; name: string }[] }>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const res = await fetchOfficialTmdb<{ genres?: { id: number; name: string }[] }>("/genre/tv/list", {
+    language: "en-US",
+  });
+  if (!res.ok || !res.data) return res as UpstreamResult<any>;
+  return {
+    ok: true,
+    status: 200,
+    data: { genres: Array.isArray(res.data.genres) ? res.data.genres : [] },
+  };
+}
+
+export async function fetchOfficialTvSearch(query: string, page = 1): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const q = query.trim();
+  if (!q) {
+    return { ok: true, status: 200, data: { page: 1, total_pages: 1, total_results: 0, results: [] } };
+  }
+  const res = await fetchOfficialTmdb<any>("/search/tv", {
+    query: q,
+    include_adult: "false",
+    language: "en-US",
+    page: Math.max(1, Number(page) || 1),
+  });
+  if (!res.ok || !res.data) return res;
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      page: res.data.page || 1,
+      total_pages: Math.min(500, res.data.total_pages || 1),
+      total_results: res.data.total_results || 0,
+      results: (Array.isArray(res.data.results) ? res.data.results : [])
+        .map(normalizeTmdbTvItem)
+        .filter(Boolean),
+    },
+  };
+}
+
+export async function fetchOfficialMultiSearch(query: string, page = 1): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const q = query.trim();
+  if (!q) {
+    return { ok: true, status: 200, data: { page: 1, total_pages: 1, total_results: 0, results: [], people: [] } };
+  }
+  const res = await fetchOfficialTmdb<any>("/search/multi", {
+    query: q,
+    include_adult: "false",
+    language: "en-US",
+    page: Math.max(1, Number(page) || 1),
+  });
+  if (!res.ok || !res.data) return res;
+
+  const rawItems = Array.isArray(res.data.results) ? res.data.results : [];
+  const results: any[] = [];
+  const people: any[] = [];
+
+  for (const item of rawItems) {
+    if (!item || typeof item !== "object") continue;
+    if (item.media_type === "person") {
+      if (item.id && item.name) {
+        people.push({
+          id: Number(item.id),
+          name: String(item.name),
+          profile_path: item.profile_path || null,
+          known_for_department: String(item.known_for_department || ""),
+        });
+      }
+    } else if (item.media_type === "tv") {
+      const normalized = normalizeTmdbTvItem(item);
+      if (normalized) results.push(normalized);
+    } else if (item.media_type === "movie") {
+      const id = Number(item.id);
+      if (Number.isInteger(id) && id > 0) {
+        results.push({
+          ...item,
+          id,
+          tmdb_id: id,
+          media_type: "movie",
+          title: item.title || item.original_title || "Untitled Film",
+        });
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      page: res.data.page || 1,
+      total_pages: Math.min(500, res.data.total_pages || 1),
+      total_results: res.data.total_results || results.length,
+      results,
+      people,
+    },
+  };
+}
+
+export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const cacheKey = `v1:tv:details:${tvId}`;
+  const cached = getTmdbCache<any>(cacheKey);
+  if (cached && cached.tmdb_id === tvId) {
+    return { ok: true, status: 200, data: cached };
+  }
+
+  const res = await fetchOfficialTmdb<any>(`/tv/${tvId}`, {
+    language: "en-US",
+    append_to_response: "credits,videos,recommendations,watch/providers,content_ratings",
+  });
+  if (!res.ok || !res.data) return res;
+
+  const d = res.data;
+  const base = normalizeTmdbTvItem(d);
+  if (!base) return { ok: false, status: 404, error: "TV series not found." };
+
+  const contentRatings: any[] = Array.isArray(d.content_ratings?.results)
+    ? d.content_ratings.results
+    : [];
+  const inCert = contentRatings.find((c) => c.iso_3166_1 === "IN")?.rating;
+  const usCert = contentRatings.find((c) => c.iso_3166_1 === "US")?.rating;
+
+  const payload = {
+    ...base,
+    tagline: typeof d.tagline === "string" ? d.tagline : "",
+    in_production: Boolean(d.in_production),
+    type: typeof d.type === "string" ? d.type : undefined,
+    homepage: typeof d.homepage === "string" ? d.homepage : undefined,
+    certification: inCert || usCert || null,
+    networks: Array.isArray(d.networks)
+      ? d.networks.map((n: any) => ({
+          id: n.id,
+          name: String(n.name || ""),
+          logo_path: n.logo_path || null,
+          origin_country: n.origin_country,
+        }))
+      : [],
+    created_by: Array.isArray(d.created_by)
+      ? d.created_by.map((c: any) => ({
+          id: Number(c.id),
+          name: String(c.name || ""),
+          profile_path: c.profile_path || null,
+        }))
+      : [],
+    seasons: Array.isArray(d.seasons)
+      ? d.seasons.map((s: any) => ({
+          id: s.id,
+          season_number: Number(s.season_number ?? 0),
+          name: String(s.name || `Season ${s.season_number ?? 0}`),
+          overview: typeof s.overview === "string" ? s.overview : "",
+          air_date: s.air_date || null,
+          episode_count: Number(s.episode_count ?? 0),
+          poster_path: s.poster_path || null,
+          vote_average: typeof s.vote_average === "number" ? s.vote_average : 0,
+        }))
+      : [],
+    cast: normalizeMovieCast(d.credits?.cast),
+    crew: sortCrewByAuthority(normalizeMovieCrew(d.credits?.crew)),
+    videos: Array.isArray(d.videos?.results)
+      ? d.videos.results.filter((v: any) => v?.site === "YouTube" && v?.key).slice(0, 8)
+      : [],
+    recommendations: (Array.isArray(d.recommendations?.results) ? d.recommendations.results : [])
+      .map(normalizeTmdbTvItem)
+      .filter(Boolean)
+      .slice(0, 12),
+    watch_providers: d["watch/providers"]?.results || {},
+  };
+
+  setTmdbCache(cacheKey, payload);
+  return { ok: true, status: 200, data: payload };
+}
+
+export async function fetchOfficialTvCredits(tvId: number): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const res = await fetchOfficialTmdb<any>(`/tv/${tvId}/credits`, { language: "en-US" });
+  if (!res.ok || !res.data) return res;
+  const cast = normalizeMovieCast(res.data.cast);
+  const crew = sortCrewByAuthority(normalizeMovieCrew(res.data.crew));
+  return {
+    ok: true,
+    status: 200,
+    data: { id: tvId, media_type: "tv", cast, crew, categorizedCrew: categorizeMovieCrew(crew) },
+  };
+}
+
+export async function fetchOfficialTvSeason(tvId: number, seasonNumber: number): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const cacheKey = `v1:tv:season:${tvId}:${seasonNumber}`;
+  const cached = getTmdbCache<any>(cacheKey);
+  if (cached) return { ok: true, status: 200, data: cached };
+
+  const res = await fetchOfficialTmdb<any>(`/tv/${tvId}/season/${seasonNumber}`, {
+    language: "en-US",
+  });
+  if (!res.ok || !res.data) return res;
+
+  const s = res.data;
+  const payload = {
+    id: s.id,
+    season_number: Number(s.season_number ?? seasonNumber),
+    name: String(s.name || `Season ${seasonNumber}`),
+    overview: typeof s.overview === "string" ? s.overview : "",
+    air_date: s.air_date || null,
+    poster_path: s.poster_path || null,
+    episodes: (Array.isArray(s.episodes) ? s.episodes : []).map((ep: any) => ({
+      id: Number(ep.id),
+      episode_number: Number(ep.episode_number ?? 0),
+      season_number: Number(ep.season_number ?? seasonNumber),
+      name: String(ep.name || `Episode ${ep.episode_number ?? 0}`),
+      overview: typeof ep.overview === "string" ? ep.overview : "",
+      air_date: ep.air_date || null,
+      runtime: typeof ep.runtime === "number" ? ep.runtime : null,
+      still_path: ep.still_path || null,
+      vote_average: typeof ep.vote_average === "number" ? ep.vote_average : 0,
+    })),
+  };
+
+  setTmdbCache(cacheKey, payload);
+  return { ok: true, status: 200, data: payload };
+}
+
+export async function fetchOfficialTvRecommendations(tvId: number): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const res = await fetchOfficialTmdb<any>(`/tv/${tvId}/recommendations`, { language: "en-US", page: 1 });
+  if (!res.ok || !res.data) return res;
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      page: res.data.page || 1,
+      total_pages: res.data.total_pages || 1,
+      total_results: res.data.total_results || 0,
+      results: (Array.isArray(res.data.results) ? res.data.results : [])
+        .map(normalizeTmdbTvItem)
+        .filter(Boolean),
+    },
+  };
+}

@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { tmdbFetch } from "@/lib/tmdb-service";
+import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { useTheme } from "@/lib/theme-context";
 import { formatYear, formatScore, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -88,8 +89,10 @@ export function CinemaSpotlightHero({
   }, [movies, isHovered, onNextMovie]);
 
   const movieTmdbId = movie?.tmdb_id || movie?.id;
+  const movieIsTv = isTvSeries(movie);
+  const movieKey = movie ? getCompositeKey(movie) : "";
 
-  // Fetch enriched details from TMDB (tagline, runtime, high-res artwork, genres)
+  // Fetch enriched details from TMDB using media-type-appropriate endpoint (never fetch Movie details for a TV series!)
   React.useEffect(() => {
     let cancelled = false;
     setBackdropFallbackIdx(0);
@@ -98,9 +101,10 @@ export function CinemaSpotlightHero({
     setDetails(null);
 
     if (movieTmdbId) {
-      tmdbFetch({ action: "details", id: movieTmdbId })
+      tmdbFetch({ action: movieIsTv ? "tv_details" : "details", id: movieTmdbId })
         .then((res: any) => {
-          if (!cancelled && res && (res.backdrop_path || res.poster_path || res.title)) {
+          if (cancelled || !res || res.requiresDirectTmdb) return;
+          if (res.backdrop_path || res.poster_path || res.title) {
             setDetails(res);
           }
         })
@@ -110,7 +114,7 @@ export function CinemaSpotlightHero({
     return () => {
       cancelled = true;
     };
-  }, [movieTmdbId]);
+  }, [movieKey, movieTmdbId, movieIsTv]);
 
   // Same featured film's backdrop & vertical portrait poster (never cross-fallback)
   const rawBackdrop = details?.backdrop_path || movie?.backdrop_path;

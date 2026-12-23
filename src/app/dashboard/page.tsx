@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Compass, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { CinemaSpotlightHero } from "@/components/dashboard/cinema-spotlight-hero";
+import { MoviePosterCard } from "@/components/movie-poster-card";
 import { RecentlyWatchedSection } from "@/components/dashboard/recently-watched-section";
 import { BecauseYouWatchedSection } from "@/components/dashboard/because-you-watched-section";
 import { MovieRatingModal } from "@/components/dashboard/movie-rating-modal";
@@ -19,6 +20,7 @@ import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
 import { tmdbFetch } from "@/lib/tmdb-service";
 import { getGreeting } from "@/lib/utils";
+import { getCompositeKey, getMediaDetailPath, getMediaType, isSameMedia } from "@/lib/media-identity";
 import type { Movie } from "@/types";
 
 /**
@@ -105,12 +107,27 @@ function DashboardContent() {
 
   const handleOpenDetail = React.useCallback(
     (movie: Movie) => {
-      router.push(`/movie/${movie.tmdb_id || movie.id}`);
+      router.push(getMediaDetailPath(movie));
     },
     [router]
   );
 
-  // Real user library segments
+  // Real user library segments (includes both Movies & TV Series)
+  const watchingItems = React.useMemo(() => {
+    return (library.movies || []).filter((m) => m?.status === "watching");
+  }, [library.movies]);
+
+  const recentlyAddedItems = React.useMemo(() => {
+    return [...(library.movies || [])]
+      .filter((m) => m?.status === "want" || m?.status === "watching")
+      .sort((a, b) => {
+        const at = new Date(a.created_date || a.updated_date || 0).getTime();
+        const bt = new Date(b.created_date || b.updated_date || 0).getTime();
+        return bt - at;
+      })
+      .slice(0, 12);
+  }, [library.movies]);
+
   const savedMovies = React.useMemo(() => {
     return (library.movies || []).filter(
       (m) => m?.status === "want" || m?.status === "watching"
@@ -207,19 +224,15 @@ function DashboardContent() {
 
   const spotlightMode = React.useMemo<"spotlight" | "watchlist" | "watched">(() => {
     if (!spotlightMovie) return "spotlight";
-    const id = spotlightMovie.tmdb_id || spotlightMovie.id;
-    const inSaved = savedMovies.some((m) => (m.tmdb_id || m.id) === id);
-    if (inSaved) return "watchlist";
-    const inWatched = watchedMovies.some((m) => (m.tmdb_id || m.id) === id);
-    if (inWatched) return "watched";
+    if (savedMovies.some((m) => isSameMedia(m, spotlightMovie))) return "watchlist";
+    if (watchedMovies.some((m) => isSameMedia(m, spotlightMovie))) return "watched";
     return "spotlight";
   }, [spotlightMovie, savedMovies, watchedMovies]);
 
-  // Live library status lookup for featured spotlight movie
+  // Live library status lookup for featured spotlight title (composite media_type + tmdb_id)
   const spotlightLibraryEntry = React.useMemo(() => {
     if (!spotlightMovie || !library.movies) return null;
-    const id = spotlightMovie.tmdb_id || spotlightMovie.id;
-    return library.movies.find((m) => (m.tmdb_id || m.id) === id) || null;
+    return library.movies.find((m) => isSameMedia(m, spotlightMovie)) || null;
   }, [spotlightMovie, library.movies]);
 
   const isSpotlightInWatchlist = Boolean(
@@ -233,16 +246,17 @@ function DashboardContent() {
       ? spotlightLibraryEntry.rating
       : null;
 
-  // Watchlist interaction using existing library-store
+  // Watchlist interaction using composite (media_type, tmdb_id) identity
   const handleToggleWatchlist = React.useCallback(
     async (movie: Movie) => {
       const id = movie.tmdb_id || movie.id;
+      const mediaType = getMediaType(movie);
       const isAlreadySaved = (library.movies || []).some(
-        (m) => (m.tmdb_id || m.id) === id && (m.status === "want" || m.status === "watching")
+        (m) => isSameMedia(m, movie) && (m.status === "want" || m.status === "watching")
       );
 
       if (isAlreadySaved) {
-        const res = await library.removeFromWatchlist(id);
+        const res = await library.removeFromWatchlist(id, mediaType);
         if (res.ok) {
           setToastMessage(`Removed "${movie.title}" from your Watchlist`);
         }
@@ -259,8 +273,7 @@ function DashboardContent() {
   // Favorite interaction with verified feedback toast
   const handleToggleFavorite = React.useCallback(
     async (movie: Movie) => {
-      const id = movie.tmdb_id || movie.id;
-      const existing = (library.movies || []).find((m) => (m.tmdb_id || m.id) === id);
+      const existing = (library.movies || []).find((m) => isSameMedia(m, movie));
       const willBeFav = !existing?.is_favorite;
       const res = await library.toggleFavorite(existing || movie);
       if (res.ok) {
@@ -274,15 +287,14 @@ function DashboardContent() {
     [library]
   );
 
-  // Watched & Personal Rating toggle workflow:
-  // If already watched, clicking Eye immediately toggles Watched off -> Watchlist.
-  // If not watched yet, opens Rating Modal (allowing rating or skip).
+  // Watched & Personal Rating toggle workflow (composite media_type + tmdb_id identity)
   const handleToggleWatchedIcon = React.useCallback(
     async (movie: Movie) => {
       const id = movie.tmdb_id || movie.id;
-      const existing = (library.movies || []).find((m) => (m.tmdb_id || m.id) === id);
+      const mediaType = getMediaType(movie);
+      const existing = (library.movies || []).find((m) => isSameMedia(m, movie));
       if (existing?.status === "watched") {
-        const res = await library.updateStatus(id, "want");
+        const res = await library.updateStatus(id, "want", undefined, mediaType);
         if (res.ok) {
           setToastMessage(`Removed "${movie.title}" from Watched`);
         }
@@ -297,8 +309,9 @@ function DashboardContent() {
   const handleUnmarkWatched = React.useCallback(
     async (movie: Movie) => {
       const id = movie.tmdb_id || movie.id;
+      const mediaType = getMediaType(movie);
       setIsRatingModalOpen(false);
-      const res = await library.updateStatus(id, "want");
+      const res = await library.updateStatus(id, "want", undefined, mediaType);
       if (res.ok) {
         setToastMessage(`Removed "${movie.title}" from Watched`);
       }
@@ -401,6 +414,78 @@ function DashboardContent() {
               </button>
             </div>
           </div>
+        )}
+
+        {/* Continue Watching (Movies & TV Series in progress) */}
+        {watchingItems.length > 0 && (
+          <section aria-label="Continue Watching" data-testid="dashboard-continue-watching" className="space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                  Continue Watching
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Pick up where you left off across movies and TV series.
+                </p>
+              </div>
+              <Link href="/library?tab=watchlist" className="text-xs font-medium text-muted-foreground hover:text-foreground transition shrink-0">
+                View Library
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {watchingItems.slice(0, 6).map((item, idx) => (
+                <MoviePosterCard
+                  key={getCompositeKey(item)}
+                  movie={item}
+                  variant="grid"
+                  shape="poster"
+                  index={idx}
+                  editorialDashboard
+                  enableWatchedAction
+                  onOpenDetail={handleOpenDetail}
+                  onToggleWatchlist={handleToggleWatchlist}
+                  onToggleWatched={handleToggleWatchedIcon}
+                  onToggleFavorite={handleToggleFavorite}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recently Added (includes saved Movies & TV Series) */}
+        {recentlyAddedItems.length > 0 && (
+          <section aria-label="Recently Added" data-testid="dashboard-recently-added" className="space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                  Recently Added
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Latest movies and TV series saved to your watchlist.
+                </p>
+              </div>
+              <Link href="/library?tab=watchlist" className="text-xs font-medium text-muted-foreground hover:text-foreground transition shrink-0">
+                View All
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {recentlyAddedItems.slice(0, 6).map((item, idx) => (
+                <MoviePosterCard
+                  key={getCompositeKey(item)}
+                  movie={item}
+                  variant="grid"
+                  shape="poster"
+                  index={idx}
+                  editorialDashboard
+                  enableWatchedAction
+                  onOpenDetail={handleOpenDetail}
+                  onToggleWatchlist={handleToggleWatchlist}
+                  onToggleWatched={handleToggleWatchedIcon}
+                  onToggleFavorite={handleToggleFavorite}
+                />
+              ))}
+            </div>
+          </section>
         )}
 
         {/* Personal Section 1: Recently Watched */}

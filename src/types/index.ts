@@ -1,20 +1,76 @@
 export type MovieStatus = "want" | "watched" | "watching" | "dropped";
+export type MediaType = "movie" | "tv";
 
 export interface Genre {
   id: number;
   name: string;
 }
 
+export interface TvNetwork {
+  id?: number;
+  name: string;
+  logo_path?: string | null;
+  origin_country?: string;
+}
+
+export interface TvCreator {
+  id: number;
+  name: string;
+  profile_path?: string | null;
+}
+
+export interface TvSeasonSummary {
+  id?: number;
+  season_number: number;
+  name: string;
+  overview?: string;
+  air_date?: string | null;
+  episode_count: number;
+  poster_path?: string | null;
+  vote_average?: number;
+}
+
+export interface TvEpisode {
+  id: number;
+  episode_number: number;
+  season_number: number;
+  name: string;
+  overview?: string;
+  air_date?: string | null;
+  runtime?: number | null;
+  still_path?: string | null;
+  vote_average?: number;
+}
+
+export interface TvSeasonDetail {
+  id?: number;
+  season_number: number;
+  name: string;
+  overview?: string;
+  air_date?: string | null;
+  poster_path?: string | null;
+  episodes: TvEpisode[];
+}
+
 export interface Movie {
   id: number;
   tmdb_id: number;
+  media_type?: MediaType;
   title: string;
   original_title?: string;
   overview?: string;
   poster_path?: string;
   backdrop_path?: string;
   release_date?: string;
+  first_air_date?: string;
+  last_air_date?: string;
   runtime?: number;
+  number_of_seasons?: number;
+  number_of_episodes?: number;
+  episode_run_time?: number[];
+  show_status?: string;
+  networks?: TvNetwork[];
+  created_by?: TvCreator[];
   vote_average?: number;
   vote_count?: number;
   imdb_rating?: number;
@@ -36,6 +92,8 @@ export interface Movie {
   sort_order?: number;
   remind_on?: string;
 }
+
+export type MediaItem = Movie;
 
 export interface Collection {
   id: string;
@@ -67,6 +125,7 @@ export interface TimelineActivity {
   id: string;
   type: TimelineActivityType;
   tmdb_id?: number;
+  media_type?: MediaType;
   title: string;
   poster_path?: string;
   rating?: number;

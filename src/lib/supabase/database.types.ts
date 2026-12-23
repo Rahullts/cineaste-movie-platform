@@ -182,6 +182,7 @@ export interface Database {
           user_id: string;
           movie_id: string;
           tmdb_id: number;
+          media_type?: "movie" | "tv";
           status: MovieStatus;
           is_favorite: boolean;
           personal_rating: number | null;
@@ -196,6 +197,7 @@ export interface Database {
           user_id: string;
           movie_id: string;
           tmdb_id: number;
+          media_type?: "movie" | "tv";
           status?: MovieStatus;
           is_favorite?: boolean;
           personal_rating?: number | null;
@@ -210,6 +212,7 @@ export interface Database {
           user_id?: string;
           movie_id?: string;
           tmdb_id?: number;
+          media_type?: "movie" | "tv";
           status?: MovieStatus;
           is_favorite?: boolean;
           personal_rating?: number | null;
@@ -592,6 +595,7 @@ export interface Database {
           p_vote_average?: number | null;
           p_vote_count?: number | null;
           p_genres?: Json | null;
+          p_media_type?: "movie" | "tv";
         };
         Returns: string;
       };

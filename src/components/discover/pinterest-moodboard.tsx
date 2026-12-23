@@ -6,6 +6,7 @@ import { ProxiedImage } from "@/components/ui/proxied-image";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { filterSafePublicMovies } from "@/lib/content-safety";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { formatYear, cn } from "@/lib/utils";
 import type { Movie } from "@/types";
 
@@ -240,7 +241,7 @@ function PinterestPinCard({
               {movie.title}
             </p>
             <p className="text-[11px] text-white/80 line-clamp-1">
-              {[year !== "--" ? year : null, genres[0]].filter(Boolean).join(" • ")}
+              {[isTvSeries(movie) ? "TV Series" : null, year !== "--" ? year : null, genres[0]].filter(Boolean).join(" • ")}
             </p>
           </div>
         )}
@@ -270,7 +271,12 @@ function PinterestPinCard({
           </button>
 
           <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground tabular-nums">
-            <span>{year !== "--" ? year : "Film"}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span>{year !== "--" ? year : isTvSeries(movie) ? "Series" : "Film"}</span>
+              {isTvSeries(movie) && (
+                <span className="font-semibold text-foreground/85 uppercase tracking-wider text-[10px]">TV</span>
+              )}
+            </span>
             {genres.length > 0 && <span className="truncate">{genres.join(" • ")}</span>}
           </div>
 
@@ -300,8 +306,8 @@ export function PinterestMasonryGrid({
 }: {
   items: PinterestPinItem[];
   isLoading?: boolean;
-  watchlistMap: Record<number, Movie>;
-  libraryMap: Record<number, Movie>;
+  watchlistMap: Record<string, Movie>;
+  libraryMap: Record<string, Movie>;
   onOpenDetail: (movie: Movie) => void;
   onToggleWatchlist: (movie: Movie) => void;
   onToggleFavorite: (movie: Movie) => void;
@@ -329,16 +335,16 @@ export function PinterestMasonryGrid({
       className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 gap-4 sm:gap-5"
     >
       {items.map((item, idx) => {
-        const id = item.movie.tmdb_id || item.movie.id;
+        const ck = getCompositeKey(item.movie);
         return (
           <PinterestPinCard
-            key={id}
+            key={ck}
             movie={item.movie}
             index={idx}
             kicker={item.kicker}
             anchorReason={item.anchorReason}
-            isWatchlist={Boolean(watchlistMap[id])}
-            isFavorite={Boolean(libraryMap[id]?.is_favorite)}
+            isWatchlist={Boolean(watchlistMap[ck])}
+            isFavorite={Boolean(libraryMap[ck]?.is_favorite)}
             onOpenDetail={onOpenDetail}
             onToggleWatchlist={onToggleWatchlist}
             onToggleFavorite={onToggleFavorite}

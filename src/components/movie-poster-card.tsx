@@ -7,6 +7,7 @@ import { Check, CheckCircle2, Eye, Film, FolderPlus, Heart, Plus, Star } from "l
 import { useLibrary } from "@/lib/library-store";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatYear, cn } from "@/lib/utils";
+import { getMediaDetailPath, isSameMedia, isTvSeries } from "@/lib/media-identity";
 import type { Movie } from "@/types";
 
 export type MovieCardShape = "squircle" | "circle" | "arch" | "notched" | "poster";
@@ -82,8 +83,8 @@ export function MoviePosterCard({
   const tmdbId = movie.tmdb_id || movie.id;
   const userMovie = React.useMemo(() => {
     if (!library.movies || !tmdbId) return null;
-    return library.movies.find((m) => (m.tmdb_id || m.id) === tmdbId) || null;
-  }, [library.movies, tmdbId]);
+    return library.movies.find((m) => isSameMedia(m, movie)) || null;
+  }, [library.movies, tmdbId, movie.media_type]);
 
   const activeWatchlist =
     isWatchlist ??
@@ -182,7 +183,7 @@ export function MoviePosterCard({
     if (onOpenDetail) {
       onOpenDetail(movie);
     } else {
-      router.push(`/movie/${tmdbId}`);
+      router.push(getMediaDetailPath(movie));
     }
   };
 
@@ -192,7 +193,7 @@ export function MoviePosterCard({
     if (onToggleWatchlist) {
       onToggleWatchlist(movie);
     } else if (activeWatchlist) {
-      library.removeFromWatchlist(tmdbId);
+      library.removeFromWatchlist(tmdbId, movie.media_type);
     } else {
       library.addToWatchlist(movie);
     }
@@ -447,11 +448,18 @@ export function MoviePosterCard({
         </h3>
 
         <div className="flex items-center justify-between gap-2 text-xs font-sans font-medium tabular-nums text-muted-foreground">
-          {releaseYear && releaseYear !== "--" ? (
-            <span className="shrink-0">{releaseYear}</span>
-          ) : (
-            <span className="shrink-0 text-[11px] opacity-70">Year TBA</span>
-          )}
+          <span className="inline-flex items-center gap-1.5 shrink-0 min-w-0">
+            {releaseYear && releaseYear !== "--" ? (
+              <span>{releaseYear}</span>
+            ) : (
+              <span className="text-[11px] opacity-70">Year TBA</span>
+            )}
+            {isTvSeries(movie) && (
+              <span className="rounded-full bg-foreground/10 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wider text-foreground/85">
+                TV
+              </span>
+            )}
+          </span>
 
           <div className="flex items-center gap-1.5 min-w-0 truncate">
             {resolvedPersonalRating !== null && (

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import type { Movie, Collection, TimelineActivity } from "@/types";
+import type { MediaType, Movie, Collection, TimelineActivity } from "@/types";
+import { getMediaType } from "@/lib/media-identity";
 import {
   isImportCreatedCollection,
   isUuid,
@@ -55,12 +56,14 @@ export async function ensureCatalogMovieId(
     Movie,
     | "id"
     | "tmdb_id"
+    | "media_type"
     | "title"
     | "original_title"
     | "overview"
     | "poster_path"
     | "backdrop_path"
     | "release_date"
+    | "first_air_date"
     | "runtime"
     | "vote_average"
     | "vote_count"
@@ -68,15 +71,17 @@ export async function ensureCatalogMovieId(
   >
 ): Promise<RepoResult<string>> {
   const tmdbId = Number(movie.tmdb_id || movie.id);
+  const mediaType: MediaType = getMediaType(movie);
   if (!tmdbId || Number.isNaN(tmdbId) || tmdbId <= 0) {
-    return { ok: false, error: "Invalid TMDB movie ID." };
+    return { ok: false, error: "Invalid TMDB ID." };
   }
 
-  // 1. Reuse existing catalog entry without attempting blocked updates
+  // 1. Reuse existing catalog entry strictly scoped by (media_type, tmdb_id)
   const { data: existing, error: selErr } = await supabase
     .from("movies")
     .select("id")
     .eq("tmdb_id", tmdbId)
+    .eq("media_type", mediaType)
     .maybeSingle();
 
   if (existing?.id) {
@@ -91,25 +96,43 @@ export async function ensureCatalogMovieId(
     };
   }
 
-  const title = (movie.title || "Untitled Film").trim() || "Untitled Film";
+  const title = (movie.title || (mediaType === "tv" ? "Untitled Series" : "Untitled Film")).trim() || (mediaType === "tv" ? "Untitled Series" : "Untitled Film");
+  const releaseOrAir = movie.first_air_date || movie.release_date || null;
 
-  // 2. Authenticated SECURITY DEFINER RPC (safe, atomic, non-destructive)
-  const { data: rpcId, error: rpcErr } = await supabase.rpc(
-    "ensure_movie_catalog_entry",
-    {
+  // 2. Authenticated SECURITY DEFINER RPC (safe, atomic, non-destructive; tries 12-arg TV-aware signature first)
+  let rpcRes = await supabase.rpc("ensure_movie_catalog_entry", {
+    p_tmdb_id: tmdbId,
+    p_title: title,
+    p_original_title: movie.original_title || title,
+    p_overview: movie.overview || null,
+    p_poster_path: movie.poster_path || null,
+    p_backdrop_path: movie.backdrop_path || null,
+    p_release_date: releaseOrAir,
+    p_runtime: movie.runtime ?? null,
+    p_vote_average: movie.vote_average ?? null,
+    p_vote_count: movie.vote_count ?? null,
+    p_genres: movie.genres ? (movie.genres as any) : null,
+    p_media_type: mediaType,
+  });
+
+  if (rpcRes.error && mediaType === "movie" && (rpcRes.error.code === "PGRST202" || rpcRes.error.code === "42883")) {
+    // Graceful fallback before migration 09 is run for Movie records only
+    rpcRes = await supabase.rpc("ensure_movie_catalog_entry", {
       p_tmdb_id: tmdbId,
       p_title: title,
       p_original_title: movie.original_title || title,
       p_overview: movie.overview || null,
       p_poster_path: movie.poster_path || null,
       p_backdrop_path: movie.backdrop_path || null,
-      p_release_date: movie.release_date || null,
+      p_release_date: releaseOrAir,
       p_runtime: movie.runtime ?? null,
       p_vote_average: movie.vote_average ?? null,
       p_vote_count: movie.vote_count ?? null,
       p_genres: movie.genres ? (movie.genres as any) : null,
-    }
-  );
+    });
+  }
+
+  const { data: rpcId, error: rpcErr } = rpcRes;
 
   if (!rpcErr && rpcId) {
     return { ok: true, data: rpcId };
@@ -126,12 +149,13 @@ export async function ensureCatalogMovieId(
   // 3. Direct insert attempt (succeeds if caller is admin or table permits insert)
   const payload = {
     tmdb_id: tmdbId,
+    media_type: mediaType,
     title,
     original_title: movie.original_title || title,
     overview: movie.overview || null,
     poster_path: movie.poster_path || null,
     backdrop_path: movie.backdrop_path || null,
-    release_date: movie.release_date || null,
+    release_date: releaseOrAir,
     runtime: movie.runtime ?? null,
     vote_average: movie.vote_average ?? null,
     vote_count: movie.vote_count ?? null,
@@ -224,6 +248,7 @@ export async function fetchUserLibraryResult(
       updated_at,
       movies:movie_id (
         id,
+        media_type,
         title,
         original_title,
         overview,
@@ -252,15 +277,19 @@ export async function fetchUserLibraryResult(
     error: null,
     data: data.map((row: any) => {
       const meta = row.movies || {};
+      const resolvedMediaType: MediaType =
+        row.media_type === "tv" || meta.media_type === "tv" ? "tv" : "movie";
       return {
         id: row.tmdb_id,
         tmdb_id: row.tmdb_id,
-        title: meta.title || "Untitled Film",
+        media_type: resolvedMediaType,
+        title: meta.title || (resolvedMediaType === "tv" ? "Untitled Series" : "Untitled Film"),
         original_title: meta.original_title,
         overview: meta.overview,
         poster_path: meta.poster_path,
         backdrop_path: meta.backdrop_path,
         release_date: meta.release_date,
+        ...(resolvedMediaType === "tv" && meta.release_date ? { first_air_date: meta.release_date } : {}),
         runtime: meta.runtime,
         vote_average: meta.vote_average ? Number(meta.vote_average) : undefined,
         vote_count: meta.vote_count,
@@ -502,12 +531,17 @@ export async function upsertUserMovieResult(
     };
   }
 
+  const mediaType: MediaType = getMediaType(movie);
   const nowIso = new Date().toISOString();
-  const { error: userMovieErr } = await supabase.from("user_movies").upsert(
+
+  // Attempt composite-key upsert (requires migration 09); gracefully fall back before migration 09
+  let userMovieErr: any = null;
+  const primaryRes = await supabase.from("user_movies").upsert(
     {
       user_id: userId,
       movie_id: catalogRes.data,
       tmdb_id: tmdbId,
+      media_type: mediaType,
       status: validStatus,
       is_favorite: Boolean(movie.is_favorite),
       personal_rating: normalizedRating,
@@ -516,8 +550,41 @@ export async function upsertUserMovieResult(
       added_at: movie.created_date || nowIso,
       updated_at: nowIso,
     },
-    { onConflict: "user_id,tmdb_id" }
+    { onConflict: "user_id,media_type,tmdb_id" }
   );
+  userMovieErr = primaryRes.error;
+
+  if (
+    userMovieErr &&
+    (userMovieErr.code === "PGRST204" ||
+      userMovieErr.code === "42703" ||
+      userMovieErr.code === "42P10" ||
+      String(userMovieErr.message || "").toLowerCase().includes("media_type"))
+  ) {
+    if (mediaType === "tv") {
+      return {
+        ok: false,
+        error: "Run Supabase migration 20261223_09_tv_series_support.sql to save TV Series without colliding with Movie IDs.",
+        code: userMovieErr.code,
+      };
+    }
+    const legacyRes = await supabase.from("user_movies").upsert(
+      {
+        user_id: userId,
+        movie_id: catalogRes.data,
+        tmdb_id: tmdbId,
+        status: validStatus,
+        is_favorite: Boolean(movie.is_favorite),
+        personal_rating: normalizedRating,
+        review: normalizedReview,
+        watched_date: movie.watched_date ?? null,
+        added_at: movie.created_date || nowIso,
+        updated_at: nowIso,
+      },
+      { onConflict: "user_id,tmdb_id" }
+    );
+    userMovieErr = legacyRes.error;
+  }
 
   if (userMovieErr) {
     return {
@@ -543,13 +610,28 @@ export async function upsertUserMovie(
 export async function deleteUserMovieResult(
   supabase: SupabaseClient<Database>,
   userId: string,
-  tmdbId: number
+  tmdbId: number,
+  mediaType: MediaType = "movie"
 ): Promise<RepoResult> {
-  const { error } = await supabase
+  let { error } = await supabase
     .from("user_movies")
     .delete()
     .eq("user_id", userId)
-    .eq("tmdb_id", tmdbId);
+    .eq("tmdb_id", tmdbId)
+    .eq("media_type", mediaType);
+
+  if (
+    error &&
+    mediaType === "movie" &&
+    (error.code === "PGRST204" || error.code === "42703" || String(error.message || "").toLowerCase().includes("media_type"))
+  ) {
+    const legacyRes = await supabase
+      .from("user_movies")
+      .delete()
+      .eq("user_id", userId)
+      .eq("tmdb_id", tmdbId);
+    error = legacyRes.error;
+  }
 
   if (error) {
     return {

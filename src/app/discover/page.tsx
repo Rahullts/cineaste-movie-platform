@@ -40,8 +40,9 @@ import {
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { RECENT_SEARCHES_STORAGE_KEY } from "@/lib/constants";
 import { filterSafePublicMovies } from "@/lib/content-safety";
+import { getCompositeKey, getMediaDetailPath, getMediaType } from "@/lib/media-identity";
 import { useLibrary } from "@/lib/library-store";
-import { tmdbAiSearch, tmdbFetch } from "@/lib/tmdb-service";
+import { tmdbAiSearch, tmdbCheckTvStatus, tmdbFetch, tmdbMultiSearch } from "@/lib/tmdb-service";
 import { useVoiceSearch } from "@/lib/use-voice-search";
 import type { Movie } from "@/types";
 
@@ -134,12 +135,13 @@ const CINEPHILE_CATEGORIES: CategoryDef[] = [
 ];
 
 function dedupeMovies(items: Movie[], limit?: number): Movie[] {
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   const out: Movie[] = [];
   for (const m of filterSafePublicMovies(items)) {
     const id = Number(m?.tmdb_id || m?.id);
-    if (!id || seen.has(id) || !m.poster_path) continue;
-    seen.add(id);
+    const key = getCompositeKey(m);
+    if (!id || seen.has(key) || !m.poster_path) continue;
+    seen.add(key);
     out.push(m);
     if (limit && out.length >= limit) break;
   }
@@ -244,15 +246,37 @@ function DiscoverContent() {
     queryRef.current = searchQuery;
   }, [searchQuery]);
 
-  // Library quick-lookup maps
+  // TV Series availability check (real TMDB v3 credentials required on server)
+  const [contentType, setContentType] = React.useState<"everything" | "movie" | "tv">("everything");
+  const [tvSupported, setTvSupported] = React.useState<boolean>(false);
+  const [tvUnavailableMessage, setTvUnavailableMessage] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    tmdbCheckTvStatus().then((status) => {
+      if (cancelled) return;
+      setTvSupported(Boolean(status.tvSupported));
+      setTvUnavailableMessage(status.tvSupported ? null : status.message || "Live TV Series require TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN on the server.");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Library quick-lookup maps (composite key + numeric fallback for existing props)
   const { libraryMap, watchlistMap } = React.useMemo(() => {
-    const lib: Record<number, Movie> = {};
-    const wl: Record<number, Movie> = {};
+    const lib: Record<string, Movie> = {};
+    const wl: Record<string, Movie> = {};
     for (const m of library.movies) {
       const id = m.tmdb_id || m.id;
       if (!id) continue;
-      lib[id] = m;
-      if (m.status === "want") wl[id] = m;
+      const ck = getCompositeKey(m);
+      lib[ck] = m;
+      if (m.status === "want" || m.status === "watching") wl[ck] = m;
+      if (getMediaType(m) === "movie") {
+        lib[id] = m;
+        if (m.status === "want" || m.status === "watching") wl[id] = m;
+      }
     }
     return { libraryMap: lib, watchlistMap: wl };
   }, [library.movies]);
@@ -310,7 +334,7 @@ function DiscoverContent() {
   const handleOpenDetail = React.useCallback(
     (movie: Movie) => {
       const id = movie.tmdb_id || movie.id;
-      if (id) router.push(`/movie/${id}`);
+      if (id) router.push(getMediaDetailPath(movie));
     },
     [router]
   );
@@ -319,8 +343,9 @@ function DiscoverContent() {
     (movie: Movie) => {
       const id = movie.tmdb_id || movie.id;
       if (!id) return;
-      if (watchlistMap[id]) {
-        library.removeFromWatchlist(id);
+      const ck = getCompositeKey(movie);
+      if (watchlistMap[ck]) {
+        library.removeFromWatchlist(id, getMediaType(movie));
       } else {
         library.addToWatchlist(movie);
       }
@@ -550,25 +575,35 @@ function DiscoverContent() {
     try {
       const res = ai
         ? await tmdbAiSearch(clean)
-        : await tmdbFetch({ action: "search", query: clean, page: 1 });
+        : tvSupported && contentType === "tv"
+          ? await tmdbFetch({ action: "tv_search", query: clean, page: 1 })
+          : tvSupported
+            ? await tmdbMultiSearch(clean, 1)
+            : await tmdbFetch({ action: "search", query: clean, page: 1 });
 
       if (res.error) {
         setSearchError(res.error);
         setSearchResults([]);
         setSearchPeople([]);
       } else {
-        setSearchResults(dedupeMovies(res.results || [], 30));
+        const scopedResults =
+          contentType === "tv"
+            ? (res.results || []).filter((r) => getMediaType(r) === "tv")
+            : contentType === "movie"
+              ? (res.results || []).filter((r) => getMediaType(r) === "movie")
+              : res.results || [];
+        setSearchResults(dedupeMovies(scopedResults, 30));
         setSearchPeople(res.people || []);
         setAiInterpretation(res.interpretation || null);
       }
     } catch {
-      setSearchError("Unable to search films right now. Please try again.");
+      setSearchError("Unable to search titles right now. Please try again.");
       setSearchResults([]);
       setSearchPeople([]);
     } finally {
       setIsSearching(false);
     }
-  }, []);
+  }, [tvSupported, contentType]);
 
   const handleSearchSubmit = React.useCallback(
     (e: React.FormEvent) => {
@@ -988,6 +1023,10 @@ function DiscoverContent() {
             )}
 
             <DiscoverEditorialEngine
+              contentType={contentType}
+              onChangeContentType={setContentType}
+              tvSupported={tvSupported}
+              tvUnavailableMessage={tvUnavailableMessage}
               personalizedAnchor={personalizedAnchor}
               personalizedRecs={personalizedRecs}
               trendingMovies={trendingMovies}

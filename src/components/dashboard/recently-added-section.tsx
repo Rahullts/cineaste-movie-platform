@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Bookmark } from "lucide-react";
 import { MoviePosterCard } from "@/components/movie-poster-card";
 import { PosterCarousel } from "@/components/dashboard/poster-carousel";
+import { getCompositeKey } from "@/lib/media-identity";
 import type { Movie } from "@/types";
 
 interface RecentlyAddedSectionProps {
@@ -55,7 +56,7 @@ export function RecentlyAddedSection({
             </h2>
           </div>
           <p className="text-xs sm:text-[13px] text-muted-foreground font-normal mt-0.5">
-            Films recently saved to your personal watchlist
+            Films &amp; series recently saved to your personal watchlist
           </p>
         </div>
 
@@ -63,7 +64,7 @@ export function RecentlyAddedSection({
           href="/library?tab=watchlist"
           className="text-[13px] text-foreground/80 hover:text-primary font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
         >
-          <span>View All Films</span>
+          <span>View All</span>
           <ArrowRight className="w-3.5 h-3.5 stroke-[1.9] group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </div>
@@ -72,7 +73,7 @@ export function RecentlyAddedSection({
       <PosterCarousel>
         {addedMovies.map((movie, idx) => (
           <MoviePosterCard
-            key={movie.tmdb_id || movie.id}
+            key={getCompositeKey(movie)}
             movie={movie}
             variant="carousel"
             shape="poster"

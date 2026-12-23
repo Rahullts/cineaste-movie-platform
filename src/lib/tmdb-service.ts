@@ -1,4 +1,4 @@
-import type { Movie } from "@/types";
+import type { Movie, TvSeasonDetail, TvSeasonSummary, TvCreator, TvNetwork } from "@/types";
 import type { PersonItem } from "@/components/discover/people-rail";
 import type {
   CastCredit,
@@ -51,6 +51,7 @@ export interface TMDBResponse {
   results: Movie[];
   people?: PersonItem[];
   interpretation?: string;
+  requiresDirectTmdb?: boolean;
   error?: string;
 }
 
@@ -79,6 +80,14 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
       try {
         const errData = await res.json();
         if (errData?.error) errMsg = errData.error;
+        return {
+          page: 1,
+          total_pages: 0,
+          total_results: 0,
+          results: [],
+          requiresDirectTmdb: Boolean(errData?.requiresDirectTmdb),
+          error: errMsg,
+        };
       } catch {}
       return { page: 1, total_pages: 0, total_results: 0, results: [], error: errMsg };
     }
@@ -96,8 +105,11 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
       results: rawResults.map((item: any) => ({
         id: item.tmdb_id || item.id,
         tmdb_id: item.tmdb_id || item.id,
+        media_type: item.media_type === "tv" ? "tv" : "movie",
         title: item.title || item.name || "Untitled",
-        ...(item.original_title ? { original_title: item.original_title } : {}),
+        ...(item.original_title || item.original_name
+          ? { original_title: item.original_title || item.original_name }
+          : {}),
         ...(typeof item.original_language === "string" && item.original_language.trim()
           ? { original_language: item.original_language.trim().toLowerCase() }
           : {}),
@@ -108,6 +120,11 @@ export async function tmdbFetch(payload: Record<string, any>): Promise<TMDBRespo
         poster_path: item.poster_path || null,
         backdrop_path: item.backdrop_path || null,
         release_date: item.release_date || item.first_air_date || "",
+        ...(item.first_air_date ? { first_air_date: item.first_air_date } : {}),
+        ...(item.last_air_date ? { last_air_date: item.last_air_date } : {}),
+        ...(typeof item.number_of_seasons === "number" ? { number_of_seasons: item.number_of_seasons } : {}),
+        ...(typeof item.number_of_episodes === "number" ? { number_of_episodes: item.number_of_episodes } : {}),
+        ...(typeof item.show_status === "string" ? { show_status: item.show_status } : {}),
         vote_average: item.vote_average ?? 0,
         vote_count: item.vote_count ?? 0,
         ...(typeof item.imdb_rating === "number" && item.imdb_rating > 0
@@ -155,6 +172,100 @@ export async function tmdbFetchGenres(): Promise<TMDBGenre[]> {
   } catch {
     return [];
   }
+}
+
+export interface TvSeriesDetailsPayload extends Movie {
+  media_type: "tv";
+  tagline?: string;
+  in_production?: boolean;
+  type?: string;
+  homepage?: string;
+  certification?: string | null;
+  networks: TvNetwork[];
+  created_by: TvCreator[];
+  seasons: TvSeasonSummary[];
+  cast: CastCredit[];
+  crew: CrewCredit[];
+  videos: { key: string; name?: string; type?: string; site?: string }[];
+  recommendations: Movie[];
+  watch_providers: Record<string, any>;
+}
+
+export async function tmdbCheckTvStatus(): Promise<{ tvSupported: boolean; message?: string }> {
+  try {
+    const res = await fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "tv_status" }),
+    });
+    if (!res.ok) return { tvSupported: false };
+    return await res.json();
+  } catch {
+    return { tvSupported: false };
+  }
+}
+
+export async function tmdbFetchTvGenres(): Promise<TMDBGenre[]> {
+  try {
+    const res = await fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "tv_genres" }),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.genres) ? data.genres : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function tmdbFetchTvDetails(
+  tvId: number
+): Promise<{ data: TvSeriesDetailsPayload | null; error?: string; requiresDirectTmdb?: boolean; status?: number }> {
+  try {
+    const res = await fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "tv_details", id: tvId }),
+    });
+    const payload = await res.json();
+    if (!res.ok || payload?.error) {
+      return {
+        data: null,
+        error: payload?.error || `Failed to load TV series (${res.status})`,
+        requiresDirectTmdb: Boolean(payload?.requiresDirectTmdb),
+        status: res.status,
+      };
+    }
+    return { data: payload as TvSeriesDetailsPayload };
+  } catch (err: any) {
+    return { data: null, error: err?.message || "Network error loading TV series details" };
+  }
+}
+
+export async function tmdbFetchTvSeason(
+  tvId: number,
+  seasonNumber: number
+): Promise<{ data: TvSeasonDetail | null; error?: string }> {
+  try {
+    const res = await fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "tv_season", id: tvId, season_number: seasonNumber }),
+    });
+    const payload = await res.json();
+    if (!res.ok || payload?.error) {
+      return { data: null, error: payload?.error || `Failed to load season ${seasonNumber}` };
+    }
+    return { data: payload as TvSeasonDetail };
+  } catch (err: any) {
+    return { data: null, error: err?.message || "Network error loading season episodes" };
+  }
+}
+
+export async function tmdbMultiSearch(query: string, page = 1): Promise<TMDBResponse> {
+  return tmdbFetch({ action: "multi_search", query, page });
 }
 
 /**

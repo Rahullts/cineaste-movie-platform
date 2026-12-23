@@ -10,6 +10,16 @@ import {
   fetchPersonCreditsOnly,
   hasDirectTmdbCredentials,
   searchOfficialTmdbPeople,
+  TV_CREDENTIALS_REQUIRED_ERROR,
+  fetchOfficialTvDiscover,
+  fetchOfficialTvList,
+  fetchOfficialTvGenres,
+  fetchOfficialTvSearch,
+  fetchOfficialMultiSearch,
+  fetchOfficialTvDetails,
+  fetchOfficialTvCredits,
+  fetchOfficialTvSeason,
+  fetchOfficialTvRecommendations,
 } from "@/lib/tmdb-server";
 import { filterSafePublicMovies } from "@/lib/content-safety";
 
@@ -428,6 +438,107 @@ export async function POST(request: Request) {
     // Normalize language alias
     if (payload.with_original_language && !payload.language) {
       payload.language = payload.with_original_language;
+    }
+
+    // =========================================================================
+    // TV SERIES & MULTI-SEARCH ACTIONS (Official TMDB v3 only — never mocks or
+    // disguises Movies from the Movie-only Base44 proxy as TV shows.)
+    // =========================================================================
+    const tvAction = String(payload.action || "");
+    if (tvAction === "tv_status") {
+      return NextResponse.json({
+        tvSupported: hasDirectTmdbCredentials(),
+        ...(hasDirectTmdbCredentials() ? {} : { message: TV_CREDENTIALS_REQUIRED_ERROR }),
+      });
+    }
+
+    const tvActions = new Set([
+      "tv_discover",
+      "tv_trending",
+      "tv_popular",
+      "tv_top_rated",
+      "tv_on_the_air",
+      "tv_airing_today",
+      "tv_genres",
+      "tv_search",
+      "multi_search",
+      "tv_details",
+      "tv_credits",
+      "tv_season",
+      "tv_recommendations",
+    ]);
+
+    if (tvActions.has(tvAction)) {
+      if (!hasDirectTmdbCredentials()) {
+        return NextResponse.json(
+          {
+            error: TV_CREDENTIALS_REQUIRED_ERROR,
+            requiresDirectTmdb: true,
+            page: 1,
+            total_pages: 0,
+            total_results: 0,
+            results: [],
+            genres: [],
+          },
+          { status: 503 }
+        );
+      }
+
+      const tvCacheKey = `tv:${JSON.stringify(payload)}`;
+      const tvCached = getTmdbCache(tvCacheKey);
+      if (tvCached) return NextResponse.json(tvCached);
+
+      let tvRes: { ok: boolean; status: number; data?: any; error?: string };
+      if (tvAction === "tv_discover") {
+        tvRes = await fetchOfficialTvDiscover(payload);
+      } else if (tvAction === "tv_trending") {
+        tvRes = await fetchOfficialTvList("trending", Number(payload.page) || 1, payload.time_window === "day" ? "day" : "week");
+      } else if (tvAction === "tv_popular") {
+        tvRes = await fetchOfficialTvList("popular", Number(payload.page) || 1);
+      } else if (tvAction === "tv_top_rated") {
+        tvRes = await fetchOfficialTvList("top_rated", Number(payload.page) || 1);
+      } else if (tvAction === "tv_on_the_air") {
+        tvRes = await fetchOfficialTvList("on_the_air", Number(payload.page) || 1);
+      } else if (tvAction === "tv_airing_today") {
+        tvRes = await fetchOfficialTvList("airing_today", Number(payload.page) || 1);
+      } else if (tvAction === "tv_genres") {
+        tvRes = await fetchOfficialTvGenres();
+      } else if (tvAction === "tv_search") {
+        tvRes = await fetchOfficialTvSearch(String(payload.query || ""), Number(payload.page) || 1);
+      } else if (tvAction === "multi_search") {
+        tvRes = await fetchOfficialMultiSearch(String(payload.query || ""), Number(payload.page) || 1);
+      } else {
+        const tvId = Number(payload.id);
+        if (!Number.isInteger(tvId) || tvId <= 0) {
+          return NextResponse.json({ error: "A valid positive TMDB TV ID is required." }, { status: 400 });
+        }
+        if (tvAction === "tv_details") {
+          tvRes = await fetchOfficialTvDetails(tvId);
+        } else if (tvAction === "tv_credits") {
+          tvRes = await fetchOfficialTvCredits(tvId);
+        } else if (tvAction === "tv_season") {
+          const seasonNum = Number(payload.season_number);
+          if (!Number.isInteger(seasonNum) || seasonNum < 0) {
+            return NextResponse.json({ error: "A valid season_number is required." }, { status: 400 });
+          }
+          tvRes = await fetchOfficialTvSeason(tvId, seasonNum);
+        } else {
+          tvRes = await fetchOfficialTvRecommendations(tvId);
+        }
+      }
+
+      if (!tvRes.ok || !tvRes.data) {
+        return NextResponse.json(
+          { error: tvRes.error || "Unable to fetch TV series data from TMDB.", results: [] },
+          { status: tvRes.status || 502 }
+        );
+      }
+
+      const sanitizedTv = Array.isArray(tvRes.data.results)
+        ? { ...tvRes.data, results: filterSafePublicMovies(tvRes.data.results) }
+        : tvRes.data;
+      setTmdbCache(tvCacheKey, sanitizedTv);
+      return NextResponse.json(sanitizedTv);
     }
 
     const idRequiredActions = new Set([

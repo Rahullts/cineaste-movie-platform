@@ -8,6 +8,7 @@ import { PosterCarousel } from "@/components/dashboard/poster-carousel";
 import { tmdbFetch } from "@/lib/tmdb-service";
 import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
+import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { analyzeUserTaste, buildReasonForRecommendation } from "@/lib/taste-engine";
 import type { Movie } from "@/types";
 
@@ -43,13 +44,19 @@ export function BecauseYouWatchedSection({
   );
 
   const referenceMovie = React.useMemo(() => {
-    if (taste.anchorMovies.length > 0) return taste.anchorMovies[0];
-    if (movies.length > 0) return movies[0];
+    const movieAnchors = taste.anchorMovies.filter((m) => !isTvSeries(m));
+    if (movieAnchors.length > 0) return movieAnchors[0];
+    const firstMovie = movies.find((m) => !isTvSeries(m));
+    if (firstMovie) return firstMovie;
     return null;
   }, [taste.anchorMovies, movies]);
 
   const refId = referenceMovie ? Number(referenceMovie.tmdb_id || referenceMovie.id) : null;
-  const secondaryAnchor = taste.anchorMovies[1] || null;
+  const movieAnchorsList = React.useMemo(
+    () => taste.anchorMovies.filter((m) => !isTvSeries(m)),
+    [taste.anchorMovies]
+  );
+  const secondaryAnchor = movieAnchorsList[1] || null;
   const secId = secondaryAnchor ? Number(secondaryAnchor.tmdb_id || secondaryAnchor.id) : null;
   const topGenreKey = taste.topGenres.slice(0, 2).map((g) => g.id).join("|");
   const topLangKey =
@@ -59,9 +66,8 @@ export function BecauseYouWatchedSection({
 
   const libraryIdsKey = React.useMemo(() => {
     return movies
-      .map((m) => Number(m.tmdb_id || m.id))
-      .filter(Boolean)
-      .sort((a, b) => a - b)
+      .map((m) => getCompositeKey(m))
+      .sort()
       .join(",");
   }, [movies]);
 
@@ -166,26 +172,27 @@ export function BecauseYouWatchedSection({
   const recommendations = React.useMemo(() => {
     if (taggedPool.length === 0) return [];
 
-    const libraryTmdbIds = new Set(
-      movies.map((m) => Number(m.tmdb_id || m.id)).filter(Boolean)
+    const libraryKeys = new Set(
+      movies.map((m) => getCompositeKey(m))
     );
     const libraryTitles = new Set(
       movies.map((m) => m.title?.toLowerCase().trim()).filter(Boolean)
     );
 
-    const seenIds = new Set<number>();
+    const seenKeys = new Set<string>();
     const filtered: RecommendedMovie[] = [];
 
     for (const m of taggedPool) {
       const mId = Number(m.tmdb_id || m.id);
+      const ck = getCompositeKey(m);
       const title = m.title?.toLowerCase().trim();
 
-      if (!mId || seenIds.has(mId)) continue;
+      if (!mId || seenKeys.has(ck)) continue;
       if (!m.poster_path) continue;
-      if (libraryTmdbIds.has(mId)) continue;
+      if (libraryKeys.has(ck)) continue;
       if (title && libraryTitles.has(title)) continue;
 
-      seenIds.add(mId);
+      seenKeys.add(ck);
       filtered.push(m);
       if (filtered.length >= 16) break;
     }
@@ -285,7 +292,7 @@ export function BecauseYouWatchedSection({
         <PosterCarousel>
           {recommendations.map((movie, idx) => (
             <MoviePosterCard
-              key={movie.tmdb_id || movie.id}
+              key={getCompositeKey(movie)}
               movie={movie}
               variant="carousel"
               shape="poster"

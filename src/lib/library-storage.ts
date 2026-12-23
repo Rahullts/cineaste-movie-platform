@@ -1,4 +1,5 @@
 import type { Movie, Collection, TimelineActivity } from "@/types";
+import { getCompositeKey, getMediaType } from "@/lib/media-identity";
 
 export const STORAGE_VERSION = "v3";
 
@@ -153,6 +154,7 @@ const SEEDED_DEMO_FINGERPRINTS: Record<number, SeededDemoFingerprint> = {
  */
 export function isConfidentlySeededDemoMovie(movie: Partial<Movie> | null | undefined): boolean {
   if (!movie) return false;
+  if (movie.media_type === "tv") return false;
   const tmdbId = Number(movie.tmdb_id || movie.id);
   const fp = SEEDED_DEMO_FINGERPRINTS[tmdbId];
   if (!fp) return false;
@@ -188,21 +190,23 @@ export function getMovieTimestampMs(movie: Partial<Movie>): number {
 }
 
 export function dedupeMovies(movies: Movie[]): Movie[] {
-  const byId = new Map<number, Movie>();
+  const byKey = new Map<string, Movie>();
   for (const m of movies) {
     const id = Number(m?.tmdb_id || m?.id);
     if (!id || !m?.title) continue;
-    const normalized: Movie = { ...m, id, tmdb_id: id };
-    const existing = byId.get(id);
+    const mediaType = getMediaType(m);
+    const normalized: Movie = { ...m, id, tmdb_id: id, media_type: mediaType };
+    const key = getCompositeKey(mediaType, id);
+    const existing = byKey.get(key);
     if (!existing) {
-      byId.set(id, normalized);
+      byKey.set(key, normalized);
       continue;
     }
     if (getMovieTimestampMs(normalized) > getMovieTimestampMs(existing)) {
-      byId.set(id, normalized);
+      byKey.set(key, normalized);
     }
   }
-  return Array.from(byId.values());
+  return Array.from(byKey.values());
 }
 
 function dedupeCollections(collections: Collection[]): Collection[] {

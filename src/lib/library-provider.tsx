@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import type { Movie, Collection, TimelineActivity } from "@/types";
+import type { MediaType, Movie, Collection, TimelineActivity } from "@/types";
+import { getCompositeKey, getMediaType, isSameMedia } from "@/lib/media-identity";
 import { useUser } from "@/lib/user-context";
 import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
@@ -79,7 +80,10 @@ export interface LibraryState {
   refreshLibrary: () => Promise<void>;
   resolveCollectionId: (id: string) => string;
   addToWatchlist: (movie: Movie) => Promise<LibraryMutationResult>;
-  removeFromWatchlist: (tmdbId: number) => Promise<LibraryMutationResult>;
+  removeFromWatchlist: (
+    tmdbId: number,
+    mediaType?: MediaType
+  ) => Promise<LibraryMutationResult>;
   markWatched: (
     movie: Movie,
     rating?: number,
@@ -89,13 +93,15 @@ export interface LibraryState {
   updateStatus: (
     tmdbId: number,
     status: Movie["status"],
-    watchedDate?: string
+    watchedDate?: string,
+    mediaType?: MediaType
   ) => Promise<LibraryMutationResult>;
   updateRating: (
     tmdbId: number,
     rating?: number,
     review?: string,
-    watchedDate?: string
+    watchedDate?: string,
+    mediaType?: MediaType
   ) => Promise<LibraryMutationResult>;
   setMovieReminder: (
     movie: Movie,
@@ -205,9 +211,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const activeMutationCountRef = React.useRef(0);
   const pendingRevalidateRef = React.useRef(false);
   const lastCloudSyncAtRef = React.useRef(0);
-  const movieSeqRef = React.useRef<Map<number, number>>(new Map());
+  const movieSeqRef = React.useRef<Map<string, number>>(new Map());
   const collectionSeqRef = React.useRef<Map<string, number>>(new Map());
-  const movieQueuesRef = React.useRef<Map<number, Promise<unknown>>>(new Map());
+  const movieQueuesRef = React.useRef<Map<string, Promise<unknown>>>(new Map());
   const collectionQueuesRef = React.useRef<Map<string, Promise<unknown>>>(new Map());
   const resolvedCollectionIdsRef = React.useRef<Map<string, string>>(new Map());
   const recentViewCacheRef = React.useRef<Map<number, number>>(new Map());
@@ -305,10 +311,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return resolvedCollectionIdsRef.current.get(id) ?? id;
   }, []);
 
-  const nextMovieSeq = React.useCallback((tmdbId: number): number => {
+  const nextMovieSeq = React.useCallback((mediaKey: string): number => {
     globalMutationSeqRef.current += 1;
-    const next = (movieSeqRef.current.get(tmdbId) || 0) + 1;
-    movieSeqRef.current.set(tmdbId, next);
+    const next = (movieSeqRef.current.get(mediaKey) || 0) + 1;
+    movieSeqRef.current.set(mediaKey, next);
     return next;
   }, []);
 
@@ -320,9 +326,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const enqueueMovieMutation = React.useCallback(
-    <T,>(tmdbId: number, task: () => Promise<T>): Promise<T> => {
+    <T,>(mediaKey: string, task: () => Promise<T>): Promise<T> => {
       activeMutationCountRef.current += 1;
-      const prev = movieQueuesRef.current.get(tmdbId) || Promise.resolve();
+      const prev = movieQueuesRef.current.get(mediaKey) || Promise.resolve();
       const next = prev
         .catch(() => undefined)
         .then(() => task())
@@ -332,7 +338,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             activeMutationCountRef.current - 1
           );
         });
-      movieQueuesRef.current.set(tmdbId, next);
+      movieQueuesRef.current.set(mediaKey, next);
       return next;
     },
     []
@@ -732,7 +738,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     (
       uid: string | null,
       epoch: number,
-      tmdbId: number,
+      mediaKey: string,
       seq: number,
       previousMovie: Movie | null,
       optimisticActivityId?: string
@@ -740,9 +746,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
         return;
       }
-      if ((movieSeqRef.current.get(tmdbId) || 0) === seq) {
+      if ((movieSeqRef.current.get(mediaKey) || 0) === seq) {
         const currentList = moviesRef.current;
-        const filtered = currentList.filter((m) => getMovieId(m) !== tmdbId);
+        const filtered = currentList.filter((m) => getCompositeKey(m) !== mediaKey);
         const restored = previousMovie ? [previousMovie, ...filtered] : filtered;
         commitMovies(uid, restored, true);
       }
@@ -758,10 +764,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
       const tmdbId = getMovieId(movie);
-      const seq = nextMovieSeq(tmdbId);
+      const mediaType = getMediaType(movie);
+      const mediaKey = getCompositeKey(mediaType, tmdbId);
+      const seq = nextMovieSeq(mediaKey);
       const nowIso = new Date().toISOString();
 
-      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      const existing = moviesRef.current.find((m) => getCompositeKey(m) === mediaKey);
       const previousMovie = existing ? { ...existing } : null;
 
       const updatedMovie: Movie = {
@@ -769,6 +777,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         ...movie,
         id: tmdbId,
         tmdb_id: tmdbId,
+        media_type: mediaType,
         status: "want",
         watched_date: undefined,
         watched_at: undefined,
@@ -778,7 +787,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       const nextList = [
         updatedMovie,
-        ...moviesRef.current.filter((m) => getMovieId(m) !== tmdbId),
+        ...moviesRef.current.filter((m) => getCompositeKey(m) !== mediaKey),
       ];
       commitMovies(uid, nextList, true);
 
@@ -790,6 +799,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           {
             type: "added",
             tmdb_id: tmdbId,
+            media_type: mediaType,
             title: movie.title,
             poster_path: movie.poster_path,
           },
@@ -803,7 +813,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       }
 
-      return enqueueMovieMutation(tmdbId, async () => {
+      return enqueueMovieMutation(mediaKey, async () => {
         const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
@@ -811,7 +821,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
         const sessionCheck = await verifyCloudSession(uid);
         if (!sessionCheck.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
           const msg = formatSyncErrorMessage(sessionCheck, "save watchlist update");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: sessionCheck.isAuthError };
@@ -823,8 +833,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           updatedMovie
         );
         if (!res.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
-          const msg = formatSyncErrorMessage(res, "add film to Watchlist");
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
+          const msg = formatSyncErrorMessage(res, "add title to Watchlist");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: res.isAuthError };
         }
@@ -834,6 +844,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           await recordMovieActivityResult(sessionCheck.supabase, uid, {
             type: actEntry.type,
             tmdb_id: actEntry.tmdb_id,
+            media_type: mediaType,
             title: actEntry.title,
             poster_path: actEntry.poster_path,
             occurred_at: actEntry.occurred_at,
@@ -853,15 +864,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const removeFromWatchlist = React.useCallback(
-    async (tmdbId: number): Promise<LibraryMutationResult> => {
+    async (tmdbId: number, mediaType: MediaType = "movie"): Promise<LibraryMutationResult> => {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
-      const seq = nextMovieSeq(tmdbId);
+      const mediaKey = getCompositeKey(mediaType, tmdbId);
+      const seq = nextMovieSeq(mediaKey);
 
-      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      const existing = moviesRef.current.find((m) => getCompositeKey(m) === mediaKey);
       const previousMovie = existing ? { ...existing } : null;
 
-      const nextList = moviesRef.current.filter((m) => getMovieId(m) !== tmdbId);
+      const nextList = moviesRef.current.filter((m) => getCompositeKey(m) !== mediaKey);
       commitMovies(uid, nextList, true);
 
       if (!uid || !isSupabaseConfigured) {
@@ -869,23 +881,23 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       }
 
-      return enqueueMovieMutation(tmdbId, async () => {
+      return enqueueMovieMutation(mediaKey, async () => {
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during removal." };
         }
 
         const sessionCheck = await verifyCloudSession(uid);
         if (!sessionCheck.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie);
-          const msg = formatSyncErrorMessage(sessionCheck, "remove film from library");
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie);
+          const msg = formatSyncErrorMessage(sessionCheck, "remove title from library");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: sessionCheck.isAuthError };
         }
 
-        const res = await deleteUserMovieResult(sessionCheck.supabase, uid, tmdbId);
+        const res = await deleteUserMovieResult(sessionCheck.supabase, uid, tmdbId, mediaType);
         if (!res.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie);
-          const msg = formatSyncErrorMessage(res, "remove film from library");
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie);
+          const msg = formatSyncErrorMessage(res, "remove title from library");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: res.isAuthError };
         }
@@ -912,11 +924,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
       const tmdbId = getMovieId(movie);
-      const seq = nextMovieSeq(tmdbId);
+      const mediaType = getMediaType(movie);
+      const mediaKey = getCompositeKey(mediaType, tmdbId);
+      const seq = nextMovieSeq(mediaKey);
       const nowIso = new Date().toISOString();
       const todayDate = nowIso.slice(0, 10);
 
-      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      const existing = moviesRef.current.find((m) => getCompositeKey(m) === mediaKey);
       const previousMovie = existing ? { ...existing } : null;
 
       const finalRating =
@@ -933,6 +947,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         ...movie,
         id: tmdbId,
         tmdb_id: tmdbId,
+        media_type: mediaType,
         status: "watched",
         rating: finalRating,
         review: finalReview,
@@ -944,7 +959,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       const nextList = [
         watchedMovie,
-        ...moviesRef.current.filter((m) => getMovieId(m) !== tmdbId),
+        ...moviesRef.current.filter((m) => getCompositeKey(m) !== mediaKey),
       ];
       commitMovies(uid, nextList, true);
 
@@ -954,6 +969,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         {
           type: rating ? "rated" : "watched",
           tmdb_id: tmdbId,
+          media_type: mediaType,
           title: movie.title,
           poster_path: movie.poster_path,
           rating: finalRating,
@@ -968,7 +984,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       }
 
-      return enqueueMovieMutation(tmdbId, async () => {
+      return enqueueMovieMutation(mediaKey, async () => {
         const actEntry = await actPromise;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
@@ -976,8 +992,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
         const sessionCheck = await verifyCloudSession(uid);
         if (!sessionCheck.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry.id);
-          const msg = formatSyncErrorMessage(sessionCheck, "mark film as watched");
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry.id);
+          const msg = formatSyncErrorMessage(sessionCheck, "mark title as watched");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: sessionCheck.isAuthError };
         }
@@ -988,8 +1004,8 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           watchedMovie
         );
         if (!res.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry.id);
-          const msg = formatSyncErrorMessage(res, "mark film as watched");
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry.id);
+          const msg = formatSyncErrorMessage(res, "mark title as watched");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: res.isAuthError };
         }
@@ -998,6 +1014,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         await recordMovieActivityResult(sessionCheck.supabase, uid, {
           type: actEntry.type,
           tmdb_id: actEntry.tmdb_id,
+          media_type: mediaType,
           title: actEntry.title,
           poster_path: actEntry.poster_path,
           rating: actEntry.rating,
@@ -1022,10 +1039,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
       const tmdbId = getMovieId(movie);
-      const seq = nextMovieSeq(tmdbId);
+      const mediaType = getMediaType(movie);
+      const mediaKey = getCompositeKey(mediaType, tmdbId);
+      const seq = nextMovieSeq(mediaKey);
       const nowIso = new Date().toISOString();
 
-      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      const existing = moviesRef.current.find((m) => getCompositeKey(m) === mediaKey);
       const previousMovie = existing ? { ...existing } : null;
       const nextFav = !(existing?.is_favorite ?? movie.is_favorite ?? false);
       const nextStatus: Movie["status"] = existing?.status || movie.status || "want";
@@ -1035,6 +1054,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         ...movie,
         id: tmdbId,
         tmdb_id: tmdbId,
+        media_type: mediaType,
         status: nextStatus,
         is_favorite: nextFav,
         created_date: existing?.created_date || movie.created_date || nowIso,
@@ -1042,7 +1062,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       };
 
       const nextList = existing
-        ? moviesRef.current.map((m) => (getMovieId(m) === tmdbId ? favMovie : m))
+        ? moviesRef.current.map((m) => (getCompositeKey(m) === mediaKey ? favMovie : m))
         : [favMovie, ...moviesRef.current];
       commitMovies(uid, nextList, true);
 
@@ -1054,6 +1074,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           {
             type: "favorited",
             tmdb_id: tmdbId,
+            media_type: mediaType,
             title: movie.title,
             poster_path: movie.poster_path,
           },
@@ -1067,7 +1088,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       }
 
-      return enqueueMovieMutation(tmdbId, async () => {
+      return enqueueMovieMutation(mediaKey, async () => {
         const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
@@ -1075,7 +1096,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
         const sessionCheck = await verifyCloudSession(uid);
         if (!sessionCheck.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
           const msg = formatSyncErrorMessage(sessionCheck, "update favorite status");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: sessionCheck.isAuthError };
@@ -1083,7 +1104,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
         const res = await upsertUserMovieResult(sessionCheck.supabase, uid, favMovie);
         if (!res.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
           const msg = formatSyncErrorMessage(res, "update favorite status");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: res.isAuthError };
@@ -1094,6 +1115,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           await recordMovieActivityResult(sessionCheck.supabase, uid, {
             type: actEntry.type,
             tmdb_id: actEntry.tmdb_id,
+            media_type: mediaType,
             title: actEntry.title,
             poster_path: actEntry.poster_path,
             occurred_at: actEntry.occurred_at,
@@ -1116,16 +1138,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     async (
       tmdbId: number,
       status: Movie["status"],
-      watchedDate?: string
+      watchedDate?: string,
+      mediaType: MediaType = "movie"
     ): Promise<LibraryMutationResult> => {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
-      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      const mediaKey = getCompositeKey(mediaType, tmdbId);
+      const existing = moviesRef.current.find((m) => getCompositeKey(m) === mediaKey);
       if (!existing) {
-        return { ok: false, error: "Film is not in your library." };
+        return { ok: false, error: "Title is not in your library." };
       }
 
-      const seq = nextMovieSeq(tmdbId);
+      const seq = nextMovieSeq(mediaKey);
       const previousMovie = { ...existing };
       const nowIso = new Date().toISOString();
 
@@ -1136,6 +1160,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       const updatedMovie: Movie = {
         ...existing,
+        media_type: mediaType,
         status,
         watched_date: resolvedWatchedDate,
         watched_at:
@@ -1144,7 +1169,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       };
 
       const nextList = moviesRef.current.map((m) =>
-        getMovieId(m) === tmdbId ? updatedMovie : m
+        getCompositeKey(m) === mediaKey ? updatedMovie : m
       );
       commitMovies(uid, nextList, true);
 
@@ -1156,6 +1181,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           {
             type: "watched",
             tmdb_id: tmdbId,
+            media_type: mediaType,
             title: existing.title,
             poster_path: existing.poster_path,
           },
@@ -1169,7 +1195,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       }
 
-      return enqueueMovieMutation(tmdbId, async () => {
+      return enqueueMovieMutation(mediaKey, async () => {
         const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
@@ -1177,7 +1203,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
         const sessionCheck = await verifyCloudSession(uid);
         if (!sessionCheck.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
           const msg = formatSyncErrorMessage(sessionCheck, "update watch status");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: sessionCheck.isAuthError };
@@ -1189,7 +1215,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           updatedMovie
         );
         if (!res.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
           const msg = formatSyncErrorMessage(res, "update watch status");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: res.isAuthError };
@@ -1200,6 +1226,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           await recordMovieActivityResult(sessionCheck.supabase, uid, {
             type: actEntry.type,
             tmdb_id: actEntry.tmdb_id,
+            media_type: mediaType,
             title: actEntry.title,
             poster_path: actEntry.poster_path,
             occurred_at: actEntry.occurred_at,
@@ -1223,21 +1250,24 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       tmdbId: number,
       rating?: number,
       review?: string,
-      watchedDate?: string
+      watchedDate?: string,
+      mediaType: MediaType = "movie"
     ): Promise<LibraryMutationResult> => {
       const uid = activeUserIdRef.current ?? null;
       const epoch = mutationEpochRef.current;
-      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      const mediaKey = getCompositeKey(mediaType, tmdbId);
+      const existing = moviesRef.current.find((m) => getCompositeKey(m) === mediaKey);
       if (!existing) {
-        return { ok: false, error: "Film is not in your library." };
+        return { ok: false, error: "Title is not in your library." };
       }
 
-      const seq = nextMovieSeq(tmdbId);
+      const seq = nextMovieSeq(mediaKey);
       const previousMovie = { ...existing };
       const nowIso = new Date().toISOString();
 
       const updatedMovie: Movie = {
         ...existing,
+        media_type: mediaType,
         ...(rating !== undefined
           ? { rating: rating > 0 ? rating : undefined }
           : {}),
@@ -1254,7 +1284,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       };
 
       const nextList = moviesRef.current.map((m) =>
-        getMovieId(m) === tmdbId ? updatedMovie : m
+        getCompositeKey(m) === mediaKey ? updatedMovie : m
       );
       commitMovies(uid, nextList, true);
 
@@ -1266,6 +1296,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           {
             type: review && review.trim().length > 0 ? "reviewed" : "rated",
             tmdb_id: tmdbId,
+            media_type: mediaType,
             title: existing.title,
             poster_path: existing.poster_path,
             rating: updatedMovie.rating,
@@ -1281,7 +1312,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       }
 
-      return enqueueMovieMutation(tmdbId, async () => {
+      return enqueueMovieMutation(mediaKey, async () => {
         const actEntry = actPromise ? await actPromise : null;
         if (epoch !== mutationEpochRef.current || activeUserIdRef.current !== uid) {
           return { ok: false, error: "Account state changed during save." };
@@ -1289,7 +1320,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
         const sessionCheck = await verifyCloudSession(uid);
         if (!sessionCheck.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
           const msg = formatSyncErrorMessage(sessionCheck, "save your rating or review");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: sessionCheck.isAuthError };
@@ -1301,7 +1332,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           updatedMovie
         );
         if (!res.ok) {
-          rollbackMovieSnapshot(uid, epoch, tmdbId, seq, previousMovie, actEntry?.id);
+          rollbackMovieSnapshot(uid, epoch, mediaKey, seq, previousMovie, actEntry?.id);
           const msg = formatSyncErrorMessage(res, "save your rating or review");
           setSyncError(msg);
           return { ok: false, error: msg, isAuthError: res.isAuthError };
@@ -1312,6 +1343,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           await recordMovieActivityResult(sessionCheck.supabase, uid, {
             type: actEntry.type,
             tmdb_id: actEntry.tmdb_id,
+            media_type: mediaType,
             title: actEntry.title,
             poster_path: actEntry.poster_path,
             rating: actEntry.rating,
@@ -1336,11 +1368,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     async (movie: Movie, remindOn: string | null): Promise<LibraryMutationResult> => {
       const uid = activeUserIdRef.current ?? null;
       const tmdbId = getMovieId(movie);
+      const mediaKey = getCompositeKey(movie);
       if (!tmdbId) {
-        return { ok: false, error: "Invalid movie identifier." };
+        return { ok: false, error: "Invalid title identifier." };
       }
 
-      const existing = moviesRef.current.find((m) => getMovieId(m) === tmdbId);
+      const existing = moviesRef.current.find((m) => getCompositeKey(m) === mediaKey);
       if (remindOn && !existing) {
         const res = await addToWatchlist({ ...movie, status: "want" });
         if (!res.ok) return res;
@@ -1348,7 +1381,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       saveScopedReminder(uid, tmdbId, remindOn);
       const nextList = moviesRef.current.map((m) =>
-        getMovieId(m) === tmdbId ? { ...m, remind_on: remindOn || undefined } : m
+        getCompositeKey(m) === mediaKey ? { ...m, remind_on: remindOn || undefined } : m
       );
       commitMovies(uid, nextList, true);
       return { ok: true };
@@ -2528,6 +2561,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       let changed = false;
       const next = moviesRef.current.map((m) => {
+        if (getMediaType(m) === "tv") return m;
         const id = getMovieId(m);
         const patch = patches[id];
         if (!patch) return m;

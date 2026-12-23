@@ -48,7 +48,7 @@ export function TopNav({
   const pathname = usePathname();
   const isDiscoverRoute = pathname.startsWith("/discover");
   const isDashboard = pathname === "/" || pathname === "/dashboard";
-  const isMovieDetail = pathname.startsWith("/movie/");
+  const isMovieDetail = pathname.startsWith("/movie/") || pathname.startsWith("/tv/");
   const isFullBleed = isDashboard || isMovieDetail;
   const isLibraryRoute =
     pathname.startsWith("/library") ||

@@ -12,8 +12,11 @@
 export interface SafetyInspectableMovie {
   id?: number | string;
   tmdb_id?: number | string;
+  media_type?: string | null;
   title?: string | null;
+  name?: string | null;
   original_title?: string | null;
+  original_name?: string | null;
   overview?: string | null;
   adult?: boolean | null;
   certification?: string | null;
@@ -78,8 +81,18 @@ export function isExplicitOrUnsafeMedia(movie: SafetyInspectableMovie | null | u
     return true;
   }
 
-  const title = typeof movie.title === "string" ? movie.title.trim() : "";
-  const originalTitle = typeof movie.original_title === "string" ? movie.original_title.trim() : "";
+  const title =
+    typeof movie.title === "string"
+      ? movie.title.trim()
+      : typeof movie.name === "string"
+        ? movie.name.trim()
+        : "";
+  const originalTitle =
+    typeof movie.original_title === "string"
+      ? movie.original_title.trim()
+      : typeof movie.original_name === "string"
+        ? movie.original_name.trim()
+        : "";
   const overview = typeof movie.overview === "string" ? movie.overview.trim() : "";
 
   if (EXPLICIT_TITLE_PATTERN.test(title) || EXPLICIT_TITLE_PATTERN.test(originalTitle)) {
