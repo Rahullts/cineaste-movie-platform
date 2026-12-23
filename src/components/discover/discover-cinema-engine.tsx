@@ -483,6 +483,7 @@ export function DiscoverCinemaEngine({
 
   const trendingLead = trendingItems[0] || null;
   const trendingRest = trendingItems.slice(1, 10);
+  const trendingRestKey = trendingRest.map(getCompositeKey).join("|");
 
   // Best Movies & TV Series ranked list
   const rankedFilms = React.useMemo(() => {
@@ -531,6 +532,28 @@ export function DiscoverCinemaEngine({
     }
     return base;
   }, [isTvMode, contentType, tvSupported, freshTab, safeTvWeek, safeTvAir, safeTvPop, safeTrending, safeIndian, newReleases, safeComingSoon]);
+  const freshKey = freshItems.map(getCompositeKey).join("|");
+
+  // Keep horizontal snap rails pinned to start when async TV interleaving or tab changes reorder items.
+  React.useEffect(() => {
+    const el = trendingRailRef.current;
+    if (!el) return;
+    el.scrollLeft = 0;
+    const raf = window.requestAnimationFrame(() => {
+      if (trendingRailRef.current) trendingRailRef.current.scrollLeft = 0;
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [trendingRestKey, trendingWindow, contentType]);
+
+  React.useEffect(() => {
+    const el = freshRailRef.current;
+    if (!el) return;
+    el.scrollLeft = 0;
+    const raf = window.requestAnimationFrame(() => {
+      if (freshRailRef.current) freshRailRef.current.scrollLeft = 0;
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [freshKey, freshTab, contentType]);
 
   // World Cinema diptych + companion grid
   const worldKey = `${isTvMode ? "tv" : "m"}:${worldTab.id}`;
