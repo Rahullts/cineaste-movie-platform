@@ -6,8 +6,6 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { TopNav } from "./top-nav";
 import { FloatingDock } from "./floating-dock";
-import { CommandPalette } from "./command-palette";
-import { QuickAddDialog } from "./quick-add-dialog";
 import { KeyboardShortcutsDialog } from "./keyboard-shortcuts-dialog";
 
 export interface AppShellProps {
@@ -19,90 +17,22 @@ export function AppShell({ children }: AppShellProps) {
   const isDashboard = pathname === "/" || pathname === "/dashboard";
   const isMovieDetail = pathname.startsWith("/movie/") || pathname.startsWith("/tv/");
   const isFullBleed = isDashboard || isMovieDetail;
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = React.useState(false);
-  const [isQuickAddOpen, setIsQuickAddOpen] = React.useState(false);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] =
     React.useState(false);
-  const lastFocusedRef = React.useRef<HTMLElement | null>(null);
 
-  const openQuickAdd = React.useCallback(() => {
-    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-      lastFocusedRef.current = document.activeElement;
-    }
-    setIsCommandPaletteOpen(false);
-    setIsQuickAddOpen(true);
-  }, []);
-
-  const closeQuickAdd = React.useCallback(() => {
-    setIsQuickAddOpen(false);
-    const prevEl = lastFocusedRef.current;
-    lastFocusedRef.current = null;
-    if (prevEl && typeof prevEl.focus === "function" && document.contains(prevEl)) {
-      window.requestAnimationFrame(() => prevEl.focus());
-    }
-  }, []);
-
-  // Listen for custom window events & global Ctrl/Cmd+K Movie Command Dock shortcut
   React.useEffect(() => {
-    const handleOpenPalette = () => setIsCommandPaletteOpen(true);
-    const handleOpenQuickAdd = () => openQuickAdd();
     const handleToggleShortcuts = () =>
       setIsKeyboardShortcutsOpen((prev) => !prev);
-
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
-
-      // Never hijack Cmd/Ctrl+K when user is actively typing inside an unrelated input
-      const active = document.activeElement;
-      const inQuickAddDialog = Boolean(active?.closest('[data-testid="quick-add-dialog"]'));
-      const isTypingInUnrelatedInput =
-        !inQuickAddDialog &&
-        active instanceof HTMLElement &&
-        (active.tagName === "INPUT" ||
-          active.tagName === "TEXTAREA" ||
-          active.tagName === "SELECT" ||
-          active.isContentEditable);
-      if (isTypingInUnrelatedInput) return;
-
-      e.preventDefault();
-      if (e.shiftKey) {
-        setIsQuickAddOpen(false);
-        setIsCommandPaletteOpen((prev) => !prev);
-      } else {
-        setIsQuickAddOpen((prev) => {
-          if (prev) {
-            closeQuickAdd();
-            return false;
-          }
-          openQuickAdd();
-          return true;
-        });
-      }
-    };
-
-    window.addEventListener("open-command-palette", handleOpenPalette);
-    window.addEventListener("open-quick-add", handleOpenQuickAdd);
     window.addEventListener("toggle-keyboard-shortcuts", handleToggleShortcuts);
-    window.addEventListener("keydown", handleGlobalKeyDown);
-
     return () => {
-      window.removeEventListener("open-command-palette", handleOpenPalette);
-      window.removeEventListener("open-quick-add", handleOpenQuickAdd);
-      window.removeEventListener(
-        "toggle-keyboard-shortcuts",
-        handleToggleShortcuts
-      );
-      window.removeEventListener("keydown", handleGlobalKeyDown);
+      window.removeEventListener("toggle-keyboard-shortcuts", handleToggleShortcuts);
     };
-  }, [openQuickAdd, closeQuickAdd]);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background text-foreground relative flex flex-col transition-colors duration-200 overflow-x-clip">
-      {/* Top Header with Cineaste brand, global search, quick add, notifications, and profile */}
-      <TopNav
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        onOpenQuickAdd={openQuickAdd}
-      />
+      {/* Top Header with Cineaste brand, global search veil, add title deck, theme, and profile studio */}
+      <TopNav />
 
       {/* Dynamic Route Content - Full Viewport Width (no fixed dock occlusion on desktop) */}
       <main
@@ -178,22 +108,6 @@ export function AppShell({ children }: AppShellProps) {
           <FloatingDock />
         </React.Suspense>
       )}
-
-      {/* Global Command Palette (Cmd+K / Ctrl+K) */}
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-      />
-
-      {/* Quick Add Movie Command Dock */}
-      <QuickAddDialog
-        isOpen={isQuickAddOpen}
-        onClose={closeQuickAdd}
-        onOpenCommandPalette={() => {
-          closeQuickAdd();
-          setIsCommandPaletteOpen(true);
-        }}
-      />
 
       {/* Keyboard Shortcuts Dialog ('?') */}
       <KeyboardShortcutsDialog

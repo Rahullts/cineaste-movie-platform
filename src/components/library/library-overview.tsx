@@ -475,7 +475,7 @@ export function LibraryOverview({
                 No {mediaFilter === "tv" ? "TV series" : mediaFilter === "movie" ? "movies" : "titles"} queued yet.
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground max-w-sm leading-relaxed">
-                Save titles from Discover or click Add Title to stage tonight&apos;s watch here.
+                Save titles from Discover or use the + icon in the header to stage tonight&apos;s watch here.
               </p>
               <div className="pt-1">
                 <Link

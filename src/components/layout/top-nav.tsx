@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Compass,
   Bookmark,
@@ -11,23 +11,20 @@ import {
   Moon,
   Sun,
   UserRound,
-  Settings,
-  CreditCard,
-  LogOut,
-  LogIn,
-  UserPlus,
-  ShieldCheck,
-  X,
 } from "lucide-react";
-import {
-  CinematicVoiceWaveIcon,
-  CinematicAiMoodIcon,
-} from "@/components/icons/cinematic-icons";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme-context";
 import { useUser } from "@/lib/user-context";
-import { useVoiceSearch } from "@/lib/use-voice-search";
 import { CineasteLogo } from "@/components/ui/cineaste-logo";
+import { BorderlessSearchVeil } from "./header-search-veil";
+import { MagneticQuickAddDeck } from "./header-quick-add-deck";
+import { LiquidGlassProfileDock } from "./header-profile-dock";
+import {
+  PROFILE_AURAS,
+  loadStoredAura,
+  saveStoredAura,
+  type ProfileAura,
+} from "./header-glass-shared";
 
 export interface TopNavProps {
   onOpenMobileMenu?: () => void;
@@ -35,16 +32,16 @@ export interface TopNavProps {
   onOpenQuickAdd?: () => void;
 }
 
+type ActivePopover = "search" | "add" | "profile" | null;
+
 /**
  * Cineaste Global Header
- * Minimal borderless floating navigation directly on canvas:
+ * Minimal borderless floating navigation directly on canvas on EVERY page:
  * Left: Cineaste Logo + Discover + My Library
- * Right: Search + Quick Add + Theme Toggle (Dark/Light) + Profile Dropdown
+ * Right: Search + Add Title (+) + Theme Toggle (Dark/Light) + Profile Avatar/Icon
+ * Powered by the 3 borderless smoked liquid-glass popovers.
  */
-export function TopNav({
-  onOpenQuickAdd,
-}: TopNavProps) {
-  const router = useRouter();
+export function TopNav({}: TopNavProps) {
   const pathname = usePathname();
   const isDiscoverRoute = pathname.startsWith("/discover");
   const isDashboard = pathname === "/" || pathname === "/dashboard";
@@ -56,12 +53,25 @@ export function TopNav({
     pathname === "/watched" ||
     pathname === "/favorites" ||
     pathname === "/collections";
-  const canOpenSpotlightSearch = isDashboard;
 
   const { resolvedTheme, setTheme } = useTheme();
-  const { user, isAdmin, isAuthenticated, signOut, openAuthModal } = useUser();
+  const { user, isAuthenticated } = useUser();
 
   const [scrolled, setScrolled] = React.useState(false);
+  const [activePopover, setActivePopover] = React.useState<ActivePopover>(null);
+  const [aura, setAura] = React.useState<ProfileAura>(PROFILE_AURAS[0]);
+  const [avatarError, setAvatarError] = React.useState(false);
+  const [toast, setToast] = React.useState<string | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    setAura(loadStoredAura());
+  }, []);
+
+  React.useEffect(() => {
+    setAvatarError(false);
+  }, [user.avatar_url]);
+
   React.useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 4);
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -69,168 +79,75 @@ export function TopNav({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const isLightMode = resolvedTheme === "light";
-
-  // Floating Search Popover states
-  const [isSearchOpen, setIsSearchOpen] = React.useState(false);
-  const [isAiMode, setIsAiMode] = React.useState(false);
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const searchContainerRef = React.useRef<HTMLDivElement>(null);
-
-  // Profile Dropdown Popover (Native Popover API + Fallback)
-  const profilePopoverId = React.useId();
-  const profilePopoverRef = React.useRef<HTMLDivElement>(null);
-  const accountMenuRef = React.useRef<HTMLDivElement>(null);
-  const [hasPopoverSupport, setHasPopoverSupport] = React.useState(true);
-  const [isAccountMenuOpen, setIsAccountMenuOpen] = React.useState(false);
-
+  // Close open header glass popover on route change
   React.useEffect(() => {
-    const supported =
-      typeof HTMLElement !== "undefined" &&
-      Object.hasOwn(HTMLElement.prototype, "popover");
-    setHasPopoverSupport(supported);
+    setActivePopover(null);
+  }, [pathname]);
+
+  const showToast = React.useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 2200);
   }, []);
 
-  // Sync React state with native top-layer toggle event
   React.useEffect(() => {
-    const popoverEl = profilePopoverRef.current;
-    if (!popoverEl) return;
-
-    const handleToggle = (e: Event) => {
-      const toggleEvt = e as ToggleEvent;
-      if (toggleEvt && typeof toggleEvt.newState === "string") {
-        setIsAccountMenuOpen(toggleEvt.newState === "open");
-      } else {
-        setIsAccountMenuOpen(popoverEl.matches(":popover-open"));
-      }
-    };
-
-    popoverEl.addEventListener("toggle", handleToggle);
-    return () => popoverEl.removeEventListener("toggle", handleToggle);
-  }, []);
-
-  const closeProfileMenu = React.useCallback(() => {
-    const el = profilePopoverRef.current;
-    if (el && hasPopoverSupport) {
-      try {
-        if (el.matches(":popover-open")) {
-          el.hidePopover();
-        }
-      } catch {
-        // ignore if already hidden
-      }
-    }
-    setIsAccountMenuOpen(false);
-  }, [hasPopoverSupport]);
-
-  // Outside click / Escape handlers for Search popover (and Profile fallback on legacy browsers)
-  React.useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(target)
-      ) {
-        setIsSearchOpen(false);
-      }
-      if (
-        !hasPopoverSupport &&
-        accountMenuRef.current &&
-        !accountMenuRef.current.contains(target)
-      ) {
-        setIsAccountMenuOpen(false);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsSearchOpen(false);
-        if (!hasPopoverSupport) {
-          setIsAccountMenuOpen(false);
-        }
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
-  }, [hasPopoverSupport]);
+  }, []);
 
-  // Close open header popovers on navigation
+  // Wire global custom events & Cmd/Ctrl+K shortcut straight to the new glass popovers
   React.useEffect(() => {
-    setIsSearchOpen(false);
-    closeProfileMenu();
-  }, [pathname, closeProfileMenu]);
+    const onOpenPalette = () => setActivePopover("search");
+    const onOpenQuickAdd = () => setActivePopover("add");
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+      const active = document.activeElement;
+      const insideGlass = Boolean(
+        active?.closest('[data-testid="quick-add-dialog"], [data-testid="header-search-veil"]')
+      );
+      const isTypingElsewhere =
+        !insideGlass &&
+        active instanceof HTMLElement &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.tagName === "SELECT" ||
+          active.isContentEditable);
+      if (isTypingElsewhere) return;
 
-  const handleQuickAddClick = () => {
-    setIsSearchOpen(false);
-    closeProfileMenu();
-    if (onOpenQuickAdd) {
-      onOpenQuickAdd();
-    } else {
-      window.dispatchEvent(new Event("open-quick-add"));
-    }
-  };
+      e.preventDefault();
+      if (e.shiftKey) {
+        setActivePopover((p) => (p === "search" ? null : "search"));
+      } else {
+        setActivePopover((p) => (p === "add" ? null : "add"));
+      }
+    };
 
+    window.addEventListener("open-command-palette", onOpenPalette);
+    window.addEventListener("open-quick-add", onOpenQuickAdd);
+    window.addEventListener("keydown", onGlobalKey);
+    return () => {
+      window.removeEventListener("open-command-palette", onOpenPalette);
+      window.removeEventListener("open-quick-add", onOpenQuickAdd);
+      window.removeEventListener("keydown", onGlobalKey);
+    };
+  }, []);
+
+  const isLightMode = resolvedTheme === "light";
   const handleThemeToggle = () => {
     setTheme(isLightMode ? "dark" : "light");
   };
 
-  const executeSearch = React.useCallback(
-    (query: string, ai: boolean) => {
-      const trimmed = query.trim();
-      if (!trimmed) return;
-
-      if (isDashboard) {
-        window.dispatchEvent(
-          new CustomEvent("dashboard-search", {
-            detail: { query: trimmed, aiMode: ai },
-          })
-        );
-      } else {
-        router.push(`/discover?q=${encodeURIComponent(trimmed)}${ai ? "&ai=1" : ""}`);
-      }
-      setIsSearchOpen(false);
+  const handleChangeAura = React.useCallback(
+    (next: ProfileAura) => {
+      setAura(next);
+      saveStoredAura(next);
+      showToast(`${next.label} aura`);
     },
-    [isDashboard, router]
+    [showToast]
   );
-
-  const {
-    isListening: isListeningVoice,
-    voiceError,
-    voiceStatusText,
-    toggleVoice: handleVoiceToggle,
-    clearVoiceFeedback,
-  } = useVoiceSearch({
-    onTranscript: (text) => {
-      setSearchQuery(text);
-    },
-    onFinalTranscript: (text) => {
-      setSearchQuery(text);
-      executeSearch(text, isAiMode);
-    },
-  });
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    executeSearch(searchQuery, isAiMode);
-  };
-
-  const handleSearchBtnClick = () => {
-    closeProfileMenu();
-    if (!canOpenSpotlightSearch) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      const discoverInput = document.querySelector<HTMLInputElement>(
-        '[data-testid="discover-search-input"]'
-      );
-      discoverInput?.focus();
-      return;
-    }
-    setIsSearchOpen((prev) => !prev);
-  };
 
   const navItems = [
     {
@@ -247,7 +164,6 @@ export function TopNav({
     },
   ];
 
-  // Soft readability whisper on full-bleed hero photography without containers, halos, or bars
   const heroReadabilityClass =
     isFullBleed && !scrolled
       ? isLightMode
@@ -256,456 +172,211 @@ export function TopNav({
       : "";
 
   const baseIdleColor = isLightMode
-    ? "text-foreground/85 hover:text-primary"
-    : "text-[#F4F6F8]/90 hover:text-primary";
+    ? "text-foreground/85 hover:text-foreground"
+    : "text-[#F4F6F8]/90 hover:text-white";
 
-  const bareIconButtonClass = cn(
-    "relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 p-0 bg-transparent hover:bg-transparent active:bg-transparent border-0 rounded-none transition-colors duration-150 cursor-pointer shrink-0",
-    heroReadabilityClass
-  );
+  const iconButtonClass = (active: boolean) =>
+    cn(
+      "relative inline-flex items-center justify-center w-9 h-9 rounded-full border-0 transition-all duration-150 cursor-pointer shrink-0",
+      heroReadabilityClass,
+      active
+        ? isLightMode
+          ? "bg-foreground text-background"
+          : "bg-white text-[#080A0F]"
+        : isLightMode
+          ? "text-foreground/85 hover:bg-foreground/[0.08] hover:text-foreground"
+          : "text-[#F4F6F8]/90 hover:bg-white/[0.10] hover:text-white"
+    );
 
-  const dropdownRowClass =
-    "w-full flex items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-foreground/90 hover:text-primary bg-transparent hover:bg-transparent border-0 rounded-none transition-colors duration-150 cursor-pointer";
+  const showAvatarImg = Boolean(isAuthenticated && user.avatar_url && !avatarError);
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none border-0 transition-all duration-200",
-        scrolled
-          ? isLightMode
-            ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(20,24,28,0.08),0_8px_24px_-12px_rgba(20,24,28,0.12)]"
-            : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-2xl saturate-150 shadow-[0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(5,8,12,0.55)]"
-          : isFullBleed
+    <>
+      <header
+        className={cn(
+          "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none border-0 transition-all duration-200",
+          scrolled
             ? isLightMode
-              ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/35 to-transparent"
-              : "pointer-events-none bg-gradient-to-b from-[#0E1013]/70 via-[#0E1013]/25 to-transparent"
-            : isLightMode
-              ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-md"
-              : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-xl"
-      )}
-    >
-      {/* Left Cluster: Bare Floating Logo + Discover & My Library */}
-      <div className="flex items-center gap-4 sm:gap-7 lg:gap-8 shrink-0 pointer-events-auto bg-transparent border-0">
-        <Link
-          href="/dashboard"
-          aria-label="Cineaste Home"
-          className={cn(
-            "group/brand inline-flex items-center min-h-[44px] py-1 px-0 bg-transparent border-0 rounded-none cursor-pointer transition-colors duration-150 shrink-0",
-            heroReadabilityClass
-          )}
-        >
-          <CineasteLogo
-            size={20}
-            showWordmark={true}
-            themeMode="auto"
-            className="group-hover/brand:text-primary transition-colors duration-150"
-          />
-        </Link>
-
-        <nav
-          aria-label="Main Navigation"
-          className="hidden md:flex items-center gap-5 lg:gap-6 bg-transparent border-0"
-        >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                aria-current={item.active ? "page" : undefined}
-                className={cn(
-                  "relative inline-flex items-center gap-2 min-h-[44px] py-2 px-0 bg-transparent hover:bg-transparent border-0 rounded-none text-[13.5px] font-medium tracking-[-0.01em] whitespace-nowrap transition-colors duration-150",
-                  heroReadabilityClass,
-                  item.active ? "text-primary" : baseIdleColor
-                )}
-              >
-                <Icon
-                  className="w-[19px] h-[19px] shrink-0"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                <span>{item.label}</span>
-                {item.active && (
-                  <span
-                    aria-hidden="true"
-                    className="cineaste-nav-active-bar pointer-events-none absolute bottom-1.5 inset-x-0 h-[1.5px] rounded-full bg-primary"
-                  />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Center Spacer */}
-      <div className="flex-1" />
-
-      {/* Right Utility Cluster: Search, Quick Add, Theme Toggle, Profile */}
-      <div className="flex items-center gap-0.5 sm:gap-1.5 lg:gap-2 shrink-0 pointer-events-auto relative bg-transparent border-0">
-        {/* 1. Search (Dashboard only; Discover & Library use dedicated headerless UX) */}
-        {isDashboard && (
-        <div className="relative shrink-0 bg-transparent" ref={searchContainerRef}>
-          <button
-            type="button"
-            onClick={handleSearchBtnClick}
-            aria-label="Search movies"
-            aria-expanded={canOpenSpotlightSearch ? isSearchOpen : undefined}
-            title="Search"
+              ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(20,24,28,0.08),0_8px_24px_-12px_rgba(20,24,28,0.12)]"
+              : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-2xl saturate-150 shadow-[0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(5,8,12,0.55)]"
+            : isFullBleed
+              ? isLightMode
+                ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/35 to-transparent"
+                : "pointer-events-none bg-gradient-to-b from-[#0E1013]/70 via-[#0E1013]/25 to-transparent"
+              : isLightMode
+                ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-md"
+                : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-xl"
+        )}
+      >
+        {/* Left Cluster: Logo + Discover & My Library */}
+        <div className="flex items-center gap-4 sm:gap-7 lg:gap-8 shrink-0 pointer-events-auto bg-transparent border-0">
+          <Link
+            href="/dashboard"
+            aria-label="Cineaste Home"
             className={cn(
-              bareIconButtonClass,
-              isSearchOpen ? "text-primary" : baseIdleColor
+              "group/brand inline-flex items-center min-h-[44px] py-1 px-0 bg-transparent border-0 rounded-none cursor-pointer transition-colors duration-150 shrink-0",
+              heroReadabilityClass
             )}
           >
-            <Search
-              className="w-5 h-5"
-              strokeWidth={1.75}
-              aria-hidden="true"
+            <CineasteLogo
+              size={20}
+              showWordmark={true}
+              themeMode="auto"
+              className="group-hover/brand:text-primary transition-colors duration-150"
             />
-          </button>
+          </Link>
 
-          {/* Compact Search Popover */}
-          {canOpenSpotlightSearch && isSearchOpen && (
-            <div className="fixed top-[4.25rem] right-3 sm:absolute sm:top-full sm:mt-2 sm:right-0 z-50 origin-top-right animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="w-[min(22rem,calc(100dvw-1.5rem))] sm:w-[440px] p-2.5 rounded-2xl bg-popover text-popover-foreground border-0 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)]">
-                <form
-                  onSubmit={handleSearchSubmit}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-elevated transition-colors"
+          <nav
+            aria-label="Main Navigation"
+            className="hidden md:flex items-center gap-5 lg:gap-6 bg-transparent border-0"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={item.active ? "page" : undefined}
+                  className={cn(
+                    "relative inline-flex items-center gap-2 min-h-[44px] py-2 px-0 bg-transparent hover:bg-transparent border-0 rounded-none text-[13.5px] font-medium tracking-[-0.01em] whitespace-nowrap transition-colors duration-150",
+                    heroReadabilityClass,
+                    item.active ? "text-primary" : baseIdleColor
+                  )}
                 >
-                  <Search
-                    className="w-4 h-4 text-primary shrink-0"
+                  <Icon
+                    className="w-[19px] h-[19px] shrink-0"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <input
-                    type="text"
-                    autoFocus
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      clearVoiceFeedback();
-                    }}
-                    placeholder={
-                      isAiMode
-                        ? "AI Mood (e.g. cozy rainy noir)..."
-                        : "Search films, directors, keywords..."
-                    }
-                    className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none border-0 focus:outline-none focus:ring-0 focus-visible:outline-none"
-                  />
-
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      aria-label="Clear search query"
-                      className="p-1 text-muted-foreground hover:text-foreground cursor-pointer transition-colors duration-150"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
+                  <span>{item.label}</span>
+                  {item.active && (
+                    <span
+                      aria-hidden="true"
+                      className="cineaste-nav-active-bar pointer-events-none absolute bottom-1.5 inset-x-0 h-[1.5px] rounded-full bg-primary"
+                    />
                   )}
-
-                  <button
-                    type="button"
-                    onClick={() => setIsAiMode((prev) => !prev)}
-                    aria-pressed={isAiMode}
-                    title={isAiMode ? "AI Mood active" : "Toggle AI Mood"}
-                    className={cn(
-                      "h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer shrink-0",
-                      isAiMode
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-primary"
-                    )}
-                  >
-                    <CinematicAiMoodIcon size={14} />
-                    <span className="hidden sm:inline">AI</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleVoiceToggle}
-                    aria-label={isListeningVoice ? "Stop voice search" : "Voice search"}
-                    title={
-                      isListeningVoice
-                        ? "Stop listening"
-                        : "Voice search mode (Speak query)"
-                    }
-                    className={cn(
-                      "p-1.5 transition-colors duration-150 cursor-pointer shrink-0",
-                      isListeningVoice
-                        ? "text-rose-500 animate-pulse"
-                        : "text-muted-foreground hover:text-primary"
-                    )}
-                  >
-                    <CinematicVoiceWaveIcon size={16} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsSearchOpen(false)}
-                    aria-label="Close search"
-                    className="p-1 text-muted-foreground hover:text-foreground cursor-pointer transition-colors duration-150"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                </form>
-
-                {(voiceError || voiceStatusText) && (
-                  <div
-                    role="status"
-                    className={cn(
-                      "mt-2 px-3 py-1.5 text-xs rounded-xl flex items-center justify-between gap-2 animate-fadeIn",
-                      voiceError
-                        ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                        : "bg-primary/15 text-primary"
-                    )}
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={cn(
-                          "w-1.5 h-1.5 rounded-full shrink-0",
-                          voiceError
-                            ? "bg-rose-500"
-                            : isListeningVoice
-                              ? "bg-primary animate-ping"
-                              : "bg-primary"
-                        )}
-                      />
-                      <span className="truncate">{voiceError || voiceStatusText}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={clearVoiceFeedback}
-                      aria-label="Dismiss voice status"
-                      className="opacity-70 hover:opacity-100 cursor-pointer shrink-0"
-                    >
-                      <X className="w-3 h-3" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
-        )}
 
-        {/* 2. Quick Add */}
-        <button
-          type="button"
-          onClick={handleQuickAddClick}
-          aria-label="Quick Add Movie"
-          title="Quick Add"
-          className={cn(bareIconButtonClass, baseIdleColor)}
-        >
-          <Plus className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        {/* Center Spacer */}
+        <div className="flex-1" />
 
-        {/* 3. Theme Toggle (Dark/Light) */}
-        <button
-          type="button"
-          onClick={handleThemeToggle}
-          aria-label={isLightMode ? "Switch to dark theme" : "Switch to light theme"}
-          aria-pressed={isLightMode}
-          title={isLightMode ? "Switch to dark theme" : "Switch to light theme"}
-          data-testid="topnav-theme-btn"
-          className={cn(bareIconButtonClass, baseIdleColor)}
-        >
-          {isLightMode ? (
-            <Sun className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <Moon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-          )}
-        </button>
+        {/* Right Utility Cluster — Shown consistently on EVERY page header */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 pointer-events-auto relative bg-transparent border-0">
+          {/* 1. Search Veil */}
+          <button
+            type="button"
+            data-testid="topnav-search-btn"
+            onClick={() => setActivePopover((p) => (p === "search" ? null : "search"))}
+            aria-label="Search movies and TV series"
+            aria-expanded={activePopover === "search"}
+            title="Search"
+            className={iconButtonClass(activePopover === "search")}
+          >
+            <Search className="w-[17px] h-[17px]" strokeWidth={1.85} aria-hidden="true" />
+          </button>
 
-        {/* 4. Profile & Floating Dropdown */}
-        <div className="relative shrink-0 bg-transparent" ref={accountMenuRef}>
+          {/* 2. Add Title (+) Magnetic 3D Deck */}
+          <button
+            type="button"
+            data-testid="topnav-quick-add-btn"
+            onClick={() => setActivePopover((p) => (p === "add" ? null : "add"))}
+            aria-label="Add Title"
+            aria-expanded={activePopover === "add"}
+            title="Add Title"
+            className={iconButtonClass(activePopover === "add")}
+          >
+            <Plus className="w-[19px] h-[19px]" strokeWidth={1.9} aria-hidden="true" />
+          </button>
+
+          {/* 3. Theme Toggle (Dark / Light) */}
+          <button
+            type="button"
+            onClick={handleThemeToggle}
+            aria-label={isLightMode ? "Switch to dark theme" : "Switch to light theme"}
+            aria-pressed={isLightMode}
+            title={isLightMode ? "Switch to dark theme" : "Switch to light theme"}
+            data-testid="topnav-theme-btn"
+            className={iconButtonClass(false)}
+          >
+            {isLightMode ? (
+              <Sun className="w-[17px] h-[17px]" strokeWidth={1.8} aria-hidden="true" />
+            ) : (
+              <Moon className="w-[17px] h-[17px]" strokeWidth={1.8} aria-hidden="true" />
+            )}
+          </button>
+
+          {/* 4. Profile Picture / Liquid-Glass Account Studio */}
           <button
             type="button"
             data-testid="topnav-profile-btn"
-            popoverTarget={profilePopoverId}
-            popoverTargetAction="toggle"
-            onClick={() => {
-              setIsSearchOpen(false);
-              if (!hasPopoverSupport) {
-                setIsAccountMenuOpen((prev) => !prev);
-              }
-            }}
+            onClick={() => setActivePopover((p) => (p === "profile" ? null : "profile"))}
             aria-label="Profile"
-            aria-expanded={isAccountMenuOpen}
-            title="Profile"
+            aria-expanded={activePopover === "profile"}
+            title={isAuthenticated ? user.display_name : "Profile"}
             className={cn(
-              bareIconButtonClass,
-              isAccountMenuOpen ? "text-primary" : baseIdleColor
+              iconButtonClass(activePopover === "profile"),
+              showAvatarImg && "p-0 overflow-hidden"
             )}
-          >
-            <UserRound
-              className="w-5 h-5"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </button>
-
-          {/* Clean Floating Dropdown (Placed immediately after trigger) */}
-          <div
-            ref={profilePopoverRef}
-            id={profilePopoverId}
-            popover="auto"
-            aria-label="Profile Navigation"
-            data-testid={
-              isAuthenticated ? "profile-account-menu" : "guest-account-panel"
+            style={
+              showAvatarImg
+                ? {
+                    boxShadow:
+                      activePopover === "profile"
+                        ? `0 0 0 2px ${aura.dot}, 0 0 14px ${aura.c1}`
+                        : "0 0 0 1.5px rgba(255,255,255,0.22)",
+                  }
+                : undefined
             }
-            className={cn(
-              "cineaste-anchored-popover w-56 rounded-xl bg-popover text-popover-foreground border-0 shadow-[0_20px_52px_-12px_rgba(0,0,0,0.78)] py-2 px-1.5 z-50 text-xs",
-              !hasPopoverSupport &&
-                (isAccountMenuOpen
-                  ? "fixed top-[4.25rem] right-3 sm:right-6 lg:right-10 block"
-                  : "hidden")
-            )}
           >
-            {isAccountMenuOpen && (
-              <div className="flex flex-col">
-                {isAuthenticated ? (
-                  <div className="px-3 pt-1 pb-2 min-w-0">
-                    <p className="font-heading font-semibold text-[13px] text-foreground truncate">
-                      {user.display_name}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                      @{user.handle}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="px-3 pt-1 pb-2 min-w-0">
-                    <p className="font-heading font-semibold text-[13px] text-foreground">
-                      Cineaste Account
-                    </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Local Vault Session
-                    </p>
-                  </div>
-                )}
-
-                <div
-                  className="h-px bg-foreground/10 mx-2 mb-1"
-                  aria-hidden="true"
-                />
-
-                <Link
-                  href="/profile"
-                  onClick={closeProfileMenu}
-                  className={dropdownRowClass}
-                >
-                  <UserRound
-                    className="w-4 h-4 shrink-0"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>Personal Profile</span>
-                </Link>
-
-                <Link
-                  href="/settings"
-                  onClick={closeProfileMenu}
-                  className={dropdownRowClass}
-                >
-                  <Settings
-                    className="w-4 h-4 shrink-0"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>Settings</span>
-                </Link>
-
-                <Link
-                  href="/billing"
-                  onClick={closeProfileMenu}
-                  className={dropdownRowClass}
-                >
-                  <CreditCard
-                    className="w-4 h-4 shrink-0"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>Billing</span>
-                </Link>
-
-                {isAuthenticated && isAdmin && (
-                  <Link
-                    href="/admin"
-                    onClick={closeProfileMenu}
-                    className={cn(dropdownRowClass, "text-primary")}
-                  >
-                    <ShieldCheck
-                      className="w-4 h-4 shrink-0"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>Admin Console</span>
-                  </Link>
-                )}
-
-                <div
-                  className="h-px bg-foreground/10 mx-2 my-1"
-                  aria-hidden="true"
-                />
-
-                {isAuthenticated ? (
-                  <button
-                    type="button"
-                    data-testid="topnav-logout-btn"
-                    onClick={() => {
-                      closeProfileMenu();
-                      signOut();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-rose-500 hover:text-rose-400 bg-transparent hover:bg-transparent border-0 rounded-none transition-colors duration-150 cursor-pointer"
-                  >
-                    <LogOut
-                      className="w-4 h-4 shrink-0"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>Logout</span>
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      data-testid="sidepanel-login-btn"
-                      onClick={() => {
-                        closeProfileMenu();
-                        openAuthModal("signin");
-                      }}
-                      className={cn(dropdownRowClass, "text-primary")}
-                    >
-                      <LogIn
-                        className="w-4 h-4 shrink-0"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      <span>Log In</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      data-testid="sidepanel-signup-btn"
-                      onClick={() => {
-                        closeProfileMenu();
-                        openAuthModal("signup");
-                      }}
-                      className={dropdownRowClass}
-                    >
-                      <UserPlus
-                        className="w-4 h-4 shrink-0"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      <span>Sign Up</span>
-                    </button>
-                  </>
-                )}
-              </div>
+            {showAvatarImg ? (
+              <img
+                src={user.avatar_url}
+                alt={user.display_name}
+                onError={() => setAvatarError(true)}
+                className="w-7 h-7 rounded-full object-cover"
+              />
+            ) : (
+              <UserRound className="w-[17px] h-[17px]" strokeWidth={1.85} aria-hidden="true" />
             )}
-          </div>
+          </button>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* 3 Borderless Smoked Liquid-Glass Header Popovers */}
+      <BorderlessSearchVeil
+        isOpen={activePopover === "search"}
+        onClose={() => setActivePopover(null)}
+        onToast={showToast}
+      />
+
+      <MagneticQuickAddDeck
+        isOpen={activePopover === "add"}
+        onClose={() => setActivePopover(null)}
+        onToast={showToast}
+      />
+
+      <LiquidGlassProfileDock
+        isOpen={activePopover === "profile"}
+        onClose={() => setActivePopover(null)}
+        aura={aura}
+        onChangeAura={handleChangeAura}
+        onToast={showToast}
+      />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#080A0F] shadow-xl pointer-events-none"
+        >
+          {toast}
+        </div>
+      )}
+    </>
   );
 }

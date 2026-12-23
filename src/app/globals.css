@@ -474,3 +474,54 @@ input[type="range"].cineaste-range::-moz-range-thumb {
 [data-density="compact"] section {
   row-gap: 0.875rem;
 }
+
+/* Liquid-Glass Header Popover Motion (Borderless Search Veil, Quick Add Deck, Profile Studio) */
+@keyframes waveShift {
+  0%, 100% { transform: scaleY(0.55); opacity: 0.78; }
+  50% { transform: scaleY(1.28); opacity: 1; }
+}
+@keyframes prismDrift {
+  0% { transform: translateX(-32%); opacity: 0.75; }
+  50% { transform: translateX(32%); opacity: 1; }
+  100% { transform: translateX(-32%); opacity: 0.75; }
+}
+@keyframes auraFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(10px, 6px, 0) scale(1.08); }
+}
+@keyframes ringSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes proShimmer {
+  0% { transform: translateX(-120%); }
+  60%, 100% { transform: translateX(160%); }
+}
+@keyframes glassVeilIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.voice-wave-a { transform-origin: center; animation: waveShift 0.9s ease-in-out infinite; }
+.voice-wave-b { transform-origin: center; animation: waveShift 1.25s ease-in-out infinite reverse; }
+.prism-slide { animation: prismDrift 3.6s ease-in-out infinite; }
+.prism-slide-slow { animation: prismDrift 5.2s ease-in-out infinite; }
+.prism-slide-fast { animation: prismDrift 2.2s ease-in-out infinite; }
+.aura-float { animation: auraFloat 7s ease-in-out infinite; }
+.aura-float-slow { animation: auraFloat 10s ease-in-out infinite reverse; }
+.ring-spin-slow { animation: ringSpin 11s linear infinite; }
+.pro-shimmer { animation: proShimmer 3.2s ease-in-out infinite; }
+.glass-veil-in { animation: glassVeilIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .voice-wave-a,
+  .voice-wave-b,
+  .prism-slide,
+  .prism-slide-slow,
+  .prism-slide-fast,
+  .ring-spin-slow,
+  .pro-shimmer,
+  .aura-float,
+  .aura-float-slow,
+  .glass-veil-in {
+    animation: none !important;
+  }
+}

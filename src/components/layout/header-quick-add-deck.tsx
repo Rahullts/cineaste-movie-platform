@@ -1,0 +1,641 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import {
+  Search,
+  Sparkles,
+  AudioLines,
+  Link2,
+  X,
+  Eye,
+  Heart,
+  FolderPlus,
+  Plus,
+  Check,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
+import { tmdbAiSearch, tmdbMultiSearch } from "@/lib/tmdb-service";
+import { filterSafePublicMovies } from "@/lib/content-safety";
+import { useExternalRatingsMap } from "@/lib/use-external-ratings";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useVoiceSearch } from "@/lib/use-voice-search";
+import { useLibrary } from "@/lib/library-store";
+import { isWatchedStatus } from "@/lib/status-utils";
+import { getCompositeKey, getMediaDetailPath, isSameMedia, isTvSeries } from "@/lib/media-identity";
+import { formatYear } from "@/lib/utils";
+import {
+  LightFilament,
+  getFilmGlow,
+  getGlassBackdropUrl,
+  getGlassPosterUrl,
+  getMovieGenreLabels,
+  useHeaderTrendingPool,
+} from "./header-glass-shared";
+import type { Movie } from "@/types";
+
+export interface MagneticQuickAddDeckProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onToast?: (msg: string) => void;
+}
+
+/**
+ * UI 2 — Add Title (+) Icon: "Magnetic 3D Fanned Glass Deck"
+ * Compact borderless smoked glass with AI, real Voice, server-side Capture Link
+ * (`/api/capture`), curved 3D poster fan, and live Library actions.
+ */
+export function MagneticQuickAddDeck({
+  isOpen,
+  onClose,
+  onToast,
+}: MagneticQuickAddDeckProps) {
+  const router = useRouter();
+  const library = useLibrary();
+  const { pool: trendingPool } = useHeaderTrendingPool(isOpen);
+
+  const [query, setQuery] = React.useState("");
+  const [aiMode, setAiMode] = React.useState(false);
+  const [linkMode, setLinkMode] = React.useState(false);
+  const [results, setResults] = React.useState<Movie[]>([]);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [activeIdx, setActiveIdx] = React.useState(2);
+  const [showCollections, setShowCollections] = React.useState(false);
+  const [spot, setSpot] = React.useState({ x: 50, y: 15 });
+  const [failedPosters, setFailedPosters] = React.useState<Record<string, boolean>>({});
+  const reqSeqRef = React.useRef(0);
+
+  const voice = useVoiceSearch({
+    onTranscript: (spoken) => {
+      setLinkMode(false);
+      setQuery(spoken);
+    },
+    onFinalTranscript: (spoken) => {
+      setLinkMode(false);
+      setQuery(spoken);
+    },
+  });
+
+  React.useEffect(() => {
+    if (!isOpen) {
+      voice.stopVoice();
+      setShowCollections(false);
+      setLinkMode(false);
+      setErrorMsg(null);
+    }
+  }, [isOpen, voice.stopVoice]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
+  // Real debounced TMDB search or `/api/capture` link resolution
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setResults([]);
+      setIsLoading(false);
+      setErrorMsg(null);
+      return;
+    }
+
+    const seq = ++reqSeqRef.current;
+    const timer = window.setTimeout(async () => {
+      setIsLoading(true);
+      setErrorMsg(null);
+      try {
+        if (linkMode) {
+          const res = await fetch("/api/capture", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ input: trimmed }),
+          });
+          const data = await res.json().catch(() => null);
+          if (seq !== reqSeqRef.current) return;
+          if (!res.ok || data?.error) {
+            setErrorMsg(data?.error || "Could not parse link.");
+            setResults([]);
+          } else {
+            const rawCands = (Array.isArray(data?.candidates) ? data.candidates : []) as Movie[];
+            const cands = filterSafePublicMovies(rawCands) as Movie[];
+            setResults(cands.slice(0, 5));
+            if (cands.length === 0 && data?.platformNote) {
+              setErrorMsg(data.platformNote);
+            }
+          }
+        } else {
+          const res = aiMode
+            ? await tmdbAiSearch(trimmed)
+            : await tmdbMultiSearch(trimmed, 1);
+          if (seq !== reqSeqRef.current) return;
+          if (res.error) {
+            setErrorMsg(res.error);
+            setResults([]);
+          } else {
+            const safe = filterSafePublicMovies(res.results || []);
+            const seen = new Set<string>();
+            const deduped: Movie[] = [];
+            for (const m of safe) {
+              const k = getCompositeKey(m);
+              if (!m.tmdb_id || seen.has(k)) continue;
+              seen.add(k);
+              deduped.push(m);
+              if (deduped.length >= 5) break;
+            }
+            setResults(deduped);
+          }
+        }
+      } catch {
+        if (seq !== reqSeqRef.current) return;
+        setErrorMsg("Unable to reach catalog service right now.");
+        setResults([]);
+      } finally {
+        if (seq === reqSeqRef.current) setIsLoading(false);
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [query, aiMode, linkMode, isOpen]);
+
+  const rawDeck = React.useMemo(() => {
+    if (query.trim()) return results.slice(0, 5);
+    return trendingPool.slice(0, 5);
+  }, [query, results, trendingPool]);
+
+  const { enrichMovie } = useExternalRatingsMap(isOpen ? rawDeck : []);
+  const deckItems = React.useMemo(() => rawDeck.map(enrichMovie), [rawDeck, enrichMovie]);
+
+  React.useEffect(() => {
+    setActiveIdx(Math.floor(Math.max(deckItems.length - 1, 0) / 2));
+  }, [query, aiMode, linkMode, deckItems.length]);
+
+  if (!isOpen) return null;
+
+  const safeIdx = deckItems.length > 0 ? Math.min(activeIdx, deckItems.length - 1) : 0;
+  const focusedItem = deckItems[safeIdx] || null;
+  const focusedId = focusedItem ? Number(focusedItem.tmdb_id || focusedItem.id) : 0;
+  const focusedGlow = getFilmGlow(focusedItem);
+  const activeBackdrop = getGlassBackdropUrl(focusedItem);
+  const filamentMode = voice.isListening ? "voice" : aiMode ? "ai" : "idle";
+
+  const userEntry = focusedItem
+    ? (library.movies || []).find((m) => isSameMedia(m, focusedItem)) || null
+    : null;
+  const isSaved = Boolean(userEntry);
+  const isWatched = Boolean(userEntry && isWatchedStatus(userEntry.status));
+  const isFav = Boolean(userEntry?.is_favorite);
+
+  const focusedExt = focusedItem ? getVerifiedExternalRatings(focusedItem).primary : null;
+  const focusedGenres = getMovieGenreLabels(focusedItem, 2).join(" · ");
+  const focusedYear = focusedItem
+    ? formatYear(focusedItem.release_date || focusedItem.first_air_date)
+    : "";
+
+  const isInCollection = (colId: string, movieIds?: number[]) =>
+    focusedId > 0 && Array.isArray(movieIds) && movieIds.includes(focusedId);
+
+  const handleToggleWatchlist = async (item: Movie) => {
+    const existing = (library.movies || []).find((m) => isSameMedia(m, item));
+    if (existing) {
+      await library.removeFromWatchlist(Number(item.tmdb_id || item.id), item.media_type);
+      onToast?.(`Removed ${item.title}`);
+    } else {
+      await library.addToWatchlist(item);
+      onToast?.(`Saved ${item.title}`);
+    }
+  };
+
+  const handleToggleWatched = async () => {
+    if (!focusedItem) return;
+    if (isWatched) {
+      await library.updateStatus(focusedId, "want", undefined, focusedItem.media_type);
+      onToast?.(`Marked ${focusedItem.title} unwatched`);
+    } else {
+      await library.markWatched(userEntry || focusedItem);
+      onToast?.(`Watched ${focusedItem.title}`);
+    }
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!focusedItem) return;
+    await library.toggleFavorite(userEntry || focusedItem);
+    onToast?.(isFav ? `Removed favorite` : `Favorited ${focusedItem.title}`);
+  };
+
+  const handleToggleCollection = async (colId: string, colTitle: string, movieIds?: number[]) => {
+    if (!focusedItem) return;
+    if (isInCollection(colId, movieIds)) {
+      await library.removeMovieFromCollection(colId, focusedId);
+      onToast?.(`Removed from ${colTitle}`);
+    } else {
+      await library.addMovieToCollection(colId, userEntry || focusedItem);
+      onToast?.(`Added to ${colTitle}`);
+    }
+  };
+
+  const handlePrimaryAction = async () => {
+    if (!focusedItem) return;
+    if (linkMode) {
+      if (!isSaved) {
+        await library.addToWatchlist(focusedItem);
+      }
+      onToast?.(`Captured ${focusedItem.title}`);
+      setLinkMode(false);
+      setQuery("");
+    } else {
+      await handleToggleWatchlist(focusedItem);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 bg-black/25 backdrop-blur-[2px]"
+      onClick={onClose}
+      data-testid="header-quick-add-backdrop"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add Title to Library"
+        data-testid="quick-add-dialog"
+        onClick={(e) => e.stopPropagation()}
+        onMouseMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setSpot({
+            x: Math.round(((e.clientX - r.left) / r.width) * 100),
+            y: Math.round(((e.clientY - r.top) / r.height) * 100),
+          });
+        }}
+        className="glass-veil-in relative w-full max-w-[468px] rounded-[30px] overflow-hidden p-4 text-white"
+        style={{
+          background:
+            "linear-gradient(155deg, rgba(24, 30, 46, 0.78) 0%, rgba(10, 13, 22, 0.90) 100%)",
+          backdropFilter: "blur(42px) saturate(195%)",
+          WebkitBackdropFilter: "blur(42px) saturate(195%)",
+          boxShadow: `0 40px 104px -18px rgba(0, 0, 0, 0.95), 0 0 80px -22px ${focusedGlow.glow}`,
+        }}
+      >
+        {/* Refracted Poster Chromatic Blur */}
+        {activeBackdrop && (
+          <img
+            src={activeBackdrop}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 blur-[48px] opacity-[0.30] transition-all duration-700"
+          />
+        )}
+
+        {/* Breathing Color Lobes */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-12 h-52 w-60 rounded-full blur-3xl transition-colors duration-700 aura-float"
+          style={{ background: focusedGlow.glow }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 -left-12 h-48 w-60 rounded-full blur-3xl transition-colors duration-700 aura-float-slow"
+          style={{ background: focusedGlow.glow2 }}
+        />
+
+        {/* Cursor-Tracked Liquid Sheen */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(circle 210px at ${spot.x}% ${spot.y}%, rgba(255,255,255,0.12), transparent 72%)`,
+          }}
+        />
+
+        {/* Top Glass Rim Reflection */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-[1px]"
+          style={{
+            background:
+              "linear-gradient(90deg, transparent, rgba(255,255,255,0.42), transparent)",
+          }}
+        />
+
+        {/* Top Input Row: Search / Link + AI + Voice + Capture Link + Close */}
+        <div className="relative z-10 flex items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.10] text-white/85">
+            {isLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : linkMode ? (
+              <Link2 className="h-3.5 w-3.5" />
+            ) : (
+              <Search className="h-3.5 w-3.5" />
+            )}
+          </div>
+
+          <input
+            type="text"
+            autoFocus
+            data-testid="quick-add-input"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              voice.clearVoiceFeedback();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                setActiveIdx((i) => Math.min(Math.max(0, deckItems.length - 1), i + 1));
+              } else if (e.key === "ArrowLeft") {
+                setActiveIdx((i) => Math.max(0, i - 1));
+              } else if (e.key === "Enter" && focusedItem) {
+                void handlePrimaryAction();
+              }
+            }}
+            placeholder={
+              linkMode
+                ? "Paste IMDb, TMDB, or Letterboxd link..."
+                : voice.isListening
+                  ? "Listening..."
+                  : aiMode
+                    ? "Describe tonight’s mood..."
+                    : "Add title — film or TV series..."
+            }
+            className="w-full min-w-0 bg-transparent text-[13px] font-medium text-white placeholder-white/45 focus:outline-none"
+          />
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setLinkMode(false);
+                setAiMode((v) => !v);
+              }}
+              aria-label="Toggle AI mode"
+              aria-pressed={aiMode && !linkMode}
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-all cursor-pointer ${
+                aiMode && !linkMode
+                  ? "bg-gradient-to-r from-violet-400 to-fuchsia-400 text-[#080A0F]"
+                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={voice.toggleVoice}
+              aria-label={voice.isListening ? "Stop voice input" : "Toggle voice input"}
+              aria-pressed={voice.isListening}
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-all cursor-pointer ${
+                voice.isListening
+                  ? "bg-teal-300 text-[#080A0F]"
+                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+              }`}
+            >
+              <AudioLines className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAiMode(false);
+                setLinkMode((v) => !v);
+              }}
+              aria-label="Capture Link"
+              aria-pressed={linkMode}
+              title="Capture Link"
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-all cursor-pointer ${
+                linkMode
+                  ? "bg-white text-[#080A0F]"
+                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+              }`}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Add Title"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-white/50 hover:bg-white/[0.10] hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Shared Chromatic Filament */}
+        <div className="relative z-10 mt-3">
+          <LightFilament
+            mode={filamentMode}
+            accent={focusedGlow.accent}
+            typing={Boolean(query.trim())}
+          />
+        </div>
+
+        {(errorMsg || voice.voiceError) && (
+          <div
+            role="status"
+            className="relative z-10 mt-2.5 flex items-center gap-1.5 rounded-full bg-rose-500/20 px-3 py-1.5 text-[11px] text-rose-200"
+          >
+            <AlertCircle className="h-3 w-3 shrink-0" />
+            <span className="truncate">{voice.voiceError || errorMsg}</span>
+          </div>
+        )}
+
+        {/* Curved 3D Fanned Glass Poster Deck */}
+        <div
+          className="relative z-10 mt-4 flex h-[176px] items-center justify-center"
+          style={{ perspective: "980px" }}
+        >
+          {deckItems.length === 0 ? (
+            <div className="text-xs text-white/50">
+              {isLoading ? "Finding matches..." : query.trim() ? "No matching titles found." : "Loading trending cinema..."}
+            </div>
+          ) : (
+            deckItems.map((item, idx) => {
+              const k = getCompositeKey(item);
+              const diff = idx - safeIdx;
+              const isCenter = diff === 0;
+              const poster = !failedPosters[k] ? getGlassPosterUrl(item, 342) : null;
+              const glow = getFilmGlow(item);
+              const tx = diff * 62;
+              const ty = Math.abs(diff) * 10;
+              const rot = diff * 6.5;
+              const scale = isCenter ? 1.07 : Math.max(0.76, 1 - Math.abs(diff) * 0.12);
+
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-label={`Select ${item.title}`}
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => {
+                    if (isCenter) {
+                      router.push(getMediaDetailPath(item));
+                      onClose();
+                    } else {
+                      setActiveIdx(idx);
+                    }
+                  }}
+                  className="absolute w-[100px] aspect-[2/3] rounded-[18px] overflow-hidden transition-all duration-300 ease-out focus:outline-none cursor-pointer"
+                  style={{
+                    transform: `translateX(${tx}px) translateY(${ty}px) rotate(${rot}deg) scale(${scale})`,
+                    zIndex: 30 - Math.abs(diff),
+                    opacity: isCenter ? 1 : Math.max(0.42, 0.85 - Math.abs(diff) * 0.18),
+                    background: `linear-gradient(155deg, ${glow.p1}, ${glow.p0})`,
+                    boxShadow: isCenter
+                      ? `0 22px 44px -10px rgba(0,0,0,0.95), 0 0 32px -8px ${glow.glow}`
+                      : "0 14px 28px -12px rgba(0,0,0,0.88)",
+                  }}
+                >
+                  {poster ? (
+                    <img
+                      src={poster}
+                      alt={item.title}
+                      onError={() => setFailedPosters((p) => ({ ...p, [k]: true }))}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-end p-2.5 text-left text-[10px] font-bold text-white/85">
+                      {item.title}
+                    </div>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* Focused Title Summary (Verified IMDb / Letterboxd only — zero TMDB vote_average) */}
+        {focusedItem && (
+          <div className="relative z-10 mt-2 text-center px-2">
+            <div className="text-[14.5px] font-bold tracking-tight text-white truncate">
+              {focusedItem.title}
+            </div>
+            <div className="mt-0.5 text-[10.5px] text-white/55 truncate tabular-nums">
+              {[
+                focusedYear || "TBA",
+                isTvSeries(focusedItem) ? "TV Series" : "Film",
+                focusedGenres,
+                focusedExt ? `${focusedExt.source} ${focusedExt.formatted}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Collection Pills (Real Library Collections) */}
+        {showCollections && focusedItem && (
+          <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            {(library.collections || []).length === 0 ? (
+              <span className="text-[10.5px] text-white/50">
+                No collections yet — create one in My Library.
+              </span>
+            ) : (
+              library.collections.map((col) => {
+                const active = isInCollection(col.id, col.movie_ids);
+                return (
+                  <button
+                    key={col.id}
+                    type="button"
+                    onClick={() => void handleToggleCollection(col.id, col.title, col.movie_ids)}
+                    className={`rounded-full px-3 py-1 text-[10.5px] font-semibold transition-all cursor-pointer ${
+                      active
+                        ? "bg-white text-[#080A0F]"
+                        : "bg-white/[0.08] text-white/80 hover:bg-white/[0.16] hover:text-white"
+                    }`}
+                  >
+                    {col.title}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {/* Bottom Action Dock */}
+        <div className="relative z-10 mt-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={!focusedItem}
+              aria-label={isWatched ? "Mark as Unwatched" : "Mark as Watched"}
+              aria-pressed={isWatched}
+              onClick={() => void handleToggleWatched()}
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all cursor-pointer disabled:opacity-40 ${
+                isWatched
+                  ? "bg-emerald-300 text-[#080A0F] shadow-[0_0_16px_rgba(52,211,153,0.6)]"
+                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.16] hover:text-white"
+              }`}
+            >
+              <Eye className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              disabled={!focusedItem}
+              aria-label={isFav ? "Remove Favorite" : "Add to Favorites"}
+              aria-pressed={isFav}
+              onClick={() => void handleToggleFavorite()}
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all cursor-pointer disabled:opacity-40 ${
+                isFav
+                  ? "bg-rose-400 text-[#080A0F] shadow-[0_0_16px_rgba(251,113,133,0.6)]"
+                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.16] hover:text-white"
+              }`}
+            >
+              <Heart className="h-4 w-4" fill={isFav ? "currentColor" : "none"} />
+            </button>
+
+            <button
+              type="button"
+              disabled={!focusedItem}
+              aria-label="Toggle Collections"
+              aria-pressed={showCollections}
+              onClick={() => setShowCollections((v) => !v)}
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all cursor-pointer disabled:opacity-40 ${
+                showCollections
+                  ? "bg-white/[0.20] text-white"
+                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.16] hover:text-white"
+              }`}
+            >
+              <FolderPlus className="h-4 w-4" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={!focusedItem}
+            onClick={() => void handlePrimaryAction()}
+            className={`inline-flex h-9 flex-1 max-w-[196px] items-center justify-center gap-1.5 rounded-full px-4 text-[12px] font-bold transition-all cursor-pointer disabled:opacity-40 ${
+              isSaved && !linkMode
+                ? "bg-white/[0.16] text-white hover:bg-white/[0.24]"
+                : "bg-white text-[#080A0F] hover:bg-neutral-200 shadow-[0_0_24px_rgba(255,255,255,0.22)]"
+            }`}
+          >
+            {isSaved && !linkMode ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                <span>Saved</span>
+              </>
+            ) : linkMode ? (
+              <>
+                <Link2 className="h-3.5 w-3.5" />
+                <span>Capture Link</span>
+              </>
+            ) : (
+              <>
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add to Watchlist</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

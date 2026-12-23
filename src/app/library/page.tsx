@@ -1045,14 +1045,6 @@ function LibraryContent() {
                 <span>Browse Discover</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                className="h-10 px-5 rounded-full bg-card hover:bg-elevated text-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add First Title</span>
-              </button>
             </div>
           </div>
 
@@ -1139,14 +1131,6 @@ function LibraryContent() {
             <Compass className="w-4 h-4" />
             <span>Explore Discover</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-            className="h-9 px-5 rounded-full bg-elevated hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Title</span>
-          </button>
         </div>
       </div>
     );
@@ -1213,7 +1197,7 @@ function LibraryContent() {
                 })}
               </div>
 
-              {/* Compact Collections & Add Title Controls */}
+              {/* Compact Collections Pill (Add Title lives in the global header) */}
               <div className="inline-flex items-center gap-1 rounded-full bg-card/95 p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)]">
                 <button
                   type="button"
@@ -1229,13 +1213,6 @@ function LibraryContent() {
                   <span className="text-[10px] font-semibold text-brand tabular-nums">
                     {library.collections.length}
                   </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                  className="rounded-full bg-primary px-3 py-1 text-[11.5px] font-bold text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
-                >
-                  Add Title
                 </button>
               </div>
             </div>
