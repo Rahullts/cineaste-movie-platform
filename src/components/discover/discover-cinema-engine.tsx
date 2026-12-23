@@ -40,6 +40,11 @@ import {
   BestActressesSection,
   DoubleFeatureSection,
 } from "@/components/discover/discover-cinema-spotlights";
+import { UpdatedRewatchShowcase } from "@/components/shared/updated-rewatch-showcase";
+import {
+  fetchUpdatedAndRewatchPools,
+  type UpdatedAndRewatchPools,
+} from "@/lib/updated-rewatch-service";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
@@ -393,6 +398,25 @@ export function DiscoverCinemaEngine({
       cancelled = true;
     };
   }, [isTvMode, exploreCol.id, under120Films.length]);
+
+  // Lazy World Cinema regional tabs
+  const [showcasePools, setShowcasePools] = React.useState<UpdatedAndRewatchPools | null>(null);
+  const [showcaseLoading, setShowcaseLoading] = React.useState(true);
+  React.useEffect(() => {
+    let cancelled = false;
+    setShowcaseLoading(true);
+    fetchUpdatedAndRewatchPools()
+      .then((res) => {
+        if (!cancelled) setShowcasePools(res);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setShowcaseLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Lazy World Cinema regional tabs
   React.useEffect(() => {
@@ -1618,6 +1642,21 @@ export function DiscoverCinemaEngine({
               })}
             </div>
           </section>
+
+          {/* ================================================================= */}
+          {/* STAGE 5B — UPDATED 2025–26 & HIGH REPEAT VALUE (IMDb + LB)        */}
+          {/* ================================================================= */}
+          <div className="mx-auto max-w-[1380px] py-10 sm:py-12">
+            <UpdatedRewatchShowcase
+              pools={showcasePools}
+              isLoading={showcaseLoading}
+              watchlistMap={watchlistMap}
+              libraryMap={libraryMap}
+              onOpenDetail={onOpenDetail}
+              onToggleWatchlist={onToggleWatchlist}
+              onToggleFavorite={onToggleFavorite}
+            />
+          </div>
 
           {/* ================================================================= */}
           {/* STAGE 6 — WORLD CINEMA (2-CARD DIPTYCH + 4-COLUMN COMPANIONS)     */}

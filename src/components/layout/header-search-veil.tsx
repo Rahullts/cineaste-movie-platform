@@ -16,7 +16,7 @@ import { tmdbAiSearch, tmdbMultiSearch } from "@/lib/tmdb-service";
 import { filterSafePublicMovies } from "@/lib/content-safety";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
-import { useVoiceSearch } from "@/lib/use-voice-search";
+import { useVoiceSearch, VOICE_LANGUAGE_OPTIONS } from "@/lib/use-voice-search";
 import { useLibrary } from "@/lib/library-store";
 import { getCompositeKey, getMediaDetailPath, isSameMedia, isTvSeries } from "@/lib/media-identity";
 import { formatYear } from "@/lib/utils";
@@ -386,28 +386,49 @@ export function BorderlessSearchVeil({
           />
         </div>
 
-        {/* Voice Feedback */}
-        {(voice.voiceError || voice.voiceStatusText) && (
-          <div
-            role="status"
-            className={`relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[11px] ${
-              voice.voiceError
-                ? "bg-rose-500/20 text-rose-200"
-                : "bg-teal-400/20 text-teal-100"
-            }`}
-          >
-            <span className="truncate flex items-center gap-1.5">
-              {voice.voiceError && <AlertCircle className="h-3 w-3 shrink-0" />}
-              {voice.voiceError || voice.voiceStatusText}
-            </span>
-            <button
-              type="button"
-              onClick={voice.clearVoiceFeedback}
-              aria-label="Dismiss voice notice"
-              className="opacity-75 hover:opacity-100 cursor-pointer"
-            >
-              <X className="h-3 w-3" />
-            </button>
+        {/* Voice Feedback + Language Selector */}
+        {(voice.isListening || voice.voiceError || voice.voiceStatusText) && (
+          <div className="relative z-10 mt-2.5 space-y-2">
+            {(voice.voiceError || voice.voiceStatusText) && (
+              <div
+                role="status"
+                className={`flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[11px] ${
+                  voice.voiceError
+                    ? "bg-rose-500/20 text-rose-200"
+                    : "bg-teal-400/20 text-teal-100"
+                }`}
+              >
+                <span className="truncate flex items-center gap-1.5">
+                  {voice.voiceError && <AlertCircle className="h-3 w-3 shrink-0" />}
+                  {voice.voiceError || voice.voiceStatusText}
+                </span>
+                <button
+                  type="button"
+                  onClick={voice.clearVoiceFeedback}
+                  aria-label="Dismiss voice notice"
+                  className="opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-1 px-1">
+              <span className="text-[9.5px] uppercase tracking-wider text-white/45 mr-1">Mic Lang</span>
+              {VOICE_LANGUAGE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => voice.setVoiceLang(opt.code)}
+                  className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold transition-colors cursor-pointer ${
+                    voice.voiceLang === opt.code
+                      ? "bg-teal-300 text-[#080A0F]"
+                      : "bg-white/[0.08] text-white/70 hover:bg-white/[0.15] hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

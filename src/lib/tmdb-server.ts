@@ -1094,6 +1094,14 @@ export async function fetchOfficialTvDiscover(params: Record<string, any> = {}):
   if (params.year || params.first_air_date_year) {
     queryParams.first_air_date_year = Number(params.year || params.first_air_date_year);
   }
+  const airDateGte = params.first_air_date_gte || params["first_air_date.gte"];
+  const airDateLte = params.first_air_date_lte || params["first_air_date.lte"];
+  if (typeof airDateGte === "string" && /^\d{4}-\d{2}-\d{2}$/.test(airDateGte)) {
+    queryParams["first_air_date.gte"] = airDateGte;
+  }
+  if (typeof airDateLte === "string" && /^\d{4}-\d{2}-\d{2}$/.test(airDateLte)) {
+    queryParams["first_air_date.lte"] = airDateLte;
+  }
 
   const res = await fetchOfficialTmdb<any>("/discover/tv", queryParams);
   if (!res.ok || !res.data) return res;

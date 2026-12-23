@@ -7,6 +7,7 @@ export interface UseVoiceSearchOptions {
   onTranscript?: (transcript: string, isFinal: boolean) => void;
   /** Called once when speech is finalized (or stopped with captured speech) */
   onFinalTranscript: (transcript: string) => void;
+  /** Optional BCP-47 speech recognition locale (defaults to browser locale or en-IN/en-US) */
   lang?: string;
 }
 
@@ -14,59 +15,108 @@ export interface UseVoiceSearchResult {
   isListening: boolean;
   voiceError: string | null;
   voiceStatusText: string | null;
+  voiceLang: string;
+  setVoiceLang: (lang: string) => void;
   toggleVoice: (e?: React.MouseEvent) => void;
   stopVoice: () => void;
   clearVoiceFeedback: () => void;
 }
 
+export const VOICE_LANGUAGE_OPTIONS: { code: string; label: string }[] = [
+  { code: "en-US", label: "EN" },
+  { code: "en-IN", label: "EN-IN" },
+  { code: "ta-IN", label: "TA" },
+  { code: "hi-IN", label: "HI" },
+  { code: "ml-IN", label: "ML" },
+  { code: "te-IN", label: "TE" },
+  { code: "kn-IN", label: "KN" },
+];
+
+function resolveDefaultVoiceLang(explicit?: string): string {
+  if (explicit && explicit.trim()) return explicit.trim();
+  if (typeof navigator !== "undefined" && navigator.language) {
+    return navigator.language;
+  }
+  return "en-US";
+}
+
 /**
- * Shared synchronous Web Speech recognition hook for TopNav & Discover.
- * Calls `recognition.start()` synchronously inside the user gesture and
- * streams interim transcripts live so spoken queries are never lost.
+ * Shared synchronous Web Speech recognition hook for Header Search Veil,
+ * Quick Add Deck, and Discover.
+ *
+ * Fixes:
+ * - Joins multi-chunk results with spaces so spoken titles never mash together
+ * - Ignores stale events from previously aborted recognition instances
+ * - Calls recognition.start() synchronously inside user gesture activation
+ * - Provides clear recovery messages for mic permission / network / no-speech errors
+ * - Exposes optional locale switching for global + Indian cinema titles
  */
 export function useVoiceSearch({
   onTranscript,
   onFinalTranscript,
-  lang = "en-US",
+  lang,
 }: UseVoiceSearchOptions): UseVoiceSearchResult {
   const [isListening, setIsListening] = React.useState(false);
   const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const [voiceStatusText, setVoiceStatusText] = React.useState<string | null>(null);
+  const [voiceLang, setVoiceLang] = React.useState<string>(() => lang || "en-US");
 
   const recognitionRef = React.useRef<any>(null);
   const latestTranscriptRef = React.useRef<string>("");
   const submittedRef = React.useRef<boolean>(false);
+  const statusTimerRef = React.useRef<number | null>(null);
   const onTranscriptRef = React.useRef(onTranscript);
   const onFinalRef = React.useRef(onFinalTranscript);
+
+  React.useEffect(() => {
+    if (!lang && typeof navigator !== "undefined" && navigator.language) {
+      setVoiceLang(navigator.language.startsWith("en-IN") ? "en-IN" : navigator.language);
+    }
+  }, [lang]);
 
   React.useEffect(() => {
     onTranscriptRef.current = onTranscript;
     onFinalRef.current = onFinalTranscript;
   }, [onTranscript, onFinalTranscript]);
 
+  const clearStatusTimer = React.useCallback(() => {
+    if (statusTimerRef.current) {
+      window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
+  }, []);
+
   React.useEffect(() => {
     return () => {
+      clearStatusTimer();
+      const active = recognitionRef.current;
+      recognitionRef.current = null;
       try {
-        recognitionRef.current?.abort();
+        active?.abort();
       } catch {
         // Ignore teardown abort errors
       }
-      recognitionRef.current = null;
     };
-  }, []);
+  }, [clearStatusTimer]);
 
   const clearVoiceFeedback = React.useCallback(() => {
+    clearStatusTimer();
     setVoiceError(null);
     setVoiceStatusText(null);
-  }, []);
+  }, [clearStatusTimer]);
 
   const stopVoice = React.useCallback(() => {
-    try {
-      recognitionRef.current?.stop();
-    } catch {
-      // Ignore stop errors
+    const active = recognitionRef.current;
+    if (!active) {
+      setIsListening(false);
+      return;
     }
-    setIsListening(false);
+    try {
+      active.stop();
+    } catch {
+      recognitionRef.current = null;
+      setIsListening(false);
+    }
   }, []);
 
   const toggleVoice = React.useCallback(
@@ -77,17 +127,18 @@ export function useVoiceSearch({
       }
       if (typeof window === "undefined") return;
 
+      clearStatusTimer();
       setVoiceError(null);
 
-      // Stop active session cleanly (and submit any interim transcript via onend)
-      if (isListening) {
+      // Second tap stops cleanly and lets onend finalize any pending transcript
+      if (isListening && recognitionRef.current) {
         stopVoice();
         return;
       }
 
       if (!window.isSecureContext) {
         setVoiceStatusText(null);
-        setVoiceError("Voice search requires a secure HTTPS connection.");
+        setVoiceError("Voice search requires HTTPS (secure browser context).");
         return;
       }
 
@@ -103,91 +154,99 @@ export function useVoiceSearch({
         return;
       }
 
-      try {
+      // Abort any prior instance and detach reference so its late events are ignored
+      const prev = recognitionRef.current;
+      recognitionRef.current = null;
+      if (prev) {
         try {
-          recognitionRef.current?.abort();
-        } catch {
-          // Ignore prior cleanup errors
-        }
+          prev.abort();
+        } catch {}
+      }
 
+      try {
         const recognition = new SpeechRecognitionCtor();
         recognitionRef.current = recognition;
         latestTranscriptRef.current = "";
         submittedRef.current = false;
 
-        recognition.lang = lang;
+        recognition.lang = resolveDefaultVoiceLang(voiceLang);
         recognition.continuous = false;
         recognition.interimResults = true;
-        recognition.maxAlternatives = 1;
+        recognition.maxAlternatives = 3;
 
         recognition.onstart = () => {
+          if (recognitionRef.current !== recognition) return;
           setIsListening(true);
           setVoiceError(null);
-          setVoiceStatusText("Listening... speak a film title or mood");
+          setVoiceStatusText(`Listening (${recognition.lang})... speak a title or mood`);
         };
 
         recognition.onresult = (event: any) => {
-          let combined = "";
+          if (recognitionRef.current !== recognition) return;
+          const parts: string[] = [];
           let hasFinal = false;
 
           for (let i = 0; i < event.results.length; i++) {
             const res = event.results[i];
-            const piece = res?.[0]?.transcript || "";
-            combined += piece;
-            if (res.isFinal) {
-              hasFinal = true;
-            }
+            const piece = String(res?.[0]?.transcript || "").trim();
+            if (piece) parts.push(piece);
+            if (res?.isFinal) hasFinal = true;
           }
 
-          const clean = combined.trim();
+          const clean = parts.join(" ").replace(/\s+/g, " ").trim();
           if (!clean) return;
 
           latestTranscriptRef.current = clean;
           onTranscriptRef.current?.(clean, hasFinal);
+          setVoiceStatusText(hasFinal ? `Heard: "${clean}"` : `Hearing: "${clean}"`);
 
           if (hasFinal && !submittedRef.current) {
             submittedRef.current = true;
             setVoiceError(null);
-            setVoiceStatusText(`Recognized: "${clean}"`);
             onFinalRef.current(clean);
-            window.setTimeout(() => {
+            clearStatusTimer();
+            statusTimerRef.current = window.setTimeout(() => {
               setVoiceStatusText(null);
-            }, 1400);
+            }, 1600);
           }
         };
 
         recognition.onnomatch = () => {
+          if (recognitionRef.current !== recognition) return;
           setVoiceStatusText(null);
-          setVoiceError("Could not recognize speech. Please speak clearly and try again.");
+          setVoiceError("Could not match speech — try again slightly closer to your mic.");
         };
 
         recognition.onerror = (event: any) => {
+          if (recognitionRef.current !== recognition) return;
+          recognitionRef.current = null;
           setIsListening(false);
           setVoiceStatusText(null);
           const code = event?.error;
 
           if (code === "aborted") {
-            setVoiceStatusText(null);
             return;
           }
           if (code === "not-allowed" || code === "service-not-allowed") {
             setVoiceError(
-              "Microphone permission blocked. Allow mic access in your browser address bar and try again."
+              "Microphone access denied. Click the lock/mic icon in your browser address bar to allow it."
             );
           } else if (code === "audio-capture") {
-            setVoiceError("No active microphone detected on this device.");
+            setVoiceError("No active microphone detected. Check your Windows/macOS input device.");
           } else if (code === "no-speech") {
-            setVoiceError("No speech heard — tap the voice wave icon and speak near your mic.");
+            setVoiceError("No speech detected — tap the mic wave and speak right away.");
           } else if (code === "network") {
             setVoiceError(
-              "Voice recognition service unavailable here — try Chrome/Edge or type your query directly."
+              "Browser speech service unreachable (common in Brave or offline). Use Chrome/Edge or type directly."
             );
           } else {
-            setVoiceError("Could not capture speech clearly. Tap the voice wave and speak right away.");
+            setVoiceError("Voice capture interrupted. Tap the mic wave to try again.");
           }
         };
 
         recognition.onend = () => {
+          if (recognitionRef.current !== recognition) return;
+          recognitionRef.current = null;
           setIsListening(false);
           const pending = latestTranscriptRef.current.trim();
           if (pending && !submittedRef.current) {
@@ -195,35 +254,41 @@ export function useVoiceSearch({
             setVoiceError(null);
             setVoiceStatusText(`Searching: "${pending}"`);
             onFinalRef.current(pending);
-            window.setTimeout(() => {
+            clearStatusTimer();
+            statusTimerRef.current = window.setTimeout(() => {
               setVoiceStatusText(null);
-            }, 1400);
+            }, 1600);
           } else {
-            setVoiceStatusText((prev) =>
-              prev && prev.startsWith("Listening") ? null : prev
+            setVoiceStatusText((prevText) =>
+              prevText && prevText.startsWith("Listening") ? null : prevText
             );
           }
         };
 
         setIsListening(true);
-        setVoiceStatusText("Listening... speak a film title or mood");
-        // Must execute synchronously within the click handler to preserve user activation
+        setVoiceStatusText("Starting microphone...");
+        // Execute synchronously inside click handler to preserve user activation
         recognition.start();
-      } catch {
+      } catch (err: any) {
+        recognitionRef.current = null;
         setIsListening(false);
         setVoiceStatusText(null);
         setVoiceError(
-          "Could not start voice search. Check microphone permissions in your browser."
+          err?.name === "NotAllowedError"
+            ? "Microphone permission blocked. Allow mic access in your browser settings."
+            : "Could not start voice search. Check your microphone and try again."
         );
       }
     },
-    [isListening, lang, stopVoice]
+    [isListening, voiceLang, stopVoice, clearStatusTimer]
   );
 
   return {
     isListening,
     voiceError,
     voiceStatusText,
+    voiceLang,
+    setVoiceLang,
     toggleVoice,
     stopVoice,
     clearVoiceFeedback,

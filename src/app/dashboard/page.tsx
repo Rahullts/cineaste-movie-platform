@@ -2,39 +2,39 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight, Compass, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
-import { CinemaSpotlightHero } from "@/components/dashboard/cinema-spotlight-hero";
-import { MoviePosterCard } from "@/components/movie-poster-card";
-import { PosterCarousel } from "@/components/dashboard/poster-carousel";
-import { RecentlyWatchedSection } from "@/components/dashboard/recently-watched-section";
-import { BecauseYouWatchedSection } from "@/components/dashboard/because-you-watched-section";
+import { PrivateScreeningHero } from "@/components/dashboard/private-screening-hero";
+import { SuspendedArchiveLine } from "@/components/dashboard/suspended-archive-line";
+import { TasteResonanceLoom } from "@/components/dashboard/taste-resonance-loom";
+import { UpdatedRewatchShowcase } from "@/components/shared/updated-rewatch-showcase";
 import { MovieRatingModal } from "@/components/dashboard/movie-rating-modal";
 import { WatchlistToast } from "@/components/dashboard/watchlist-toast";
 import {
   OnboardingModal,
   getOnboardingStorageKey,
 } from "@/components/onboarding/onboarding-modal";
-import { DiscoveryCaptureDialog } from "@/components/capture/discovery-capture-dialog";
 import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
-import { tmdbFetch } from "@/lib/tmdb-service";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
-import { getGreeting } from "@/lib/utils";
+import { analyzeUserTaste } from "@/lib/taste-engine";
+import { isWatchedStatus, isUnwatchedStatus } from "@/lib/status-utils";
+import {
+  fetchTasteLoomRecommendations,
+  fetchUpdatedAndRewatchPools,
+  type TasteLoomData,
+  type UpdatedAndRewatchPools,
+} from "@/lib/updated-rewatch-service";
 import { getCompositeKey, getMediaDetailPath, getMediaType, isSameMedia } from "@/lib/media-identity";
 import type { Movie } from "@/types";
 
 /**
- * Cineaste Personal Cinema Dashboard
+ * Cineaste Personal Cinema Dashboard — "Your Private Screening"
  *
- * Hierarchy & Section Order:
- * 1. Cinema Spotlight Hero (full-width backdrop + matched vertical desktop poster)
- * 2. Your Next Great Watch (Trending Now, Critically Acclaimed, Hidden Gems, Popular Picks)
- * 3. Adaptive Personal Sections (in exact order, hidden cleanly when empty):
- *    a. Recently Added
- *    b. Recently Watched
- *    c. Because You Watched
+ * 4 Borderless Editorial Bands powered 100% by real library + live /api/tmdb + /api/ratings:
+ * 01. Hero Projection Stage + 3D Watchlist Optical Prism (or live 2025–26 releases when queue empty)
+ * 02. Recently Added — The Suspended Archive Line (quadratic Bezier cable + spotlight stage)
+ * 03. Because You Watched — The Taste Resonance Loom (SVG photon threads + 3 fresh unowned picks)
+ * 04. New & Updated Releases / High Repeat Value (IMDb & Letterboxd 10-point scale)
  */
 function DashboardContent() {
   const router = useRouter();
@@ -45,67 +45,173 @@ function DashboardContent() {
   const [ratingModalMovie, setRatingModalMovie] = React.useState<Movie | null>(null);
   const [isRatingModalOpen, setIsRatingModalOpen] = React.useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = React.useState(false);
-  const [isCaptureOpen, setIsCaptureOpen] = React.useState(false);
-  const [onboardingDone, setOnboardingDone] = React.useState(true);
-  const [timeGreeting, setTimeGreeting] = React.useState<string>("");
+  const [selectedHeroKey, setSelectedHeroKey] = React.useState<string>("");
+  const [returnScrollY, setReturnScrollY] = React.useState<number | null>(null);
+  const returnTimerRef = React.useRef<number | null>(null);
 
-  React.useEffect(() => {
-    setTimeGreeting(getGreeting());
-  }, []);
+  const [pools, setPools] = React.useState<UpdatedAndRewatchPools | null>(null);
+  const [isLoadingPools, setIsLoadingPools] = React.useState(true);
+  const [loom, setLoom] = React.useState<TasteLoomData | null>(null);
+  const [isLoadingLoom, setIsLoadingLoom] = React.useState(false);
 
   React.useEffect(() => {
     try {
       const uid = isAuthenticated && user.id && !user.id.startsWith("guest-") ? user.id : null;
-      const done = localStorage.getItem(getOnboardingStorageKey(uid)) === "done";
-      setOnboardingDone(done);
-    } catch {
-      setOnboardingDone(true);
-    }
+      void localStorage.getItem(getOnboardingStorageKey(uid));
+    } catch {}
   }, [isAuthenticated, user.id]);
 
-  const greetingName = React.useMemo(() => {
-    if (isAuthenticated && user?.display_name && !user.display_name.toLowerCase().includes("guest")) {
-      return user.display_name;
-    }
-    if (isAuthenticated && user?.handle && user.handle !== "guest") {
-      return user.handle;
-    }
-    return null;
-  }, [isAuthenticated, user?.display_name, user?.handle]);
-
-  // Trending spotlight candidate pool for interactive multi-film carousel
-  const [spotlightGlobalMovies, setSpotlightGlobalMovies] = React.useState<Movie[]>([]);
-  const [trendingSettled, setTrendingSettled] = React.useState(false);
-  const [spotlightIndex, setSpotlightIndex] = React.useState(0);
-
+  // Fetch live 2025–2026 Updated Movies, New Series & High Repeat-Value Rewatchables
   React.useEffect(() => {
     let cancelled = false;
-    const fallbackTimer = setTimeout(() => {
-      if (!cancelled) setTrendingSettled(true);
-    }, 1500);
-
-    tmdbFetch({ action: "trending", time_window: "week" })
+    setIsLoadingPools(true);
+    fetchUpdatedAndRewatchPools()
       .then((res) => {
-        if (!cancelled && res.results && res.results.length > 0) {
-          const valid = res.results.filter((m: Movie) =>
-            Boolean(m.backdrop_path && m.poster_path && m.title)
-          );
-          if (valid.length > 0) {
-            setSpotlightGlobalMovies(valid.slice(0, 8));
-          }
-        }
+        if (!cancelled) setPools(res);
       })
       .catch(() => {})
       .finally(() => {
-        clearTimeout(fallbackTimer);
-        if (!cancelled) setTrendingSettled(true);
+        if (!cancelled) setIsLoadingPools(false);
       });
-
     return () => {
       cancelled = true;
-      clearTimeout(fallbackTimer);
     };
   }, []);
+
+  const taste = React.useMemo(
+    () => analyzeUserTaste(library.movies || [], library.collections || [], user),
+    [library.movies, library.collections, user]
+  );
+
+  const librarySignature = React.useMemo(
+    () =>
+      (library.movies || [])
+        .map((m) => `${getCompositeKey(m)}:${m.status}:${m.rating || 0}:${m.is_favorite ? 1 : 0}`)
+        .sort()
+        .join("|"),
+    [library.movies]
+  );
+
+  // Fetch genuinely fresh, unowned Movie & TV recommendations for Band 03 DNA Loom
+  React.useEffect(() => {
+    let cancelled = false;
+    if ((library.movies || []).length === 0) {
+      setLoom(null);
+      setIsLoadingLoom(false);
+      return;
+    }
+    setIsLoadingLoom(true);
+    const updatedFallback = [
+      ...(pools?.updatedMovies || []),
+      ...(pools?.updatedSeries || []),
+    ];
+    fetchTasteLoomRecommendations(library.movies || [], taste, updatedFallback)
+      .then((data) => {
+        if (!cancelled) setLoom(data);
+      })
+      .catch(() => {
+        if (!cancelled) setLoom(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingLoom(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [librarySignature, pools?.updatedMovies?.length, pools?.updatedSeries?.length]);
+
+  const savedWatchlist = React.useMemo(() => {
+    return (library.movies || [])
+      .filter((m) => isUnwatchedStatus(m.status))
+      .sort((a, b) => {
+        const tA = new Date(a.created_date || a.updated_date || 0).getTime();
+        const tB = new Date(b.created_date || b.updated_date || 0).getTime();
+        return tB - tA;
+      });
+  }, [library.movies]);
+
+  const isWatchlistQueue = savedWatchlist.length > 0;
+  const heroPoolRaw = React.useMemo<Movie[]>(() => {
+    if (savedWatchlist.length > 0) return savedWatchlist.slice(0, 12);
+    if (pools) {
+      const mixed: Movie[] = [];
+      const maxLen = Math.max(pools.updatedMovies.length, pools.updatedSeries.length);
+      for (let i = 0; i < maxLen && mixed.length < 10; i++) {
+        if (pools.updatedMovies[i]) mixed.push(pools.updatedMovies[i]);
+        if (pools.updatedSeries[i] && mixed.length < 10) mixed.push(pools.updatedSeries[i]);
+      }
+      if (mixed.length > 0) return mixed;
+      return pools.rewatchMovies.slice(0, 10);
+    }
+    return [];
+  }, [savedWatchlist, pools]);
+
+  // Hydrate verified IMDb & Letterboxd ratings for hero & archive items
+  const { enrichMovie } = useExternalRatingsMap([
+    ...heroPoolRaw,
+    ...(library.movies || []).slice(0, 12),
+  ]);
+
+  const heroPool = React.useMemo(
+    () => heroPoolRaw.map(enrichMovie),
+    [heroPoolRaw, enrichMovie]
+  );
+  const enrichedLibrary = React.useMemo(
+    () => (library.movies || []).map(enrichMovie),
+    [library.movies, enrichMovie]
+  );
+
+  // Build composite lookup maps for shared showcase
+  const { watchlistMap, libraryMap } = React.useMemo(() => {
+    const wl: Record<string, Movie> = {};
+    const lib: Record<string, Movie> = {};
+    for (const m of library.movies || []) {
+      const ck = getCompositeKey(m);
+      lib[ck] = m;
+      if (isUnwatchedStatus(m.status)) wl[ck] = m;
+    }
+    return { watchlistMap: wl, libraryMap: lib };
+  }, [library.movies]);
+
+  // Allow projecting any title from the Archive Line back up to Band 01 Hero
+  const activeHeroIndex = React.useMemo(() => {
+    if (!selectedHeroKey || heroPool.length === 0) return 0;
+    const idx = heroPool.findIndex((m) => getCompositeKey(m) === selectedHeroKey);
+    return idx >= 0 ? idx : 0;
+  }, [selectedHeroKey, heroPool]);
+
+  const activeHeroMovie = React.useMemo(() => {
+    if (selectedHeroKey) {
+      const inPool = heroPool.find((m) => getCompositeKey(m) === selectedHeroKey);
+      if (inPool) return inPool;
+      const inLib = enrichedLibrary.find((m) => getCompositeKey(m) === selectedHeroKey);
+      if (inLib) return inLib;
+    }
+    return heroPool[0] || null;
+  }, [selectedHeroKey, heroPool, enrichedLibrary]);
+
+  const effectiveHeroList = React.useMemo(() => {
+    if (
+      activeHeroMovie &&
+      !heroPool.some((m) => getCompositeKey(m) === getCompositeKey(activeHeroMovie))
+    ) {
+      return [activeHeroMovie, ...heroPool.slice(0, 9)];
+    }
+    return heroPool;
+  }, [activeHeroMovie, heroPool]);
+
+  const effectiveHeroIndex = activeHeroMovie
+    ? Math.max(
+        0,
+        effectiveHeroList.findIndex(
+          (m) => getCompositeKey(m) === getCompositeKey(activeHeroMovie)
+        )
+      )
+    : activeHeroIndex;
+
+  const activeEntry = activeHeroMovie
+    ? (library.movies || []).find((m) => isSameMedia(m, activeHeroMovie)) || null
+    : null;
 
   const handleOpenDetail = React.useCallback(
     (movie: Movie) => {
@@ -114,172 +220,35 @@ function DashboardContent() {
     [router]
   );
 
-  // Real user library segments (simplified to Watched / Unwatched; legacy "watching" treated as Unwatched)
-  const recentlyAddedItems = React.useMemo(() => {
-    return [...(library.movies || [])]
-      .filter((m) => m?.status !== "watched")
-      .sort((a, b) => {
-        const at = new Date(a.created_date || a.updated_date || 0).getTime();
-        const bt = new Date(b.created_date || b.updated_date || 0).getTime();
-        return bt - at;
-      })
-      .slice(0, 12);
-  }, [library.movies]);
-
-  const savedMovies = React.useMemo(() => {
-    return (library.movies || []).filter((m) => m?.status !== "watched");
-  }, [library.movies]);
-
-  const watchedMovies = React.useMemo(() => {
-    return (library.movies || []).filter((m) => m?.status === "watched");
-  }, [library.movies]);
-
-  const { enrichMovie: enrichRating } = useExternalRatingsMap([
-    ...recentlyAddedItems,
-    ...watchedMovies,
-  ]);
-  const enrichedRecentlyAdded = React.useMemo(
-    () => recentlyAddedItems.map(enrichRating),
-    [recentlyAddedItems, enrichRating]
-  );
-  const enrichedWatched = React.useMemo(
-    () => watchedMovies.map(enrichRating),
-    [watchedMovies, enrichRating]
-  );
-
-  // Existing 4-state adaptive state detection
-  const dashboardState = React.useMemo<"new_user" | "saved_only" | "watched_only" | "established">(() => {
-    if (savedMovies.length === 0 && watchedMovies.length === 0) {
-      return "new_user";
+  const handleProjectToHero = React.useCallback((movie: Movie) => {
+    const prevY = window.scrollY;
+    setSelectedHeroKey(getCompositeKey(movie));
+    if (prevY > 120) {
+      setReturnScrollY(prevY);
+      if (returnTimerRef.current) window.clearTimeout(returnTimerRef.current);
+      returnTimerRef.current = window.setTimeout(() => setReturnScrollY(null), 6500);
     }
-    if (savedMovies.length > 0 && watchedMovies.length === 0) {
-      return "saved_only";
-    }
-    if (savedMovies.length === 0 && watchedMovies.length > 0) {
-      return "watched_only";
-    }
-    return "established";
-  }, [savedMovies.length, watchedMovies.length]);
+    document.getElementById("hero-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
-  // Curated spotlight candidate pool:
-  // 1) When the user has movies in their Watchlist, show ONLY their Watchlist movies cleanly.
-  // 2) When Watchlist is empty, showcase 5-6 Trending movies from TMDB instead.
-  const spotlightCandidates = React.useMemo<Movie[]>(() => {
-    if (!library.isLoaded && savedMovies.length === 0) {
-      return [];
-    }
-
-    if (savedMovies.length > 0) {
-      return [...savedMovies]
-        .sort((a, b) => {
-          const scoreA = (a.status === "watching" ? 2 : 0) + (a.is_favorite ? 1 : 0);
-          const scoreB = (b.status === "watching" ? 2 : 0) + (b.is_favorite ? 1 : 0);
-          if (scoreA !== scoreB) return scoreB - scoreA;
-          const tA = new Date(a.created_date || a.updated_date || 0).getTime();
-          const tB = new Date(b.created_date || b.updated_date || 0).getTime();
-          return tB - tA;
-        })
-        .slice(0, 12);
-    }
-
-    if (spotlightGlobalMovies.length > 0) {
-      return spotlightGlobalMovies.slice(0, 6);
-    }
-
-    if (!trendingSettled) {
-      return [];
-    }
-
-    // Fallback curated showcase only when Watchlist is empty and TMDB trending is still loading/offline
-    return [
-      {
-        id: 693134,
-        tmdb_id: 693134,
-        title: "Dune: Part Two",
-        release_date: "2024-03-01",
-        vote_average: 8.2,
-        overview:
-          "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.",
-        backdrop_path: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
-        poster_path: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
-      },
-      {
-        id: 157336,
-        tmdb_id: 157336,
-        title: "Interstellar",
-        release_date: "2014-11-05",
-        vote_average: 8.4,
-        overview:
-          "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
-        backdrop_path: "/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
-        poster_path: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
-      },
-      {
-        id: 275,
-        tmdb_id: 275,
-        title: "Fargo",
-        release_date: "1996-03-08",
-        vote_average: 7.8,
-        overview:
-          "Jerry, a small-town Minnesota car salesman is bursting at the seams with debt... but he's got a plan. He's going to hire two thugs to kidnap his wife in a scheme to collect a hefty ransom from his wealthy father-in-law.",
-        backdrop_path: "/747dgDfL5d8esobk7h4odaOFhUq.jpg",
-        poster_path: "/rt7cpEr1uP6RTZykBFhBTcRaKvG.jpg",
-      },
-    ];
-  }, [library.isLoaded, savedMovies, spotlightGlobalMovies, trendingSettled]);
-
-  const activeIndex = spotlightIndex % (spotlightCandidates.length || 1);
-  const spotlightMovie = spotlightCandidates[activeIndex] || null;
-
-  const spotlightMode = React.useMemo<"spotlight" | "watchlist" | "watched">(() => {
-    if (!spotlightMovie) return "spotlight";
-    if (savedMovies.some((m) => isSameMedia(m, spotlightMovie))) return "watchlist";
-    if (watchedMovies.some((m) => isSameMedia(m, spotlightMovie))) return "watched";
-    return "spotlight";
-  }, [spotlightMovie, savedMovies, watchedMovies]);
-
-  // Live library status lookup for featured spotlight title (composite media_type + tmdb_id)
-  const spotlightLibraryEntry = React.useMemo(() => {
-    if (!spotlightMovie || !library.movies) return null;
-    return library.movies.find((m) => isSameMedia(m, spotlightMovie)) || null;
-  }, [spotlightMovie, library.movies]);
-
-  const isSpotlightInWatchlist = Boolean(
-    spotlightLibraryEntry &&
-      (spotlightLibraryEntry.status === "want" || spotlightLibraryEntry.status === "watching")
-  );
-  const isSpotlightWatched = spotlightLibraryEntry?.status === "watched";
-  const isSpotlightFavorite = Boolean(spotlightLibraryEntry?.is_favorite);
-  const spotlightUserRating =
-    typeof spotlightLibraryEntry?.rating === "number" && spotlightLibraryEntry.rating > 0
-      ? spotlightLibraryEntry.rating
-      : null;
-
-  // Watchlist interaction using composite (media_type, tmdb_id) identity
   const handleToggleWatchlist = React.useCallback(
     async (movie: Movie) => {
       const id = movie.tmdb_id || movie.id;
       const mediaType = getMediaType(movie);
       const isAlreadySaved = (library.movies || []).some(
-        (m) => isSameMedia(m, movie) && (m.status === "want" || m.status === "watching")
+        (m) => isSameMedia(m, movie) && isUnwatchedStatus(m.status)
       );
-
       if (isAlreadySaved) {
         const res = await library.removeFromWatchlist(id, mediaType);
-        if (res.ok) {
-          setToastMessage(`Removed "${movie.title}" from your Watchlist`);
-        }
+        if (res.ok) setToastMessage(`Removed "${movie.title}" from Watchlist`);
       } else {
         const res = await library.addToWatchlist(movie);
-        if (res.ok) {
-          setToastMessage(`Added "${movie.title}" to your Watchlist`);
-        }
+        if (res.ok) setToastMessage(`Saved "${movie.title}" to Watchlist`);
       }
     },
     [library]
   );
 
-  // Favorite interaction with verified feedback toast
   const handleToggleFavorite = React.useCallback(
     async (movie: Movie) => {
       const existing = (library.movies || []).find((m) => isSameMedia(m, movie));
@@ -296,34 +265,18 @@ function DashboardContent() {
     [library]
   );
 
-  // Watched & Personal Rating toggle workflow (composite media_type + tmdb_id identity)
-  const handleToggleWatchedIcon = React.useCallback(
+  const handleToggleWatched = React.useCallback(
     async (movie: Movie) => {
       const id = movie.tmdb_id || movie.id;
       const mediaType = getMediaType(movie);
       const existing = (library.movies || []).find((m) => isSameMedia(m, movie));
-      if (existing?.status === "watched") {
+      if (existing && isWatchedStatus(existing.status)) {
         const res = await library.updateStatus(id, "want", undefined, mediaType);
-        if (res.ok) {
-          setToastMessage(`Removed "${movie.title}" from Watched`);
-        }
+        if (res.ok) setToastMessage(`Moved "${movie.title}" back to Unwatched`);
         return;
       }
       setRatingModalMovie(existing ? { ...movie, ...existing } : movie);
       setIsRatingModalOpen(true);
-    },
-    [library]
-  );
-
-  const handleUnmarkWatched = React.useCallback(
-    async (movie: Movie) => {
-      const id = movie.tmdb_id || movie.id;
-      const mediaType = getMediaType(movie);
-      setIsRatingModalOpen(false);
-      const res = await library.updateStatus(id, "want", undefined, mediaType);
-      if (res.ok) {
-        setToastMessage(`Removed "${movie.title}" from Watched`);
-      }
     },
     [library]
   );
@@ -335,7 +288,7 @@ function DashboardContent() {
       if (res.ok) {
         setToastMessage(
           rating
-            ? `Screening logged for "${movie.title}" • Rated ${rating.toFixed(1)}/10`
+            ? `Logged "${movie.title}" · Rated ${rating.toFixed(1)}/10`
             : `Marked "${movie.title}" as Watched`
         );
       }
@@ -347,149 +300,92 @@ function DashboardContent() {
     async (movie: Movie) => {
       setIsRatingModalOpen(false);
       const res = await library.markWatched(movie, undefined);
-      if (res.ok) {
-        setToastMessage(`Marked "${movie.title}" as Watched`);
-      }
+      if (res.ok) setToastMessage(`Marked "${movie.title}" as Watched`);
     },
     [library]
   );
 
-  const handleDiscoverMore = React.useCallback(() => {
-    const el = document.getElementById("section-next-great-watch");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      router.push("/discover");
-    }
-  }, [router]);
+  const handleUnmarkWatched = React.useCallback(
+    async (movie: Movie) => {
+      const id = movie.tmdb_id || movie.id;
+      const mediaType = getMediaType(movie);
+      setIsRatingModalOpen(false);
+      const res = await library.updateStatus(id, "want", undefined, mediaType);
+      if (res.ok) setToastMessage(`Moved "${movie.title}" back to Unwatched`);
+    },
+    [library]
+  );
 
   return (
     <AppShell>
-      {/* 1. CINEMA SPOTLIGHT HERO BANNER (Full-Bleed, Multi-Film Carousel) */}
-      <CinemaSpotlightHero
-        movie={spotlightMovie}
-        movies={spotlightCandidates}
-        currentIndex={activeIndex}
-        onSelectIndex={(idx) => setSpotlightIndex(idx)}
-        onNextMovie={() =>
-          setSpotlightIndex((prev) => (prev + 1) % spotlightCandidates.length)
-        }
-        onPrevMovie={() =>
-          setSpotlightIndex(
-            (prev) => (prev - 1 + spotlightCandidates.length) % spotlightCandidates.length
-          )
-        }
-        mode={spotlightMode}
-        greeting={timeGreeting}
-        userName={greetingName}
-        isWatchlist={isSpotlightInWatchlist}
-        isWatched={isSpotlightWatched}
-        isFavorite={isSpotlightFavorite}
-        userRating={spotlightUserRating}
-        onOpenDetail={handleOpenDetail}
-        onToggleWatchlist={handleToggleWatchlist}
-        onMarkWatchedRequest={handleToggleWatchedIcon}
-        onToggleFavorite={handleToggleFavorite}
-        onDiscoverMore={handleDiscoverMore}
-      />
+      <div className="relative z-10 w-full pb-20">
+        {/* BAND 01 — HERO PROJECTION STAGE + 3D WATCHLIST OPTICAL PRISM */}
+        <PrivateScreeningHero
+          movies={effectiveHeroList}
+          activeIndex={effectiveHeroIndex}
+          isWatchlistQueue={isWatchlistQueue}
+          onSelectIndex={(idx) => {
+            const picked = effectiveHeroList[idx];
+            if (picked) setSelectedHeroKey(getCompositeKey(picked));
+          }}
+          isInWatchlist={Boolean(activeEntry && isUnwatchedStatus(activeEntry.status))}
+          isWatched={Boolean(activeEntry && isWatchedStatus(activeEntry.status))}
+          isFavorite={Boolean(activeEntry?.is_favorite)}
+          onToggleWatchlist={handleToggleWatchlist}
+          onToggleWatched={handleToggleWatched}
+          onToggleFavorite={handleToggleFavorite}
+          onOpenDetail={handleOpenDetail}
+        />
 
-      {/* 2. PERSONAL CINEMA SECTIONS (Strictly Recently Watched + Because You Watched) */}
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-12 pb-10 -mt-10 sm:-mt-12 pt-0 space-y-10 sm:space-y-12 select-none relative z-20">
-        {watchedMovies.length === 0 && dashboardState === "new_user" && (
-          <div className="rounded-2xl bg-card/85 glass-rim p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="font-heading text-lg font-bold text-foreground">
-                Start Your Personal Feed
-              </h2>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-                Mark a film as watched or save a favorite to unlock your Recently Watched shelf and tailored Because You Watched recommendations.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                href="/discover"
-                className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Explore Movies</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("open-quick-add"))}
-                className="h-9 px-4 rounded-full bg-secondary hover:bg-accent text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Quick Add</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Recently Added (includes saved Movies & TV Series — matched carousel poster sizing) */}
-        {enrichedRecentlyAdded.length > 0 && (
-          <section aria-label="Recently Added" data-testid="dashboard-recently-added" className="space-y-2.5 sm:space-y-3 w-full">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="font-heading text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-[-0.015em] leading-snug text-foreground">
-                  Recently Added
-                </h2>
-                <p className="text-xs sm:text-[13px] text-muted-foreground mt-0.5">
-                  Latest unwatched movies and TV series saved to your watchlist
-                </p>
-              </div>
-              <Link
-                href="/library?tab=watchlist"
-                className="text-[13px] text-foreground/80 hover:text-primary font-semibold transition inline-flex items-center gap-1.5 group shrink-0"
-              >
-                <span>View All</span>
-                <ArrowRight className="w-3.5 h-3.5 stroke-[1.9] group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </div>
-            <PosterCarousel>
-              {enrichedRecentlyAdded.map((item, idx) => (
-                <MoviePosterCard
-                  key={getCompositeKey(item)}
-                  movie={item}
-                  variant="carousel"
-                  shape="poster"
-                  index={idx}
-                  editorialDashboard
-                  strictRatingSource
-                  enableWatchedAction
-                  onOpenDetail={handleOpenDetail}
-                  onToggleWatchlist={handleToggleWatchlist}
-                  onToggleWatched={handleToggleWatchedIcon}
-                  onToggleFavorite={handleToggleFavorite}
-                />
-              ))}
-            </PosterCarousel>
-          </section>
-        )}
-
-        {/* Personal Section 1: Recently Watched */}
-        {(dashboardState === "watched_only" || dashboardState === "established") && (
-          <RecentlyWatchedSection
-            movies={enrichedWatched}
+        {/* BAND 02 — STANDALONE "RECENTLY ADDED" — THE SUSPENDED ARCHIVE LINE */}
+        {enrichedLibrary.length > 0 && (
+          <SuspendedArchiveLine
+            movies={enrichedLibrary}
+            onProjectToHero={handleProjectToHero}
             onOpenDetail={handleOpenDetail}
-            onToggleWatchlist={handleToggleWatchlist}
-            onToggleWatched={handleToggleWatchedIcon}
-            onToggleFavorite={handleToggleFavorite}
           />
         )}
 
-        {/* Personal Section 2: Because You Watched */}
-        {dashboardState !== "new_user" && (
-          <BecauseYouWatchedSection
-            movies={library.movies}
+        {/* BAND 03 — STANDALONE "BECAUSE YOU WATCHED" — 3-COL DNA LOOM */}
+        {enrichedLibrary.length > 0 && (
+          <TasteResonanceLoom
+            loom={loom}
+            isLoading={isLoadingLoom}
+            onSaveToWatchlist={handleToggleWatchlist}
             onOpenDetail={handleOpenDetail}
-            onToggleWatchlist={handleToggleWatchlist}
-            onToggleWatched={handleToggleWatchedIcon}
-            onToggleFavorite={handleToggleFavorite}
           />
         )}
+
+        {/* BAND 04 — UPDATED MOVIES (2025–26), NEW SERIES & HIGH REPEAT VALUE */}
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-20 sm:pt-28">
+          <UpdatedRewatchShowcase
+            pools={pools}
+            isLoading={isLoadingPools}
+            watchlistMap={watchlistMap}
+            libraryMap={libraryMap}
+            onOpenDetail={handleOpenDetail}
+            onToggleWatchlist={handleToggleWatchlist}
+            onToggleFavorite={handleToggleFavorite}
+            sectionIndexLabel={enrichedLibrary.length > 0 ? "04" : "02"}
+          />
+        </div>
       </div>
 
-      {/* 3. PERSONAL CINEASTE RATING MODAL */}
+      {/* Return Pill after projecting from Archive Line up to Hero */}
+      {returnScrollY !== null && (
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: returnScrollY, behavior: "smooth" });
+            setReturnScrollY(null);
+          }}
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-full bg-elevated/95 backdrop-blur-md px-5 py-2.5 text-xs font-medium text-foreground shadow-[0_24px_60px_rgba(0,0,0,0.8)] cursor-pointer"
+        >
+          <span className="text-brand">↓</span>
+          <span>Back to Archive Line</span>
+        </button>
+      )}
+
       <MovieRatingModal
         movie={ratingModalMovie}
         isOpen={isRatingModalOpen}
@@ -499,15 +395,10 @@ function DashboardContent() {
         onUnmarkWatched={handleUnmarkWatched}
       />
 
-      {/* 4. PERSONALIZATION ONBOARDING & DISCOVERY CAPTURE */}
       <OnboardingModal
         isOpen={isOnboardingOpen}
-        onClose={() => {
-          setIsOnboardingOpen(false);
-          setOnboardingDone(true);
-        }}
+        onClose={() => setIsOnboardingOpen(false)}
         onComplete={(addedCount) => {
-          setOnboardingDone(true);
           setToastMessage(
             addedCount > 0
               ? `Saved preferences and added ${addedCount} film${addedCount > 1 ? "s" : ""} to Watchlist`
@@ -516,12 +407,6 @@ function DashboardContent() {
         }}
       />
 
-      <DiscoveryCaptureDialog
-        isOpen={isCaptureOpen}
-        onClose={() => setIsCaptureOpen(false)}
-      />
-
-      {/* 4. WATCHLIST & RATING FLOATING TOAST */}
       <WatchlistToast
         message={toastMessage}
         onDismiss={() => setToastMessage(null)}

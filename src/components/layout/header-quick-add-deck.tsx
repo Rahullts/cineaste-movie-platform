@@ -436,13 +436,29 @@ export function MagneticQuickAddDeck({
           />
         </div>
 
-        {(errorMsg || voice.voiceError) && (
+        {(errorMsg || voice.voiceError || voice.voiceStatusText) && (
           <div
             role="status"
-            className="relative z-10 mt-2.5 flex items-center gap-1.5 rounded-full bg-rose-500/20 px-3 py-1.5 text-[11px] text-rose-200"
+            className={`relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[11px] ${
+              voice.voiceError || errorMsg
+                ? "bg-rose-500/20 text-rose-200"
+                : "bg-teal-400/20 text-teal-100"
+            }`}
           >
-            <AlertCircle className="h-3 w-3 shrink-0" />
-            <span className="truncate">{voice.voiceError || errorMsg}</span>
+            <span className="flex items-center gap-1.5 min-w-0">
+              {(voice.voiceError || errorMsg) && <AlertCircle className="h-3 w-3 shrink-0" />}
+              <span className="truncate">{voice.voiceError || errorMsg || voice.voiceStatusText}</span>
+            </span>
+            {voice.voiceStatusText && !voice.voiceError && !errorMsg && (
+              <button
+                type="button"
+                onClick={voice.clearVoiceFeedback}
+                aria-label="Dismiss voice notice"
+                className="opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
           </div>
         )}
 
