@@ -504,7 +504,7 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
     const [movieRes, creditsRes] = await Promise.all([
       fetchOfficialTmdb<any>(`/movie/${movieId}`, {
         language: "en-US",
-        append_to_response: "videos,release_dates,recommendations,similar,watch/providers,images",
+        append_to_response: "videos,release_dates,recommendations,similar,watch/providers,images,keywords",
         include_image_language: "en,null",
       }),
       fetchMovieCredits(movieId),
@@ -518,10 +518,45 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
       }
 
       const videos = Array.isArray(m.videos?.results) ? m.videos.results : [];
+      const ytVideos = videos.filter((v: any) => v?.site === "YouTube" && v?.key);
       const trailer =
-        videos.find((v: any) => v.site === "YouTube" && v.type === "Trailer" && v.official) ||
-        videos.find((v: any) => v.site === "YouTube" && v.type === "Trailer") ||
-        videos.find((v: any) => v.site === "YouTube");
+        ytVideos.find((v: any) => v.type === "Trailer" && v.official) ||
+        ytVideos.find((v: any) => v.type === "Trailer") ||
+        ytVideos.find((v: any) => v.type === "Teaser") ||
+        ytVideos[0];
+
+      const normalizedVideos = ytVideos.slice(0, 6).map((v: any) => ({
+        key: String(v.key),
+        name: String(v.name || "Official Video"),
+        type: String(v.type || "Video"),
+        official: Boolean(v.official),
+        site: "YouTube",
+      }));
+
+      const rawBackdrops = Array.isArray(m.images?.backdrops) ? m.images.backdrops : [];
+      const stills = rawBackdrops
+        .map((b: any) => (typeof b?.file_path === "string" ? b.file_path : null))
+        .filter((p: string | null): p is string => Boolean(p))
+        .slice(0, 8);
+
+      const rawPosters = Array.isArray(m.images?.posters) ? m.images.posters : [];
+      const posters = rawPosters
+        .map((p: any) => (typeof p?.file_path === "string" ? p.file_path : null))
+        .filter((p: string | null): p is string => Boolean(p))
+        .slice(0, 6);
+
+      const keywords = Array.isArray(m.keywords?.keywords)
+        ? m.keywords.keywords
+            .map((k: any) => (typeof k?.name === "string" ? k.name.trim() : ""))
+            .filter(Boolean)
+            .slice(0, 8)
+        : [];
+
+      const productionCountries = Array.isArray(m.production_countries)
+        ? m.production_countries
+            .map((c: any) => (typeof c?.name === "string" ? c.name.trim() : ""))
+            .filter(Boolean)
+        : [];
 
       const usRel = Array.isArray(m.release_dates?.results)
         ? m.release_dates.results.find((r: any) => r.iso_3166_1 === "US")
@@ -574,9 +609,14 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         budget: m.budget || 0,
         revenue: m.revenue || 0,
         production_companies: Array.isArray(m.production_companies) ? m.production_companies : [],
+        production_countries: productionCountries,
+        keywords,
         original_language: m.original_language || "",
         certification: certObj?.certification || null,
         trailer_key: trailer?.key || null,
+        videos: normalizedVideos,
+        stills,
+        posters,
         similar: Array.isArray(m.similar?.results) ? m.similar.results : [],
         recommendations: Array.isArray(m.recommendations?.results) ? m.recommendations.results : [],
         providers,

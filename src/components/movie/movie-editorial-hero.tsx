@@ -12,7 +12,9 @@ import {
   Heart,
   Layers,
   Loader2,
+  Pause,
   Play,
+  RotateCcw,
   Share2,
   Sparkles,
   Star,
@@ -26,6 +28,8 @@ import { useTheme } from "@/lib/theme-context";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
 
+const CLIP_DURATION_SEC = 25;
+
 interface MovieEditorialHeroProps {
   movie: any;
   isInWatchlist: boolean;
@@ -33,12 +37,14 @@ interface MovieEditorialHeroProps {
   isFavorite: boolean;
   collectionCount?: number;
   pendingAction?: "watchlist" | "watched" | "favorite" | null;
+  actionWhisper?: string;
   personalRating: number;
   directorName: string | null;
   directorPersonId: number | null;
   genreList: string[];
   statusLabel: string;
   languageLabel: string;
+  isLightboxOpen?: boolean;
   onBack: () => void;
   onShare: () => void;
   shareFeedback: string | null;
@@ -47,6 +53,7 @@ interface MovieEditorialHeroProps {
   onToggleFavorite: () => void;
   onOpenCollection: () => void;
   onOpenTrailer: () => void;
+  onWhisper?: (msg: string) => void;
 }
 
 export function MovieEditorialHero({
@@ -56,12 +63,14 @@ export function MovieEditorialHero({
   isFavorite,
   collectionCount = 0,
   pendingAction = null,
+  actionWhisper = "",
   personalRating,
   directorName,
   directorPersonId,
   genreList,
   statusLabel,
   languageLabel,
+  isLightboxOpen = false,
   onBack,
   onShare,
   shareFeedback,
@@ -70,6 +79,7 @@ export function MovieEditorialHero({
   onToggleFavorite,
   onOpenCollection,
   onOpenTrailer,
+  onWhisper,
 }: MovieEditorialHeroProps) {
   const { user } = useUser();
   const { resolvedTheme } = useTheme();
@@ -92,9 +102,15 @@ export function MovieEditorialHero({
   const [backdropSrc, setBackdropSrc] = React.useState<string | null>(backdropUrl);
   const [logoSrc, setLogoSrc] = React.useState<string | null>(titleLogoPrimary);
   const [logoFailed, setLogoFailed] = React.useState(false);
+
+  // 25-second trailer excerpt preview state
+  const [isClipPlaying, setIsClipPlaying] = React.useState(true);
   const [isMuted, setIsMuted] = React.useState(true);
+  const [clipElapsed, setClipElapsed] = React.useState(0);
+  const [clipReplayNonce, setClipReplayNonce] = React.useState(0);
   const [isTeaserReady, setIsTeaserReady] = React.useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
+
   const teaserIframeRef = React.useRef<HTMLIFrameElement>(null);
   const teaserReadyTimerRef = React.useRef<number | null>(null);
 
@@ -110,6 +126,9 @@ export function MovieEditorialHero({
   React.useEffect(() => {
     setIsTeaserReady(false);
     setIsMuted(true);
+    setIsClipPlaying(true);
+    setClipElapsed(0);
+    setClipReplayNonce((n) => n + 1);
     if (teaserReadyTimerRef.current !== null) {
       window.clearTimeout(teaserReadyTimerRef.current);
       teaserReadyTimerRef.current = null;
@@ -131,11 +150,6 @@ export function MovieEditorialHero({
     return () => mq.removeEventListener("change", handleChange);
   }, []);
 
-  const { imdb: imdbScore, letterboxd: letterboxdScore } = getVerifiedExternalRatings(movie);
-  const tmdbFallbackScore =
-    imdbScore === null && typeof movie?.vote_average === "number" && movie.vote_average > 0
-      ? movie.vote_average
-      : null;
   const hasTrailer = Boolean(movie?.trailer_key);
   const hasBackdrop = Boolean(movie?.backdrop_path);
   const shouldAutoplayTeaser =
@@ -144,41 +158,100 @@ export function MovieEditorialHero({
     !user?.settings?.reduce_motion &&
     user?.settings?.autoplay_trailers !== false;
 
-  const trailerKey = movie?.trailer_key ? String(movie.trailer_key) : "";
-  const teaserEmbedUrl = shouldAutoplayTeaser
-    ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
-        trailerKey
-      )}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(
-        trailerKey
-      )}&playsinline=1&enablejsapi=1&rel=0&modestbranding=1&iv_load_policy=3`
-    : null;
+  const clipEnded = clipElapsed >= CLIP_DURATION_SEC;
+  const clipPct = Math.min(100, (clipElapsed / CLIP_DURATION_SEC) * 100);
+
+  // Tick 25s preview progress while playing and lightbox is closed
+  React.useEffect(() => {
+    if (!shouldAutoplayTeaser || !isTeaserReady || !isClipPlaying || isLightboxOpen || clipEnded) {
+      return;
+    }
+    const iv = window.setInterval(() => {
+      setClipElapsed((prev) => {
+        if (prev >= CLIP_DURATION_SEC) {
+          setIsClipPlaying(false);
+          return CLIP_DURATION_SEC;
+        }
+        return +(prev + 0.25).toFixed(2);
+      });
+    }, 250);
+    return () => window.clearInterval(iv);
+  }, [shouldAutoplayTeaser, isTeaserReady, isClipPlaying, isLightboxOpen, clipEnded]);
+
+  const sendYouTubeCommand = React.useCallback((func: string) => {
+    try {
+      teaserIframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func, args: [] }),
+        "*"
+      );
+    } catch {
+      // Ignore postMessage failures when iframe origin is not yet initialized
+    }
+  }, []);
 
   const handleToggleMute = React.useCallback(() => {
     setIsMuted((prev) => {
       const next = !prev;
-      try {
-        teaserIframeRef.current?.contentWindow?.postMessage(
-          JSON.stringify({
-            event: "command",
-            func: next ? "mute" : "unMute",
-            args: [],
-          }),
-          "*"
-        );
-      } catch {
-        // Ignore postMessage failures when iframe origin is not yet initialized
-      }
+      sendYouTubeCommand(next ? "mute" : "unMute");
+      onWhisper?.(next ? "Trailer preview muted" : "Trailer audio unmuted");
       return next;
     });
-  }, []);
+  }, [sendYouTubeCommand, onWhisper]);
+
+  const handleToggleClipPlay = React.useCallback(() => {
+    if (clipElapsed >= CLIP_DURATION_SEC) {
+      setClipElapsed(0);
+      setIsTeaserReady(false);
+      setIsClipPlaying(true);
+      setClipReplayNonce((n) => n + 1);
+      onWhisper?.("Replaying 25s trailer excerpt");
+      return;
+    }
+    setIsClipPlaying((prev) => {
+      const next = !prev;
+      sendYouTubeCommand(next ? "playVideo" : "pauseVideo");
+      onWhisper?.(next ? "Trailer preview resumed" : "Trailer preview paused");
+      return next;
+    });
+  }, [clipElapsed, sendYouTubeCommand, onWhisper]);
+
+  const { imdb: imdbScore, letterboxd: letterboxdScore } = getVerifiedExternalRatings(movie);
+  const tmdbFallbackScore =
+    imdbScore === null && typeof movie?.vote_average === "number" && movie.vote_average > 0
+      ? movie.vote_average
+      : null;
+
+  const trailerKey = movie?.trailer_key ? String(movie.trailer_key) : "";
+  const showTeaserIframe = shouldAutoplayTeaser && !clipEnded && !isLightboxOpen;
+  const teaserEmbedUrl = showTeaserIframe
+    ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+        trailerKey
+      )}?autoplay=1&mute=1&controls=0&playsinline=1&enablejsapi=1&rel=0&modestbranding=1&iv_load_policy=3`
+    : null;
 
   return (
     <section
       aria-label="Film Overview Hero"
-      className="relative min-h-[78svh] sm:min-h-[86svh] flex flex-col justify-between pt-20 sm:pt-24 pb-10 sm:pb-14 overflow-hidden bg-background"
+      className="relative min-h-[700px] lg:h-[92svh] lg:max-h-[960px] w-full flex flex-col justify-between pt-20 sm:pt-24 pb-10 sm:pb-14 overflow-hidden bg-background"
     >
-      {/* Full-Bleed Theatrical Backdrop + Auto-Playing Muted Teaser */}
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-background">
+      <style>{`
+        @keyframes cineEqBar {
+          0%, 100% { height: 4px; }
+          50% { height: 12px; }
+        }
+        .cine-eq-1 { animation: cineEqBar 0.7s ease-in-out infinite; }
+        .cine-eq-2 { animation: cineEqBar 0.55s ease-in-out 0.15s infinite; }
+        .cine-eq-3 { animation: cineEqBar 0.8s ease-in-out 0.3s infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .cine-eq-1, .cine-eq-2, .cine-eq-3 { animation: none; height: 8px; }
+        }
+      `}</style>
+
+      {/* Full-Bleed Theatrical Backdrop + 25s Auto-Playing Trailer Preview */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-background"
+      >
         {backdropSrc && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -195,7 +268,7 @@ export function MovieEditorialHero({
             }}
             className={cn(
               "absolute inset-0 w-full h-full object-cover object-[center_20%] scale-[1.01] transition-opacity duration-700",
-              isTeaserReady ? "opacity-0" : "opacity-85 dark:opacity-90 brightness-[1.04]"
+              isTeaserReady && showTeaserIframe ? "opacity-0" : "opacity-85 dark:opacity-90 brightness-[1.04]"
             )}
           />
         )}
@@ -204,7 +277,7 @@ export function MovieEditorialHero({
           <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
             <iframe
               ref={teaserIframeRef}
-              key={trailerKey}
+              key={`${trailerKey}-${clipReplayNonce}`}
               data-testid="hero-teaser-iframe"
               src={teaserEmbedUrl}
               title={`${movie?.title || "Film"} teaser preview`}
@@ -214,7 +287,6 @@ export function MovieEditorialHero({
                 if (teaserReadyTimerRef.current !== null) {
                   window.clearTimeout(teaserReadyTimerRef.current);
                 }
-                // Wait briefly for YouTube autoplay HUD flash to settle before crossfading over backdrop
                 teaserReadyTimerRef.current = window.setTimeout(() => {
                   setIsTeaserReady(true);
                 }, 1400);
@@ -227,63 +299,99 @@ export function MovieEditorialHero({
           </div>
         )}
 
-        {/* Feathered left-to-right scrim keeps focal copy razor-sharp while letting artwork & trailer shine */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/68 dark:from-[#0E1013]/92 dark:via-[#0E1013]/48 to-transparent" />
-        {/* Bottom-to-top melt seamlessly transitions into Cineaste charcoal canvas */}
-        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-background via-background/72 dark:from-[#0E1013] dark:via-[#0E1013]/62 to-transparent" />
-        {/* Gentle top fade for transparent header legibility */}
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/70 dark:from-[#0E1013]/60 to-transparent" />
+        {/* Feathered Studio Scrims (Zero Hard Edges) */}
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 dark:from-[#0E1013]/94 dark:via-[#0E1013]/56 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-background via-background/76 dark:from-[#0E1013] dark:via-[#0E1013]/70 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/70 dark:from-[#0E1013]/65 to-transparent" />
       </div>
 
-      {/* Top Navigation Row (scrolls naturally — borderless, unobtrusive) */}
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-3">
+      {/* Floating Minimal Top Bar (Back + 25s Trailer Preview Capsule + Share) */}
+      <div className="relative z-10 w-full max-w-[1380px] mx-auto px-5 sm:px-10 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 rounded-full bg-background/55 dark:bg-black/35 backdrop-blur-xl border-0 text-xs font-medium text-foreground/90 hover:text-foreground transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-background/55 dark:bg-white/[0.07] hover:bg-background/75 dark:hover:bg-white/[0.13] backdrop-blur-xl text-xs font-medium text-foreground transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.7} />
           <span>Back</span>
         </button>
 
         <div className="flex items-center gap-2">
           {shouldAutoplayTeaser && (
-            <button
-              type="button"
-              data-testid="hero-teaser-mute-btn"
-              onClick={handleToggleMute}
-              aria-pressed={!isMuted}
-              aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
-              className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 rounded-full bg-background/55 dark:bg-black/35 backdrop-blur-xl border-0 text-xs font-medium text-foreground/90 hover:text-foreground transition-colors cursor-pointer"
+            <div
+              data-testid="hero-trailer-capsule"
+              className="inline-flex items-center gap-2 sm:gap-2.5 pl-3 pr-1.5 sm:pl-3.5 sm:pr-2 py-1.5 rounded-full bg-background/55 dark:bg-white/[0.07] backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.4)]"
             >
-              {isMuted ? (
-                <VolumeX className="w-3.5 h-3.5" />
-              ) : (
-                <Volume2 className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#22C55E]" />
-              )}
-              <span className="hidden sm:inline">
-                {isMuted ? "Unmute trailer" : "Mute trailer"}
-              </span>
-            </button>
+              <div className="flex flex-col gap-1">
+                <span className="text-[9px] font-medium tracking-[0.14em] sm:tracking-[0.18em] uppercase text-foreground/85 tabular-nums whitespace-nowrap">
+                  <span className="sm:hidden">{clipEnded ? "Ended" : "Preview"}</span>
+                  <span className="hidden sm:inline">{clipEnded ? "Preview Ended" : "Trailer Preview"}</span>
+                </span>
+                <div className="w-12 sm:w-24 h-[2px] rounded-full bg-foreground/20 overflow-hidden">
+                  <div
+                    className="h-full bg-[#16A34A] dark:bg-[#22C55E] transition-all duration-200"
+                    style={{ width: `${clipPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="hero-teaser-play-btn"
+                onClick={handleToggleClipPlay}
+                aria-label={clipEnded ? "Replay preview clip" : isClipPlaying ? "Pause preview" : "Play preview"}
+                title={clipEnded ? "Replay 25s preview" : isClipPlaying ? "Pause preview" : "Resume preview"}
+                className="w-7 h-7 rounded-full bg-foreground/10 hover:bg-foreground/20 flex items-center justify-center text-foreground transition-colors cursor-pointer"
+              >
+                {clipEnded ? (
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.7} />
+                ) : isClipPlaying ? (
+                  <Pause className="w-3.5 h-3.5" strokeWidth={1.7} />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" strokeWidth={1.7} />
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="hero-teaser-mute-btn"
+                onClick={handleToggleMute}
+                aria-pressed={!isMuted}
+                aria-label={isMuted ? "Unmute trailer preview" : "Mute trailer preview"}
+                title={isMuted ? "Unmute trailer" : "Mute trailer"}
+                className="w-7 h-7 rounded-full bg-foreground/10 hover:bg-foreground/20 flex items-center justify-center text-foreground transition-colors cursor-pointer"
+              >
+                {isMuted ? (
+                  <VolumeX className="w-3.5 h-3.5 text-foreground/75" strokeWidth={1.7} />
+                ) : (
+                  <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
+                    <span className="w-[2px] bg-[#16A34A] dark:bg-[#22C55E] rounded-full cine-eq-1" />
+                    <span className="w-[2px] bg-[#16A34A] dark:bg-[#22C55E] rounded-full cine-eq-2" />
+                    <span className="w-[2px] bg-[#16A34A] dark:bg-[#22C55E] rounded-full cine-eq-3" />
+                  </span>
+                )}
+              </button>
+            </div>
           )}
 
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex items-center gap-1.5 min-h-[40px] h-10 px-3.5 rounded-full bg-background/55 dark:bg-black/35 backdrop-blur-xl border-0 text-xs font-medium text-foreground/90 hover:text-foreground transition-colors cursor-pointer"
+            aria-label={shareFeedback || "Share film"}
+            title={shareFeedback || "Share film"}
+            className="w-10 h-10 rounded-full bg-background/55 dark:bg-white/[0.07] hover:bg-background/75 dark:hover:bg-white/[0.13] backdrop-blur-xl flex items-center justify-center text-foreground transition-colors cursor-pointer shrink-0"
           >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>{shareFeedback || "Share"}</span>
+            <Share2 className="w-4 h-4" strokeWidth={1.7} />
           </button>
         </div>
       </div>
 
-      {/* Bottom-Anchored Editorial Hero Stack */}
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-24 sm:pt-32">
+      {/* Lower-Left Editorial Hero Content */}
+      <div className="relative z-10 w-full max-w-[1380px] mx-auto px-5 sm:px-10 pt-24 sm:pt-32">
         <div className="flex flex-col md:flex-row gap-6 md:gap-10 items-start md:items-end">
           {/* Show vertical 2:3 poster only when backdrop is absent */}
           {!hasBackdrop && posterUrl && (
-            <div className="w-40 sm:w-48 md:w-56 shrink-0 aspect-[2/3] rounded-2xl overflow-hidden bg-elevated border-0 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.85)]">
+            <div className="w-40 sm:w-48 md:w-56 shrink-0 aspect-[2/3] rounded-2xl overflow-hidden bg-elevated shadow-[0_24px_56px_-12px_rgba(0,0,0,0.85)]">
               <ProxiedImage
                 src={posterUrl}
                 alt={movie.title}
@@ -299,8 +407,8 @@ export function MovieEditorialHero({
             </div>
           )}
 
-          <div className="flex-1 min-w-0 max-w-3xl space-y-4">
-            <div className="space-y-2.5">
+          <div className="flex-1 min-w-0 max-w-3xl">
+            <div className="space-y-2.5 mb-4">
               {logoSrc && !logoFailed ? (
                 <>
                   <h1 className="sr-only">{movie.title}</h1>
@@ -312,15 +420,9 @@ export function MovieEditorialHero({
                     loading="eager"
                     fetchPriority="high"
                     onError={() => {
-                      if (
-                        movie?.logo_url &&
-                        logoSrc !== movie.logo_url
-                      ) {
+                      if (movie?.logo_url && logoSrc !== movie.logo_url) {
                         setLogoSrc(movie.logo_url);
-                      } else if (
-                        movie?.logo_path &&
-                        !logoSrc.startsWith("https://image.tmdb.org/")
-                      ) {
+                      } else if (movie?.logo_path && !logoSrc.startsWith("https://image.tmdb.org/")) {
                         setLogoSrc(`https://image.tmdb.org/t/p/w500${movie.logo_path}`);
                       } else {
                         setLogoFailed(true);
@@ -345,15 +447,10 @@ export function MovieEditorialHero({
                     Original title: {movie.original_title}
                   </p>
                 )}
-              {movie.tagline && (
-                <p className="italic text-base sm:text-lg text-foreground/75 pt-0.5">
-                  {movie.tagline}
-                </p>
-              )}
             </div>
 
-            {/* Clean Dot-Separated Metadata Row */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs sm:text-sm text-foreground/85 tabular-nums">
+            {/* Crisp Dot-Separated Metadata Row */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs sm:text-sm text-foreground/85 tabular-nums mb-4">
               {imdbScore !== null && (
                 <span className="inline-flex items-center gap-1 font-semibold text-foreground">
                   <Star className="w-3.5 h-3.5 text-[#FFD60A] fill-[#FFD60A]" />
@@ -363,7 +460,7 @@ export function MovieEditorialHero({
               )}
               {tmdbFallbackScore !== null && (
                 <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                  <Star className="w-3.5 h-3.5 text-foreground fill-foreground" />
+                  <Star className="w-3.5 h-3.5 text-[#16A34A] fill-[#16A34A] dark:text-[#22C55E] dark:fill-[#22C55E]" />
                   <span>{tmdbFallbackScore.toFixed(1)}</span>
                   <span className="text-[11px] font-medium text-muted-foreground">TMDB</span>
                 </span>
@@ -375,19 +472,19 @@ export function MovieEditorialHero({
               )}
               {movie.release_date && (
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/35" />
-                  <span className="font-medium">{formatYear(movie.release_date)}</span>
+                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
+                  <span className="font-medium text-foreground">{formatYear(movie.release_date)}</span>
                 </span>
               )}
               {movie.runtime > 0 && (
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/35" />
+                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
                   <span>{formatRuntime(movie.runtime)}</span>
                 </span>
               )}
               {genreList.length > 0 && (
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="hidden sm:inline-block w-1 h-1 rounded-full bg-foreground/35" />
+                  <span aria-hidden="true" className="hidden sm:inline-block w-1 h-1 rounded-full bg-foreground/30" />
                   <span className="text-foreground/80">{genreList.slice(0, 3).join(" · ")}</span>
                 </span>
               )}
@@ -398,46 +495,51 @@ export function MovieEditorialHero({
               )}
             </div>
 
-            {/* Directly Visible Synopsis */}
             {movie?.overview && (
-              <p className="text-sm sm:text-base lg:text-[17px] text-foreground/85 max-w-2xl leading-[1.62] line-clamp-4">
+              <p className="text-sm sm:text-[15px] leading-[1.65] text-foreground/85 mb-4 max-w-xl line-clamp-3">
                 {movie.overview}
               </p>
             )}
 
-            {/* Concise Director & Personal Rating Anchor */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted-foreground mb-7">
               {directorName && (
                 <span>
                   Directed by{" "}
                   {directorPersonId ? (
                     <Link
                       href={`/person/${directorPersonId}`}
-                      className="text-foreground font-semibold hover:text-[#16A34A] dark:hover:text-[#22C55E] transition-colors"
+                      className="text-foreground font-medium hover:text-[#16A34A] dark:hover:text-[#22C55E] transition-colors"
                     >
                       {directorName}
                     </Link>
                   ) : (
-                    <span className="text-foreground font-semibold">{directorName}</span>
+                    <span className="text-foreground font-medium">{directorName}</span>
                   )}
                 </span>
               )}
-              {languageLabel && languageLabel !== "--" && (
-                <span>{languageLabel}</span>
+              {directorName && languageLabel && languageLabel !== "--" && (
+                <span aria-hidden="true" className="opacity-40">·</span>
               )}
+              {languageLabel && languageLabel !== "--" && <span>{languageLabel}</span>}
               {statusLabel && statusLabel !== "Released" && (
-                <span className="text-[#16A34A] dark:text-[#22C55E] font-semibold">{statusLabel}</span>
+                <>
+                  <span aria-hidden="true" className="opacity-40">·</span>
+                  <span className="text-[#16A34A] dark:text-[#22C55E] font-medium">{statusLabel}</span>
+                </>
               )}
               {personalRating > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-foreground/10 text-foreground font-semibold text-xs tabular-nums">
-                  <Star className="w-3 h-3 fill-[#16A34A] text-[#16A34A] dark:fill-[#22C55E] dark:text-[#22C55E]" />
-                  <span>Your Score {personalRating}/10</span>
-                </span>
+                <>
+                  <span aria-hidden="true" className="opacity-40">·</span>
+                  <span className="inline-flex items-center gap-1 text-[#16A34A] dark:text-[#22C55E] font-semibold tabular-nums">
+                    <Star className="w-3 h-3 fill-current" />
+                    Your Score {personalRating}/10
+                  </span>
+                </>
               )}
             </div>
 
-            {/* Minimal Action Row: High-contrast Play Trailer + 4 Borderless Icon-Only Media Controls */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-2.5">
+            {/* Minimal Action Row: Play Trailer + 4 Borderless Icon-Only Media Actions */}
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={onOpenTrailer}
@@ -517,9 +619,7 @@ export function MovieEditorialHero({
                   title={isFavorite ? "Favorited" : "Add to Favorites"}
                   className={cn(
                     "w-10 h-10 sm:w-11 sm:h-11 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring rounded-full",
-                    isFavorite
-                      ? "text-rose-500"
-                      : "text-foreground/75 hover:text-rose-400"
+                    isFavorite ? "text-rose-500" : "text-foreground/75 hover:text-rose-400"
                   )}
                 >
                   {pendingAction === "favorite" ? (
@@ -573,8 +673,22 @@ export function MovieEditorialHero({
                 className="hidden md:inline-flex items-center gap-1.5 h-10 px-3 text-xs sm:text-sm font-medium text-foreground/70 hover:text-foreground transition-colors ml-1"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Similars</span>
+                <span>Similar</span>
               </a>
+            </div>
+
+            {/* Subtle Inline Status Whisper */}
+            <div className="h-5 mt-3">
+              {actionWhisper && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  data-testid="hero-action-whisper"
+                  className="text-[11px] font-medium text-[#16A34A] dark:text-[#22C55E] animate-fadeIn"
+                >
+                  {actionWhisper}
+                </p>
+              )}
             </div>
           </div>
         </div>

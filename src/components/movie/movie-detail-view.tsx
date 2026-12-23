@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
 import { AddToCollectionDialog } from "@/components/library/add-to-collection-dialog";
 import { MovieEditorialHero } from "@/components/movie/movie-editorial-hero";
-import { MovieFilmJournal } from "@/components/movie/movie-film-journal";
 import { MovieDossierDetails } from "@/components/movie/movie-dossier-details";
 import { TrailerModal } from "@/components/movie/trailer-modal";
 import { useLibrary } from "@/lib/library-store";
@@ -30,27 +29,35 @@ const LANGUAGE_MAP: Record<string, string> = {
   pt: "Portuguese",
   bn: "Bengali",
   mr: "Marathi",
-  pa: "Punjabi",
 };
 
-function formatMovieStatusLabel(movie: any): string {
-  const raw = movie?.release_status || movie?.status;
-  if (!raw || ["want", "watched", "watching", "dropped"].includes(String(raw))) {
-    return "Released";
-  }
-  return String(raw);
-}
-
-function formatLanguageName(code: string | null | undefined): string {
+function formatLanguageName(code?: string): string {
   if (!code) return "--";
-  const cleaned = code.trim().toLowerCase();
-  if (!cleaned) return "--";
-  return LANGUAGE_MAP[cleaned] || cleaned.toUpperCase();
+  const lower = code.toLowerCase();
+  return LANGUAGE_MAP[lower] || code.toUpperCase();
 }
 
-export interface MovieDetailViewProps {
+function formatMovieStatusLabel(movie: any): string {
+  const rawStatus =
+    typeof movie?.release_status === "string"
+      ? movie.release_status
+      : typeof movie?.status === "string" &&
+          !["want", "watching", "watched", "dropped"].includes(movie.status.toLowerCase())
+        ? movie.status
+        : "";
+  if (rawStatus) return rawStatus;
+  if (movie?.release_date) {
+    const parsed = new Date(movie.release_date);
+    if (!isNaN(parsed.getTime()) && parsed.getTime() > Date.now()) {
+      return "Upcoming";
+    }
+  }
+  return "Released";
+}
+
+interface MovieDetailViewProps {
   movie: any;
-  isLoading?: boolean;
+  isLoading: boolean;
   isLoadingDetails?: boolean;
   loadError?: string | null;
   onRetry?: () => void;
@@ -58,7 +65,7 @@ export interface MovieDetailViewProps {
 
 export function MovieDetailView({
   movie,
-  isLoading = false,
+  isLoading,
   isLoadingDetails = false,
   loadError = null,
   onRetry,
@@ -68,8 +75,36 @@ export function MovieDetailView({
 
   const [isTrailerOpen, setIsTrailerOpen] = React.useState(false);
   const [isCollectionDialogOpen, setIsCollectionDialogOpen] = React.useState(false);
-  const [isOverviewExpanded, setIsOverviewExpanded] = React.useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = React.useState(false);
+  const [lightboxTriggerNonce, setLightboxTriggerNonce] = React.useState(0);
   const [shareFeedback, setShareFeedback] = React.useState<string | null>(null);
+
+  // Subtle inline hero whisper + bottom-right frosted toast
+  const [actionWhisper, setActionWhisper] = React.useState("");
+  const [toast, setToast] = React.useState<{ title: string; detail?: string; id: number } | null>(
+    null
+  );
+  const whisperTimerRef = React.useRef<number | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
+
+  const showWhisper = React.useCallback((msg: string) => {
+    if (whisperTimerRef.current !== null) window.clearTimeout(whisperTimerRef.current);
+    setActionWhisper(msg);
+    whisperTimerRef.current = window.setTimeout(() => setActionWhisper(""), 2400);
+  }, []);
+
+  const showToast = React.useCallback((title: string, detail?: string) => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    setToast({ title, detail, id: Date.now() });
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2800);
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (whisperTimerRef.current !== null) window.clearTimeout(whisperTimerRef.current);
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const tmdbId = Number(movie?.tmdb_id || movie?.id || 0);
 
@@ -77,8 +112,7 @@ export function MovieDetailView({
     if (!tmdbId) return null;
     return (
       library.movies.find(
-        (m) =>
-          !isTvSeries(m) && (m.tmdb_id === tmdbId || m.id === tmdbId)
+        (m) => !isTvSeries(m) && (m.tmdb_id === tmdbId || m.id === tmdbId)
       ) || null
     );
   }, [library.movies, tmdbId]);
@@ -161,6 +195,7 @@ export function MovieDetailView({
         const res = await library.markWatched(
           {
             ...movie,
+            media_type: "movie",
             tmdb_id: tmdbId,
             id: tmdbId,
             watched_date: watchedDateRef.current || new Date().toISOString().slice(0, 10),
@@ -176,6 +211,7 @@ export function MovieDetailView({
       }
       const res = await library.addToWatchlist({
         ...movie,
+        media_type: "movie",
         tmdb_id: tmdbId,
         id: tmdbId,
         status: defaultStatus,
@@ -185,7 +221,7 @@ export function MovieDetailView({
         return false;
       }
       if (defaultStatus !== "want") {
-        const statusRes = await library.updateStatus(tmdbId, defaultStatus);
+        const statusRes = await library.updateStatus(tmdbId, defaultStatus, undefined, "movie");
         if (!statusRes.ok) {
           setJournalSyncError(statusRes.error || "Unable to save watch status.");
           return false;
@@ -204,6 +240,10 @@ export function MovieDetailView({
       if (isInWatchlist) {
         const res = await library.removeFromWatchlist(tmdbId, "movie");
         if (!res.ok) setJournalSyncError(res.error || "Could not update watchlist.");
+        else {
+          showWhisper("Removed from Watchlist");
+          showToast("Removed from Watchlist", movie.title);
+        }
       } else {
         const res = await library.addToWatchlist({
           ...movie,
@@ -213,6 +253,10 @@ export function MovieDetailView({
           status: "want",
         });
         if (!res.ok) setJournalSyncError(res.error || "Could not add to watchlist.");
+        else {
+          showWhisper("Saved to Watchlist");
+          showToast("Saved to Watchlist", movie.title);
+        }
       }
     } finally {
       setPendingAction((cur) => (cur === "watchlist" ? null : cur));
@@ -227,12 +271,20 @@ export function MovieDetailView({
       if (isWatched) {
         const res = await library.updateStatus(tmdbId, "want", undefined, "movie");
         if (!res.ok) setJournalSyncError(res.error || "Could not update watch status.");
+        else {
+          showWhisper("Removed Watched status");
+          showToast("Moved back to Watchlist", movie.title);
+        }
       } else {
         const dateStr = watchedDateRef.current || new Date().toISOString().slice(0, 10);
         setWatchedDate(dateStr);
         if (userMovie) {
           const res = await library.updateStatus(tmdbId, "watched", dateStr, "movie");
           if (!res.ok) setJournalSyncError(res.error || "Could not mark film watched.");
+          else {
+            showWhisper(`Logged as Watched · ${dateStr}`);
+            showToast("Logged as Watched", movie.title);
+          }
         } else {
           const res = await library.markWatched(
             { ...movie, media_type: "movie", tmdb_id: tmdbId, id: tmdbId, watched_date: dateStr },
@@ -240,6 +292,10 @@ export function MovieDetailView({
             personalReviewRef.current.trim() || undefined
           );
           if (!res.ok) setJournalSyncError(res.error || "Could not mark film watched.");
+          else {
+            showWhisper(`Logged as Watched · ${dateStr}`);
+            showToast("Logged as Watched", movie.title);
+          }
         }
       }
     } finally {
@@ -252,8 +308,13 @@ export function MovieDetailView({
     setJournalSyncError(null);
     setPendingAction("favorite");
     try {
-      const res = await library.toggleFavorite({ ...movie, tmdb_id: tmdbId, id: tmdbId });
+      const nextFav = !isFavorite;
+      const res = await library.toggleFavorite({ ...movie, media_type: "movie", tmdb_id: tmdbId, id: tmdbId });
       if (!res.ok) setJournalSyncError(res.error || "Could not update favorite status.");
+      else {
+        showWhisper(nextFav ? "Added to Favorites" : "Removed from Favorites");
+        showToast(nextFav ? "Added to Favorites" : "Removed from Favorites", movie.title);
+      }
     } finally {
       setPendingAction((cur) => (cur === "favorite" ? null : cur));
     }
@@ -274,6 +335,7 @@ export function MovieDetailView({
         const res = await library.markWatched(
           {
             ...movie,
+            media_type: "movie",
             tmdb_id: tmdbId,
             id: tmdbId,
             watched_date: effectiveDate,
@@ -286,6 +348,7 @@ export function MovieDetailView({
       }
       const res = await library.addToWatchlist({
         ...movie,
+        media_type: "movie",
         tmdb_id: tmdbId,
         id: tmdbId,
         status,
@@ -296,12 +359,12 @@ export function MovieDetailView({
         return;
       }
       if (status !== "want") {
-        const statusRes = await library.updateStatus(tmdbId, status, effectiveDate);
+        const statusRes = await library.updateStatus(tmdbId, status, effectiveDate, "movie");
         if (!statusRes.ok) setJournalSyncError(statusRes.error || "Could not save watch status.");
       }
       return;
     }
-    const res = await library.updateStatus(tmdbId, status, effectiveDate);
+    const res = await library.updateStatus(tmdbId, status, effectiveDate, "movie");
     if (!res.ok) setJournalSyncError(res.error || "Could not update watch status.");
   };
 
@@ -314,6 +377,7 @@ export function MovieDetailView({
       const res = await library.markWatched(
         {
           ...movie,
+          media_type: "movie",
           tmdb_id: tmdbId,
           id: tmdbId,
           watched_date: watchedDateRef.current || new Date().toISOString().slice(0, 10),
@@ -353,7 +417,7 @@ export function MovieDetailView({
     if (!movie || !tmdbId) return;
     setJournalSyncError(null);
     const res = await library.setMovieReminder(
-      { ...movie, tmdb_id: tmdbId, id: tmdbId },
+      { ...movie, media_type: "movie", tmdb_id: tmdbId, id: tmdbId },
       nextRemind
     );
     if (!res.ok) setJournalSyncError(res.error || "Could not update reminder.");
@@ -378,6 +442,7 @@ export function MovieDetailView({
         const res = await library.markWatched(
           {
             ...movie,
+            media_type: "movie",
             tmdb_id: tmdbId,
             id: tmdbId,
             watched_date: effectiveDate || new Date().toISOString().slice(0, 10),
@@ -387,24 +452,19 @@ export function MovieDetailView({
         );
         if (!res.ok) {
           setReviewSaveState("error");
-          setReviewError(res.error || "Could not save impressions.");
-        } else {
-          setReviewSaveState("saved");
+          setReviewError(res.error || "Could not save review.");
+          return;
         }
-      } else {
-        const res = await library.updateRating(
-          tmdbId,
-          latestRating > 0 ? latestRating : undefined,
-          latestReview,
-          effectiveDate || undefined
-        );
-        if (!res.ok) {
-          setReviewSaveState("error");
-          setReviewError(res.error || "Could not save impressions.");
-        } else {
-          setReviewSaveState("saved");
-        }
+        setReviewSaveState("saved");
+        return;
       }
+      const res = await library.updateRating(tmdbId, undefined, latestReview, effectiveDate || undefined);
+      if (!res.ok) {
+        setReviewSaveState("error");
+        setReviewError(res.error || "Could not save review.");
+        return;
+      }
+      setReviewSaveState("saved");
     } finally {
       setIsSavingReview(false);
     }
@@ -433,6 +493,8 @@ export function MovieDetailView({
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
         setShareFeedback("Copied");
+        showWhisper("Link copied to clipboard");
+        showToast("Link copied", url);
         setTimeout(() => setShareFeedback(null), 2000);
       }
     } catch {
@@ -455,55 +517,49 @@ export function MovieDetailView({
     );
     if (!col) return;
     const mId = targetMovie.tmdb_id || targetMovie.id;
-    const currentIds = col.movie_ids || (col.movies || []).map((m) => m.tmdb_id || m.id);
-    if (currentIds.includes(mId)) {
+    const exists = Array.isArray(col.movies) && col.movies.length > 0
+      ? col.movies.some((m) => isSameMedia(m, { tmdb_id: mId, media_type: "movie" }))
+      : Boolean(col.movie_ids?.includes(mId));
+    if (exists) {
       void library.removeMovieFromCollection(col.id, mId);
+      showToast(`Removed from "${col.title}"`, targetMovie.title);
     } else {
       void library.addMovieToCollection(col.id, targetMovie);
+      showToast(`Added to "${col.title}"`, targetMovie.title);
     }
   };
 
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        <div className="h-9 w-24 rounded-lg bg-card animate-pulse" />
-        <div className="flex flex-col md:flex-row gap-8">
-          <div className="w-48 aspect-[2/3] rounded-xl bg-card animate-pulse shrink-0" />
-          <div className="flex-1 space-y-4">
-            <div className="h-4 w-32 rounded bg-card animate-pulse" />
-            <div className="h-10 w-2/3 rounded bg-card animate-pulse" />
-            <div className="h-5 w-1/2 rounded bg-card animate-pulse" />
-            <div className="flex gap-2.5 pt-2">
-              <div className="h-10 w-36 rounded-lg bg-card animate-pulse" />
-              <div className="h-10 w-32 rounded-lg bg-card animate-pulse" />
-            </div>
-          </div>
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-10 py-24 space-y-8">
+        <div className="h-9 w-24 rounded-full bg-card animate-pulse" />
+        <div className="space-y-4 max-w-2xl">
+          <div className="h-14 w-3/4 rounded-2xl bg-card animate-pulse" />
+          <div className="h-5 w-1/2 rounded-lg bg-card animate-pulse" />
+          <div className="h-24 w-full rounded-2xl bg-card animate-pulse" />
         </div>
-        <div className="h-56 rounded-2xl bg-card animate-pulse" />
       </div>
     );
   }
 
   if (!movie) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
-        <span className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-400 grid place-items-center mx-auto">
-          <AlertCircle className="w-6 h-6" />
-        </span>
-        <div className="space-y-1.5">
-          <h1 className="font-heading text-xl font-semibold text-foreground">
-            Film Dossier Unavailable
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {loadError || "We could not locate details for this title right now."}
+      <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
+        <div className="w-12 h-12 rounded-2xl bg-card grid place-items-center mx-auto text-muted-foreground">
+          <AlertCircle className="w-5 h-5" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="font-heading text-xl font-bold text-foreground">Film Unavailable</h1>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {loadError || "Unable to retrieve this film dossier right now."}
           </p>
         </div>
-        <div className="flex items-center justify-center gap-2.5 pt-2">
+        <div className="flex items-center justify-center gap-3">
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-4 rounded-full bg-foreground text-background text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Retry
@@ -511,7 +567,7 @@ export function MovieDetailView({
           )}
           <Link
             href="/discover"
-            className="h-9 px-4 rounded-lg bg-card text-xs font-medium text-foreground inline-flex items-center gap-1.5"
+            className="h-9 px-4 rounded-full bg-card text-xs font-medium text-foreground inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Return to Discover
@@ -529,17 +585,14 @@ export function MovieDetailView({
     movie?.directors?.[0] ||
     movie?.crew?.find((c: any) => c.job === "Director") ||
     null;
-  const directorName: string | null =
-    movie?.director || directorCrewObj?.name || null;
-  const directorPersonId: number | null = directorCrewObj?.id
-    ? Number(directorCrewObj.id)
-    : null;
+  const directorName: string | null = movie?.director || directorCrewObj?.name || null;
+  const directorPersonId: number | null = directorCrewObj?.id ? Number(directorCrewObj.id) : null;
 
   const statusLabel = formatMovieStatusLabel(movie);
   const languageLabel = formatLanguageName(movie?.original_language);
 
   return (
-    <div className="pb-14">
+    <div className="pb-16">
       <MovieEditorialHero
         movie={movie}
         isInWatchlist={isInWatchlist}
@@ -547,12 +600,14 @@ export function MovieDetailView({
         isFavorite={isFavorite}
         collectionCount={collectionCount}
         pendingAction={pendingAction}
+        actionWhisper={actionWhisper}
         personalRating={personalRating}
         directorName={directorName}
         directorPersonId={directorPersonId}
         genreList={genreList}
         statusLabel={statusLabel}
         languageLabel={languageLabel}
+        isLightboxOpen={isLightboxOpen}
         onBack={handleBack}
         onShare={handleShare}
         shareFeedback={shareFeedback}
@@ -560,11 +615,25 @@ export function MovieDetailView({
         onToggleWatched={handleToggleWatched}
         onToggleFavorite={handleToggleFavorite}
         onOpenCollection={() => setIsCollectionDialogOpen(true)}
-        onOpenTrailer={() => setIsTrailerOpen(true)}
+        onOpenTrailer={() => {
+          if (movie?.trailer_key) {
+            setLightboxTriggerNonce((n) => n + 1);
+          } else {
+            setIsTrailerOpen(true);
+          }
+        }}
+        onWhisper={showWhisper}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10 pt-2">
-        <MovieFilmJournal
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-10">
+        <MovieDossierDetails
+          movie={movie}
+          isLoadingDetails={isLoadingDetails}
+          statusLabel={statusLabel}
+          languageLabel={languageLabel}
+          watchlistMap={watchlistMap}
+          libraryMap={libraryMap}
+          hasLibraryEntry={Boolean(userMovie)}
           currentStatus={currentStatus}
           onStatusChange={handleStatusChange}
           personalRating={personalRating}
@@ -586,17 +655,6 @@ export function MovieDetailView({
           reviewError={reviewError}
           journalSyncError={journalSyncError}
           savedTimestamp={userMovie?.updated_date || null}
-        />
-
-        <MovieDossierDetails
-          movie={movie}
-          isLoadingDetails={isLoadingDetails}
-          statusLabel={statusLabel}
-          languageLabel={languageLabel}
-          isOverviewExpanded={isOverviewExpanded}
-          onToggleOverview={() => setIsOverviewExpanded((prev) => !prev)}
-          watchlistMap={watchlistMap}
-          libraryMap={libraryMap}
           onOpenMovie={(m) => {
             const id = m.tmdb_id || m.id;
             if (id) router.push(`/movie/${id}`);
@@ -605,12 +663,22 @@ export function MovieDetailView({
             const id = m.tmdb_id || m.id;
             if (!id) return;
             if (watchlistMap[id]) {
-              library.removeFromWatchlist(id);
+              void library.removeFromWatchlist(id, "movie");
+              showToast("Removed from Watchlist", m.title);
             } else {
-              library.addToWatchlist(m);
+              void library.addToWatchlist({ ...m, media_type: "movie" });
+              showToast("Saved to Watchlist", m.title);
             }
           }}
-          onToggleFavorite={(m) => library.toggleFavorite(m)}
+          onToggleFavorite={(m) => {
+            const id = m.tmdb_id || m.id;
+            const nextFav = !libraryMap[id]?.is_favorite;
+            void library.toggleFavorite({ ...m, media_type: "movie" });
+            showToast(nextFav ? "Added to Favorites" : "Removed from Favorites", m.title);
+          }}
+          onNotify={showToast}
+          onLightboxChange={setIsLightboxOpen}
+          externalOpenLightboxNonce={lightboxTriggerNonce}
         />
       </div>
 
@@ -623,7 +691,7 @@ export function MovieDetailView({
 
       <AddToCollectionDialog
         isOpen={isCollectionDialogOpen}
-        movie={movie}
+        movie={{ ...movie, media_type: "movie" }}
         collections={library.collections}
         onClose={() => setIsCollectionDialogOpen(false)}
         onCreateCollection={(title, color, desc, initial) =>
@@ -631,6 +699,25 @@ export function MovieDetailView({
         }
         onToggleInCollection={handleToggleInCollection}
       />
+
+      {/* Borderless Frosted Toast */}
+      {toast && (
+        <div
+          key={toast.id}
+          role="status"
+          aria-live="polite"
+          data-testid="movie-toast"
+          className="fixed bottom-6 right-6 z-40 flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-popover/95 dark:bg-[#161922]/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] animate-fadeIn"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#16A34A] dark:bg-[#22C55E] shrink-0" />
+          <div>
+            <div className="text-xs font-medium text-foreground">{toast.title}</div>
+            {toast.detail && (
+              <div className="text-[11px] text-muted-foreground mt-0.5">{toast.detail}</div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
