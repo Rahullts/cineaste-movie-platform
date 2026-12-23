@@ -580,6 +580,51 @@ export async function POST(request: Request) {
       return NextResponse.json(detRes.data);
     }
 
+    if (payload.action === "search_person") {
+      const q = String(payload.query || "").trim();
+      if (!q) return NextResponse.json({ results: [] });
+      const spCacheKey = `search_person:${q.toLowerCase()}`;
+      const spCached = getTmdbCache(spCacheKey);
+      if (spCached) return NextResponse.json(spCached);
+      if (!hasDirectTmdbCredentials()) {
+        return NextResponse.json({ results: [] });
+      }
+      const spRes = await searchOfficialTmdbPeople(q);
+      if (!spRes.ok || !Array.isArray(spRes.data)) {
+        return NextResponse.json({ results: [] }, { status: spRes.status === 429 ? 429 : 200 });
+      }
+      const cleanPeople = spRes.data.slice(0, 6).map((p: any) => ({
+        id: Number(p.id),
+        name: String(p.name || ""),
+        profile_path: p.profile_path || null,
+        known_for_department: String(p.known_for_department || ""),
+        known_for: Array.isArray(p.known_for)
+          ? filterSafePublicMovies(
+              p.known_for
+                .filter((k: any) => k && (k.title || k.name) && k.id)
+                .map((k: any) => ({
+                  id: Number(k.id),
+                  tmdb_id: Number(k.id),
+                  media_type: k.media_type === "tv" ? "tv" : "movie",
+                  title: String(k.title || k.name || ""),
+                  overview: String(k.overview || ""),
+                  poster_path: k.poster_path || null,
+                  backdrop_path: k.backdrop_path || null,
+                  release_date: String(k.release_date || k.first_air_date || ""),
+                  original_language: typeof k.original_language === "string" ? k.original_language : undefined,
+                  vote_average: Number(k.vote_average) || 0,
+                  vote_count: Number(k.vote_count) || 0,
+                  genre_ids: Array.isArray(k.genre_ids) ? k.genre_ids : [],
+                  adult: Boolean(k.adult),
+                }))
+            ).slice(0, 4)
+          : [],
+      }));
+      const out = { results: cleanPeople };
+      setTmdbCache(spCacheKey, out);
+      return NextResponse.json(out);
+    }
+
     if (payload.action === "person") {
       const includeCombined = Boolean(payload.includeCombined || payload.combined);
       const personRes = await fetchPersonProfile(payload.id, includeCombined);

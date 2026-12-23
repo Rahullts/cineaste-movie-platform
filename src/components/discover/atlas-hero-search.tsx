@@ -123,7 +123,7 @@ export function AtlasHeroSearch({
               placeholder={
                 isAiMode
                   ? "Describe a mood or era..."
-                  : "Search films..."
+                  : "Search films, series or people..."
               }
               className="flex-1 min-w-0 bg-transparent text-xs sm:text-[13px] text-foreground placeholder:text-muted-foreground outline-none border-0"
             />
@@ -232,11 +232,11 @@ export function AtlasHeroSearch({
         </div>
       )}
 
-      {/* Borderless Tonal Category Pills */}
+      {/* Clean Editorial Underline Index Bar */}
       <div
         role="group"
         aria-label="Discover Categories"
-        className="relative z-10 flex flex-nowrap items-center justify-start gap-2 overflow-x-auto no-scrollbar w-full"
+        className="relative z-10 flex flex-nowrap items-center justify-start gap-6 overflow-x-auto no-scrollbar w-full pb-1"
       >
         {categories.map((cat) => {
           const active = selectedCategory === cat.id;
@@ -247,13 +247,19 @@ export function AtlasHeroSearch({
               aria-pressed={active}
               onClick={() => onSelectCategory(cat.id)}
               className={cn(
-                "h-8 px-3.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0",
+                "relative shrink-0 pb-2 text-xs whitespace-nowrap transition-colors cursor-pointer",
                 active
-                  ? "bg-primary text-primary-foreground font-semibold"
-                  : "bg-card hover:bg-elevated text-muted-foreground hover:text-foreground font-medium"
+                  ? "text-foreground font-semibold"
+                  : "text-muted-foreground hover:text-foreground font-medium"
               )}
             >
               {cat.label}
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-primary rounded-full"
+                />
+              )}
             </button>
           );
         })}

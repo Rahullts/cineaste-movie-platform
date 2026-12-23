@@ -26,8 +26,8 @@ import {
   type CategoryDef,
 } from "@/components/discover/atlas-hero-search";
 import {
-  DiscoverEditorialEngine,
-} from "@/components/discover/discover-editorial-engine";
+  DiscoverCinemaEngine,
+} from "@/components/discover/discover-cinema-engine";
 import {
   PinterestMasonryGrid,
 } from "@/components/discover/pinterest-moodboard";
@@ -1022,7 +1022,7 @@ function DiscoverContent() {
               </div>
             )}
 
-            <DiscoverEditorialEngine
+            <DiscoverCinemaEngine
               contentType={contentType}
               onChangeContentType={setContentType}
               tvSupported={tvSupported}
