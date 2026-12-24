@@ -104,7 +104,7 @@ export function UpdatedRewatchShowcase({
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="font-mono-tech text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
             {sectionIndexLabel ? (
               <>
                 <span className="text-brand">{sectionIndexLabel}</span> ·{" "}
@@ -112,10 +112,10 @@ export function UpdatedRewatchShowcase({
             ) : null}
             Updated Cinema · IMDb &amp; Letterboxd (10-pt Scale)
           </p>
-          <h2 className="font-serif-ed text-3xl sm:text-5xl font-normal text-foreground leading-none mt-1.5 tracking-[-0.01em]">
+          <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1">
             {isRewatchTab ? "High Repeat Value" : "New & Updated Releases"}
           </h2>
-          <p className="mt-2 text-xs sm:text-[13px] text-muted-foreground">
+          <p className="mt-1.5 text-sm text-text-secondary">
             {activeMeta.caption}
           </p>
         </div>
@@ -139,7 +139,7 @@ export function UpdatedRewatchShowcase({
                   "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
                   selected
                     ? "bg-primary text-primary-foreground font-semibold"
-                    : "bg-card text-muted-foreground hover:text-foreground hover:bg-elevated"
+                    : "bg-card text-muted-foreground hover:text-foreground hover:bg-interactive"
                 )}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -224,7 +224,7 @@ export function UpdatedRewatchShowcase({
                   />
 
                   {/* Subtle Badge: Rewatch Value or New */}
-                  <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-[#0E1013]/85 backdrop-blur-md px-2 py-0.5 font-mono-tech text-[9px] uppercase tracking-[0.08em] text-[#f2efe9]">
+                  <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-[#F2F0E8]">
                     {isRewatchTab ? "Rewatch" : isTvSeries(m) ? "New TV" : "New"}
                   </span>
 
@@ -247,11 +247,11 @@ export function UpdatedRewatchShowcase({
                       }}
                       className={cn(
                         "w-7 h-7 rounded-full grid place-items-center transition-transform hover:scale-110 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]",
-                        inWl ? "text-[#22C55E]" : "text-white/90 hover:text-white"
+                        inWl ? "text-brand" : "text-white/90 hover:text-white"
                       )}
                     >
                       {inWl ? (
-                        <BookmarkCheck className="h-4 w-4 stroke-[2] fill-[#22C55E]/25" />
+                        <BookmarkCheck className="h-4 w-4 stroke-[2] fill-brand/25" />
                       ) : (
                         <Bookmark className="h-4 w-4 stroke-[1.8]" />
                       )}
@@ -276,31 +276,31 @@ export function UpdatedRewatchShowcase({
 
                 {/* Title & Dual Verified Rating Line (IMDb + Letterboxd on 10-point scale) */}
                 <div className="mt-2.5 px-0.5 space-y-1">
-                  <h3 className="text-[13px] font-semibold text-foreground line-clamp-1 leading-snug group-hover:text-primary transition-colors">
+                  <h3 className="font-heading text-[13px] font-semibold text-foreground line-clamp-1 leading-snug group-hover:text-brand transition-colors">
                     {m.title}
                   </h3>
-                  <div className="font-mono-tech text-[10px] text-muted-foreground truncate">
+                  <div className="font-sans text-[11px] text-muted-foreground truncate tabular-nums">
                     {yr || "TBA"} · {langLabel}
                     {isTvSeries(m) ? " · TV" : ""}
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-0.5 font-mono-tech text-[10px]">
+                  <div className="flex items-center justify-between gap-2 pt-0.5 font-sans text-[11px] tabular-nums">
                     <span className="inline-flex items-center gap-1 min-w-0">
-                      <span className="uppercase tracking-[0.06em] text-muted-foreground">IMDb</span>
+                      <span className="uppercase tracking-[0.04em] text-muted-foreground">IMDb</span>
                       <span
                         className={cn(
-                          "font-medium tabular-nums",
-                          ratings.imdb ? "text-foreground" : "text-muted-foreground/60"
+                          "font-semibold",
+                          ratings.imdb ? "text-foreground" : "text-muted-foreground"
                         )}
                       >
                         {ratings.imdb ? ratings.imdb.formatted : "—"}
                       </span>
                     </span>
                     <span className="inline-flex items-center gap-1 min-w-0" title={ratings.letterboxd ? "Letterboxd rating converted to 10-point scale" : "Official Letterboxd API credentials required"}>
-                      <span className="uppercase tracking-[0.06em] text-muted-foreground">LB</span>
+                      <span className="uppercase tracking-[0.04em] text-muted-foreground">LB</span>
                       <span
                         className={cn(
-                          "font-medium tabular-nums",
-                          ratings.letterboxd ? "text-foreground" : "text-muted-foreground/60"
+                          "font-semibold",
+                          ratings.letterboxd ? "text-foreground" : "text-muted-foreground"
                         )}
                       >
                         {ratings.letterboxd ? ratings.letterboxd.formatted : "—"}

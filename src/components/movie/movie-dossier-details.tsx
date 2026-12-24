@@ -776,8 +776,8 @@ export function MovieDossierDetails({
                   className={cn(
                     "w-[18px] h-[18px] transition-colors",
                     active
-                      ? "text-[#16A34A] fill-[#16A34A] dark:text-[#22C55E] dark:fill-[#22C55E]"
-                      : "text-muted-foreground/50 hover:text-foreground/75"
+                      ? "text-[#16A34A] fill-[#16A34A] dark:text-[#00C878] dark:fill-[#00C878]"
+                      : "text-muted-foreground/60 hover:text-foreground/80"
                   )}
                 />
               </button>
@@ -807,10 +807,10 @@ export function MovieDossierDetails({
                 onNotify(`Rated ${num} / 10`, "Synced with Your Review & Log");
               }}
               className={cn(
-                "w-7 h-7 rounded-full text-[11px] tabular-nums transition-all cursor-pointer",
+                "w-8 h-8 rounded-full text-xs font-semibold tabular-nums transition-all cursor-pointer border",
                 active
-                  ? "bg-brand/15 text-brand font-semibold"
-                  : "bg-foreground/[0.05] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.1]"
+                  ? "bg-brand text-brand-foreground border-brand shadow-[0_0_14px_-4px_rgba(0,200,120,0.65)]"
+                  : "bg-background border-[var(--divider)] text-muted-foreground hover:text-foreground hover:bg-interactive"
               )}
             >
               {num}
@@ -827,7 +827,7 @@ export function MovieDossierDetails({
           01 · THE STORY (12-col Asymmetric Split + Widescreen Still + Reception Panel)
          ================================================================== */}
       <section data-testid="section-the-story" aria-label="The Story">
-        <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-10 flex items-center gap-3 tabular-nums">
+        <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-10 flex items-center gap-3 tabular-nums">
           <span className="text-brand font-semibold">01</span>
           <span>THE STORY</span>
         </div>
@@ -940,7 +940,7 @@ export function MovieDossierDetails({
          ================================================================== */}
       <section data-testid="section-where-to-watch" aria-label="Where to Watch">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-6">
-          <div className="flex items-center gap-3 text-[11px] tracking-[0.26em] uppercase text-muted-foreground tabular-nums">
+          <div className="flex items-center gap-3 text-[11px] tracking-[0.14em] uppercase text-muted-foreground tabular-nums">
             <span className="text-brand font-semibold">02</span>
             <span>WHERE TO WATCH</span>
           </div>
@@ -986,7 +986,7 @@ export function MovieDossierDetails({
                               `${movie?.title} · ${regionCode}`
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-elevated hover:bg-[#16A34A]/15 hover:text-[#16A34A] dark:hover:bg-[#22C55E]/15 dark:hover:text-[#22C55E] text-xs font-medium text-foreground transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-elevated hover:bg-[#16A34A]/15 hover:text-[#16A34A] dark:hover:bg-brand/15 dark:hover:text-brand text-xs font-medium text-foreground transition-colors cursor-pointer"
                         >
                           {logoUrl && (
                             <span className="w-4 h-4 rounded-full overflow-hidden shrink-0">
@@ -1019,7 +1019,7 @@ export function MovieDossierDetails({
         <section data-testid="section-principal-cast" aria-label="Principal Cast">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
             <div>
-              <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
+              <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
                 <span className="text-brand font-semibold">03</span>
                 <span>ENSEMBLE &amp; PERFORMANCE</span>
               </div>
@@ -1077,7 +1077,7 @@ export function MovieDossierDetails({
                           }
                         />
                       </div>
-                      <h3 className="text-sm font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-[#22C55E] transition-colors line-clamp-1">
+                      <h3 className="text-sm font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-brand transition-colors line-clamp-1">
                         {actor.name}
                       </h3>
                       {actor.character && (
@@ -1135,7 +1135,7 @@ export function MovieDossierDetails({
           {/* Left 7 cols: Clickable Crew Role Cards */}
           <div className="lg:col-span-7 space-y-8">
             <div>
-              <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
+              <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
                 <span className="text-brand font-semibold">04</span>
                 <span>THE CRAFT</span>
               </div>
@@ -1156,7 +1156,7 @@ export function MovieDossierDetails({
                       <span className="block text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground mb-1.5">
                         {c.role}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 font-heading text-lg sm:text-xl font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-[#22C55E] transition-colors">
+                      <span className="inline-flex items-center gap-1.5 font-heading text-lg sm:text-xl font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-brand transition-colors">
                         <span>{c.name}</span>
                         <ArrowUpRight
                           className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
@@ -1190,7 +1190,7 @@ export function MovieDossierDetails({
 
           {/* Right 5 cols: Vertical Alternating Technical Dossier */}
           <div className="lg:col-span-5">
-            <span className="block text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-6 lg:mt-1">
+            <span className="block text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-6 lg:mt-1">
               TECHNICAL DOSSIER
             </span>
             {dossierRows.length > 0 && (
@@ -1222,7 +1222,7 @@ export function MovieDossierDetails({
         <section data-testid="section-cinematic-media" aria-label="Cinematic Media">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
             <div>
-              <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
+              <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
                 <span className="text-brand font-semibold">05</span>
                 <span>VISUAL ARCHIVE</span>
               </div>
@@ -1356,25 +1356,25 @@ export function MovieDossierDetails({
       <section
         data-testid="section-review-log"
         aria-label="Your Review and Log"
-        className="rounded-3xl bg-card p-7 sm:p-10"
+        className="rounded-2xl bg-card border border-[var(--divider)] p-6 sm:p-9 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)]"
       >
         {(journalSyncError || reviewError) && (
           <div
             role="alert"
-            className="mb-6 rounded-xl bg-rose-500/10 px-4 py-2.5 flex items-center gap-2 text-xs text-rose-400"
+            className="mb-6 rounded-xl bg-rose-500/10 border border-rose-500/25 px-4 py-2.5 flex items-center gap-2 text-xs text-rose-400"
           >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{journalSyncError || reviewError}</span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left 4 cols: Status, Logged Date, Reminder, Personal Rating */}
-          <div className="lg:col-span-4 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 items-stretch">
+          {/* Left 5 cols: Unified Dark Log Controls (zero nested grey boxes) */}
+          <div className="lg:col-span-5 lg:pr-10 space-y-6">
             <div>
-              <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-brand font-semibold">06</span>
-                <span>PERSONAL LOG</span>
+              <div className="text-[11px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mb-2 flex items-center gap-2 tabular-nums">
+                <span className="text-brand">06</span>
+                <span>· Personal Log</span>
               </div>
               <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                 Your Review &amp; Log
@@ -1382,18 +1382,18 @@ export function MovieDossierDetails({
             </div>
 
             <div className="space-y-5">
-              {/* Status readout + quick switch pills */}
+              {/* Single Unified Status Segmented Control */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-elevated">
-                  <span className="text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground">
-                    Status
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground">
+                    Viewing Status
                   </span>
                   <span
                     className={cn(
-                      "text-xs font-semibold capitalize",
-                      hasLibraryEntry && currentStatus === "watched"
+                      "text-xs font-semibold",
+                      hasLibraryEntry && isWatchedStatus(currentStatus)
                         ? "text-brand"
-                        : "text-foreground/85"
+                        : "text-text-secondary"
                     )}
                   >
                     {!hasLibraryEntry
@@ -1403,7 +1403,7 @@ export function MovieDossierDetails({
                         : "Unwatched"}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-background border border-[var(--divider)] p-1">
                   {STATUS_OPTIONS.map((opt) => {
                     const active =
                       hasLibraryEntry &&
@@ -1420,10 +1420,12 @@ export function MovieDossierDetails({
                           onNotify(`Status: ${opt.label}`, movie?.title);
                         }}
                         className={cn(
-                          "py-1.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer",
+                          "py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer",
                           active
-                            ? "bg-brand/15 text-brand"
-                            : "bg-elevated/70 text-muted-foreground hover:text-foreground"
+                            ? opt.value === "watched"
+                              ? "bg-brand/20 text-brand"
+                              : "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground hover:bg-elevated"
                         )}
                       >
                         {opt.label}
@@ -1437,13 +1439,13 @@ export function MovieDossierDetails({
               <div>
                 <label
                   htmlFor="log-date-input"
-                  className="block text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground mb-2"
+                  className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground mb-2"
                 >
                   Logged Date
                 </label>
                 <div className="relative flex items-center">
                   <Calendar
-                    className="w-3.5 h-3.5 text-muted-foreground absolute left-3.5 pointer-events-none"
+                    className="w-4 h-4 text-muted-foreground absolute left-3.5 pointer-events-none"
                     strokeWidth={1.7}
                   />
                   <input
@@ -1462,24 +1464,24 @@ export function MovieDossierDetails({
                         if (next) onNotify("Log date updated", next);
                       }
                     }}
-                    className="w-full rounded-xl bg-elevated pl-10 pr-4 py-2.5 text-xs text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-[#22C55E]/50"
+                    className="w-full h-10 rounded-xl bg-background border border-[var(--divider)] pl-10 pr-4 text-xs sm:text-[13px] font-medium text-foreground tabular-nums focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/40 transition-colors"
                   />
                 </div>
-                {dateError && <p className="text-[11px] text-rose-400 mt-1">{dateError}</p>}
+                {dateError && <p className="text-[11px] text-rose-400 mt-1.5">{dateError}</p>}
               </div>
 
               {/* Watch Reminder */}
               <div>
                 <label
                   htmlFor="log-reminder-input"
-                  className="block text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground mb-2"
+                  className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground mb-2"
                 >
                   Remind Me To Watch
                 </label>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <div className="relative flex-1 flex items-center">
                     <Bell
-                      className="w-3.5 h-3.5 text-muted-foreground absolute left-3.5 pointer-events-none"
+                      className="w-4 h-4 text-muted-foreground absolute left-3.5 pointer-events-none"
                       strokeWidth={1.7}
                     />
                     <input
@@ -1488,19 +1490,19 @@ export function MovieDossierDetails({
                       min={getTodayIsoLocal()}
                       value={draftRemindOn}
                       onChange={(e) => setDraftRemindOn(e.target.value)}
-                      className="w-full rounded-xl bg-elevated pl-10 pr-3 py-2 text-xs text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-[#22C55E]/50"
+                      className="w-full h-10 rounded-xl bg-background border border-[var(--divider)] pl-10 pr-3 text-xs sm:text-[13px] font-medium text-foreground tabular-nums focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/40 transition-colors"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleReminderSaveClick}
-                    className="h-9 px-3 rounded-xl bg-elevated hover:bg-accent text-xs font-medium text-foreground cursor-pointer shrink-0 transition-colors"
+                    className="h-10 px-4 rounded-xl bg-interactive hover:bg-elevated border border-[var(--divider)] text-xs font-semibold text-foreground cursor-pointer shrink-0 transition-colors"
                   >
                     {draftRemindOn ? "Set" : "Clear"}
                   </button>
                 </div>
                 {reminderError ? (
-                  <p className="text-[11px] text-rose-400 mt-1">{reminderError}</p>
+                  <p className="text-[11px] text-rose-400 mt-1.5">{reminderError}</p>
                 ) : (
                   !draftRemindOn && (
                     <button
@@ -1511,7 +1513,7 @@ export function MovieDossierDetails({
                         onReminderChange(tmr);
                         onNotify("Watch reminder set", tmr);
                       }}
-                      className="mt-1.5 text-[11px] text-brand hover:underline cursor-pointer"
+                      className="mt-2 text-xs font-medium text-brand hover:underline cursor-pointer"
                     >
                       Quick set for tomorrow
                     </button>
@@ -1521,11 +1523,11 @@ export function MovieDossierDetails({
 
               {/* Personal Rating 1–10 (synced with 01 · THE STORY) */}
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground">
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground">
                     Personal Rating
                   </span>
-                  <span className="text-xs font-semibold text-brand tabular-nums">
+                  <span className="text-xs font-bold text-brand tabular-nums">
                     {personalRating > 0 ? `${personalRating} / 10` : "Unrated"}
                   </span>
                 </div>
@@ -1534,46 +1536,46 @@ export function MovieDossierDetails({
             </div>
           </div>
 
-          {/* Right 8 cols: Editorial Review Panel */}
-          <div className="lg:col-span-8">
+          {/* Right 7 cols: Calm Border-Separated Editorial Review Canvas (zero grey slab box) */}
+          <div className="lg:col-span-7 pt-8 border-t lg:pt-0 lg:border-t-0 lg:border-l border-[var(--divider)] lg:pl-10 flex flex-col justify-center">
             {isEditingReview ? (
-              <div className="space-y-4">
+              <div className="space-y-4 w-full">
                 <label
                   htmlFor="personal-movie-review"
-                  className="block text-[10px] font-medium tracking-[0.2em] uppercase text-muted-foreground"
+                  className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground"
                 >
                   Write Your Review
                 </label>
                 <textarea
                   id="personal-movie-review"
-                  rows={5}
+                  rows={6}
                   value={personalReview}
                   onChange={(e) => onReviewChange(e.target.value)}
                   placeholder={`Share your thoughts on ${movie?.title}...`}
-                  className="w-full rounded-2xl bg-elevated p-5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[#22C55E]/50 resize-y"
+                  className="w-full rounded-xl bg-background border border-[var(--divider)] p-4 sm:p-5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/40 resize-y transition-colors"
                 />
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     disabled={isSavingReview}
                     onClick={handleSaveReviewClick}
-                    className="px-5 py-2.5 rounded-full bg-brand text-brand-foreground text-xs font-semibold cursor-pointer disabled:opacity-60 hover:brightness-110 transition"
+                    className="h-10 px-5 rounded-full bg-brand text-brand-foreground text-xs font-bold cursor-pointer disabled:opacity-60 hover:brightness-110 transition"
                   >
                     {isSavingReview ? "Saving..." : "Save Review"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsEditingReview(false)}
-                    className="px-4 py-2.5 rounded-full bg-elevated text-xs text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                    className="h-10 px-4 rounded-full bg-interactive hover:bg-elevated text-xs font-semibold text-foreground cursor-pointer transition-colors"
                   >
                     Cancel
                   </button>
                 </div>
               </div>
             ) : personalReview.trim() ? (
-              <div className="space-y-6 p-6 sm:p-8 rounded-2xl bg-elevated">
+              <div className="space-y-5 w-full">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
                     {watchedDate
                       ? `Logged on ${watchedDate}`
                       : formattedSavedAt
@@ -1584,7 +1586,7 @@ export function MovieDossierDetails({
                     <button
                       type="button"
                       onClick={() => setIsEditingReview(true)}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-foreground cursor-pointer transition-colors"
                     >
                       <Edit3 className="w-3.5 h-3.5" strokeWidth={1.7} />
                       <span>Edit</span>
@@ -1595,32 +1597,32 @@ export function MovieDossierDetails({
                         onClearReview();
                         onNotify("Review deleted", movie?.title);
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-rose-400 cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-rose-400 cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.7} />
                       <span>Delete</span>
                     </button>
                   </div>
                 </div>
-                <p className="font-heading text-lg sm:text-xl font-medium leading-[1.6] text-foreground/90 max-w-[56ch]">
+                <p className="font-heading text-lg sm:text-xl font-medium leading-[1.6] text-foreground max-w-[56ch]">
                   {personalReview.trim()}
                 </p>
               </div>
             ) : (
-              <div className="py-12 px-7 rounded-2xl bg-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                <div>
-                  <p className="font-heading text-xl sm:text-2xl font-semibold text-foreground">
+              <div className="py-6 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 w-full">
+                <div className="space-y-2 max-w-md">
+                  <p className="font-heading text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                     No review logged for {movie?.title} yet.
                   </p>
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-1.5">
-                    Record a brief impression alongside your watch date.
+                  <p className="text-sm text-text-secondary leading-relaxed">
+                    Record a brief impression alongside your watch date to remember why this film stayed with you.
                   </p>
                 </div>
                 <button
                   type="button"
                   data-testid="write-review-btn"
                   onClick={() => setIsEditingReview(true)}
-                  className="px-5 py-2.5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0 transition"
+                  className="h-10 px-6 rounded-full bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 cursor-pointer shrink-0 transition"
                 >
                   Write Review
                 </button>
@@ -1640,7 +1642,7 @@ export function MovieDossierDetails({
           aria-label={`If ${movie?.title} Resonated`}
           className="scroll-mt-24"
         >
-          <div className="text-[11px] tracking-[0.26em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
+          <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
             <span className="text-brand font-semibold">07</span>
             <span>CURATED DISCOVERY</span>
           </div>
@@ -1886,7 +1888,7 @@ export function MovieDossierDetails({
                     key={`dr-cast-${c.id}-${idx}`}
                     href={c.id ? `/person/${c.id}` : "#"}
                     onClick={() => setShowAllCredits(false)}
-                    className="w-full py-3 px-4 rounded-xl bg-elevated/60 hover:bg-elevated flex items-baseline justify-between gap-4 text-sm hover:text-[#16A34A] dark:hover:text-[#22C55E] transition-colors"
+                    className="w-full py-3 px-4 rounded-xl bg-elevated/60 hover:bg-elevated flex items-baseline justify-between gap-4 text-sm hover:text-[#16A34A] dark:hover:text-brand transition-colors"
                   >
                     <span className="font-medium text-foreground truncate">{c.name}</span>
                     {c.character && (
@@ -1947,12 +1949,12 @@ export function MovieDossierDetails({
           onClick={() => setLightboxIndex(null)}
         >
           <div
-            className="w-full max-w-5xl rounded-3xl bg-[#0F1116] overflow-hidden shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
+            className="w-full max-w-5xl rounded-3xl bg-[#10120F] overflow-hidden shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-6 py-4">
               <div className="flex items-center gap-2.5 text-xs font-medium text-white min-w-0">
-                <Film className="w-4 h-4 text-[#22C55E] shrink-0" strokeWidth={1.7} />
+                <Film className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                 <span className="truncate">{activeLightboxItem.title}</span>
               </div>
               <div className="flex items-center gap-3 shrink-0">

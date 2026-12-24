@@ -189,7 +189,7 @@ export function PrivateScreeningHero({
     return (
       <section
         id="hero-stage"
-        className="w-full pt-24 pb-16 px-4 sm:px-8 lg:px-12 max-w-[1440px] mx-auto"
+        className="w-full pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-[1380px] mx-auto"
       >
         <div className="aspect-[16/7] max-h-[380px] rounded-2xl bg-card animate-pulse" />
       </section>
@@ -227,8 +227,8 @@ export function PrivateScreeningHero({
       </div>
 
       {/* Hero Projection Stage */}
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-2 pb-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-2 pb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
           {/* LEFT (7 cols): Widescreen 16:9 Optical Light Gate + Tilted 2:3 Collector Plate */}
           <div
             className={cn("lg:col-span-7 relative", gateActive && "gate-active")}
@@ -242,21 +242,21 @@ export function PrivateScreeningHero({
             onMouseLeave={() => setPlateTilt({ rx: 0, ry: 0 })}
           >
             <svg className="gate-tick -top-1.5 -left-1.5" viewBox="0 0 14 14">
-              <path d="M1 12V1h11" fill="none" stroke="#34d399" strokeWidth="1.6" />
+              <path d="M1 12V1h11" fill="none" stroke="var(--brand-accent)" strokeWidth="1.6" />
             </svg>
             <svg className="gate-tick -top-1.5 -right-1.5" viewBox="0 0 14 14">
-              <path d="M2 1h11v11" fill="none" stroke="#34d399" strokeWidth="1.6" />
+              <path d="M2 1h11v11" fill="none" stroke="var(--brand-accent)" strokeWidth="1.6" />
             </svg>
             <svg className="gate-tick -bottom-1.5 -left-1.5" viewBox="0 0 14 14">
-              <path d="M1 2v11h11" fill="none" stroke="#34d399" strokeWidth="1.6" />
+              <path d="M1 2v11h11" fill="none" stroke="var(--brand-accent)" strokeWidth="1.6" />
             </svg>
             <svg className="gate-tick -bottom-1.5 -right-1.5" viewBox="0 0 14 14">
-              <path d="M13 2v11H2" fill="none" stroke="#34d399" strokeWidth="1.6" />
+              <path d="M13 2v11H2" fill="none" stroke="var(--brand-accent)" strokeWidth="1.6" />
             </svg>
 
             <div
               key={heroKey}
-              className="iris-wipe relative aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-[18px] bg-card shadow-[0_30px_76px_-18px_rgba(0,0,0,0.92)]"
+              className="iris-wipe relative aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-2xl bg-card shadow-[0_28px_72px_-20px_rgba(0,0,0,0.88)]"
             >
               {ytEmbed ? (
                 <iframe
@@ -278,13 +278,13 @@ export function PrivateScreeningHero({
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
 
               {/* Floating Excerpt Controls */}
-              <div className="absolute bottom-3.5 right-3.5 z-20 flex items-center gap-2 rounded-full bg-black/80 backdrop-blur-md px-3.5 py-1.5 text-white">
+              <div className="absolute bottom-3.5 right-3.5 z-20 flex items-center gap-2.5 rounded-full bg-[#10120F]/85 backdrop-blur-md px-3.5 py-1.5 text-[#F2F0E8]">
                 <button
                   type="button"
                   onClick={() => void handlePlayExcerpt()}
-                  className="inline-flex items-center gap-1.5 font-mono-tech text-[9.5px] uppercase tracking-[0.1em] hover:text-[#34d399] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold tracking-wide hover:text-brand transition-colors cursor-pointer"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#34d399]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" />
                   {isPlayingTrailer ? (
                     <>
                       <Pause className="w-3 h-3" />
@@ -302,15 +302,15 @@ export function PrivateScreeningHero({
                     type="button"
                     onClick={handleToggleMute}
                     aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
-                    className="inline-flex items-center gap-1 font-mono-tech text-[9.5px] uppercase text-white/75 hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 text-white/80 hover:text-white cursor-pointer"
                   >
-                    {isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+                    {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => void handleOpenLightbox()}
-                  className="inline-flex items-center gap-1 font-mono-tech text-[9.5px] uppercase text-white/80 hover:text-[#34d399] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 font-sans text-[11px] font-semibold text-white/85 hover:text-brand transition-colors cursor-pointer"
                 >
                   <Maximize2 className="w-3 h-3" />
                   <span>Full</span>
@@ -324,7 +324,7 @@ export function PrivateScreeningHero({
                 type="button"
                 onClick={() => onOpenDetail(hero)}
                 aria-label={`Open details for ${hero.title}`}
-                className="hidden sm:block absolute -bottom-5 left-3.5 z-20 w-[94px] lg:w-[106px] aspect-[2/3] overflow-hidden rounded-[10px] bg-elevated shadow-[0_24px_52px_rgba(0,0,0,0.92)] cursor-pointer transition-transform duration-300"
+                className="hidden sm:block absolute -bottom-5 left-3.5 z-20 w-[94px] lg:w-[106px] aspect-[2/3] overflow-hidden rounded-xl bg-elevated shadow-[0_24px_52px_rgba(0,0,0,0.92)] cursor-pointer transition-transform duration-300"
                 style={{
                   transform: `perspective(600px) rotate(-2deg) rotateX(${plateTilt.rx.toFixed(1)}deg) rotateY(${plateTilt.ry.toFixed(1)}deg)`,
                 }}
@@ -335,34 +335,31 @@ export function PrivateScreeningHero({
             )}
           </div>
 
-          {/* RIGHT (5 cols): Editorial Metadata & Zero-Border Action Dock */}
-          <div key={`meta-${heroKey}`} className="lg:col-span-5 serif-rise space-y-3">
-            <div className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+          {/* RIGHT (5 cols): Unified Sora/Inter Editorial Metadata & Action Dock */}
+          <div key={`meta-${heroKey}`} className="lg:col-span-5 serif-rise space-y-3.5">
+            <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
               <span className="text-brand">
-                {isWatchlistQueue ? "WATCHLIST FEATURE" : "FRESH & UPDATED"}
+                {isWatchlistQueue ? "Watchlist Feature" : "Fresh & Updated"}
               </span>
-              <span className="opacity-35">·</span>
-              <span>{isTvSeries(hero) ? "TV SERIES" : "FILM"}</span>
-              <span className="opacity-35">·</span>
+              <span className="opacity-45">·</span>
+              <span>{isTvSeries(hero) ? "TV Series" : "Film"}</span>
+              <span className="opacity-45">·</span>
               <span>{year}</span>
             </div>
 
-            <h1
-              className="font-serif-ed font-normal text-foreground leading-[0.94] tracking-[-0.02em]"
-              style={{ fontSize: "clamp(2.55rem, 4.7vw, 4.35rem)" }}
-            >
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-foreground leading-[1.08] tracking-[-0.025em]">
               {hero.title}
             </h1>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <RatingDisplay sourceData={hero} variant="inline" showUnavailable={false} />
-              <span className="font-mono-tech text-[11px] text-muted-foreground">
+              <span className="font-sans text-xs text-muted-foreground tabular-nums">
                 {[hero.director, langLabel, genres].filter(Boolean).join(" · ")}
               </span>
             </div>
 
             {hero.overview && (
-              <p className="text-[13.5px] text-muted-foreground leading-relaxed line-clamp-3 max-w-lg">
+              <p className="text-sm text-text-secondary leading-relaxed line-clamp-3 max-w-lg">
                 {hero.overview}
               </p>
             )}
@@ -382,10 +379,10 @@ export function PrivateScreeningHero({
                 type="button"
                 onClick={() => onToggleWatchlist(hero)}
                 className={cn(
-                  "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors cursor-pointer",
+                  "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer",
                   isInWatchlist
                     ? "bg-brand/15 text-brand"
-                    : "bg-card hover:bg-elevated text-foreground/85"
+                    : "bg-card hover:bg-interactive text-foreground"
                 )}
               >
                 {isInWatchlist ? (
@@ -405,10 +402,10 @@ export function PrivateScreeningHero({
                 type="button"
                 onClick={() => onToggleWatched(hero)}
                 className={cn(
-                  "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors cursor-pointer",
+                  "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer",
                   isWatched
                     ? "bg-amber-400/15 text-amber-300"
-                    : "bg-card hover:bg-elevated text-foreground/85"
+                    : "bg-card hover:bg-interactive text-foreground"
                 )}
               >
                 {isWatched ? (
@@ -433,7 +430,7 @@ export function PrivateScreeningHero({
                   "inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer",
                   isFavorite
                     ? "bg-rose-500/15 text-rose-400"
-                    : "bg-card hover:bg-elevated text-foreground/80"
+                    : "bg-card hover:bg-interactive text-foreground/85 hover:text-foreground"
                 )}
               >
                 <Heart className={cn("w-4 h-4", isFavorite && "fill-current")} />
@@ -442,7 +439,7 @@ export function PrivateScreeningHero({
               <button
                 type="button"
                 onClick={() => onOpenDetail(hero)}
-                className="inline-flex h-10 items-center rounded-full bg-card hover:bg-elevated px-4 text-xs font-medium text-foreground transition-colors cursor-pointer"
+                className="inline-flex h-10 items-center rounded-full bg-card hover:bg-interactive px-4 text-xs font-semibold text-foreground transition-colors cursor-pointer"
               >
                 Details
               </button>
@@ -452,27 +449,27 @@ export function PrivateScreeningHero({
       </div>
 
       {/* 3D WATCHLIST OPTICAL PRISM / CONTACT STRIP */}
-      <div id="watchlist-prism" className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+      <div id="watchlist-prism" className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-7 mt-5 cineaste-divider">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
-            <p className="font-mono-tech text-[10px] uppercase tracking-[0.22em] text-foreground">
-              {isWatchlistQueue ? "01 · YOUR WATCHLIST" : "01 · NEW & UPDATED RELEASES"}
+            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground tabular-nums">
+              {isWatchlistQueue ? "01 · Your Watchlist" : "01 · New & Updated Releases"}
             </p>
-            <span className="font-mono-tech text-[10px] text-brand">
+            <span className="font-sans text-xs font-medium text-brand tabular-nums">
               {movies.length} title{movies.length === 1 ? "" : "s"}{" "}
               {isWatchlistQueue ? "queued" : "live"}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="inline-flex items-center rounded-full bg-card p-0.5">
+            <div className="inline-flex items-center rounded-full bg-card p-1">
               <button
                 type="button"
                 onClick={() => setPrismMode("prism")}
                 className={cn(
-                  "rounded-full px-3 py-1 font-mono-tech text-[9.5px] uppercase tracking-[0.1em] transition-colors cursor-pointer",
+                  "rounded-full px-3.5 py-1 font-sans text-xs font-medium transition-colors cursor-pointer",
                   prismMode === "prism"
-                    ? "bg-elevated text-foreground"
+                    ? "bg-primary text-primary-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -482,9 +479,9 @@ export function PrivateScreeningHero({
                 type="button"
                 onClick={() => setPrismMode("strip")}
                 className={cn(
-                  "rounded-full px-3 py-1 font-mono-tech text-[9.5px] uppercase tracking-[0.1em] transition-colors cursor-pointer",
+                  "rounded-full px-3.5 py-1 font-sans text-xs font-medium transition-colors cursor-pointer",
                   prismMode === "strip"
-                    ? "bg-elevated text-foreground"
+                    ? "bg-primary text-primary-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -495,7 +492,7 @@ export function PrivateScreeningHero({
               type="button"
               aria-label="Previous title"
               onClick={() => onSelectIndex((activeIndex - 1 + movies.length) % movies.length)}
-              className="h-8 w-8 rounded-full bg-card hover:bg-elevated inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="h-8 w-8 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -503,7 +500,7 @@ export function PrivateScreeningHero({
               type="button"
               aria-label="Next title"
               onClick={() => onSelectIndex((activeIndex + 1) % movies.length)}
-              className="h-8 w-8 rounded-full bg-card hover:bg-elevated inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="h-8 w-8 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -567,7 +564,7 @@ export function PrivateScreeningHero({
                         />
                       )}
                       {isCenter && (
-                        <span className="absolute top-2 right-2 h-2 w-2 rounded-full beacon-dot bg-[#34d399]" />
+                        <span className="absolute top-2 right-2 h-2 w-2 rounded-full beacon-dot bg-brand" />
                       )}
                     </div>
                     <p
@@ -635,8 +632,8 @@ export function PrivateScreeningHero({
                       <img src={pSrc} alt={item.title} className="h-full w-full object-cover" />
                     )}
                   </div>
-                  <h3 className="mt-2 text-xs font-medium text-foreground truncate">{item.title}</h3>
-                  <p className="font-mono-tech text-[9.5px] text-muted-foreground">
+                  <h3 className="mt-2 font-heading text-xs font-semibold text-foreground truncate">{item.title}</h3>
+                  <p className="font-sans text-[11px] text-muted-foreground tabular-nums">
                     {formatYear(item.release_date || item.first_air_date) || "TBA"}
                     {isTvSeries(item) ? " · TV" : ""}
                   </p>
@@ -659,15 +656,15 @@ export function PrivateScreeningHero({
           <div className="relative z-10 w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
               <div>
-                <p className="font-mono-tech text-[9.5px] uppercase tracking-[0.2em] text-[#34d399]">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
                   Full Projection
                 </p>
-                <p className="font-serif-ed text-2xl sm:text-3xl text-white">{hero.title}</p>
+                <p className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-white">{hero.title}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsLightboxOpen(false)}
-                className="inline-flex items-center gap-1.5 h-9 rounded-full bg-white/10 hover:bg-white/20 px-4 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 rounded-full bg-white/10 hover:bg-white/20 px-4 font-sans text-xs font-semibold text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Close · Esc</span>

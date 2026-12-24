@@ -312,9 +312,9 @@ export function MovieEditorialHero({
         )}
 
         {/* Feathered Studio Scrims (Zero Hard Edges) */}
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 dark:from-[#0E1013]/95 dark:via-[#0E1013]/55 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-background via-background/75 dark:from-[#0E1013] dark:via-[#0E1013]/70 to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/70 dark:from-[#0E1013]/65 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 dark:from-[#10120F]/95 dark:via-[#10120F]/55 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-background via-background/75 dark:from-[#10120F] dark:via-[#10120F]/70 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/70 dark:from-[#10120F]/65 to-transparent" />
       </div>
 
       {/* Floating Minimal Top Bar (Back + 25s Trailer Preview Capsule + Share) */}
@@ -502,7 +502,7 @@ export function MovieEditorialHero({
                   {directorPersonId ? (
                     <Link
                       href={`/person/${directorPersonId}`}
-                      className="text-foreground font-medium hover:text-[#16A34A] hover:text-brand transition-colors"
+                      className="text-foreground font-medium hover:text-[#16A34A] dark:hover:text-brand transition-colors"
                     >
                       {directorName}
                     </Link>

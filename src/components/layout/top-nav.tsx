@@ -198,14 +198,14 @@ export function TopNav({}: TopNavProps) {
           scrolled
             ? isLightMode
               ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(20,24,28,0.08),0_8px_24px_-12px_rgba(20,24,28,0.12)]"
-              : "pointer-events-auto bg-black/80 backdrop-blur-2xl shadow-[0_10px_28px_-14px_rgba(0,0,0,0.92)]"
+              : "pointer-events-auto bg-[#10120F]/90 backdrop-blur-2xl shadow-[0_1px_0_rgba(48,55,47,0.85),0_10px_28px_-14px_rgba(0,0,0,0.85)]"
             : isFullBleed
               ? isLightMode
                 ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/35 to-transparent"
-                : "pointer-events-none bg-gradient-to-b from-black/80 via-black/35 to-transparent"
+                : "pointer-events-none bg-gradient-to-b from-[#10120F]/85 via-[#10120F]/40 to-transparent"
               : isLightMode
                 ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-md"
-                : "pointer-events-auto bg-black/75 backdrop-blur-2xl"
+                : "pointer-events-auto bg-[#10120F]/85 backdrop-blur-2xl"
         )}
       >
         {/* Left Cluster: Logo + Discover & My Library */}

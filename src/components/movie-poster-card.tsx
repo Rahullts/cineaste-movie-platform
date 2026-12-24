@@ -327,7 +327,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-rating-badge"
                 title="Verified IMDb Rating (10-point scale)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#0E1013]/90 dark:text-[#F2F4F7] backdrop-blur-md shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#10120F]/90 dark:text-[#F2F0E8] backdrop-blur-md shadow-sm"
               >
                 <span>IMDb {imdbScore}</span>
               </span>
@@ -335,7 +335,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-rating-badge"
                 title="Verified Letterboxd Rating (10-point scale)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#0E1013]/90 dark:text-[#F2F4F7] backdrop-blur-md shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#10120F]/90 dark:text-[#F2F0E8] backdrop-blur-md shadow-sm"
               >
                 <span>Letterboxd {letterboxdScore}</span>
               </span>
@@ -345,7 +345,7 @@ export function MoviePosterCard({
               <span
                 data-testid="card-watched-badge"
                 title="Watched"
-                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/90 dark:bg-[#15181D]/90 backdrop-blur-md text-primary shadow-sm"
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/90 dark:bg-[#171B17]/90 backdrop-blur-md text-brand shadow-sm"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
               </span>
@@ -379,13 +379,13 @@ export function MoviePosterCard({
                     actionStyle === "minimal"
                       ? cn(
                           "w-8 h-8 bg-transparent border-0 shadow-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]",
-                          isWatchedMovie ? "text-[#22C55E]" : "text-white/90 hover:text-white"
+                          isWatchedMovie ? "text-brand" : "text-white/90 hover:text-white"
                         )
                       : cn(
                           "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
                           isWatchedMovie
                             ? "bg-primary text-primary-foreground"
-                            : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                            : "bg-white/90 dark:bg-[#171B17]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
                         )
                   )}
                 >
@@ -408,19 +408,19 @@ export function MoviePosterCard({
                   actionStyle === "minimal"
                     ? cn(
                         "w-8 h-8 bg-transparent border-0 shadow-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]",
-                        activeWatchlist ? "text-[#22C55E]" : "text-white/90 hover:text-white"
+                        activeWatchlist ? "text-brand" : "text-white/90 hover:text-white"
                       )
                     : cn(
                         "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
                         activeWatchlist
                           ? "bg-primary text-primary-foreground"
-                          : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                          : "bg-white/90 dark:bg-[#171B17]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
                       )
                 )}
               >
                 {actionStyle === "minimal" ? (
                   activeWatchlist ? (
-                    <BookmarkCheck className="w-[17px] h-[17px] stroke-[2] fill-[#22C55E]/25" />
+                    <BookmarkCheck className="w-[17px] h-[17px] stroke-[2] fill-brand/25" />
                   ) : (
                     <Bookmark className="w-[17px] h-[17px] stroke-[1.8]" />
                   )
@@ -448,7 +448,7 @@ export function MoviePosterCard({
                         "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md",
                         activeFavorite
                           ? "bg-rose-500 text-white"
-                          : "bg-white/90 dark:bg-[#15181D]/90 hover:bg-rose-500 hover:text-white text-foreground"
+                          : "bg-white/90 dark:bg-[#171B17]/90 hover:bg-rose-500 hover:text-white text-foreground"
                       )
                 )}
               >
@@ -470,7 +470,7 @@ export function MoviePosterCard({
                   className={cn(
                     actionStyle === "minimal"
                       ? "w-8 h-8 bg-transparent border-0 shadow-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] text-white/90 hover:text-white"
-                      : "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md bg-white/90 dark:bg-[#15181D]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
+                      : "w-7 h-7 rounded-full grid place-items-center transition-all cursor-pointer backdrop-blur-md shadow-md bg-white/90 dark:bg-[#171B17]/90 hover:bg-primary hover:text-primary-foreground text-foreground"
                   )}
                 >
                   {actionStyle === "minimal" ? (

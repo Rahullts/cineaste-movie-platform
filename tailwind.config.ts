@@ -16,6 +16,9 @@ const config: Config = {
         background: "rgb(var(--background-rgb) / <alpha-value>)",
         surface: "rgb(var(--surface-rgb) / <alpha-value>)",
         elevated: "rgb(var(--elevated-rgb) / <alpha-value>)",
+        interactive: "rgb(var(--interactive-rgb) / <alpha-value>)",
+        divider: "var(--divider)",
+        "text-secondary": "var(--text-secondary)",
         card: {
           DEFAULT: "rgb(var(--card-rgb) / <alpha-value>)",
           foreground: "var(--card-foreground)",

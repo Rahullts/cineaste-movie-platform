@@ -95,16 +95,16 @@ export function BestActressesSection({
       .toUpperCase();
 
   return (
-    <section aria-label="Best Actresses" className="mx-auto max-w-[1380px] py-10 sm:py-12">
+    <section aria-label="Best Actresses" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
       <div className="mb-7 space-y-1">
-        <p className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-          <Award className="h-3.5 w-3.5 text-[#16A34A] dark:text-[#22C55E]" />
+        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <Award className="h-3.5 w-3.5 text-brand" />
           <span>Spotlight on Performance</span>
         </p>
         <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Best Actresses
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-text-secondary">
           Select a performer to explore her signature craft and essential titles from TMDB.
         </p>
       </div>
@@ -174,10 +174,10 @@ export function BestActressesSection({
           <h3 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             {activeSeed.name}
           </h3>
-          <p className="text-xs font-semibold text-[#16A34A] dark:text-[#22C55E]">
+          <p className="text-xs font-semibold text-brand">
             {activeSeed.acclaim}
           </p>
-          <p className="text-sm text-muted-foreground leading-relaxed">{activeSeed.bio}</p>
+          <p className="text-sm text-text-secondary leading-relaxed">{activeSeed.bio}</p>
 
           {activePerson?.id ? (
             <div className="pt-2">
@@ -286,17 +286,17 @@ export function DoubleFeatureSection({
   if (!leftItem || !rightItem) return null;
 
   return (
-    <section aria-label="Curator's Double Bill" className="mx-auto max-w-[1380px] py-10 sm:py-12">
+    <section aria-label="Curator's Double Bill" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
       <div className="rounded-2xl bg-card p-6 sm:p-8 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)]">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div className="space-y-1">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Curator&rsquo;s Double Bill · Thematic Pairing
             </p>
             <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               {current.theme}
             </h2>
-            <p className="text-sm text-muted-foreground max-w-2xl">{current.note}</p>
+            <p className="text-sm text-text-secondary max-w-2xl">{current.note}</p>
           </div>
           <button
             type="button"

@@ -40,6 +40,10 @@
   --muted-rgb: 234 234 228;
   --muted-foreground: #59606B;
   --muted-foreground-rgb: 89 96 107;
+  --text-secondary: #434952;
+  --divider: #DFDFD7;
+  --interactive: #E2E2DA;
+  --interactive-rgb: 226 226 218;
   --accent: #E0E0D8;
   --accent-rgb: 224 224 216;
   --accent-foreground: #111316;
@@ -73,61 +77,65 @@
 
 .dark {
   color-scheme: dark;
-  /* Pure Monochrome Cinema Charcoal & Ivory — zero decorative borders, tonal depth only */
-  --background: #0E1013;
-  --background-rgb: 14 16 19;
-  --surface: #15181D;
-  --surface-rgb: 21 24 29;
-  --elevated: #1D2128;
-  --elevated-rgb: 29 33 40;
-  --card: #15181D;
-  --card-rgb: 21 24 29;
-  --card-foreground: #F2F4F7;
-  --popover: #1A1E25;
-  --popover-rgb: 26 30 37;
-  --popover-foreground: #F2F4F7;
-  --primary: #F2F4F7;
-  --primary-rgb: 242 244 247;
-  --primary-foreground: #0E1013;
+  /* Unified Cineaste Obsidian-Moss Cinema Palette — WCAG AA verified across all surfaces */
+  --background: #10120F;
+  --background-rgb: 16 18 15;
+  --surface: #171B17;
+  --surface-rgb: 23 27 23;
+  --elevated: #1D221D;
+  --elevated-rgb: 29 34 29;
+  --interactive: #222820;
+  --interactive-rgb: 34 40 32;
+  --card: #171B17;
+  --card-rgb: 23 27 23;
+  --card-foreground: #F2F0E8;
+  --popover: #1D221D;
+  --popover-rgb: 29 34 29;
+  --popover-foreground: #F2F0E8;
+  --primary: #F2F0E8;
+  --primary-rgb: 242 240 232;
+  --primary-foreground: #10120F;
   --primary-hover: #FFFFFF;
-  --primary-glow: rgba(242, 244, 247, 0.12);
+  --primary-glow: rgba(242, 240, 232, 0.12);
   --primary-gradient: none;
-  --secondary: #1D2128;
-  --secondary-rgb: 29 33 40;
-  --secondary-foreground: #F2F4F7;
-  --secondary-hover: #262C35;
-  --muted: #1D2128;
-  --muted-rgb: 29 33 40;
-  --muted-foreground: #969FAE;
-  --muted-foreground-rgb: 150 159 174;
-  --accent: #262C35;
-  --accent-rgb: 38 44 53;
-  --accent-foreground: #F2F4F7;
-  --brand-accent: #22C55E;
-  --brand-accent-rgb: 34 197 94;
-  --brand-accent-hover: #16A34A;
-  --brand-accent-foreground: #07080A;
-  --gold: #D4D8DF;
+  --secondary: #1D221D;
+  --secondary-rgb: 29 34 29;
+  --secondary-foreground: #F2F0E8;
+  --secondary-hover: #222820;
+  --muted: #1D221D;
+  --muted-rgb: 29 34 29;
+  --muted-foreground: #92978D;
+  --muted-foreground-rgb: 146 151 141;
+  --text-secondary: #B5B8AE;
+  --divider: #30372F;
+  --accent: #222820;
+  --accent-rgb: 34 40 32;
+  --accent-foreground: #F2F0E8;
+  --brand-accent: #00C878;
+  --brand-accent-rgb: 0 200 120;
+  --brand-accent-hover: #00B06A;
+  --brand-accent-foreground: #07120C;
+  --gold: #D6D8CE;
   --border: transparent;
-  --border-rgb: 44 50 59;
-  --input: #232831;
-  --ring: #F2F4F7;
-  --ring-rgb: 242 244 247;
-  --foreground: #F2F4F7;
-  --foreground-rgb: 242 244 247;
-  --sidebar: #121519;
-  --sidebar-foreground: #F2F4F7;
-  --sidebar-muted: #969FAE;
+  --border-rgb: 48 55 47;
+  --input: #222820;
+  --ring: #00C878;
+  --ring-rgb: 0 200 120;
+  --foreground: #F2F0E8;
+  --foreground-rgb: 242 240 232;
+  --sidebar: #131612;
+  --sidebar-foreground: #F2F0E8;
+  --sidebar-muted: #92978D;
   --sidebar-border: transparent;
-  --sidebar-active: #F2F4F7;
-  --sidebar-hover: #1D2128;
+  --sidebar-active: #F2F0E8;
+  --sidebar-hover: #1D221D;
 
-  --cinema-shadow-sm: 0 8px 24px -10px rgba(0, 0, 0, 0.48);
-  --cinema-shadow-md: 0 18px 42px -12px rgba(0, 0, 0, 0.58);
-  --cinema-shadow-3d: 0 26px 56px -14px rgba(0, 0, 0, 0.68);
+  --cinema-shadow-sm: 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+  --cinema-shadow-md: 0 18px 42px -12px rgba(0, 0, 0, 0.62);
+  --cinema-shadow-3d: 0 26px 56px -14px rgba(0, 0, 0, 0.72);
 
-  --color-scrollbar-track: #0E1013;
-  --color-scrollbar-thumb: #2E343E;
+  --color-scrollbar-track: #10120F;
+  --color-scrollbar-thumb: #30372F;
 }
 
 .glass-rim {
@@ -416,7 +424,11 @@ input[type="range"].cineaste-range::-moz-range-thumb {
   padding-bottom: env(safe-area-inset-bottom, 1rem);
 }
 
-/* Borderless Tonal Surface Helpers */
+/* Unified Cineaste Section Divider & Surface Helpers */
+.cineaste-divider {
+  border-top: 1px solid var(--divider);
+}
+
 .cinema-surface-soft {
   background-color: var(--surface);
   box-shadow: var(--cinema-shadow-sm);
@@ -536,12 +548,13 @@ input[type="range"].cineaste-range::-moz-range-thumb {
   }
 }
 
-/* Dashboard — Private Screening Editorial Typography & Animations */
+/* Unified Typography Aliases — ensures legacy Dashboard classes match Discover & Library (Sora + Inter) */
 .font-serif-ed {
-  font-family: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 .font-mono-tech {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

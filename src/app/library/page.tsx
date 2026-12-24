@@ -1141,11 +1141,11 @@ function LibraryContent() {
   return (
     <AppShell>
       <div className="relative min-h-[calc(100vh-4rem)] pb-14">
-        <div className="mx-auto max-w-[1340px] pt-5 sm:pt-7 space-y-7">
+        <div className="mx-auto max-w-[1380px] pt-5 sm:pt-7 space-y-7">
           {/* SECTION 1 — HEADER ROW */}
           <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Personal Film &amp; Series Archive
               </p>
               <h1 className="mt-1 font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-none">

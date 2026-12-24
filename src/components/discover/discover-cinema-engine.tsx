@@ -754,7 +754,7 @@ export function DiscoverCinemaEngine({
           {/* Centered Editorial Console */}
           <div className="min-w-0 flex flex-col justify-center">
             <div className="text-center max-w-2xl mx-auto px-2">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-muted-foreground">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Cineaste Discovery Engine
               </p>
               <h2 className="mt-2.5 font-heading text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-tight text-foreground leading-[1.08]">
@@ -1113,10 +1113,10 @@ export function DiscoverCinemaEngine({
           {/* STAGE 2 — TRENDING CINEMA (#01 PANORAMIC + RANKED REEL #02–#10)   */}
           {/* ================================================================= */}
           {trendingLead && (
-            <section aria-label="Trending Cinema" className="mx-auto max-w-[1380px] py-10 sm:py-12">
+            <section aria-label="Trending Cinema" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
                 <div>
-                  <p className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     <Flame className="h-3.5 w-3.5 text-brand" />
                     <span>Global Momentum · Live Pulse</span>
                   </p>
@@ -1186,8 +1186,8 @@ export function DiscoverCinemaEngine({
                 }}
                 className="group relative mb-7 grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden bg-card shadow-[0_24px_64px_-22px_rgba(0,0,0,0.88)] cursor-pointer"
               >
-                <div className="relative lg:col-span-7 overflow-hidden">
-                  <DiscoverArtwork movie={trendingLead} aspect="still" imageSize="w780" loading="eager" />
+                <div className="relative lg:col-span-7 overflow-hidden min-h-[240px] lg:min-h-[340px]">
+                  <DiscoverArtwork movie={trendingLead} aspect="still" imageSize="w780" loading="eager" className="h-full w-full aspect-video lg:aspect-auto" />
                   <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
                     <span className="rounded-md bg-primary px-2.5 py-1 text-[10.5px] font-extrabold text-primary-foreground">
                       #01 TRENDING
@@ -1279,16 +1279,16 @@ export function DiscoverCinemaEngine({
           {/* STAGE 3 — INDIAN CINEMA (7/5 ASYMMETRIC EDITORIAL SHOWCASE)       */}
           {/* ================================================================= */}
           {!isTvMode && (
-            <section aria-label="Indian Cinema" className="mx-auto max-w-[1380px] py-10 sm:py-12">
+            <section aria-label="Indian Cinema" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
                 <div>
-                  <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Featured Regional Showcase
                   </p>
                   <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                     Indian Cinema
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{activeIndianTab.note}</p>
+                  <p className="mt-1 text-sm text-text-secondary">{activeIndianTab.note}</p>
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -1418,10 +1418,10 @@ export function DiscoverCinemaEngine({
           {/* ================================================================= */}
           {/* STAGE 4 — BEST MOVIES & TV SERIES (NUMBERED LEADERBOARD 01–08)    */}
           {/* ================================================================= */}
-          <section aria-label="Best Movies and TV Series" className="mx-auto max-w-[1380px] py-10 sm:py-12">
+          <section aria-label="Best Movies and TV Series" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
               <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Curated Rankings · IMDb Scores
                 </p>
                 <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -1535,10 +1535,10 @@ export function DiscoverCinemaEngine({
           {/* ================================================================= */}
           {/* STAGE 5 — FRESH & UPCOMING (HORIZONTAL 16:9 WIDESCREEN STILLS)    */}
           {/* ================================================================= */}
-          <section aria-label="Fresh and Upcoming" className="mx-auto max-w-[1380px] py-10 sm:py-12">
+          <section aria-label="Fresh and Upcoming" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
               <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   {isTvMode ? "On The Air & Returning" : "Now & Next in Cinema"}
                 </p>
                 <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -1646,7 +1646,7 @@ export function DiscoverCinemaEngine({
           {/* ================================================================= */}
           {/* STAGE 5B — UPDATED 2025–26 & HIGH REPEAT VALUE (IMDb + LB)        */}
           {/* ================================================================= */}
-          <div className="mx-auto max-w-[1380px] py-10 sm:py-12">
+          <div className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
             <UpdatedRewatchShowcase
               pools={showcasePools}
               isLoading={showcaseLoading}
@@ -1661,16 +1661,16 @@ export function DiscoverCinemaEngine({
           {/* ================================================================= */}
           {/* STAGE 6 — WORLD CINEMA (2-CARD DIPTYCH + 4-COLUMN COMPANIONS)     */}
           {/* ================================================================= */}
-          <section aria-label="World Cinema" className="mx-auto max-w-[1380px] py-10 sm:py-12">
+          <section aria-label="World Cinema" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
               <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Global Auteurs &amp; Masterworks
                 </p>
                 <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                   World Cinema
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">{worldTab.note}</p>
+                <p className="mt-1 text-sm text-text-secondary">{worldTab.note}</p>
               </div>
 
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -1815,9 +1815,9 @@ export function DiscoverCinemaEngine({
           {/* ================================================================= */}
           {/* STAGE 9 — MORE TO EXPLORE (CURATED PATHS + 6-COL POSTER GRID)     */}
           {/* ================================================================= */}
-          <section aria-label="More to Explore" className="mx-auto max-w-[1380px] py-10 sm:py-12 pb-16">
+          <section aria-label="More to Explore" className="mx-auto max-w-[1380px] py-10 sm:py-14 pb-16 cineaste-divider">
             <div className="mb-5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Curated Paths
               </p>
               <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">

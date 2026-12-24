@@ -85,24 +85,24 @@ export function SuspendedArchiveLine({
     <section
       id="band-recently-added"
       aria-label="Recently Added Archive Line"
-      className="relative mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-20 sm:pt-24"
+      className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 mt-12 sm:mt-14 cineaste-divider"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
-          <p className="font-mono-tech text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-            <span className="text-brand">02</span> · RECENTLY ADDED
+          <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground tabular-nums">
+            <span className="text-brand">02</span> · Recently Added
           </p>
-          <h2 className="font-serif-ed text-4xl sm:text-6xl font-normal text-foreground leading-none mt-1.5">
+          <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1">
             The Suspended Archive Line
           </h2>
-          <p className="mt-2 font-mono-tech text-[10px] text-muted-foreground">
+          <p className="mt-1.5 font-sans text-sm text-text-secondary">
             Newest additions —{" "}
-            <span className="text-brand">• Watchlist saves</span> &amp;{" "}
-            <span className="text-amber-400">• Watched logs</span>
+            <span className="text-brand font-medium">Watchlist saves</span> &amp;{" "}
+            <span className="text-amber-300 font-medium">Watched logs</span>
           </p>
         </div>
 
-        <div className="inline-flex items-center rounded-full bg-card p-0.5">
+        <div className="inline-flex items-center rounded-full bg-card p-1">
           {(["all", "watchlist", "watched"] as const).map((f) => {
             const on = filter === f;
             const label = f === "all" ? "All" : f === "watchlist" ? "Watchlist" : "Watched";
@@ -112,8 +112,8 @@ export function SuspendedArchiveLine({
                 type="button"
                 onClick={() => setFilter(f)}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5 font-mono-tech text-[9.5px] uppercase tracking-[0.1em] transition-colors cursor-pointer",
-                  on ? "bg-elevated text-foreground" : "text-muted-foreground hover:text-foreground"
+                  "rounded-full px-3.5 py-1.5 font-sans text-xs font-medium transition-colors cursor-pointer",
+                  on ? "bg-primary text-primary-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {label}
@@ -184,7 +184,7 @@ export function SuspendedArchiveLine({
                   <span
                     className="w-4 h-2 rounded-[2px]"
                     style={{
-                      background: isSelected ? "#34d399" : "#323742",
+                      background: isSelected ? "#00C878" : "#30372F",
                       boxShadow: isSelected ? "0 0 12px rgba(52,211,153,0.75)" : "none",
                     }}
                   />
@@ -212,24 +212,24 @@ export function SuspendedArchiveLine({
                         <img src={pSrc} alt={item.title} className="h-full w-full object-cover" />
                       )}
                       <span
-                        className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-mono-tech text-[7px] uppercase tracking-[0.06em]"
+                        className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-sans text-[8.5px] font-semibold uppercase tracking-[0.04em]"
                         style={{
-                          background: "rgba(7,8,9,0.82)",
-                          color: isW ? "#e2b86b" : "#34d399",
+                          background: "rgba(16,18,15,0.88)",
+                          color: isW ? "#FBBF24" : "#00C878",
                         }}
                       >
                         <span
                           className="h-1.5 w-1.5 rounded-full"
-                          style={{ background: isW ? "#e2b86b" : "#34d399" }}
+                          style={{ background: isW ? "#FBBF24" : "#00C878" }}
                         />
                         <span>{isW ? "Watched" : "Watchlist"}</span>
                       </span>
                     </span>
                     <span className="block mt-1.5 text-left px-0.5">
-                      <span className="block text-[10px] font-semibold text-[#0d0f14] truncate leading-tight">
+                      <span className="block font-heading text-[10.5px] font-semibold text-[#10120F] truncate leading-tight">
                         {item.title}
                       </span>
-                      <span className="block font-mono-tech text-[8.5px] text-[#5c5952] mt-0.5">
+                      <span className="block font-sans text-[9.5px] text-[#4C4F47] mt-0.5 tabular-nums">
                         {fmtShortDate(item.created_date || item.updated_date)}
                         {isTvSeries(item) ? " · TV" : ""}
                       </span>
@@ -260,12 +260,12 @@ export function SuspendedArchiveLine({
                 >
                   <span
                     className="w-3.5 h-2 rounded-[2px]"
-                    style={{ background: isSelected ? "#34d399" : "#323742" }}
+                    style={{ background: isSelected ? "#00C878" : "#30372F" }}
                   />
                   <span
                     className="w-[1px] h-4"
                     style={{
-                      background: isSelected ? "#34d399" : "rgba(168,163,154,0.4)",
+                      background: isSelected ? "#00C878" : "rgba(181,184,174,0.4)",
                     }}
                   />
                   <span
@@ -281,20 +281,20 @@ export function SuspendedArchiveLine({
                         <img src={pSrc} alt={item.title} className="h-full w-full object-cover" />
                       )}
                       <span
-                        className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-mono-tech text-[7px] uppercase"
+                        className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-sans text-[8.5px] font-semibold uppercase"
                         style={{
-                          background: "rgba(7,8,9,0.82)",
-                          color: isW ? "#e2b86b" : "#34d399",
+                          background: "rgba(16,18,15,0.88)",
+                          color: isW ? "#FBBF24" : "#00C878",
                         }}
                       >
                         {isW ? "Watched" : "Watchlist"}
                       </span>
                     </span>
                     <span className="block mt-1.5 text-left px-0.5">
-                      <span className="block text-[10px] font-semibold text-[#0d0f14] truncate">
+                      <span className="block font-heading text-[10.5px] font-semibold text-[#10120F] truncate">
                         {item.title}
                       </span>
-                      <span className="block font-mono-tech text-[8.5px] text-[#5c5952]">
+                      <span className="block font-sans text-[9.5px] text-[#4C4F47] tabular-nums">
                         {fmtShortDate(item.created_date || item.updated_date)}
                       </span>
                     </span>
@@ -318,10 +318,10 @@ export function SuspendedArchiveLine({
                 )}
               </div>
               <div key={getCompositeKey(spot)} className="min-w-0 flex-1 serif-rise space-y-2.5">
-                <p className="font-mono-tech text-[10px] uppercase tracking-[0.16em] flex flex-wrap items-center gap-2">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.12em] flex flex-wrap items-center gap-2 tabular-nums">
                   <span
                     className={
-                      isWatchedStatus(spot.status) ? "text-amber-400" : "text-brand"
+                      isWatchedStatus(spot.status) ? "text-amber-300" : "text-brand"
                     }
                   >
                     {isWatchedStatus(spot.status)
@@ -333,12 +333,12 @@ export function SuspendedArchiveLine({
                     Added {fmtFullStamp(spot.created_date || spot.updated_date)}
                   </span>
                 </p>
-                <h3 className="font-serif-ed text-3xl sm:text-5xl font-normal text-foreground leading-none">
+                <h3 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
                   {spot.title}
                 </h3>
                 <RatingDisplay sourceData={spot} variant="inline" showUnavailable={false} />
                 {spot.overview && (
-                  <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2 max-w-2xl">
+                  <p className="text-sm text-text-secondary leading-relaxed line-clamp-2 max-w-2xl">
                     {spot.overview}
                   </p>
                 )}
@@ -353,7 +353,7 @@ export function SuspendedArchiveLine({
                   <button
                     type="button"
                     onClick={() => onOpenDetail(spot)}
-                    className="h-10 rounded-full bg-elevated hover:bg-accent px-4 text-xs font-medium text-foreground transition-colors cursor-pointer"
+                    className="h-10 rounded-full bg-elevated hover:bg-interactive px-4 text-xs font-semibold text-foreground transition-colors cursor-pointer"
                   >
                     Open Details
                   </button>

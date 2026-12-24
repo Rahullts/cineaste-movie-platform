@@ -567,11 +567,11 @@ export function DiscoverActionIcons({
         }}
         className={cn(
           "w-8 h-8 bg-transparent border-0 shadow-none outline-none grid place-items-center transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.92)] focus-visible:ring-2 focus-visible:ring-white/80 rounded-full",
-          inWatchlist ? "text-[#22C55E]" : "text-white/90 hover:text-white"
+          inWatchlist ? "text-brand" : "text-white/90 hover:text-white"
         )}
       >
         {inWatchlist ? (
-          <BookmarkCheck className="h-[18px] w-[18px] stroke-[2] fill-[#22C55E]/25" />
+          <BookmarkCheck className="h-[18px] w-[18px] stroke-[2] fill-brand/25" />
         ) : (
           <Bookmark className="h-[18px] w-[18px] stroke-[1.8]" />
         )}

@@ -354,7 +354,7 @@ export function LibraryOverview({
                   className="absolute inset-0"
                   style={{
                     background:
-                      "linear-gradient(180deg, rgba(14,16,19,0.22) 0%, rgba(14,16,19,0.48) 44%, rgba(14,16,19,0.94) 100%), linear-gradient(90deg, rgba(14,16,19,0.78) 0%, transparent 62%)",
+                      "linear-gradient(180deg, rgba(16,18,15,0.22) 0%, rgba(16,18,15,0.48) 44%, rgba(16,18,15,0.94) 100%), linear-gradient(90deg, rgba(16,18,15,0.78) 0%, transparent 62%)",
                   }}
                 />
               </div>
@@ -379,7 +379,7 @@ export function LibraryOverview({
                       onClick={() =>
                         setSpotlightIdx((i) => (i - 1 + spotlightPicks.length) % spotlightPicks.length)
                       }
-                      className="p-2 rounded-full bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-[#0E1013] transition-colors cursor-pointer"
+                      className="p-2 rounded-full bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-[#10120F] transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -387,7 +387,7 @@ export function LibraryOverview({
                       type="button"
                       aria-label="Next spotlight"
                       onClick={() => setSpotlightIdx((i) => (i + 1) % spotlightPicks.length)}
-                      className="p-2 rounded-full bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-[#0E1013] transition-colors cursor-pointer"
+                      className="p-2 rounded-full bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-[#10120F] transition-colors cursor-pointer"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -448,7 +448,7 @@ export function LibraryOverview({
                   <button
                     type="button"
                     onClick={() => onOpenDetail(currentSpotlight)}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#0E1013] hover:bg-neutral-200 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#10120F] hover:bg-[#F2F0E8] transition-colors cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
                     <span>{spotlightIsTv ? "Open Series" : "Open Film"}</span>
@@ -585,9 +585,9 @@ export function LibraryOverview({
 
       {/* SECTION 2 — RECENTLY ADDED */}
       {recentlyAdded.length > 0 && (
-        <section aria-label="Recently Added">
+        <section aria-label="Recently Added" className="pt-8 cineaste-divider">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="font-heading text-xl font-bold tracking-tight text-foreground">
+            <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               Recently Added
             </h2>
             <button
