@@ -33,19 +33,19 @@ export const getFilmKey = (m: Pick<FlagshipFilm, "media_type" | "id">): string =
 export const HERO_KEYS = [
   "movie:693134",
   "movie:299536",
-  "movie:762968",
+  "movie:743563",
   "movie:157336",
   "movie:496243",
   "movie:335984",
-  "movie:465224",
+  "movie:410331",
 ];
 
 export const SWATCH_KEYS = [
   "movie:693134",
   "movie:157336",
-  "movie:762968",
+  "movie:743563",
   "movie:335984",
-  "movie:465224",
+  "movie:410331",
   "movie:496243",
   "tv:95396",
   "tv:126308",
@@ -93,8 +93,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Sci-Fi", "Drama"],
     rgb: [216, 165, 102],
     realms: ["blockbusters", "scifi"],
-    poster_path: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
-    backdrop_path: "/xOMo8BRK7PfcJv9JCnx7s520gh0.jpg",
+    poster_path: "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+    backdrop_path: "/24Ov8wnusgnzXwjV1eDm0Lzo5da.jpg",
     overview:
       "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.",
   },
@@ -179,7 +179,7 @@ export const BASE_CATALOG: FlagshipFilm[] = [
       "A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear around the world.",
   },
   {
-    id: 762968,
+    id: 743563,
     media_type: "movie",
     title: "Vikram",
     year: "2022",
@@ -189,11 +189,13 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Action", "Thriller"],
     rgb: [216, 114, 78],
     realms: ["indian", "blockbusters"],
+    poster_path: "/774UV1aCURb4s4JfEFg3IEMu5Zj.jpg",
+    backdrop_path: "/dkIX4dSMuVqjfrPGunBJUR7K3LQ.jpg",
     overview:
       "A black-ops investigator discovers a string of masked murders is a covert war against a ruthless narcotics syndicate.",
   },
   {
-    id: 465224,
+    id: 410331,
     media_type: "movie",
     title: "Vada Chennai",
     year: "2018",
@@ -203,11 +205,13 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Crime", "Drama"],
     rgb: [118, 158, 206],
     realms: ["indian", "world"],
+    poster_path: "/tl3WcNY41um1OOsjr3z6eqK31yN.jpg",
+    backdrop_path: "/m6VG14fAMqrvsXBoRlMVS38AFhr.jpg",
     overview:
       "A gifted carrom player from North Madras is drawn into a three-decade dockland turf war among rival crime lords.",
   },
   {
-    id: 1154864,
+    id: 1069945,
     media_type: "movie",
     title: "Manjummel Boys",
     year: "2024",
@@ -217,6 +221,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Thriller", "Drama"],
     rgb: [124, 168, 186],
     realms: ["indian"],
+    poster_path: "/bswrtewwthpsh6nABiqKevU4UBI.jpg",
+    backdrop_path: "/zGsHpuMN412VyzJZZnQeq4lMdjF.jpg",
     overview:
       "Friends from Kochi face a desperate rescue mission when one falls into the treacherous Guna Caves of Kodaikanal.",
   },
@@ -231,11 +237,13 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Action", "Drama"],
     rgb: [218, 128, 86],
     realms: ["indian", "blockbusters"],
+    poster_path: "/wE0I6efAW4cDDmZQWtwZMOW44EJ.jpg",
+    backdrop_path: "/i0Y0wP8H6SRgjr6QmuwbtQbS24D.jpg",
     overview:
       "Two legendary Indian revolutionaries forge an unbreakable bond before fighting for their country in 1920s Delhi.",
   },
   {
-    id: 1129598,
+    id: 1118224,
     media_type: "movie",
     title: "Maharaja",
     year: "2024",
@@ -245,6 +253,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Thriller", "Crime"],
     rgb: [212, 132, 92],
     realms: ["indian"],
+    poster_path: "/s0m4TM1XRAftQStgKpw024RvkJo.jpg",
+    backdrop_path: "/ot1UteJ1TL3xWuhkLRNzBULw4KJ.jpg",
     overview:
       "A quiet barber seeks vengeance after his home is burglarized, telling police his Lakshmi has been taken.",
   },
@@ -259,6 +269,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Comedy", "Drama"],
     rgb: [214, 178, 114],
     realms: ["indian"],
+    poster_path: "/66A9MqXOyVFCssoloscw79z8Tew.jpg",
+    backdrop_path: "/u7kuUaySqXBVAtqEl9vkTkAzHV9.jpg",
     overview:
       "Two friends embark on a quest for a lost college companion who inspired them to think differently.",
   },
@@ -289,6 +301,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Thriller", "Mystery"],
     rgb: [198, 108, 118],
     realms: ["world"],
+    poster_path: "/pWDtjs568ZfOTMbURQBYuT4Qxka.jpg",
+    backdrop_path: "/rwf5SUTiEsmfkXAgy15R0UtJUtv.jpg",
     overview:
       "After fifteen unexplained years in captivity, Oh Dae-su has five days to uncover his captor’s motive.",
   },
@@ -318,6 +332,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Romance", "Drama"],
     rgb: [212, 98, 114],
     realms: ["world"],
+    poster_path: "/8BgGbbWiLNhPtkMkN0gGTnbtvBv.jpg",
+    backdrop_path: "/ffQFnAUm2Uu4RU0nijpjPRf9TBT.jpg",
     overview:
       "Two neighbors in 1962 Hong Kong form an achingly restrained bond after suspecting their spouses of infidelity.",
   },
@@ -332,6 +348,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Crime", "Thriller"],
     rgb: [188, 174, 134],
     realms: ["world"],
+    poster_path: "/jcgUjx1QcupGzjntTVlnQ15lHqy.jpg",
+    backdrop_path: "/6Kn6qW3an3DkPl3MahWemTzrjCt.jpg",
     overview:
       "In 1986 rural Korea, detectives struggle against rain and uncertainty to track the nation’s first serial killer.",
   },
@@ -346,6 +364,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Romance", "Drama"],
     rgb: [148, 166, 206],
     realms: ["world"],
+    poster_path: "/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg",
+    backdrop_path: "/7HR38hMBl23lf38MAN63y4pKsHz.jpg",
     overview:
       "Two deeply connected childhood sweethearts reunite in New York twenty years after emigration pulled them apart.",
   },
@@ -361,8 +381,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Crime", "Drama"],
     rgb: [204, 182, 96],
     realms: ["series"],
-    poster_path: "/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg",
-    backdrop_path: "/9faGSFi5jam6pDWGNd0p8JcJgXQ.jpg",
+    poster_path: "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
+    backdrop_path: "/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",
     overview:
       "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing methamphetamine to secure his family’s future.",
   },
@@ -378,6 +398,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Sci-Fi", "Mystery"],
     rgb: [78, 198, 184],
     realms: ["series", "scifi"],
+    poster_path: "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+    backdrop_path: "/ixgFmf1X59PUZam2qbAfskx2gQr.jpg",
     overview:
       "Mark leads a team of Lumon office workers whose memories have been surgically divided between work and personal life.",
   },
@@ -393,6 +415,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Sci-Fi", "Mystery"],
     rgb: [186, 172, 108],
     realms: ["series", "scifi"],
+    poster_path: "/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
+    backdrop_path: "/3jDXL4Xvj3AzDOF6UH1xeyHW8MH.jpg",
     overview:
       "A missing child sets four families in the German town of Winden on a frantic hunt for answers across three generations.",
   },
@@ -408,6 +432,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Crime", "Mystery"],
     rgb: [178, 164, 128],
     realms: ["series"],
+    poster_path: "/cuV2O5ZyDLHSOWzg3nLVljp1ubw.jpg",
+    backdrop_path: "/v8YFr8BbU9qsO8PYIulzTeM6Qk.jpg",
     overview:
       "Seasonal anthology series in which police investigations unearth the personal and professional secrets of those involved.",
   },
@@ -423,6 +449,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Drama", "Action"],
     rgb: [204, 108, 96],
     realms: ["series", "world"],
+    poster_path: "/7O4iVfOMQmdCSxhOg1WnzG1AgYT.jpg",
+    backdrop_path: "/bwSmgmd90hCWwqOKQYTEraeOZhJ.jpg",
     overview:
       "In feudal Japan of 1600, Lord Yoshii Toranaga fights for survival as his enemies on the Council of Regents unite against him.",
   },
@@ -438,6 +466,8 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     genres: ["Drama", "History"],
     rgb: [132, 168, 152],
     realms: ["series"],
+    poster_path: "/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
+    backdrop_path: "/900tHlUYUkp7Ol04XFSoAaEIXcT.jpg",
     overview:
       "The true story of one of the worst man-made catastrophes in history and the brave scientists who prevented a wider disaster.",
   },
@@ -529,9 +559,11 @@ export function fallbackPlateSvg(
 
 export function getFilmImageUrl(
   m: FlagshipFilm | undefined,
-  kind: "poster" | "backdrop" = "poster"
+  kind: "poster" | "backdrop" = "poster",
+  isOnline = true
 ): string {
   if (!m) return fallbackPlateSvg("CINÉASTE", "", kind);
+  if (!isOnline) return fallbackPlateSvg(m.title, m.year, kind);
   const p =
     kind === "backdrop" ? m.backdrop_path || m.poster_path : m.poster_path;
   if (!p) return fallbackPlateSvg(m.title, m.year, kind);

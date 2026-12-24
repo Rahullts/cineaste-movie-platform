@@ -221,7 +221,7 @@ export function CommandSearchModal({
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={getFilmImageUrl(m, "poster")}
+                    src={getFilmImageUrl(m, "poster", isOnline)}
                     alt={m.title}
                     onError={(e) => {
                       e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
@@ -412,7 +412,7 @@ export function DossierModal({
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={getFilmImageUrl(film, "backdrop")}
+                src={getFilmImageUrl(film, "backdrop", isOnline)}
                 alt={film.title}
                 onError={(e) => {
                   e.currentTarget.src = fallbackPlateSvg(film.title, film.year, "backdrop");
@@ -434,7 +434,7 @@ export function DossierModal({
           <div className="flex flex-wrap gap-5 items-end">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={getFilmImageUrl(film, "poster")}
+              src={getFilmImageUrl(film, "poster", isOnline)}
               alt={film.title}
               onError={(e) => {
                 e.currentTarget.src = fallbackPlateSvg(film.title, film.year, "poster");
@@ -576,7 +576,7 @@ export function DossierModal({
                     <div className="aspect-[2/3] rounded-[12px] overflow-hidden bg-[#11131A]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={getFilmImageUrl(s, "poster")}
+                        src={getFilmImageUrl(s, "poster", isOnline)}
                         alt={s.title}
                         onError={(e) => {
                           e.currentTarget.src = fallbackPlateSvg(s.title, s.year, "poster");
@@ -600,6 +600,7 @@ export function DossierModal({
 
 export interface VaultDrawerProps {
   open: boolean;
+  isOnline?: boolean;
   tab: "watchlist" | "watched" | "favorites";
   items: FlagshipFilm[];
   watchlistCount: number;
@@ -613,6 +614,7 @@ export interface VaultDrawerProps {
 
 export function VaultDrawer({
   open,
+  isOnline = true,
   tab,
   items,
   watchlistCount,
@@ -690,7 +692,7 @@ export function VaultDrawer({
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={getFilmImageUrl(m, "poster")}
+                    src={getFilmImageUrl(m, "poster", isOnline)}
                     alt={m.title}
                     onError={(e) => {
                       e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");

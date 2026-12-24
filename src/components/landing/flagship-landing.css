@@ -268,11 +268,16 @@
   grid-template-columns: minmax(0, 5.4fr) minmax(0, 6.6fr);
   gap: 44px;
   align-items: center;
+  width: 100%;
+}
+.cineaste-flagship .cf-hero-grid > * {
+  min-width: 0;
+  width: 100%;
 }
 @media (max-width: 1040px) {
   .cineaste-flagship .cf-hero-grid {
-    grid-template-columns: 1fr;
-    gap: 40px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
   }
 }
 
@@ -283,12 +288,14 @@
 .cineaste-flagship .cf-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 0.16em;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ivory);
 }
@@ -308,11 +315,12 @@
 .cineaste-flagship .cf-hero-headline {
   margin-top: 22px;
   font-family: var(--font-sora, 'Sora'), sans-serif;
-  font-size: clamp(2.55rem, 4.7vw, 4.35rem);
-  line-height: 1.02;
+  font-size: clamp(2.15rem, 4.7vw, 4.35rem);
+  line-height: 1.04;
   letter-spacing: -0.03em;
   font-weight: 700;
   color: var(--ivory);
+  word-wrap: break-word;
 }
 .cineaste-flagship .cf-hero-word {
   display: inline-block;
@@ -350,12 +358,14 @@
 .cineaste-flagship .cf-hero-3d-stage {
   position: relative;
   width: 100%;
+  max-width: 100%;
   height: 410px;
   perspective: 1500px;
   transform-style: preserve-3d;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
 }

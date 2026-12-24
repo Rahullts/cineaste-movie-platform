@@ -915,7 +915,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         finishDraw();
       };
       im.onerror = finishDraw;
-      im.src = getFilmImageUrl(m, "backdrop");
+      im.src = getFilmImageUrl(m, "backdrop", isOnline);
     } else {
       finishDraw();
     }
@@ -1040,7 +1040,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={getFilmKey(activeHero)}
-              src={getFilmImageUrl(activeHero, "backdrop")}
+              src={getFilmImageUrl(activeHero, "backdrop", isOnline)}
               alt=""
               onError={(e) => {
                 e.currentTarget.src = fallbackPlateSvg(activeHero.title, activeHero.year, "backdrop");
@@ -1129,12 +1129,12 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                   </div>
                   <span className="text-xs text-[#8E897F]">Indian, Global &amp; Auteurs</span>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <div className="cf-display flex items-center gap-1.5 text-[13px] font-semibold">
-                    <Bookmark className="w-3.5 h-3.5 text-[#D8BE94]" />
-                    <span>Watchlist + Diary</span>
+                <div className="flex flex-col items-start gap-1">
+                  <div className="cf-display flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap">
+                    <Bookmark className="w-3.5 h-3.5 text-[#D8BE94] shrink-0" />
+                    <span>Watchlist</span>
                   </div>
-                  <span className="text-xs text-[#8E897F]">Track, rate &amp; review</span>
+                  <span className="text-xs text-[#8E897F]">Track, rate &amp; diary</span>
                 </div>
                 <div className="flex flex-col gap-1">
                   <div className="cf-display flex items-center gap-1.5 text-[13px] font-semibold">
@@ -1188,7 +1188,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                     <div className="cf-hero-3d-poster-box">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={getFilmImageUrl(m, "poster")}
+                        src={getFilmImageUrl(m, "poster", isOnline)}
                         alt={m.title}
                         onError={(e) => {
                           e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
@@ -1205,7 +1205,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                     <div className="cf-hero-3d-reflection" aria-hidden="true">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={getFilmImageUrl(m, "poster")}
+                        src={getFilmImageUrl(m, "poster", isOnline)}
                         alt=""
                         onError={(e) => {
                           e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
@@ -1330,12 +1330,12 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
 
               <div className="relative rounded-[18px] overflow-hidden min-h-[280px] bg-[#0A0B0F]">
                 {activePillar === 0 && (() => {
-                  const m = filmMap.get("movie:762968") || catalog[0];
+                  const m = filmMap.get("movie:743563") || catalog[0];
                   return (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={getFilmImageUrl(m, "backdrop")}
+                        src={getFilmImageUrl(m, "backdrop", isOnline)}
                         alt={m.title}
                         onError={(e) => {
                           e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop");
@@ -1387,7 +1387,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                     <div className="cf-mono text-[10.5px] tracking-[0.16em] text-[#D8BE94]">
                       INTERACTIVE WATCHLIST TO DIARY
                     </div>
-                    {["movie:693134", "movie:465224", "movie:496243"]
+                    {["movie:693134", "movie:410331", "movie:496243"]
                       .map((k) => filmMap.get(k))
                       .filter((x): x is FlagshipFilm => Boolean(x))
                       .map((m) => {
@@ -1399,7 +1399,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={getFilmImageUrl(m, "poster")}
+                              src={getFilmImageUrl(m, "poster", isOnline)}
                               alt={m.title}
                               onError={(e) => {
                                 e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
@@ -1467,7 +1467,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                 {activePillar === 3 && (
                   <div className="p-6 flex flex-col items-center justify-center min-h-[280px] gap-4">
                     <div className="relative h-[168px] w-[240px] flex items-center justify-center">
-                      {["movie:465224", "movie:335984", "movie:496243"]
+                      {["movie:410331", "movie:335984", "movie:496243"]
                         .map((k) => filmMap.get(k))
                         .filter((x): x is FlagshipFilm => Boolean(x))
                         .map((m, i) => {
@@ -1476,7 +1476,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               key={getFilmKey(m)}
-                              src={getFilmImageUrl(m, "poster")}
+                              src={getFilmImageUrl(m, "poster", isOnline)}
                               alt={m.title}
                               onError={(e) => {
                                 e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
@@ -1572,7 +1572,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={getFilmImageUrl(m, active ? "backdrop" : "poster")}
+                    src={getFilmImageUrl(m, active ? "backdrop" : "poster", isOnline)}
                     alt={m.title}
                     onError={(e) => {
                       e.currentTarget.src = fallbackPlateSvg(
@@ -1711,7 +1711,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={getFilmImageUrl(m, "poster")}
+                    src={getFilmImageUrl(m, "poster", isOnline)}
                     alt={m.title}
                     onError={(e) => {
                       e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
@@ -1901,7 +1901,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                   <div className="absolute inset-3 rounded-[18px] overflow-hidden pointer-events-none">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={getFilmImageUrl(passFilm, "backdrop")}
+                      src={getFilmImageUrl(passFilm, "backdrop", isOnline)}
                       alt=""
                       onError={(e) => {
                         e.currentTarget.src = fallbackPlateSvg(passFilm.title, passFilm.year, "backdrop");
@@ -2070,7 +2070,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={getFilmImageUrl(m, "backdrop")}
+                          src={getFilmImageUrl(m, "backdrop", isOnline)}
                           alt={m.title}
                           onError={(e) => {
                             e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop");
@@ -2169,6 +2169,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
 
       <VaultDrawer
         open={vaultOpen}
+        isOnline={isOnline}
         tab={vaultTab}
         items={drawerItems}
         watchlistCount={vaultKeys.size}
