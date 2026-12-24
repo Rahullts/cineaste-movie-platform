@@ -24,13 +24,6 @@ import { getMovieGenreLabels } from "@/components/layout/header-glass-shared";
 import { cn, formatYear, getGreeting } from "@/lib/utils";
 import type { Movie } from "@/types";
 
-const MOOD_ACCENTS = ["#d49a6a", "#5eead4", "#e07a5f", "#8ab4c8", "#a3b18a", "#c4b5fd"];
-
-function getMoodColor(movie?: Movie | null): string {
-  const id = Number(movie?.tmdb_id || movie?.id || 0);
-  return MOOD_ACCENTS[Math.abs(id) % MOOD_ACCENTS.length];
-}
-
 function getImgUrl(path?: string | null, size = "w1280"): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
@@ -53,10 +46,13 @@ export interface PrivateScreeningHeroProps {
 }
 
 /**
- * BAND 01 — FULL-BLEED CINEMA HERO + INTEGRATED WATCHLIST QUEUE (100svh)
- * Edge-to-edge backdrop filling from top of viewport down through the
- * centered Watchlist Queue. Details & borderless icon-only controls sit on
- * the right so artwork shines unobstructed on the left.
+ * BAND 01 — FULL-BLEED CINEMA HERO + STATIONARY LEFT-LABEL WATCHLIST QUEUE
+ * Edge-to-edge backdrop filling cleanly above the fold at 1440x900 with:
+ * - Time-of-day greeting pill on top-left
+ * - Title, IMDb rating, metadata & borderless icon-only controls on right
+ * - Stationary, sharp, unclipped Watchlist Queue directly below with
+ *   "01 · YOUR WATCHLIST" anchored to the left beside the poster row
+ *   (zero 3D shifting, zero blur, zero dark halo glow).
  */
 export function PrivateScreeningHero({
   movies,
@@ -72,29 +68,20 @@ export function PrivateScreeningHero({
   onToggleFavorite,
   onOpenDetail,
 }: PrivateScreeningHeroProps) {
-  const [prismMode, setPrismMode] = React.useState<"prism" | "strip">("prism");
   const [isPlayingTrailer, setIsPlayingTrailer] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(true);
   const [trailerKey, setTrailerKey] = React.useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = React.useState(false);
-  const [winWidth, setWinWidth] = React.useState(1280);
   const [greeting, setGreeting] = React.useState("Welcome back");
   const trailerIframeRef = React.useRef<HTMLIFrameElement | null>(null);
+  const stripRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     setGreeting(getGreeting());
   }, []);
 
-  React.useEffect(() => {
-    const sync = () => setWinWidth(window.innerWidth);
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, []);
-
   const hero = movies[activeIndex] || movies[0] || null;
   const heroKey = hero ? getCompositeKey(hero) : "";
-  const mood = getMoodColor(hero);
 
   // Reset trailer on slide change
   React.useEffect(() => {
@@ -181,7 +168,7 @@ export function PrivateScreeningHero({
     return () => window.removeEventListener("keydown", onKey);
   }, [isLightboxOpen]);
 
-  // Keyboard arrow navigation across the Watchlist Optical Prism
+  // Keyboard arrow navigation across the queue
   React.useEffect(() => {
     if (movies.length < 2) return;
     const onKey = (e: KeyboardEvent) => {
@@ -196,13 +183,15 @@ export function PrivateScreeningHero({
 
   if (!hero) {
     return (
-      <section id="hero-stage" className="relative w-full min-h-[75svh] bg-background">
-        <div className="h-[60svh] w-full bg-card/60 animate-pulse" />
+      <section id="hero-stage" className="relative w-full min-h-[70svh] bg-background">
+        <div className="h-[58svh] w-full bg-card/60 animate-pulse" />
       </section>
     );
   }
 
-  const backdropSrc = getImgUrl(hero.backdrop_path || hero.poster_path, "original") || getImgUrl(hero.backdrop_path || hero.poster_path, "w1280");
+  const backdropSrc =
+    getImgUrl(hero.backdrop_path || hero.poster_path, "original") ||
+    getImgUrl(hero.backdrop_path || hero.poster_path, "w1280");
   const year = formatYear(hero.release_date || hero.first_air_date) || "TBA";
   const langLabel = hero.original_language
     ? getMovieLanguageLabel(hero.original_language) || hero.original_language.toUpperCase()
@@ -213,20 +202,15 @@ export function PrivateScreeningHero({
       ? `https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&modestbranding=1&playsinline=1&rel=0&enablejsapi=1`
       : null;
 
-  const visiblePrismItems = movies.slice(0, 12);
-  // Balance very small queues (2 items) symmetrically around center so there is no lopsided empty half
-  const smallQueueOffset =
-    visiblePrismItems.length === 2 ? (activeIndex === 0 ? 0.42 : -0.42) : 0;
-
   return (
     <section
       id="hero-stage"
       aria-label="Private Screening Stage"
-      className="relative w-full min-h-[100svh] flex flex-col justify-between overflow-x-clip bg-[#10120F]"
+      className="relative w-full flex flex-col overflow-x-clip bg-[#10120F]"
     >
-      {/* FULL-BLEED EDGE-TO-EDGE BACKDROP STAGE */}
-      <div className="relative w-full flex-1 flex flex-col justify-between min-h-[540px] sm:min-h-[580px] lg:min-h-[62svh] overflow-hidden">
-        <div key={heroKey} className="iris-wipe absolute inset-0 w-full h-full">
+      {/* FULL-BLEED EDGE-TO-EDGE BACKDROP STAGE (sized cleanly so Queue sits fully above fold at 1440x900) */}
+      <div className="relative w-full min-h-[430px] sm:min-h-[470px] lg:h-[60vh] lg:min-h-[460px] lg:max-h-[560px] flex flex-col justify-between overflow-hidden">
+        <div key={heroKey} className="absolute inset-0 w-full h-full animate-in fade-in duration-300">
           {ytEmbed ? (
             <iframe
               ref={trailerIframeRef}
@@ -240,20 +224,20 @@ export function PrivateScreeningHero({
             <img
               src={backdropSrc}
               alt={hero.title}
-              className="w-full h-full object-cover object-[center_14%]"
+              className="w-full h-full object-cover object-[center_18%]"
             />
           ) : (
             <div className="w-full h-full bg-card" />
           )}
         </div>
 
-        {/* Seamless dark vignette: artwork bright on LEFT, typography crisply backed on RIGHT */}
+        {/* Seamless dark vignette: artwork bright on LEFT, crisp text legibility on RIGHT & clean bottom blend */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(16,18,15,0.72) 0%, rgba(16,18,15,0.14) 30%, rgba(16,18,15,0.40) 68%, #10120F 100%)",
+              "linear-gradient(180deg, rgba(16,18,15,0.68) 0%, rgba(16,18,15,0.10) 28%, rgba(16,18,15,0.32) 70%, #10120F 100%)",
           }}
         />
         <div
@@ -261,18 +245,13 @@ export function PrivateScreeningHero({
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(270deg, rgba(16,18,15,0.92) 0%, rgba(16,18,15,0.60) 36%, rgba(16,18,15,0.10) 68%, rgba(16,18,15,0.22) 100%)",
+              "linear-gradient(270deg, rgba(16,18,15,0.92) 0%, rgba(16,18,15,0.58) 36%, rgba(16,18,15,0.08) 68%, rgba(16,18,15,0.18) 100%)",
           }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-[14vh] left-[-8vw] w-[52vw] h-[52vh] rounded-full blur-[130px] opacity-[0.16] transition-colors duration-700"
-          style={{ background: `radial-gradient(circle, ${mood} 0%, transparent 66%)` }}
         />
 
         {/* Time-of-Day Greeting + Name comfortably below the sticky navbar */}
         <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24">
-          <p className="inline-flex items-center gap-2 rounded-full bg-[#10120F]/55 backdrop-blur-md px-3.5 py-1.5 font-sans text-xs font-medium text-[#F2F0E8]/90 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#10120F]/55 backdrop-blur-md px-3.5 py-1.5 font-sans text-xs font-medium text-[#F2F0E8]/90">
             <span className="h-1.5 w-1.5 rounded-full bg-brand shrink-0" />
             <span>
               {greeting}
@@ -286,10 +265,10 @@ export function PrivateScreeningHero({
         </div>
 
         {/* Editorial Title + Details + Borderless Icon-Only Controls on the RIGHT Side */}
-        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6 sm:pb-8 flex justify-end">
+        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6 sm:pb-7 flex justify-end">
           <div
             key={`meta-${heroKey}`}
-            className="serif-rise max-w-xl text-right flex flex-col items-end space-y-2.5 sm:space-y-3"
+            className="max-w-xl text-right flex flex-col items-end space-y-2.5 animate-in fade-in duration-300"
           >
             <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2F0E8]/80 flex flex-wrap justify-end items-center gap-x-2 gap-y-1 tabular-nums">
               <span className="text-brand">
@@ -301,7 +280,7 @@ export function PrivateScreeningHero({
               <span>{year}</span>
             </div>
 
-            <h1 className="font-heading text-4xl sm:text-5xl lg:text-[58px] font-extrabold text-[#F2F0E8] leading-[1.03] tracking-[-0.03em] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+            <h1 className="font-heading text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-[#F2F0E8] leading-[1.03] tracking-[-0.03em] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
               {hero.title}
             </h1>
 
@@ -319,7 +298,7 @@ export function PrivateScreeningHero({
             )}
 
             {/* Pure Borderless Icon-Only Action Row (right-aligned) */}
-            <div className="pt-2 flex items-center justify-end gap-2 sm:gap-2.5">
+            <div className="pt-1.5 flex items-center justify-end gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => onOpenDetail(hero)}
@@ -407,7 +386,7 @@ export function PrivateScreeningHero({
                 onClick={() => void handlePlayInline()}
                 title={isPlayingTrailer ? "Pause Trailer" : "Play Trailer"}
                 aria-label={isPlayingTrailer ? `Pause trailer for ${hero.title}` : `Play trailer for ${hero.title}`}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#10120F] hover:scale-105 transition-transform shadow-[0_10px_28px_rgba(0,0,0,0.65)] cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#10120F] hover:scale-105 transition-transform shadow-[0_8px_22px_rgba(0,0,0,0.5)] cursor-pointer"
               >
                 {isPlayingTrailer ? (
                   <Pause className="w-4 h-4 fill-current" />
@@ -420,211 +399,127 @@ export function PrivateScreeningHero({
         </div>
       </div>
 
-      {/* INTEGRATED 01 · YOUR WATCHLIST QUEUE (Centered Header Straight Above Unclipped Poster Cards) */}
+      {/* STATIONARY WATCHLIST QUEUE — "01 · YOUR WATCHLIST" ON LEFT, CRISP POSTERS BESIDE IT */}
       <div
         id="watchlist-prism"
-        className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-6"
+        className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8"
       >
-        {/* Top Mode Toggle Row (Optical Prism | Contact Strip + Arrows on right) */}
-        <div className="flex items-center justify-end gap-2 mb-2">
-          <div className="inline-flex items-center rounded-full bg-card p-1">
-            <button
-              type="button"
-              onClick={() => setPrismMode("prism")}
-              className={cn(
-                "rounded-full px-3 py-1 font-sans text-[11px] font-medium transition-colors cursor-pointer",
-                prismMode === "prism"
-                  ? "bg-primary text-primary-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Optical Prism
-            </button>
-            <button
-              type="button"
-              onClick={() => setPrismMode("strip")}
-              className={cn(
-                "rounded-full px-3 py-1 font-sans text-[11px] font-medium transition-colors cursor-pointer",
-                prismMode === "strip"
-                  ? "bg-primary text-primary-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Contact Strip
-            </button>
-          </div>
-          <button
-            type="button"
-            aria-label="Previous title"
-            onClick={() => handleSelectAndProject((activeIndex - 1 + movies.length) % movies.length)}
-            className="h-7 w-7 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Next title"
-            onClick={() => handleSelectAndProject((activeIndex + 1) % movies.length)}
-            className="h-7 w-7 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
+          {/* Left Rail Label + Count + Prev/Next Controls */}
+          <div className="md:w-48 shrink-0 space-y-2">
+            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground tabular-nums">
+              <span className="text-brand">01</span> &middot;{" "}
+              {isWatchlistQueue ? "Your Watchlist" : "Up Next"}
+            </p>
+            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight text-foreground leading-snug">
+              {isWatchlistQueue ? "Queued Titles" : "New & Updated"}
+            </h2>
+            <p className="font-sans text-xs text-muted-foreground tabular-nums">
+              {movies.length} title{movies.length === 1 ? "" : "s"}{" "}
+              {isWatchlistQueue ? "in queue" : "live"}
+            </p>
 
-        {/* Centered "01 · YOUR WATCHLIST" Directly Above the Movie Posters */}
-        <div className="text-center mb-3">
-          <p className="font-sans text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-foreground tabular-nums">
-            {isWatchlistQueue ? "01 · Your Watchlist" : "01 · New & Updated Releases"}
-          </p>
-          <p className="mt-0.5 font-sans text-[11px] font-medium text-brand tabular-nums">
-            {movies.length} title{movies.length === 1 ? "" : "s"}{" "}
-            {isWatchlistQueue ? "queued" : "live"}
-          </p>
-        </div>
-
-        {prismMode === "prism" ? (
-          <>
-            <div className="prism-stage relative h-[248px] sm:h-[268px] w-full overflow-x-clip overflow-y-visible select-none">
-              {visiblePrismItems.map((item, i) => {
-                const k = getCompositeKey(item);
-                const offset = i - activeIndex;
-                const abs = Math.abs(offset);
-                const isCenter = offset === 0;
-                const step = winWidth < 640 ? 128 : visiblePrismItems.length <= 3 ? 178 : 162;
-                const xShift = (offset - smallQueueOffset) * step;
-                const zShift = -abs * 95;
-                const rotY = Math.max(-28, Math.min(28, -offset * 11));
-                const scale = isCenter ? 1.04 : Math.max(0.76, 0.94 - abs * 0.08);
-                const opacity = abs > 4 ? 0 : isCenter ? 1 : Math.max(0.32, 0.88 - abs * 0.15);
-                const blur = abs >= 3 ? (abs - 2) * 1.1 : 0;
-                const pSrc = getImgUrl(item.poster_path || item.backdrop_path, "w342");
-                const itemMood = getMoodColor(item);
-
-                return (
-                  <article
-                    key={k}
-                    role="button"
-                    tabIndex={0}
-                    title={isCenter ? `Open details for ${item.title}` : `Project ${item.title} in Hero`}
-                    onClick={() => (isCenter ? onOpenDetail(item) : handleSelectAndProject(i))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        if (isCenter) onOpenDetail(item);
-                        else handleSelectAndProject(i);
-                      }
-                    }}
-                    className="prism-card w-[112px] sm:w-[126px] cursor-pointer"
-                    style={{
-                      transform: `translate(-50%, -50%) translate3d(${xShift}px, ${abs * 4}px, ${zShift}px) rotateY(${rotY}deg) scale(${scale})`,
-                      opacity,
-                      zIndex: 20 - abs,
-                      filter: `blur(${blur}px)`,
-                    }}
-                  >
-                    <div
-                      className="relative aspect-[2/3] w-full overflow-hidden rounded-[11px] bg-elevated"
-                      style={{
-                        boxShadow: isCenter
-                          ? `0 20px 42px -8px rgba(0,0,0,0.92), 0 8px 26px -8px ${itemMood}88`
-                          : "0 12px 28px -10px rgba(0,0,0,0.68)",
-                      }}
-                    >
-                      {pSrc && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={pSrc}
-                          alt={item.title}
-                          loading={abs <= 2 ? "eager" : "lazy"}
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                      {isCenter && (
-                        <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full beacon-dot bg-brand" />
-                      )}
-                    </div>
-                    <p
-                      className={cn(
-                        "mt-2 text-center text-[11px] font-medium truncate",
-                        isCenter ? "text-foreground" : "text-muted-foreground"
-                      )}
-                    >
-                      {item.title}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
-
-            <div className="mt-1 flex items-center justify-center gap-2">
-              {visiblePrismItems.map((item, i) => {
-                const active = i === activeIndex;
-                return (
-                  <button
-                    key={getCompositeKey(item)}
-                    type="button"
-                    aria-label={`Project ${item.title}`}
-                    onClick={() => handleSelectAndProject(i)}
-                    className="rounded-full transition-all duration-300 cursor-pointer"
-                    style={{
-                      width: active ? "20px" : "4px",
-                      height: active ? "4px" : "8px",
-                      background: active ? "var(--brand-accent)" : "rgba(150,159,174,0.3)",
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </>
-        ) : (
-          <div
-            className={cn(
-              "no-scrollbar flex gap-4 overflow-x-auto pb-3 pt-2 snap-x snap-mandatory",
-              movies.length <= 6 && "justify-center"
+            {movies.length > 1 && (
+              <div className="pt-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous title"
+                  onClick={() =>
+                    handleSelectAndProject((activeIndex - 1 + movies.length) % movies.length)
+                  }
+                  className="h-8 w-8 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next title"
+                  onClick={() => handleSelectAndProject((activeIndex + 1) % movies.length)}
+                  className="h-8 w-8 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <span className="ml-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+                  {String(activeIndex + 1).padStart(2, "0")}/{String(movies.length).padStart(2, "0")}
+                </span>
+              </div>
             )}
+          </div>
+
+          {/* Right Stationary Poster Strip — Crisp, Bright, Zero Movement/Blur/Halo */}
+          <div
+            ref={stripRef}
+            className="flex-1 min-w-0 flex items-start gap-4 overflow-x-auto no-scrollbar py-1 snap-x snap-mandatory"
           >
             {movies.map((item, i) => {
-              const active = i === activeIndex;
+              const k = getCompositeKey(item);
+              const isActive = i === activeIndex;
               const pSrc = getImgUrl(item.poster_path || item.backdrop_path, "w342");
+              const itemYear = formatYear(item.release_date || item.first_air_date) || "TBA";
+
               return (
                 <article
-                  key={getCompositeKey(item)}
+                  key={k}
                   role="button"
                   tabIndex={0}
-                  onClick={() => handleSelectAndProject(i)}
+                  title={isActive ? `Open details for ${item.title}` : `Show ${item.title} in Hero`}
+                  onClick={() => (isActive ? onOpenDetail(item) : handleSelectAndProject(i))}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      handleSelectAndProject(i);
+                      if (isActive) onOpenDetail(item);
+                      else handleSelectAndProject(i);
                     }
                   }}
-                  className="snap-start shrink-0 w-[114px] sm:w-[130px] cursor-pointer"
+                  className="group snap-start shrink-0 w-[118px] sm:w-[132px] cursor-pointer focus:outline-none"
                 >
-                  <div
-                    className="relative aspect-[2/3] w-full overflow-hidden rounded-[11px] bg-elevated"
-                    style={{
-                      boxShadow: active
-                        ? "0 18px 34px rgba(0,0,0,0.88), 0 0 22px -6px rgba(0,200,120,0.45)"
-                        : "0 12px 26px -10px rgba(0,0,0,0.68)",
-                    }}
-                  >
+                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[12px] bg-elevated">
                     {pSrc && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={pSrc} alt={item.title} className="h-full w-full object-cover" />
+                      <img
+                        src={pSrc}
+                        alt={item.title}
+                        loading={i < 6 ? "eager" : "lazy"}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-2 right-2 h-2 w-2 rounded-full bg-brand shadow-[0_0_6px_rgba(0,200,120,0.8)]"
+                      />
                     )}
                   </div>
-                  <h3 className="mt-2 font-heading text-xs font-semibold text-foreground truncate text-center">
-                    {item.title}
-                  </h3>
-                  <p className="font-sans text-[10px] text-muted-foreground tabular-nums text-center">
-                    {formatYear(item.release_date || item.first_air_date) || "TBA"}
-                    {isTvSeries(item) ? " · TV" : ""}
-                  </p>
+
+                  {/* Crisp Active Underline Indicator (borderless, no halo) */}
+                  <div className="mt-2 px-0.5 space-y-0.5">
+                    <h3
+                      className={cn(
+                        "font-heading text-xs font-semibold truncate transition-colors",
+                        isActive
+                          ? "text-foreground"
+                          : "text-muted-foreground group-hover:text-foreground"
+                      )}
+                    >
+                      {item.title}
+                    </h3>
+                    <p className="font-sans text-[10.5px] text-muted-foreground tabular-nums">
+                      {itemYear}
+                      {isTvSeries(item) ? " · TV" : ""}
+                    </p>
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        "h-[2px] rounded-full transition-opacity duration-200 mt-1",
+                        isActive ? "w-8 bg-brand opacity-100" : "w-0 opacity-0"
+                      )}
+                    />
+                  </div>
                 </article>
               );
             })}
           </div>
-        )}
+        </div>
       </div>
 
       {/* Full-Screen Trailer Lightbox */}
