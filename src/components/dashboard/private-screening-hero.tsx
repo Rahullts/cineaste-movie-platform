@@ -1,23 +1,24 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
-  ArrowUpRight,
   BookmarkCheck,
   BookmarkPlus,
-  CheckCircle2,
+  Check,
   ChevronLeft,
   ChevronRight,
   Eye,
   Heart,
+  Info,
   Maximize2,
   Pause,
   Play,
+  Plus,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
-import { RatingDisplay } from "@/components/ui/rating-display";
+import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import { getMovieGenreLabels } from "@/components/layout/header-glass-shared";
@@ -26,13 +27,28 @@ import type { Movie } from "@/types";
 
 function getImgUrl(path?: string | null, size = "w1280"): string | null {
   if (!path) return null;
-  if (path.startsWith("http")) return path;
+  if (path.startsWith("http") || path.startsWith("data:")) return path;
   return `https://image.tmdb.org/t/p/${size}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+function formatLiveStamp(): string {
+  const now = new Date();
+  const datePart = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(now);
+  const timePart = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(now);
+  return `${datePart} · ${timePart}`;
 }
 
 export interface PrivateScreeningHeroProps {
   movies: Movie[];
   activeIndex: number;
+  shutterNonce: number;
   isWatchlistQueue: boolean;
   userName?: string | null;
   onSelectIndex: (idx: number) => void;
@@ -43,20 +59,20 @@ export interface PrivateScreeningHeroProps {
   onToggleWatched: (movie: Movie) => void;
   onToggleFavorite: (movie: Movie) => void;
   onOpenDetail: (movie: Movie) => void;
+  onOpenLightbox: (movie: Movie) => void;
+  fetchTrailerKey: (movie: Movie) => Promise<string | null>;
 }
 
 /**
- * BAND 01 — FULL-BLEED CINEMA HERO + STATIONARY LEFT-LABEL WATCHLIST QUEUE
- * Edge-to-edge backdrop filling cleanly above the fold at 1440x900 with:
- * - Time-of-day greeting pill on top-left
- * - Title, IMDb rating, metadata & borderless icon-only controls on right
- * - Stationary, sharp, unclipped Watchlist Queue directly below with
- *   "01 · YOUR WATCHLIST" anchored to the left beside the poster row
- *   (zero 3D shifting, zero blur, zero dark halo glow).
+ * BAND 01 — FULL-BLEED CINEMATIC HERO + 2D SHUTTER CURTAIN + WATCHLIST QUEUE DOCK
+ * Matches the Private Screening HTML architecture strictly with Discover/Library
+ * typography (Sora headings + Inter body + monospace tabular numbers) and real
+ * Supabase + /api/tmdb + verified /api/ratings data.
  */
 export function PrivateScreeningHero({
   movies,
   activeIndex,
+  shutterNonce,
   isWatchlistQueue,
   userName,
   onSelectIndex,
@@ -67,108 +83,178 @@ export function PrivateScreeningHero({
   onToggleWatched,
   onToggleFavorite,
   onOpenDetail,
+  onOpenLightbox,
+  fetchTrailerKey,
 }: PrivateScreeningHeroProps) {
   const [isPlayingTrailer, setIsPlayingTrailer] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(true);
   const [trailerKey, setTrailerKey] = React.useState<string | null>(null);
-  const [isLightboxOpen, setIsLightboxOpen] = React.useState(false);
+  const [canvasMode, setCanvasMode] = React.useState(false);
   const [greeting, setGreeting] = React.useState("Welcome back");
-  const trailerIframeRef = React.useRef<HTMLIFrameElement | null>(null);
-  const stripRef = React.useRef<HTMLDivElement | null>(null);
+  const [stamp, setStamp] = React.useState("");
+  const [shutterActive, setShutterActive] = React.useState(false);
+  const [favSpring, setFavSpring] = React.useState(false);
+
+  const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const progressRef = React.useRef<HTMLDivElement | null>(null);
+  const timeRef = React.useRef<HTMLSpanElement | null>(null);
+  const lastShutterRef = React.useRef(shutterNonce);
 
   React.useEffect(() => {
     setGreeting(getGreeting());
+    setStamp(formatLiveStamp());
+    const id = window.setInterval(() => {
+      setGreeting(getGreeting());
+      setStamp(formatLiveStamp());
+    }, 60000);
+    return () => window.clearInterval(id);
   }, []);
 
   const hero = movies[activeIndex] || movies[0] || null;
   const heroKey = hero ? getCompositeKey(hero) : "";
 
-  // Reset trailer on slide change
+  // Trigger 2D anamorphic shutter curtain whenever parent projects a film
+  React.useEffect(() => {
+    if (shutterNonce === lastShutterRef.current) return;
+    lastShutterRef.current = shutterNonce;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    setShutterActive(false);
+    const raf = window.requestAnimationFrame(() => {
+      setShutterActive(true);
+    });
+    const t = window.setTimeout(() => setShutterActive(false), 590);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
+  }, [shutterNonce]);
+
+  // Reset inline trailer when hero changes
   React.useEffect(() => {
     setIsPlayingTrailer(false);
     setTrailerKey(null);
+    setCanvasMode(false);
   }, [heroKey]);
 
-  // Fetch official YouTube trailer lazily via server proxy
-  const fetchTrailerKey = React.useCallback(async (m: Movie): Promise<string | null> => {
-    try {
-      const id = Number(m.tmdb_id || m.id);
-      if (!id) return null;
-      const action = isTvSeries(m) ? "tv_details" : "details";
-      const res = await fetch("/api/tmdb", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, id }),
-      });
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (typeof data?.trailer_key === "string" && data.trailer_key) return data.trailer_key;
-      const vids = Array.isArray(data?.videos) ? data.videos : [];
-      const yt = vids.find(
-        (v: any) =>
-          v?.site === "YouTube" &&
-          v?.key &&
-          (v?.type === "Trailer" || v?.type === "Teaser")
+  // Atmospheric 0:25 canvas fallback loop when no YouTube trailer exists
+  React.useEffect(() => {
+    if (!isPlayingTrailer || !canvasMode || !hero) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let rafId = 0;
+    const rain = Array.from({ length: 42 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      len: 0.03 + Math.random() * 0.05,
+      spd: 0.35 + Math.random() * 0.45,
+    }));
+    const acts = ["I · OVERTURE", "II · TENSION", "III · RESOLUTION"];
+
+    const draw = (now: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const tw = Math.max(1, Math.round(rect.width * dpr));
+      const th = Math.max(1, Math.round(rect.height * dpr));
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      const w = canvas.width;
+      const h = canvas.height;
+      const elapsed = reduced ? 4 : ((now - start) / 1000) % 25;
+      const t = elapsed / 25;
+
+      if (progressRef.current) progressRef.current.style.width = `${(t * 100).toFixed(1)}%`;
+      if (timeRef.current) {
+        timeRef.current.textContent = `00:${String(Math.floor(elapsed)).padStart(2, "0")} / 00:25`;
+      }
+
+      const panX = Math.sin(elapsed * 0.32) * w * 0.08;
+      const grad = ctx.createRadialGradient(
+        w * 0.65 + panX,
+        h * 0.32,
+        w * 0.04,
+        w * 0.5,
+        h * 0.5,
+        w * 0.85
       );
-      return yt?.key || null;
-    } catch {
-      return null;
-    }
-  }, []);
+      grad.addColorStop(0, "rgba(216,190,148,0.44)");
+      grad.addColorStop(0.45, "#151822");
+      grad.addColorStop(1, "#060709");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(244,240,232,0.14)";
+      ctx.lineWidth = Math.max(1, dpr * 0.8);
+      for (const r of rain) {
+        const ry = ((r.y + elapsed * r.spd) % 1) * h;
+        const rx = r.x * w;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 4 * dpr, ry + r.len * h);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(216,190,148,0.88)";
+      ctx.font = `${Math.round(13 * dpr)}px ui-monospace, SFMono-Regular, monospace`;
+      ctx.fillText(acts[Math.min(2, Math.floor(t * 3))], 32 * dpr, h - 42 * dpr);
+
+      if (!reduced) rafId = window.requestAnimationFrame(draw);
+    };
+
+    rafId = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPlayingTrailer, canvasMode, hero]);
 
   const handlePlayInline = async () => {
     if (!hero) return;
     if (isPlayingTrailer) {
       setIsPlayingTrailer(false);
+      setCanvasMode(false);
       return;
     }
     const key = trailerKey || (await fetchTrailerKey(hero));
     if (key) {
       setTrailerKey(key);
+      setCanvasMode(false);
       setIsPlayingTrailer(true);
     } else {
-      onOpenDetail(hero);
-    }
-  };
-
-  const handleOpenLightbox = async () => {
-    if (!hero) return;
-    const key = trailerKey || (await fetchTrailerKey(hero));
-    if (key) {
-      setTrailerKey(key);
-      setIsPlayingTrailer(false);
-      setIsLightboxOpen(true);
-    } else {
-      onOpenDetail(hero);
+      setCanvasMode(true);
+      setIsPlayingTrailer(true);
     }
   };
 
   const handleToggleMute = () => {
     const next = !isMuted;
     setIsMuted(next);
-    trailerIframeRef.current?.contentWindow?.postMessage(
+    iframeRef.current?.contentWindow?.postMessage(
       JSON.stringify({ event: "command", func: next ? "mute" : "unMute", args: [] }),
       "*"
     );
   };
 
-  const handleSelectAndProject = (idx: number) => {
-    onSelectIndex(idx);
-    if (typeof window !== "undefined" && window.scrollY > 40) {
-      document.getElementById("hero-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+  const handleFavClick = () => {
+    if (!hero) return;
+    setFavSpring(false);
+    window.requestAnimationFrame(() => setFavSpring(true));
+    window.setTimeout(() => setFavSpring(false), 380);
+    onToggleFavorite(hero);
   };
 
-  React.useEffect(() => {
-    if (!isLightboxOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsLightboxOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isLightboxOpen]);
-
-  // Keyboard arrow navigation across the queue
+  // Keyboard arrow navigation
   React.useEffect(() => {
     if (movies.length < 2) return;
     const onKey = (e: KeyboardEvent) => {
@@ -183,210 +269,182 @@ export function PrivateScreeningHero({
 
   if (!hero) {
     return (
-      <section id="hero-stage" className="relative w-full min-h-[70svh] bg-background">
-        <div className="h-[58svh] w-full bg-card/60 animate-pulse" />
+      <section id="hero-stage" className="relative w-full">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-36 pb-24 text-center">
+          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#D8BE94]">
+            {greeting}
+            {userName ? `, ${userName}` : ""}
+            {stamp ? ` · ${stamp}` : ""}
+          </p>
+          <h1 className="font-heading text-4xl sm:text-6xl font-bold tracking-tight text-[#F4F0E8] mt-3">
+            Your watchlist queue is empty.
+          </h1>
+          <p className="mx-auto mt-3 max-w-md font-sans text-sm text-[#A8A39A]">
+            Open Discover to queue your next film into your private screening room.
+          </p>
+          <Link
+            href="/discover"
+            className="inline-flex items-center mt-7 h-11 rounded-full px-7 font-sans text-xs font-semibold text-[#060709] hover:bg-white transition-colors"
+            style={{ background: "#F4F0E8" }}
+          >
+            Open Discover →
+          </Link>
+        </div>
       </section>
     );
   }
 
   const backdropSrc =
-    getImgUrl(hero.backdrop_path || hero.poster_path, "original") ||
-    getImgUrl(hero.backdrop_path || hero.poster_path, "w1280");
+    getImgUrl(hero.backdrop_path || hero.poster_path, "w1280") ||
+    getImgUrl(hero.backdrop_path || hero.poster_path, "original");
   const year = formatYear(hero.release_date || hero.first_air_date) || "TBA";
   const langLabel = hero.original_language
     ? getMovieLanguageLabel(hero.original_language) || hero.original_language.toUpperCase()
     : "World";
   const genres = getMovieGenreLabels(hero, 3).join(" / ");
+  const heroRatings = getVerifiedExternalRatings(hero);
   const ytEmbed =
-    trailerKey && isPlayingTrailer
+    trailerKey && isPlayingTrailer && !canvasMode
       ? `https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&modestbranding=1&playsinline=1&rel=0&enablejsapi=1`
       : null;
 
+  const activeQueuePos = Math.max(
+    1,
+    movies.findIndex((i) => getCompositeKey(i) === heroKey) + 1
+  );
+
   return (
-    <section
-      id="hero-stage"
-      aria-label="Private Screening Stage"
-      className="relative w-full flex flex-col overflow-x-clip bg-[#10120F]"
-    >
-      {/* FULL-BLEED EDGE-TO-EDGE BACKDROP STAGE (sized cleanly so Queue sits fully above fold at 1440x900) */}
-      <div className="relative w-full min-h-[430px] sm:min-h-[470px] lg:h-[60vh] lg:min-h-[460px] lg:max-h-[560px] flex flex-col justify-between overflow-hidden">
-        <div key={heroKey} className="absolute inset-0 w-full h-full animate-in fade-in duration-300">
-          {ytEmbed ? (
-            <iframe
-              ref={trailerIframeRef}
-              src={ytEmbed}
-              title={`${hero.title} trailer`}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              className="w-full h-full border-0 scale-[1.04]"
-            />
+    <section id="hero-stage" aria-label="Private Screening Stage" className="relative w-full">
+      {/* FULL-BLEED VIVID CINEMATIC HERO */}
+      <div
+        id="hero-cinema-box"
+        className={cn(
+          "relative w-full min-h-[82vh] lg:min-h-[88vh] flex flex-col justify-between overflow-hidden",
+          shutterActive && "ps-shutter-run"
+        )}
+      >
+        {/* 2D Anamorphic Cinema Shutter Curtains */}
+        <div className="ps-curtain-top" aria-hidden="true" />
+        <div className="ps-curtain-bottom" aria-hidden="true" />
+        <div className="ps-curtain-beam" aria-hidden="true" />
+
+        {/* Edge-to-Edge Vivid w1280 Backdrop (opacity 0.88, slow 2D Ken Burns) */}
+        <div className="absolute inset-0 z-0 overflow-hidden">
+          {isPlayingTrailer ? (
+            ytEmbed ? (
+              <iframe
+                ref={iframeRef}
+                src={ytEmbed}
+                title={`${hero.title} trailer`}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                className="h-full w-full scale-[1.04]"
+                style={{ border: 0 }}
+              />
+            ) : (
+              <canvas ref={canvasRef} className="h-full w-full block" />
+            )
           ) : backdropSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={backdropSrc}
-              alt={hero.title}
-              className="w-full h-full object-cover object-[center_18%]"
-            />
-          ) : (
-            <div className="w-full h-full bg-card" />
-          )}
-        </div>
-
-        {/* Seamless dark vignette: artwork bright on LEFT, crisp text legibility on RIGHT & clean bottom blend */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(16,18,15,0.68) 0%, rgba(16,18,15,0.10) 28%, rgba(16,18,15,0.32) 70%, #10120F 100%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(270deg, rgba(16,18,15,0.92) 0%, rgba(16,18,15,0.58) 36%, rgba(16,18,15,0.08) 68%, rgba(16,18,15,0.18) 100%)",
-          }}
-        />
-
-        {/* Time-of-Day Greeting + Name comfortably below the sticky navbar */}
-        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24">
-          <p className="inline-flex items-center gap-2 rounded-full bg-[#10120F]/55 backdrop-blur-md px-3.5 py-1.5 font-sans text-xs font-medium text-[#F2F0E8]/90">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand shrink-0" />
-            <span>
-              {greeting}
-              {userName ? (
-                <>
-                  , <strong className="font-semibold text-[#F2F0E8]">{userName}</strong>
-                </>
-              ) : null}
-            </span>
-          </p>
-        </div>
-
-        {/* Editorial Title + Details + Borderless Icon-Only Controls on the RIGHT Side */}
-        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6 sm:pb-7 flex justify-end">
-          <div
-            key={`meta-${heroKey}`}
-            className="max-w-xl text-right flex flex-col items-end space-y-2.5 animate-in fade-in duration-300"
-          >
-            <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2F0E8]/80 flex flex-wrap justify-end items-center gap-x-2 gap-y-1 tabular-nums">
-              <span className="text-brand">
-                {isWatchlistQueue ? "Watchlist Feature" : "New & Updated"}
-              </span>
-              <span className="opacity-45">&middot;</span>
-              <span>{isTvSeries(hero) ? "TV Series" : "Film"}</span>
-              <span className="opacity-45">&middot;</span>
-              <span>{year}</span>
+            <div key={heroKey} className="h-full w-full ps-hero-ken-burns opacity-[0.88]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={backdropSrc}
+                alt={hero.title}
+                className="h-full w-full object-cover object-[center_20%]"
+              />
             </div>
+          ) : (
+            <div className="h-full w-full bg-[#0E1016]" />
+          )}
 
-            <h1 className="font-heading text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-[#F2F0E8] leading-[1.03] tracking-[-0.03em] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+          {/* Subtle Bottom & Far-Left Directional Scrim ONLY (Keeps Movie Scene Vividly Visible) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(6,7,9,0.46) 0%, rgba(6,7,9,0.04) 24%, rgba(6,7,9,0.14) 56%, rgba(6,7,9,0.84) 84%, #060709 100%), linear-gradient(90deg, rgba(6,7,9,0.80) 0%, rgba(6,7,9,0.36) 36%, rgba(6,7,9,0.0) 64%)",
+            }}
+          />
+        </div>
+
+        {/* TOP-LEFT DYNAMIC TIME-OF-DAY GREETING */}
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-24 sm:pt-28">
+          <div className="inline-flex flex-col gap-1">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="h-1.5 w-1.5 rounded-full shrink-0"
+                style={{ background: "#34D399", boxShadow: "0 0 10px #34D399" }}
+              />
+              <span className="font-heading text-sm sm:text-base font-semibold tracking-tight text-[#F4F0E8]">
+                {greeting}
+                {userName ? `, ${userName}` : ""}
+              </span>
+            </div>
+            {stamp && (
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A8A39A] pl-4 tabular-nums">
+                {stamp}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* BOTTOM-LEFT FLOATING MOVIE TYPOGRAPHY + PURE ICON-ONLY ACTION BAR */}
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12 pb-12 sm:pb-16 pt-20">
+          <div key={`meta-${heroKey}`} className="max-w-2xl">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D5D0C6] flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums ps-masked-rise">
+              <span className="text-[#D8BE94]">
+                {isWatchlistQueue ? "WATCHLIST FEATURE" : "ARCHIVE PROJECTION"}
+              </span>
+              <span className="opacity-40">&middot;</span>
+              <span>{isTvSeries(hero) ? "TV SERIES" : "FILM"}</span>
+              <span className="opacity-40">&middot;</span>
+              <span>{year}</span>
+              {heroRatings.imdb && (
+                <>
+                  <span className="opacity-40">&middot;</span>
+                  <span className="text-[#D8BE94]">IMDB {heroRatings.imdb.formatted}</span>
+                </>
+              )}
+              {heroRatings.letterboxd && (
+                <>
+                  <span className="opacity-40">&middot;</span>
+                  <span className="text-[#D8BE94]">LB {heroRatings.letterboxd.formatted}</span>
+                </>
+              )}
+            </p>
+
+            <h1
+              className="font-heading font-bold text-[#F4F0E8] leading-[0.98] tracking-[-0.03em] mt-3 ps-masked-rise-d1"
+              style={{
+                fontSize: "clamp(2.5rem, 5.4vw, 4.75rem)",
+                textShadow: "0 12px 40px rgba(0,0,0,0.65)",
+              }}
+            >
               {hero.title}
             </h1>
 
-            <div className="flex flex-wrap justify-end items-center gap-x-3 gap-y-1.5">
-              <span className="font-sans text-xs sm:text-[13px] text-[#F2F0E8]/80 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
-                {[hero.director, langLabel, genres].filter(Boolean).join(" · ")}
-              </span>
-              <RatingDisplay sourceData={hero} variant="inline" showUnavailable={false} />
-            </div>
+            <p className="mt-3 font-mono text-[11px] text-[#D5D0C6]/85 ps-masked-rise-d1">
+              {[hero.director, langLabel, genres].filter(Boolean).join(" · ")}
+            </p>
 
             {hero.overview && (
-              <p className="text-xs sm:text-sm text-[#F2F0E8]/85 leading-relaxed line-clamp-2 max-w-lg drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+              <p className="mt-3.5 font-sans text-[14px] sm:text-[15px] text-[#D5D0C6] leading-relaxed line-clamp-2 max-w-xl ps-masked-rise-d2">
                 {hero.overview}
               </p>
             )}
 
-            {/* Pure Borderless Icon-Only Action Row (right-aligned) */}
-            <div className="pt-1.5 flex items-center justify-end gap-2 sm:gap-2.5">
-              <button
-                type="button"
-                onClick={() => onOpenDetail(hero)}
-                title="View Details"
-                aria-label={`Open full details for ${hero.title}`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:text-brand hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
-              >
-                <ArrowUpRight className="w-5 h-5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onToggleFavorite(hero)}
-                title={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-                aria-label={isFavorite ? `Remove ${hero.title} from Favorites` : `Add ${hero.title} to Favorites`}
-                aria-pressed={isFavorite}
-                className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer",
-                  isFavorite ? "text-rose-400" : "text-white/90 hover:text-rose-300"
-                )}
-              >
-                <Heart className={cn("w-5 h-5", isFavorite && "fill-current")} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onToggleWatched(hero)}
-                title={isWatched ? "Marked as Watched" : "Mark as Watched"}
-                aria-label={isWatched ? `Unmark ${hero.title} as watched` : `Mark ${hero.title} as watched`}
-                aria-pressed={isWatched}
-                className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer",
-                  isWatched ? "text-amber-300" : "text-white/90 hover:text-white"
-                )}
-              >
-                {isWatched ? (
-                  <CheckCircle2 className="w-5 h-5" />
-                ) : (
-                  <Eye className="w-5 h-5" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onToggleWatchlist(hero)}
-                title={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-                aria-label={isInWatchlist ? `Remove ${hero.title} from Watchlist` : `Add ${hero.title} to Watchlist`}
-                aria-pressed={isInWatchlist}
-                className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer",
-                  isInWatchlist ? "text-brand" : "text-white/90 hover:text-white"
-                )}
-              >
-                {isInWatchlist ? (
-                  <BookmarkCheck className="w-5 h-5" />
-                ) : (
-                  <BookmarkPlus className="w-5 h-5" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void handleOpenLightbox()}
-                title="Fullscreen Trailer"
-                aria-label={`Open fullscreen trailer for ${hero.title}`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:text-white hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
-              >
-                <Maximize2 className="w-[18px] h-[18px]" />
-              </button>
-
-              {isPlayingTrailer && (
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  title={isMuted ? "Unmute Trailer" : "Mute Trailer"}
-                  aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:text-brand transition-colors drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
-                >
-                  {isMuted ? <VolumeX className="w-[18px] h-[18px]" /> : <Volume2 className="w-[18px] h-[18px]" />}
-                </button>
-              )}
-
+            {/* PURE ICON-ONLY ACTION BAR */}
+            <div className="mt-7 flex flex-wrap items-center gap-3 ps-masked-rise-d2">
               <button
                 type="button"
                 onClick={() => void handlePlayInline()}
-                title={isPlayingTrailer ? "Pause Trailer" : "Play Trailer"}
-                aria-label={isPlayingTrailer ? `Pause trailer for ${hero.title}` : `Play trailer for ${hero.title}`}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#10120F] hover:scale-105 transition-transform shadow-[0_8px_22px_rgba(0,0,0,0.5)] cursor-pointer"
+                aria-label={isPlayingTrailer ? "Pause Trailer" : "Play Inline Trailer"}
+                data-tip={isPlayingTrailer ? "Pause" : "Play Trailer"}
+                className="ps-icon-btn h-12 w-12 text-[#060709] hover:bg-white"
+                style={{
+                  background: "#F4F0E8",
+                  boxShadow: "0 14px 36px -8px rgba(244,240,232,0.38)",
+                }}
               >
                 {isPlayingTrailer ? (
                   <Pause className="w-4 h-4 fill-current" />
@@ -394,174 +452,372 @@ export function PrivateScreeningHero({
                   <Play className="w-4 h-4 fill-current translate-x-[1px]" />
                 )}
               </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenLightbox(hero)}
+                aria-label="Fullscreen Trailer"
+                data-tip="Fullscreen"
+                className="ps-icon-btn h-12 w-12 text-[#F4F0E8] hover:bg-[#1C202E]"
+                style={{ background: "rgba(14,16,22,0.78)", backdropFilter: "blur(12px)" }}
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleWatchlist(hero)}
+                aria-label={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+                aria-pressed={isInWatchlist}
+                data-tip={isInWatchlist ? "In Watchlist" : "Watchlist"}
+                className="ps-icon-btn h-12 w-12"
+                style={{
+                  background: isInWatchlist ? "rgba(52,211,153,0.16)" : "rgba(14,16,22,0.78)",
+                  color: isInWatchlist ? "#34D399" : "#F4F0E8",
+                  backdropFilter: "blur(12px)",
+                }}
+              >
+                {isInWatchlist ? (
+                  <BookmarkCheck className="w-[18px] h-[18px]" />
+                ) : (
+                  <BookmarkPlus className="w-[18px] h-[18px]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleWatched(hero)}
+                aria-label={isWatched ? "Watched" : "Mark Watched"}
+                aria-pressed={isWatched}
+                data-tip={isWatched ? "Watched" : "Mark Watched"}
+                className="ps-icon-btn h-12 w-12"
+                style={{
+                  background: isWatched ? "rgba(216,190,148,0.18)" : "rgba(14,16,22,0.78)",
+                  color: isWatched ? "#D8BE94" : "#F4F0E8",
+                  backdropFilter: "blur(12px)",
+                }}
+              >
+                {isWatched ? (
+                  <Check className="w-[18px] h-[18px]" />
+                ) : (
+                  <Eye className="w-[18px] h-[18px]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleFavClick}
+                aria-label={isFavorite ? "Remove Favorite" : "Favorite"}
+                aria-pressed={isFavorite}
+                data-tip={isFavorite ? "Favorited" : "Favorite"}
+                className={cn("ps-icon-btn h-12 w-12", favSpring && "ps-heart-spring")}
+                style={{
+                  background: isFavorite ? "rgba(244,63,94,0.18)" : "rgba(14,16,22,0.78)",
+                  color: isFavorite ? "#F43F5E" : "#F4F0E8",
+                  backdropFilter: "blur(12px)",
+                }}
+              >
+                <Heart className={cn("w-[18px] h-[18px]", isFavorite && "fill-current")} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenDetail(hero)}
+                aria-label="Details"
+                data-tip="Details"
+                className="ps-icon-btn h-12 w-12 text-[#F4F0E8] hover:bg-[#1C202E]"
+                style={{ background: "rgba(14,16,22,0.78)", backdropFilter: "blur(12px)" }}
+              >
+                <Info className="w-[18px] h-[18px]" />
+              </button>
+
+              {isPlayingTrailer && !canvasMode && (
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  aria-label={isMuted ? "Unmute Trailer" : "Mute Trailer"}
+                  data-tip={isMuted ? "Unmute" : "Mute"}
+                  className="ps-icon-btn h-12 w-12 text-[#D8BE94] hover:bg-[#1C202E]"
+                  style={{ background: "rgba(14,16,22,0.78)", backdropFilter: "blur(12px)" }}
+                >
+                  {isMuted ? (
+                    <VolumeX className="w-[17px] h-[17px]" />
+                  ) : (
+                    <Volume2 className="w-[17px] h-[17px]" />
+                  )}
+                </button>
+              )}
+
+              {isPlayingTrailer && canvasMode && (
+                <span
+                  ref={timeRef}
+                  className="font-mono text-[10px] text-[#A8A39A] ml-1 tabular-nums"
+                >
+                  00:00 / 00:25
+                </span>
+              )}
             </div>
           </div>
         </div>
+
+        {isPlayingTrailer && canvasMode && (
+          <div
+            className="absolute bottom-0 inset-x-0 h-[2px] z-20"
+            style={{ background: "rgba(244,240,232,0.14)" }}
+          >
+            <div
+              ref={progressRef}
+              className="h-full"
+              style={{ width: "0%", background: "#D8BE94" }}
+            />
+          </div>
+        )}
       </div>
 
-      {/* STATIONARY WATCHLIST QUEUE — "01 · YOUR WATCHLIST" ON LEFT, CRISP POSTERS BESIDE IT */}
+      {/* UPGRADED WATCHLIST QUEUE DOCK (ANCHORED INTO HERO LOWER FADE) */}
       <div
-        id="watchlist-prism"
-        className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8"
+        id="watchlist-rail-wrap"
+        className="relative z-20 -mt-10 sm:-mt-14 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-2"
       >
-        <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
-          {/* Left Rail Label + Count + Prev/Next Controls */}
-          <div className="md:w-48 shrink-0 space-y-2">
-            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground tabular-nums">
-              <span className="text-brand">01</span> &middot;{" "}
-              {isWatchlistQueue ? "Your Watchlist" : "Up Next"}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#F4F0E8] tabular-nums">
+              01 &middot; {isWatchlistQueue ? "YOUR WATCHLIST" : "NEW & UPDATED"}
             </p>
-            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight text-foreground leading-snug">
-              {isWatchlistQueue ? "Queued Titles" : "New & Updated"}
-            </h2>
-            <p className="font-sans text-xs text-muted-foreground tabular-nums">
-              {movies.length} title{movies.length === 1 ? "" : "s"}{" "}
-              {isWatchlistQueue ? "in queue" : "live"}
-            </p>
+            <span
+              className="rounded-full px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.12em] tabular-nums"
+              style={{ background: "rgba(216,190,148,0.16)", color: "#D8BE94" }}
+            >
+              {movies.length} {isWatchlistQueue ? "QUEUED" : "LIVE"}
+            </span>
+            {movies.length > 0 && (
+              <span className="hidden sm:inline font-mono text-[10px] text-[#6E6A63] tabular-nums">
+                {String(activeQueuePos).padStart(2, "0")} /{" "}
+                {String(movies.length).padStart(2, "0")}
+              </span>
+            )}
+          </div>
 
+          <div className="flex items-center gap-2">
             {movies.length > 1 && (
-              <div className="pt-1 flex items-center gap-2">
+              <>
                 <button
                   type="button"
-                  aria-label="Previous title"
-                  onClick={() =>
-                    handleSelectAndProject((activeIndex - 1 + movies.length) % movies.length)
-                  }
-                  className="h-8 w-8 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  onClick={() => onSelectIndex((activeIndex - 1 + movies.length) % movies.length)}
+                  aria-label="Previous Watchlist Film"
+                  data-tip="Previous"
+                  className="ps-icon-btn h-9 w-9 text-[#A8A39A] hover:text-[#F4F0E8] hover:bg-[#1C202E]"
+                  style={{ background: "rgba(21,24,34,0.88)", backdropFilter: "blur(10px)" }}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
-                  aria-label="Next title"
-                  onClick={() => handleSelectAndProject((activeIndex + 1) % movies.length)}
-                  className="h-8 w-8 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  onClick={() => onSelectIndex((activeIndex + 1) % movies.length)}
+                  aria-label="Next Watchlist Film"
+                  data-tip="Next"
+                  className="ps-icon-btn h-9 w-9 text-[#A8A39A] hover:text-[#F4F0E8] hover:bg-[#1C202E]"
+                  style={{ background: "rgba(21,24,34,0.88)", backdropFilter: "blur(10px)" }}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
-                <span className="ml-1 font-mono text-[11px] text-muted-foreground tabular-nums">
-                  {String(activeIndex + 1).padStart(2, "0")}/{String(movies.length).padStart(2, "0")}
-                </span>
-              </div>
+              </>
             )}
+            <Link
+              href="/discover"
+              aria-label="Add from Discover"
+              data-tip="Add Film"
+              className="ps-icon-btn h-9 w-9 text-[#060709] hover:bg-white"
+              style={{ background: "#F4F0E8" }}
+            >
+              <Plus className="w-4 h-4" />
+            </Link>
           </div>
+        </div>
 
-          {/* Right Stationary Poster Strip — Crisp, Bright, Zero Movement/Blur/Halo */}
-          <div
-            ref={stripRef}
-            className="flex-1 min-w-0 flex items-start gap-4 overflow-x-auto no-scrollbar py-1 snap-x snap-mandatory"
-          >
-            {movies.map((item, i) => {
-              const k = getCompositeKey(item);
-              const isActive = i === activeIndex;
-              const pSrc = getImgUrl(item.poster_path || item.backdrop_path, "w342");
-              const itemYear = formatYear(item.release_date || item.first_air_date) || "TBA";
+        <div
+          className={
+            movies.length <= 5
+              ? "no-scrollbar flex gap-4 overflow-x-auto pb-4 pt-3 snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible"
+              : "no-scrollbar flex gap-5 overflow-x-auto pb-4 pt-3 snap-x snap-mandatory"
+          }
+        >
+          {movies.map((item, idx) => {
+            const k = getCompositeKey(item);
+            const active = idx === activeIndex;
+            const pSrc = getImgUrl(item.poster_path || item.backdrop_path, "w500");
+            const itemYear = formatYear(item.release_date || item.first_air_date) || "TBA";
+            const ext = getVerifiedExternalRatings(item);
+            const cardWidth =
+              movies.length <= 5
+                ? "w-[172px] sm:w-[192px] lg:w-full"
+                : "w-[185px] sm:w-[205px] lg:w-[218px]";
 
-              return (
-                <article
-                  key={k}
-                  role="button"
-                  tabIndex={0}
-                  title={isActive ? `Open details for ${item.title}` : `Show ${item.title} in Hero`}
-                  onClick={() => (isActive ? onOpenDetail(item) : handleSelectAndProject(i))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      if (isActive) onOpenDetail(item);
-                      else handleSelectAndProject(i);
-                    }
+            return (
+              <article
+                key={k}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectIndex(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelectIndex(idx);
+                  }
+                }}
+                className={cn(
+                  "ps-wl-card snap-start shrink-0 cursor-pointer group",
+                  cardWidth,
+                  active && "is-active"
+                )}
+              >
+                <div
+                  className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px]"
+                  style={{
+                    background: "#151822",
+                    boxShadow: active
+                      ? "0 26px 52px -12px rgba(0,0,0,0.95), 0 12px 30px -10px rgba(52,211,153,0.42)"
+                      : "0 12px 30px -10px rgba(0,0,0,0.72)",
                   }}
-                  className="group snap-start shrink-0 w-[118px] sm:w-[132px] cursor-pointer focus:outline-none"
                 >
-                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[12px] bg-elevated">
-                    {pSrc && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={pSrc}
-                        alt={item.title}
-                        loading={i < 6 ? "eager" : "lazy"}
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                    {isActive && (
+                  {pSrc && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={pSrc}
+                      alt={item.title}
+                      loading={idx < 6 ? "eager" : "lazy"}
+                      className="h-full w-full object-cover ps-wl-poster-img"
+                    />
+                  )}
+
+                  {/* Active 2.5px Emerald-to-Champagne Top Light Filament */}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 inset-x-0 h-[2.5px] z-20"
+                      style={{
+                        background: "linear-gradient(90deg, #34D399 0%, #D8BE94 100%)",
+                      }}
+                    />
+                  )}
+
+                  {/* Top-Left Index Stamp & Top-Right Live Beacon / Verified Rating */}
+                  <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                    <span
+                      className="rounded-full px-2 py-0.5 font-mono text-[9.5px] text-[#F4F0E8]/90 tabular-nums"
+                      style={{
+                        background: "rgba(6,7,9,0.72)",
+                        backdropFilter: "blur(8px)",
+                      }}
+                    >
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+
+                    {active ? (
                       <span
-                        aria-hidden="true"
-                        className="absolute top-2 right-2 h-2 w-2 rounded-full bg-brand shadow-[0_0_6px_rgba(0,200,120,0.8)]"
-                      />
-                    )}
+                        className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em]"
+                        style={{
+                          background: "rgba(6,7,9,0.82)",
+                          color: "#34D399",
+                          backdropFilter: "blur(8px)",
+                        }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full ps-beacon-dot"
+                          style={{ background: "#34D399" }}
+                        />
+                        <span>Live</span>
+                      </span>
+                    ) : ext.imdb ? (
+                      <span
+                        className="rounded-full px-2 py-0.5 font-mono text-[9.5px] tabular-nums"
+                        style={{
+                          background: "rgba(6,7,9,0.72)",
+                          color: "#D8BE94",
+                          backdropFilter: "blur(8px)",
+                        }}
+                      >
+                        {ext.imdb.scoreText}
+                      </span>
+                    ) : null}
                   </div>
 
-                  {/* Crisp Active Underline Indicator (borderless, no halo) */}
-                  <div className="mt-2 px-0.5 space-y-0.5">
-                    <h3
-                      className={cn(
-                        "font-heading text-xs font-semibold truncate transition-colors",
-                        isActive
-                          ? "text-foreground"
-                          : "text-muted-foreground group-hover:text-foreground"
-                      )}
-                    >
-                      {item.title}
-                    </h3>
-                    <p className="font-sans text-[10.5px] text-muted-foreground tabular-nums">
-                      {itemYear}
-                      {isTvSeries(item) ? " · TV" : ""}
-                    </p>
-                    <div
-                      aria-hidden="true"
-                      className={cn(
-                        "h-[2px] rounded-full transition-opacity duration-200 mt-1",
-                        isActive ? "w-8 bg-brand opacity-100" : "w-0 opacity-0"
-                      )}
-                    />
+                  {/* Bottom Integrated Scrim + Title + Subtle Hover Quick-Actions */}
+                  <div
+                    className="absolute inset-x-0 bottom-0 z-10 p-3.5 pt-12 flex items-end justify-between gap-2"
+                    style={{
+                      background:
+                        "linear-gradient(180deg, transparent 0%, rgba(6,7,9,0.78) 46%, rgba(6,7,9,0.96) 100%)",
+                    }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-heading text-[13px] font-semibold text-[#F4F0E8] truncate leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="font-mono text-[9.5px] text-[#A8A39A] mt-0.5 tabular-nums">
+                        {itemYear} &middot; {isTvSeries(item) ? "TV" : "Film"}
+                      </p>
+                    </div>
+
+                    <div className="ps-wl-quick-actions flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleWatched(item);
+                        }}
+                        aria-label={`Mark ${item.title} Watched`}
+                        data-tip="Watched"
+                        className="ps-icon-btn h-7 w-7 text-[#060709] hover:bg-white"
+                        style={{ background: "#34D399" }}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenDetail(item);
+                        }}
+                        aria-label={`Open details for ${item.title}`}
+                        data-tip="Details"
+                        className="ps-icon-btn h-7 w-7 text-[#F4F0E8] hover:bg-[#24293A]"
+                        style={{ background: "rgba(21,24,34,0.92)" }}
+                      >
+                        <Info className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                </article>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Minimalist Optical Progress Filament Bar */}
+        {movies.length > 1 && (
+          <div className="mt-3 flex items-center justify-center gap-2">
+            {movies.map((item, idx) => {
+              const k = getCompositeKey(item);
+              const active = idx === activeIndex;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => onSelectIndex(idx)}
+                  aria-label={`Project ${item.title}`}
+                  className="rounded-full transition-all duration-300 cursor-pointer"
+                  style={{
+                    width: active ? "28px" : "8px",
+                    height: "3.5px",
+                    background: active ? "#34D399" : "rgba(244,240,232,0.18)",
+                  }}
+                />
               );
             })}
           </div>
-        </div>
+        )}
       </div>
-
-      {/* Full-Screen Trailer Lightbox */}
-      {isLightboxOpen && trailerKey && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${hero.title} trailer`}
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-8 bg-black/90 backdrop-blur-lg"
-          onClick={() => setIsLightboxOpen(false)}
-        >
-          <div className="relative z-10 w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
-                  Full Projection
-                </p>
-                <p className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                  {hero.title}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsLightboxOpen(false)}
-                className="inline-flex items-center gap-1.5 h-9 rounded-full bg-white/10 hover:bg-white/20 px-4 font-sans text-xs font-semibold text-white cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Close · Esc</span>
-              </button>
-            </div>
-            <div className="aspect-video w-full overflow-hidden rounded-[18px] bg-black shadow-[0_30px_76px_rgba(0,0,0,0.95)]">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0`}
-                title={`${hero.title} trailer`}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full border-0"
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

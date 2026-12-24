@@ -1655,6 +1655,9 @@ export function DiscoverCinemaEngine({
               onOpenDetail={onOpenDetail}
               onToggleWatchlist={onToggleWatchlist}
               onToggleFavorite={onToggleFavorite}
+              limit={10}
+              gridCols="5"
+              showRankBadge={true}
             />
           </div>
 

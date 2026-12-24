@@ -4,9 +4,9 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { PrivateScreeningHero } from "@/components/dashboard/private-screening-hero";
-import { SuspendedArchiveLine } from "@/components/dashboard/suspended-archive-line";
+import { WatchedKineticBlades } from "@/components/dashboard/watched-kinetic-blades";
 import { TasteResonanceLoom } from "@/components/dashboard/taste-resonance-loom";
-import { UpdatedRewatchShowcase } from "@/components/shared/updated-rewatch-showcase";
+import { CinemaTrailerLightbox } from "@/components/dashboard/cinema-trailer-lightbox";
 import { MovieRatingModal } from "@/components/dashboard/movie-rating-modal";
 import { WatchlistToast } from "@/components/dashboard/watchlist-toast";
 import {
@@ -24,17 +24,26 @@ import {
   type TasteLoomData,
   type UpdatedAndRewatchPools,
 } from "@/lib/updated-rewatch-service";
-import { getCompositeKey, getMediaDetailPath, getMediaType, isSameMedia } from "@/lib/media-identity";
+import {
+  getCompositeKey,
+  getMediaDetailPath,
+  getMediaType,
+  isSameMedia,
+  isTvSeries,
+} from "@/lib/media-identity";
 import type { Movie } from "@/types";
+import "@/components/dashboard/private-screening.css";
 
 /**
  * Cineaste Personal Cinema Dashboard — "Your Private Screening"
  *
- * 4 Borderless Editorial Bands powered 100% by real library + live /api/tmdb + /api/ratings:
- * 01. Hero Projection Stage + 3D Watchlist Optical Prism (or live 2025–26 releases when queue empty)
- * 02. Recently Added — The Suspended Archive Line (quadratic Bezier cable + spotlight stage)
- * 03. Because You Watched — The Taste Resonance Loom (SVG photon threads + 3 fresh unowned picks)
- * 04. New & Updated Releases / High Repeat Value (IMDb & Letterboxd 10-point scale)
+ * Strictly 3 Borderless Obsidian Vertical Bands using Discover/Library typography
+ * (Sora headings + Inter body + monospace tabular numbers):
+ * 01. Full-Bleed Cinematic Hero + 2D Anamorphic Shutter + Watchlist Queue Dock
+ * 02. Recently Watched — Full-Width Zero-Gap 2D Kinetic Expanding Blades
+ * 03. Because You Watched — Standalone 3-Column Taste Resonance Loom
+ *
+ * (Updated Movies / Top 10 showcase lives exclusively on /discover.)
  */
 function DashboardContent() {
   const router = useRouter();
@@ -46,11 +55,17 @@ function DashboardContent() {
   const [isRatingModalOpen, setIsRatingModalOpen] = React.useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = React.useState(false);
   const [selectedHeroKey, setSelectedHeroKey] = React.useState<string>("");
+  const [shutterNonce, setShutterNonce] = React.useState(0);
+  const swapTimerRef = React.useRef<number | null>(null);
+
   const [returnScrollY, setReturnScrollY] = React.useState<number | null>(null);
   const returnTimerRef = React.useRef<number | null>(null);
 
+  const [lightboxMovie, setLightboxMovie] = React.useState<Movie | null>(null);
+  const [lightboxTrailerKey, setLightboxTrailerKey] = React.useState<string | null>(null);
+  const [lightboxLoading, setLightboxLoading] = React.useState(false);
+
   const [pools, setPools] = React.useState<UpdatedAndRewatchPools | null>(null);
-  const [isLoadingPools, setIsLoadingPools] = React.useState(true);
   const [loom, setLoom] = React.useState<TasteLoomData | null>(null);
   const [isLoadingLoom, setIsLoadingLoom] = React.useState(false);
 
@@ -61,20 +76,23 @@ function DashboardContent() {
     } catch {}
   }, [isAuthenticated, user.id]);
 
-  // Fetch live 2025–2026 Updated Movies, New Series & High Repeat-Value Rewatchables
+  // Fetch live pools strictly for empty-watchlist hero fallback & Band 03 Loom fallback
   React.useEffect(() => {
     let cancelled = false;
-    setIsLoadingPools(true);
     fetchUpdatedAndRewatchPools()
       .then((res) => {
         if (!cancelled) setPools(res);
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoadingPools(false);
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (swapTimerRef.current) window.clearTimeout(swapTimerRef.current);
+      if (returnTimerRef.current) window.clearTimeout(returnTimerRef.current);
     };
   }, []);
 
@@ -146,10 +164,10 @@ function DashboardContent() {
     return [];
   }, [savedWatchlist, pools]);
 
-  // Hydrate verified IMDb & Letterboxd ratings for hero & archive items
+  // Hydrate verified IMDb & Letterboxd ratings for hero & watched reel items
   const { enrichMovie } = useExternalRatingsMap([
     ...heroPoolRaw,
-    ...(library.movies || []).slice(0, 12),
+    ...(library.movies || []).slice(0, 16),
   ]);
 
   const heroPool = React.useMemo(
@@ -160,25 +178,6 @@ function DashboardContent() {
     () => (library.movies || []).map(enrichMovie),
     [library.movies, enrichMovie]
   );
-
-  // Build composite lookup maps for shared showcase
-  const { watchlistMap, libraryMap } = React.useMemo(() => {
-    const wl: Record<string, Movie> = {};
-    const lib: Record<string, Movie> = {};
-    for (const m of library.movies || []) {
-      const ck = getCompositeKey(m);
-      lib[ck] = m;
-      if (isUnwatchedStatus(m.status)) wl[ck] = m;
-    }
-    return { watchlistMap: wl, libraryMap: lib };
-  }, [library.movies]);
-
-  // Allow projecting any title from the Archive Line back up to Band 01 Hero
-  const activeHeroIndex = React.useMemo(() => {
-    if (!selectedHeroKey || heroPool.length === 0) return 0;
-    const idx = heroPool.findIndex((m) => getCompositeKey(m) === selectedHeroKey);
-    return idx >= 0 ? idx : 0;
-  }, [selectedHeroKey, heroPool]);
 
   const activeHeroMovie = React.useMemo(() => {
     if (selectedHeroKey) {
@@ -207,11 +206,56 @@ function DashboardContent() {
           (m) => getCompositeKey(m) === getCompositeKey(activeHeroMovie)
         )
       )
-    : activeHeroIndex;
+    : 0;
 
   const activeEntry = activeHeroMovie
     ? (library.movies || []).find((m) => isSameMedia(m, activeHeroMovie)) || null
     : null;
+
+  // Fetch official YouTube trailer lazily via server proxy (/api/tmdb)
+  const fetchTrailerKey = React.useCallback(async (m: Movie): Promise<string | null> => {
+    try {
+      const id = Number(m.tmdb_id || m.id);
+      if (!id) return null;
+      const action = isTvSeries(m) ? "tv_details" : "details";
+      const res = await fetch("/api/tmdb", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, id }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (typeof data?.trailer_key === "string" && data.trailer_key) return data.trailer_key;
+      const vids = Array.isArray(data?.videos) ? data.videos : [];
+      const yt = vids.find(
+        (v: { site?: string; key?: string; type?: string }) =>
+          v?.site === "YouTube" &&
+          v?.key &&
+          (v?.type === "Trailer" || v?.type === "Teaser")
+      );
+      return yt?.key || null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const handleOpenLightbox = React.useCallback(
+    async (movie: Movie) => {
+      setLightboxMovie(movie);
+      setLightboxTrailerKey(null);
+      setLightboxLoading(true);
+      const key = await fetchTrailerKey(movie);
+      setLightboxTrailerKey(key);
+      setLightboxLoading(false);
+    },
+    [fetchTrailerKey]
+  );
+
+  const handleCloseLightbox = React.useCallback(() => {
+    setLightboxMovie(null);
+    setLightboxTrailerKey(null);
+    setLightboxLoading(false);
+  }, []);
 
   const handleOpenDetail = React.useCallback(
     (movie: Movie) => {
@@ -220,16 +264,42 @@ function DashboardContent() {
     [router]
   );
 
-  const handleProjectToHero = React.useCallback((movie: Movie) => {
-    const prevY = window.scrollY;
-    setSelectedHeroKey(getCompositeKey(movie));
-    if (prevY > 120) {
-      setReturnScrollY(prevY);
-      if (returnTimerRef.current) window.clearTimeout(returnTimerRef.current);
-      returnTimerRef.current = window.setTimeout(() => setReturnScrollY(null), 6500);
+  // Trigger 2D anamorphic shutter curtain & swap hero movie at peak (~220ms)
+  const projectWithShutter = React.useCallback((nextKey: string, fromLowerBand: boolean) => {
+    if (fromLowerBand && typeof window !== "undefined") {
+      const prevY = window.scrollY;
+      if (prevY > 140) {
+        setReturnScrollY(prevY);
+        if (returnTimerRef.current) window.clearTimeout(returnTimerRef.current);
+        returnTimerRef.current = window.setTimeout(() => setReturnScrollY(null), 6500);
+        document
+          .getElementById("hero-stage")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
-    document.getElementById("hero-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduced) {
+      setSelectedHeroKey(nextKey);
+      return;
+    }
+
+    setShutterNonce((n) => n + 1);
+    if (swapTimerRef.current) window.clearTimeout(swapTimerRef.current);
+    swapTimerRef.current = window.setTimeout(() => {
+      setSelectedHeroKey(nextKey);
+    }, 220);
   }, []);
+
+  const handleProjectFromBlade = React.useCallback(
+    (movie: Movie) => {
+      projectWithShutter(getCompositeKey(movie), true);
+    },
+    [projectWithShutter]
+  );
 
   const handleToggleWatchlist = React.useCallback(
     async (movie: Movie) => {
@@ -318,64 +388,69 @@ function DashboardContent() {
 
   return (
     <AppShell>
-      <div className="relative z-10 w-full pb-2">
-        {/* BAND 01 — HERO PROJECTION STAGE + 3D WATCHLIST OPTICAL PRISM */}
-        <PrivateScreeningHero
-          movies={effectiveHeroList}
-          activeIndex={effectiveHeroIndex}
-          isWatchlistQueue={isWatchlistQueue}
-          userName={user.display_name || user.handle || null}
-          onSelectIndex={(idx) => {
-            const picked = effectiveHeroList[idx];
-            if (picked) setSelectedHeroKey(getCompositeKey(picked));
-          }}
-          isInWatchlist={Boolean(activeEntry && isUnwatchedStatus(activeEntry.status))}
-          isWatched={Boolean(activeEntry && isWatchedStatus(activeEntry.status))}
-          isFavorite={Boolean(activeEntry?.is_favorite)}
-          onToggleWatchlist={handleToggleWatchlist}
-          onToggleWatched={handleToggleWatched}
-          onToggleFavorite={handleToggleFavorite}
-          onOpenDetail={handleOpenDetail}
-        />
+      <div className="ps-dashboard">
+        {/* Ambient Obsidian Room Lighting & Subtle 35mm Film Grain */}
+        <div className="ps-ambient-room" aria-hidden="true">
+          <div className="ps-ambient-glow-primary" />
+          <div className="ps-ambient-glow-secondary" />
+        </div>
+        <div className="ps-film-grain" aria-hidden="true" />
 
-        {/* BAND 02 — STANDALONE "RECENTLY ADDED" — THE SUSPENDED ARCHIVE LINE */}
-        {enrichedLibrary.length > 0 && (
-          <SuspendedArchiveLine
-            movies={enrichedLibrary}
-            onProjectToHero={handleProjectToHero}
-            onOpenDetail={handleOpenDetail}
-          />
-        )}
-
-        {/* BAND 03 — STANDALONE "BECAUSE YOU WATCHED" — 3-COL DNA LOOM */}
-        {enrichedLibrary.length > 0 && (
-          <TasteResonanceLoom
-            loom={loom}
-            isLoading={isLoadingLoom}
-            onSaveToWatchlist={handleToggleWatchlist}
-            onOpenDetail={handleOpenDetail}
-          />
-        )}
-
-        {/* BAND 04 — TOP 10: UPDATED MOVIES, NEW TV SERIES, REPEAT VALUE & REWATCHABLE SERIES */}
-        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-4 mt-8">
-          <UpdatedRewatchShowcase
-            pools={pools}
-            isLoading={isLoadingPools}
-            watchlistMap={watchlistMap}
-            libraryMap={libraryMap}
-            onOpenDetail={handleOpenDetail}
+        <div className="relative z-10 w-full pb-12">
+          {/* BAND 01 — FULL-BLEED CINEMATIC HERO + 2D SHUTTER + WATCHLIST QUEUE DOCK */}
+          <PrivateScreeningHero
+            movies={effectiveHeroList}
+            activeIndex={effectiveHeroIndex}
+            shutterNonce={shutterNonce}
+            isWatchlistQueue={isWatchlistQueue}
+            userName={user.display_name || user.handle || null}
+            onSelectIndex={(idx) => {
+              const picked = effectiveHeroList[idx];
+              if (picked) projectWithShutter(getCompositeKey(picked), false);
+            }}
+            isInWatchlist={Boolean(activeEntry && isUnwatchedStatus(activeEntry.status))}
+            isWatched={Boolean(activeEntry && isWatchedStatus(activeEntry.status))}
+            isFavorite={Boolean(activeEntry?.is_favorite)}
             onToggleWatchlist={handleToggleWatchlist}
+            onToggleWatched={handleToggleWatched}
             onToggleFavorite={handleToggleFavorite}
-            sectionIndexLabel={enrichedLibrary.length > 0 ? "04" : "02"}
-            limit={10}
-            gridCols="5"
-            showRankBadge={true}
+            onOpenDetail={handleOpenDetail}
+            onOpenLightbox={handleOpenLightbox}
+            fetchTrailerKey={fetchTrailerKey}
           />
+
+          {/* BAND 02 — FULL-WIDTH ZERO-GAP 2D KINETIC EXPANDING BLADES */}
+          {enrichedLibrary.length > 0 && (
+            <WatchedKineticBlades
+              movies={enrichedLibrary}
+              onProjectToHero={handleProjectFromBlade}
+              onOpenLightbox={handleOpenLightbox}
+              onToggleFavorite={handleToggleFavorite}
+              onOpenDetail={handleOpenDetail}
+            />
+          )}
+
+          {/* BAND 03 — STANDALONE "BECAUSE YOU WATCHED" — 3-COL DNA LOOM */}
+          {enrichedLibrary.length > 0 && (
+            <TasteResonanceLoom
+              loom={loom}
+              isLoading={isLoadingLoom}
+              onSaveToWatchlist={handleToggleWatchlist}
+              onOpenDetail={handleOpenDetail}
+            />
+          )}
         </div>
       </div>
 
-      {/* Return Pill after projecting from Archive Line up to Hero */}
+      {/* Shared Borderless Full-Screen Cinema Trailer Lightbox */}
+      <CinemaTrailerLightbox
+        movie={lightboxMovie}
+        trailerKey={lightboxTrailerKey}
+        isLoading={lightboxLoading}
+        onClose={handleCloseLightbox}
+      />
+
+      {/* Floating Return Pill after projecting from Watched Reel up to Hero */}
       {returnScrollY !== null && (
         <button
           type="button"
@@ -383,10 +458,15 @@ function DashboardContent() {
             window.scrollTo({ top: returnScrollY, behavior: "smooth" });
             setReturnScrollY(null);
           }}
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-full bg-elevated/95 backdrop-blur-md px-5 py-2.5 text-xs font-medium text-foreground shadow-[0_24px_60px_rgba(0,0,0,0.8)] cursor-pointer"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-sans text-xs font-medium text-[#F4F0E8] hover:bg-[#24293A] cursor-pointer transition-all"
+          style={{
+            background: "rgba(21,24,34,0.94)",
+            backdropFilter: "blur(14px)",
+            boxShadow: "0 32px 84px -18px rgba(0,0,0,0.94)",
+          }}
         >
-          <span className="text-brand">↓</span>
-          <span>Back to Archive Line</span>
+          <span style={{ color: "#D8BE94" }}>↓</span>
+          <span>Back to Recent Reel</span>
         </button>
       )}
 
@@ -421,7 +501,7 @@ function DashboardContent() {
 
 export default function DashboardPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-background" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-[#060709]" />}>
       <DashboardContent />
     </React.Suspense>
   );
