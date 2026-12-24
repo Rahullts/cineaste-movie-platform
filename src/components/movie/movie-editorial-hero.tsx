@@ -32,6 +32,7 @@ const CLIP_DURATION_SEC = 25;
 
 interface MovieEditorialHeroProps {
   movie: any;
+  isTv?: boolean;
   isInWatchlist: boolean;
   isWatched: boolean;
   isFavorite: boolean;
@@ -58,6 +59,7 @@ interface MovieEditorialHeroProps {
 
 export function MovieEditorialHero({
   movie,
+  isTv = false,
   isInWatchlist,
   isWatched,
   isFavorite,
@@ -464,17 +466,40 @@ export function MovieEditorialHero({
             {/* Crisp Dot-Separated Metadata Row */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs sm:text-sm text-foreground/85 tabular-nums mb-4">
               <RatingDisplay sourceData={movie} variant="inline" showUnavailable={true} />
-              {movie.release_date && (
+              {(movie.release_date || movie.first_air_date) && (
                 <span className="inline-flex items-center gap-2.5">
                   <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
-                  <span className="font-medium text-foreground">{formatYear(movie.release_date)}</span>
+                  <span className="font-medium text-foreground">
+                    {formatYear(movie.release_date || movie.first_air_date)}
+                  </span>
                 </span>
               )}
-              {movie.runtime > 0 && (
-                <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
-                  <span>{formatRuntime(movie.runtime)}</span>
-                </span>
+              {isTv ? (
+                <>
+                  {typeof movie.number_of_seasons === "number" && movie.number_of_seasons > 0 && (
+                    <span className="inline-flex items-center gap-2.5">
+                      <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
+                      <span>
+                        {movie.number_of_seasons} Season{movie.number_of_seasons === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                  )}
+                  {typeof movie.number_of_episodes === "number" && movie.number_of_episodes > 0 && (
+                    <span className="inline-flex items-center gap-2.5">
+                      <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
+                      <span>
+                        {movie.number_of_episodes} Episode{movie.number_of_episodes === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                  )}
+                </>
+              ) : (
+                movie.runtime > 0 && (
+                  <span className="inline-flex items-center gap-2.5">
+                    <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground/30" />
+                    <span>{formatRuntime(movie.runtime)}</span>
+                  </span>
+                )
               )}
               {genreList.length > 0 && (
                 <span className="inline-flex items-center gap-2.5">
@@ -498,7 +523,7 @@ export function MovieEditorialHero({
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted-foreground mb-7">
               {directorName && (
                 <span>
-                  Directed by{" "}
+                  {isTv ? "Created by " : "Directed by "}
                   {directorPersonId ? (
                     <Link
                       href={`/person/${directorPersonId}`}

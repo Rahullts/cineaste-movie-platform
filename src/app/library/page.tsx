@@ -36,7 +36,7 @@ import { CollectionsSection } from "@/components/library/collections-section";
 import { CreateCollectionDialog } from "@/components/library/create-collection-dialog";
 import { AddToCollectionDialog } from "@/components/library/add-to-collection-dialog";
 import { CollectionDetailSheet } from "@/components/library/collection-detail-sheet";
-import { LibraryOverview } from "@/components/library/library-overview";
+import { LibraryArtworkImg, LibraryOverview } from "@/components/library/library-overview";
 import { LibraryTvHub, type TvHubSub } from "@/components/library/library-tv-hub";
 import { LibraryExportBar } from "@/components/library/library-export-bar";
 import { TimelineSection } from "@/components/activity/timeline-section";
@@ -1137,29 +1137,69 @@ function LibraryContent() {
   };
 
   const isViewingCollections = primaryPillar === "curated" && curatedSub === "collections";
+  const scopeEyebrow =
+    mediaTypeFilter === "all"
+      ? "ALL ARCHIVE"
+      : mediaTypeFilter === "movie"
+        ? "FILMS ONLY"
+        : "SERIES ONLY";
+  const mastheadBackdropPath = React.useMemo(() => {
+    const scoped = library.movies.filter(
+      (m) => mediaTypeFilter === "all" || getMediaType(m) === mediaTypeFilter
+    );
+    const nextWatch = scoped.find((m) => isUnwatchedStatus(m.status) && m.backdrop_path);
+    const anyBackdrop = scoped.find((m) => m.backdrop_path);
+    return nextWatch?.backdrop_path || anyBackdrop?.backdrop_path || null;
+  }, [library.movies, mediaTypeFilter]);
 
   return (
     <AppShell>
       <div className="relative min-h-[calc(100vh-4rem)] pb-14">
-        <div className="mx-auto max-w-[1380px] pt-5 sm:pt-7 space-y-7">
-          {/* SECTION 1 — HEADER ROW */}
-          <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Personal Film &amp; Series Archive
-              </p>
-              <h1 className="mt-1 font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-none">
-                My Library
-              </h1>
+        {/* Subtle Feathered Masthead Backdrop (borderless) */}
+        <section className="relative overflow-hidden -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
+          <div className="absolute inset-0 pointer-events-none">
+            {mastheadBackdropPath && (
+              <LibraryArtworkImg
+                path={mastheadBackdropPath}
+                size="w1280"
+                alt=""
+                loading="eager"
+                className="h-full w-full object-cover object-[center_22%] opacity-20 scale-105"
+              />
+            )}
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(16,18,15,0.62) 0%, rgba(16,18,15,0.9) 72%, #10120F 100%)",
+              }}
+            />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-[1380px] pt-8 sm:pt-10 pb-0">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-7">
+              <div>
+                <div className="flex items-center gap-2.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] tabular-nums">
+                  <span className="text-brand">{scopeEyebrow}</span>
+                  <span className="text-muted-foreground/60">/</span>
+                  <span className="text-muted-foreground">PERSONAL ARCHIVAL LEDGER</span>
+                </div>
+                <h1 className="mt-2 font-heading text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-none">
+                  My Library
+                </h1>
+                <p className="mt-2 text-xs sm:text-sm text-muted-foreground">
+                  Screening slate, chronological watch ledger, taste telemetry, and curated lists.
+                </p>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Compact Media-Type Filter Pill */}
+            {/* Borderless Underline Media-Type Bar + Compact Right Actions */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div
-                role="group"
+                role="tablist"
                 aria-label="Filter by content type"
                 data-testid="library-media-type-filter"
-                className="inline-flex items-center rounded-full bg-card/95 p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)]"
+                className="flex items-center gap-7 overflow-x-auto no-scrollbar"
               >
                 {(
                   [
@@ -1172,269 +1212,218 @@ function LibraryContent() {
                   return (
                     <button
                       key={f.id}
+                      role="tab"
                       type="button"
-                      aria-pressed={active}
+                      aria-selected={active}
                       data-testid={`library-type-${f.id}`}
                       onClick={() => setMediaTypeFilter(f.id)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer",
-                        active
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:text-foreground"
+                        "relative shrink-0 py-3.5 text-xs sm:text-[13px] font-semibold tracking-wide transition-colors cursor-pointer",
+                        active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <span>{f.label}</span>
-                      <span
-                        className={cn(
-                          "text-[10px] font-medium tabular-nums",
-                          active ? "text-primary-foreground/65" : "text-muted-foreground/80"
-                        )}
-                      >
+                      <sup className="ml-1 text-[10px] font-semibold text-brand tabular-nums">
                         {f.count}
-                      </span>
+                      </sup>
+                      {active && (
+                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />
+                      )}
                     </button>
                   );
                 })}
               </div>
 
-              {/* Compact Collections Pill (Add Title lives in the global header) */}
-              <div className="inline-flex items-center gap-1 rounded-full bg-card/95 p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)]">
+              {/* Compact Sharp Actions (Zero Borders) */}
+              <div
+                role="tablist"
+                aria-label="Library Primary Sections"
+                className="flex flex-wrap items-center gap-1.5 pb-3 lg:pb-0"
+              >
                 <button
+                  role="tab"
+                  aria-selected={primaryPillar === "overview"}
+                  data-testid="library-tab-overview"
+                  type="button"
+                  onClick={() => navigateLibrary("overview")}
+                  className={cn(
+                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer",
+                    primaryPillar === "overview"
+                      ? "bg-foreground text-background"
+                      : "bg-card text-text-secondary hover:bg-interactive hover:text-foreground"
+                  )}
+                >
+                  Overview
+                </button>
+
+                <button
+                  role="tab"
+                  aria-selected={primaryPillar === "library"}
+                  data-testid="library-tab-library"
+                  type="button"
+                  onClick={() => navigateLibrary("library")}
+                  className={cn(
+                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    primaryPillar === "library"
+                      ? "bg-foreground text-background"
+                      : "bg-card text-text-secondary hover:bg-interactive hover:text-foreground"
+                  )}
+                >
+                  Archive [{library.movies.length}]
+                </button>
+
+                <button
+                  role="tab"
+                  aria-selected={primaryPillar === "tv"}
+                  data-testid="library-tab-tv"
+                  type="button"
+                  onClick={() => navigateLibrary("tv")}
+                  className={cn(
+                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    primaryPillar === "tv"
+                      ? "bg-foreground text-background"
+                      : "bg-card text-text-secondary hover:bg-interactive hover:text-foreground"
+                  )}
+                >
+                  TV [{tvRecords.length}]
+                </button>
+
+                <button
+                  role="tab"
+                  aria-selected={primaryPillar === "curated"}
+                  data-testid="library-tab-curated"
                   type="button"
                   onClick={() => navigateLibrary("curated", undefined, undefined, "collections")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer",
-                    isViewingCollections
-                      ? "bg-brand/15 text-brand"
-                      : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
+                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    primaryPillar === "curated"
+                      ? "bg-foreground text-background"
+                      : isViewingCollections
+                        ? "bg-brand/20 text-brand"
+                        : "bg-card text-brand hover:bg-interactive hover:text-foreground"
                   )}
                 >
-                  <span>Collections</span>
-                  <span className="text-[10px] font-semibold text-brand tabular-nums">
-                    {library.collections.length}
-                  </span>
+                  Collections [{library.collections.length}]
+                </button>
+
+                <button
+                  role="tab"
+                  aria-selected={primaryPillar === "import"}
+                  data-testid="library-tab-import"
+                  type="button"
+                  onClick={() => navigateLibrary("import")}
+                  className={cn(
+                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer",
+                    primaryPillar === "import"
+                      ? "bg-foreground text-background"
+                      : "bg-elevated text-foreground hover:bg-interactive"
+                  )}
+                >
+                  Import / Export
                 </button>
               </div>
             </div>
-          </header>
+          </div>
+        </section>
 
+        <div className="mx-auto max-w-[1380px] pt-6 sm:pt-8 space-y-7">
           {library.syncError && (
             <div
               role="alert"
-              className="rounded-xl bg-rose-500/10 px-4 py-3 flex items-center gap-2 text-xs text-rose-300"
+              className="bg-rose-500/10 px-4 py-3 flex items-center gap-2 text-xs text-rose-300"
             >
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{library.syncError}</span>
             </div>
           )}
 
-          {/* CENTERED PRIMARY NAVIGATION DOCK + CONTEXTUAL SECONDARY PILLS */}
-          <div className="flex flex-col items-center">
-            <div
-              role="tablist"
-              aria-label="Library Primary Sections"
-              className="inline-flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-full bg-card/95 p-1.5 shadow-[0_12px_32px_-16px_rgba(0,0,0,0.9)]"
-            >
-              <button
-                role="tab"
-                aria-selected={primaryPillar === "overview"}
-                data-testid="library-tab-overview"
-                type="button"
-                onClick={() => navigateLibrary("overview")}
-                className={cn(
-                  "shrink-0 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
-                  primaryPillar === "overview"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Overview
-              </button>
-
-              <button
-                role="tab"
-                aria-selected={primaryPillar === "library"}
-                data-testid="library-tab-library"
-                type="button"
-                onClick={() => navigateLibrary("library")}
-                className={cn(
-                  "shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
-                  primaryPillar === "library"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span>Library</span>
-                <span
+          {/* Contextual Borderless Sub-Navigation */}
+          {primaryPillar === "library" && (
+            <div className="flex flex-wrap items-center gap-6">
+              {(
+                [
+                  { id: "unwatched" as const, label: "Unwatched", count: unwatchedMovies.length },
+                  { id: "watched" as const, label: "Watched", count: watchedMovies.length },
+                  { id: "all" as const, label: "All Titles", count: ratedLibraryMovies.length },
+                ]
+              ).map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  data-testid={`library-sub-${sub.id}`}
+                  onClick={() => navigateLibrary("library", sub.id)}
                   className={cn(
-                    "text-[11px] font-medium tabular-nums",
-                    primaryPillar === "library" ? "text-primary-foreground/65" : "text-muted-foreground/80"
+                    "relative pb-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    librarySub === sub.id ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  {library.movies.length}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "h-3.5 w-3.5 transition-transform duration-200",
-                    primaryPillar === "library" && "rotate-180"
+                  <span>{sub.label}</span>
+                  <sup className="ml-1 text-[10px] text-brand">{sub.count}</sup>
+                  {librarySub === sub.id && (
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />
                   )}
-                />
-              </button>
-
-              <button
-                role="tab"
-                aria-selected={primaryPillar === "tv"}
-                data-testid="library-tab-tv"
-                type="button"
-                onClick={() => navigateLibrary("tv")}
-                className={cn(
-                  "shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
-                  primaryPillar === "tv"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <Tv className="h-3.5 w-3.5" />
-                <span>TV Series</span>
-                <span
-                  className={cn(
-                    "text-[11px] font-medium tabular-nums",
-                    primaryPillar === "tv" ? "text-primary-foreground/65" : "text-muted-foreground/80"
-                  )}
-                >
-                  {tvRecords.length}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "h-3.5 w-3.5 transition-transform duration-200",
-                    primaryPillar === "tv" && "rotate-180"
-                  )}
-                />
-              </button>
-
-              <button
-                role="tab"
-                aria-selected={primaryPillar === "curated"}
-                data-testid="library-tab-curated"
-                type="button"
-                onClick={() => navigateLibrary("curated")}
-                className={cn(
-                  "shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
-                  primaryPillar === "curated"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span>Curated</span>
-                <ChevronDown
-                  className={cn(
-                    "h-3.5 w-3.5 transition-transform duration-200",
-                    primaryPillar === "curated" && "rotate-180"
-                  )}
-                />
-              </button>
-
-              <button
-                role="tab"
-                aria-selected={primaryPillar === "import"}
-                data-testid="library-tab-import"
-                type="button"
-                onClick={() => navigateLibrary("import")}
-                className={cn(
-                  "shrink-0 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
-                  primaryPillar === "import"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Import &amp; Export
-              </button>
+                </button>
+              ))}
             </div>
+          )}
 
-            {primaryPillar === "library" && (
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                {(
-                  [
-                    { id: "unwatched" as const, label: "Unwatched", count: unwatchedMovies.length },
-                    { id: "watched" as const, label: "Watched", count: watchedMovies.length },
-                    { id: "all" as const, label: "All Titles", count: ratedLibraryMovies.length },
-                  ]
-                ).map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    data-testid={`library-sub-${sub.id}`}
-                    onClick={() => navigateLibrary("library", sub.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-                      librarySub === sub.id
-                        ? "bg-elevated text-foreground"
-                        : "bg-card text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <span>{sub.label}</span>
-                    <span className="text-[10.5px] text-muted-foreground/80 tabular-nums">{sub.count}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+          {primaryPillar === "tv" && (
+            <div className="flex flex-wrap items-center gap-6">
+              {(
+                [
+                  { id: "unwatched" as const, label: "Unwatched", count: tvUnwatchedCount },
+                  { id: "watched" as const, label: "Watched", count: tvWatchedCount },
+                  { id: "all" as const, label: "All Series", count: tvRecordsRated.length },
+                ]
+              ).map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  data-testid={`library-tv-sub-${sub.id}`}
+                  onClick={() => setTvSub(sub.id)}
+                  className={cn(
+                    "relative pb-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    tvSub === sub.id ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <span>{sub.label}</span>
+                  <sup className="ml-1 text-[10px] text-brand">{sub.count}</sup>
+                  {tvSub === sub.id && (
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
 
-            {primaryPillar === "tv" && (
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                {(
-                  [
-                    { id: "unwatched" as const, label: "Unwatched", count: tvUnwatchedCount },
-                    { id: "watched" as const, label: "Watched", count: tvWatchedCount },
-                    { id: "all" as const, label: "All Series", count: tvRecordsRated.length },
-                  ]
-                ).map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    data-testid={`library-tv-sub-${sub.id}`}
-                    onClick={() => setTvSub(sub.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-                      tvSub === sub.id
-                        ? "bg-elevated text-foreground"
-                        : "bg-card text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <span>{sub.label}</span>
-                    <span className="text-[10.5px] text-muted-foreground/80 tabular-nums">{sub.count}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {primaryPillar === "curated" && (
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                {(
-                  [
-                    { id: "favorites" as const, label: "Favorites", count: favoriteMovies.length },
-                    { id: "collections" as const, label: "Collections", count: library.collections.length },
-                    { id: "diary" as const, label: "Viewing Diary", count: watchedMovies.length },
-                  ]
-                ).map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    data-testid={`library-curated-sub-${sub.id}`}
-                    onClick={() => navigateLibrary("curated", undefined, undefined, sub.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-                      curatedSub === sub.id
-                        ? "bg-elevated text-foreground"
-                        : "bg-card text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <span>{sub.label}</span>
-                    <span className="text-[10.5px] text-muted-foreground/80 tabular-nums">{sub.count}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          {primaryPillar === "curated" && (
+            <div className="flex flex-wrap items-center gap-6">
+              {(
+                [
+                  { id: "favorites" as const, label: "Favorites", count: favoriteMovies.length },
+                  { id: "collections" as const, label: "Collections", count: library.collections.length },
+                  { id: "diary" as const, label: "Viewing Diary", count: watchedMovies.length },
+                ]
+              ).map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  data-testid={`library-curated-sub-${sub.id}`}
+                  onClick={() => navigateLibrary("curated", undefined, undefined, sub.id)}
+                  className={cn(
+                    "relative pb-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    curatedSub === sub.id ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <span>{sub.label}</span>
+                  <sup className="ml-1 text-[10px] text-brand">{sub.count}</sup>
+                  {curatedSub === sub.id && (
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* ACTIVE VIEW CONTENT */}
           {primaryPillar === "overview" && (
@@ -1443,6 +1432,7 @@ function LibraryContent() {
             ) : (
               <LibraryOverview
                 allMovies={ratedLibraryMovies}
+                collections={library.collections}
                 activities={library.activities}
                 mediaFilter={mediaTypeFilter}
                 vibeBadge={vibeBadge}
@@ -1453,6 +1443,11 @@ function LibraryContent() {
                 onAddToCollection={(m) => setMovieForAddDialog(m)}
                 onRemove={(id, mt) => void library.removeFromWatchlist(id, mt)}
                 onUpdateStatus={handleUpdateStatus}
+                onOpenCreateCollection={() => {
+                  setEditingCollection(null);
+                  setIsCreateOpen(true);
+                }}
+                onSelectCollection={(c) => setDetailCollection(c)}
                 onJump={(pillar, sub) => {
                   if (pillar === "library") {
                     navigateLibrary("library", (sub as LibrarySubTab) || "unwatched");

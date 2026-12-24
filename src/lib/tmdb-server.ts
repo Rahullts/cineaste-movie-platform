@@ -1259,7 +1259,7 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
   if (!hasDirectTmdbCredentials()) {
     return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
   }
-  const cacheKey = `v1:tv:details:${tvId}`;
+  const cacheKey = `v2:tv:details:${tvId}`;
   const cached = getTmdbCache<any>(cacheKey);
   if (cached && cached.tmdb_id === tvId) {
     return { ok: true, status: 200, data: cached };
@@ -1267,7 +1267,9 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
 
   const res = await fetchOfficialTmdb<any>(`/tv/${tvId}`, {
     language: "en-US",
-    append_to_response: "credits,videos,recommendations,watch/providers,content_ratings,external_ids",
+    include_image_language: "en,null",
+    append_to_response:
+      "credits,videos,recommendations,similar,watch/providers,content_ratings,external_ids,images,keywords",
   });
   if (!res.ok || !res.data) return res;
 
@@ -1279,19 +1281,110 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
     typeof d.external_ids?.imdb_id === "string" && /^tt\d+$/.test(d.external_ids.imdb_id)
       ? d.external_ids.imdb_id
       : null;
-  const tvRatings = await resolveExternalRatingsServer({
-    tmdbId: tvId,
-    mediaType: "tv",
-    title: base.title,
-    releaseDate: base.first_air_date || base.release_date,
-    imdbId: tvImdbId,
-  });
+  const logoPath = pickBestTmdbLogoPath(d.images?.logos, d.original_language);
+  const [logoUrl, tvRatings] = await Promise.all([
+    logoPath
+      ? Promise.resolve(`https://image.tmdb.org/t/p/w500${logoPath}`)
+      : resolvePublicMovieLogoUrl({
+          tmdbId: tvId,
+          title: base.title,
+          releaseDate: base.first_air_date || base.release_date,
+          imdbId: tvImdbId,
+        }),
+    resolveExternalRatingsServer({
+      tmdbId: tvId,
+      mediaType: "tv",
+      title: base.title,
+      releaseDate: base.first_air_date || base.release_date,
+      imdbId: tvImdbId,
+    }),
+  ]);
+
+  const rawVideos: any[] = Array.isArray(d.videos?.results) ? d.videos.results : [];
+  const ytVideos = rawVideos.filter((v: any) => v?.site === "YouTube" && v?.key);
+  const trailer =
+    ytVideos.find((v: any) => v.type === "Trailer" && v.official) ||
+    ytVideos.find((v: any) => v.type === "Trailer") ||
+    ytVideos.find((v: any) => v.type === "Teaser" && v.official) ||
+    ytVideos.find((v: any) => v.type === "Teaser") ||
+    ytVideos[0] ||
+    null;
+  const normalizedVideos = ytVideos.slice(0, 8).map((v: any) => ({
+    key: String(v.key),
+    name: String(v.name || "Official Video"),
+    type: String(v.type || "Video"),
+    official: Boolean(v.official),
+    site: "YouTube",
+  }));
+
+  const rawBackdrops = Array.isArray(d.images?.backdrops) ? d.images.backdrops : [];
+  const stills = rawBackdrops
+    .map((b: any) => (typeof b?.file_path === "string" ? b.file_path : null))
+    .filter((p: string | null): p is string => Boolean(p))
+    .slice(0, 8);
+  const rawPosters = Array.isArray(d.images?.posters) ? d.images.posters : [];
+  const posters = rawPosters
+    .map((p: any) => (typeof p?.file_path === "string" ? p.file_path : null))
+    .filter((p: string | null): p is string => Boolean(p))
+    .slice(0, 6);
+
+  const keywords = Array.isArray(d.keywords?.results)
+    ? d.keywords.results
+        .map((k: any) => (typeof k?.name === "string" ? k.name.trim() : ""))
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+  const productionCountries = Array.isArray(d.production_countries)
+    ? d.production_countries
+        .map((c: any) => (typeof c?.name === "string" ? c.name.trim() : ""))
+        .filter(Boolean)
+    : [];
+
+  const rawProviders = d["watch/providers"]?.results || {};
+  const providers: Record<string, any> = {};
+  for (const [cc, info] of Object.entries<any>(rawProviders)) {
+    providers[cc] = {
+      flatrate: Array.isArray(info?.flatrate) ? info.flatrate : [],
+      rent: Array.isArray(info?.rent) ? info.rent : [],
+      buy: Array.isArray(info?.buy) ? info.buy : [],
+    };
+  }
 
   const contentRatings: any[] = Array.isArray(d.content_ratings?.results)
     ? d.content_ratings.results
     : [];
   const inCert = contentRatings.find((c) => c.iso_3166_1 === "IN")?.rating;
   const usCert = contentRatings.find((c) => c.iso_3166_1 === "US")?.rating;
+
+  const creators = Array.isArray(d.created_by)
+    ? d.created_by.map((c: any) => ({
+        id: Number(c.id),
+        name: String(c.name || ""),
+        profile_path: c.profile_path || null,
+      }))
+    : [];
+
+  const normalizedRecs = (Array.isArray(d.recommendations?.results) ? d.recommendations.results : [])
+    .map(normalizeTmdbTvItem)
+    .filter(Boolean)
+    .slice(0, 12);
+  const normalizedSimilar = (Array.isArray(d.similar?.results) ? d.similar.results : [])
+    .map(normalizeTmdbTvItem)
+    .filter(Boolean)
+    .slice(0, 12);
+
+  const normalizedCast = normalizeMovieCast(d.credits?.cast);
+  const normalizedCrew = sortCrewByAuthority(normalizeMovieCrew(d.credits?.crew));
+  const mergedCrewForBundle = [
+    ...creators.map((c: any) => ({
+      id: c.id,
+      name: c.name,
+      job: "Creator",
+      department: "Writing",
+      profile_path: c.profile_path,
+    })),
+    ...normalizedCrew,
+  ];
 
   const payload = {
     ...base,
@@ -1301,11 +1394,20 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
     letterboxd_scale: tvRatings.letterboxd_scale,
     source_imdb: tvRatings.source_imdb,
     rating_updated_at: tvRatings.rating_updated_at,
+    logo_path: logoPath,
+    logo_url: logoUrl,
+    trailer_key: trailer?.key || null,
+    stills,
+    posters,
+    keywords,
+    production_countries: productionCountries,
+    production_companies: Array.isArray(d.production_companies) ? d.production_companies : [],
     tagline: typeof d.tagline === "string" ? d.tagline : "",
     in_production: Boolean(d.in_production),
     type: typeof d.type === "string" ? d.type : undefined,
     homepage: typeof d.homepage === "string" ? d.homepage : undefined,
     certification: inCert || usCert || null,
+    release_status: base.show_status || (d.status ? String(d.status) : "Released"),
     networks: Array.isArray(d.networks)
       ? d.networks.map((n: any) => ({
           id: n.id,
@@ -1314,13 +1416,9 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
           origin_country: n.origin_country,
         }))
       : [],
-    created_by: Array.isArray(d.created_by)
-      ? d.created_by.map((c: any) => ({
-          id: Number(c.id),
-          name: String(c.name || ""),
-          profile_path: c.profile_path || null,
-        }))
-      : [],
+    created_by: creators,
+    directors: creators.map((c: any) => ({ id: c.id, name: c.name, job: "Creator", department: "Directing" })),
+    director: creators[0]?.name || undefined,
     seasons: Array.isArray(d.seasons)
       ? d.seasons.map((s: any) => ({
           id: s.id,
@@ -1333,16 +1431,13 @@ export async function fetchOfficialTvDetails(tvId: number): Promise<UpstreamResu
           vote_average: typeof s.vote_average === "number" ? s.vote_average : 0,
         }))
       : [],
-    cast: normalizeMovieCast(d.credits?.cast),
-    crew: sortCrewByAuthority(normalizeMovieCrew(d.credits?.crew)),
-    videos: Array.isArray(d.videos?.results)
-      ? d.videos.results.filter((v: any) => v?.site === "YouTube" && v?.key).slice(0, 8)
-      : [],
-    recommendations: (Array.isArray(d.recommendations?.results) ? d.recommendations.results : [])
-      .map(normalizeTmdbTvItem)
-      .filter(Boolean)
-      .slice(0, 12),
-    watch_providers: d["watch/providers"]?.results || {},
+    cast: normalizedCast,
+    crew: mergedCrewForBundle,
+    videos: normalizedVideos,
+    recommendations: normalizedRecs.length > 0 ? normalizedRecs : normalizedSimilar,
+    similar: normalizedSimilar.length > 0 ? normalizedSimilar : normalizedRecs,
+    watch_providers: rawProviders,
+    providers,
   };
 
   setTmdbCache(cacheKey, payload);

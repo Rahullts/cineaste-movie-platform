@@ -3,17 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowUpRight,
-  Bell,
   Bookmark,
   BookmarkCheck,
-  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Edit3,
   Film,
   Heart,
   Maximize2,
@@ -22,7 +18,6 @@ import {
   Star,
   ThumbsDown,
   ThumbsUp,
-  Trash2,
   Tv,
   User,
   X,
@@ -32,7 +27,6 @@ import { getTmdbImageUrl } from "@/lib/image-util";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { RatingDisplay } from "@/components/ui/rating-display";
-import { isWatchedStatus } from "@/lib/status-utils";
 import {
   categorizeMovieCrew,
   normalizeMovieCast,
@@ -43,11 +37,6 @@ import {
 import { useUser } from "@/lib/user-context";
 import { formatRuntime, formatYear, cn } from "@/lib/utils";
 import type { Movie, MovieStatus } from "@/types";
-
-const STATUS_OPTIONS: { value: MovieStatus; label: string }[] = [
-  { value: "want", label: "Unwatched" },
-  { value: "watched", label: "Watched" },
-];
 
 const GENRE_NAME_MAP: Record<number, string> = {
   28: "Action",
@@ -105,30 +94,32 @@ interface MediaArchiveItem {
 
 export interface MovieDossierDetailsProps {
   movie: any;
+  isTv?: boolean;
+  episodeGuide?: React.ReactNode;
   isLoadingDetails?: boolean;
   statusLabel: string;
   languageLabel: string;
   watchlistMap: Record<number, Movie>;
   libraryMap: Record<number, Movie>;
-  // Personal Log & Review (synced with Supabase via movie-detail-view)
-  hasLibraryEntry: boolean;
-  currentStatus: MovieStatus;
-  onStatusChange: (status: MovieStatus) => void;
   personalRating: number;
   onRatingCommit: (score: number) => void;
   onClearRating: () => void;
-  watchedDate: string;
-  onWatchedDateChange: (dateStr: string) => void;
-  remindOn: string;
-  onReminderChange: (remindOn: string | null) => void;
-  personalReview: string;
-  onReviewChange: (value: string) => void;
-  onSaveReview: (overrideWatchedDate?: string) => void;
-  onClearReview: () => void;
-  isSavingReview: boolean;
-  reviewSaveState: "idle" | "saving" | "saved" | "error";
-  reviewError: string | null;
-  journalSyncError: string | null;
+  // Legacy optional props kept compatible with MovieDetailView (Personal Log section removed)
+  hasLibraryEntry?: boolean;
+  currentStatus?: MovieStatus;
+  onStatusChange?: (status: MovieStatus) => void;
+  watchedDate?: string;
+  onWatchedDateChange?: (dateStr: string) => void;
+  remindOn?: string;
+  onReminderChange?: (remindOn: string | null) => void;
+  personalReview?: string;
+  onReviewChange?: (value: string) => void;
+  onSaveReview?: (overrideWatchedDate?: string) => void;
+  onClearReview?: () => void;
+  isSavingReview?: boolean;
+  reviewSaveState?: "idle" | "saving" | "saved" | "error";
+  reviewError?: string | null;
+  journalSyncError?: string | null;
   savedTimestamp?: string | null;
   // Navigation & Actions
   onOpenMovie: (movie: Movie) => void;
@@ -162,21 +153,6 @@ function formatReleaseDateLong(raw?: string): string | null {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function getTodayIsoLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate()
-  ).padStart(2, "0")}`;
-}
-
-function getDefaultTomorrowIso(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate()
-  ).padStart(2, "0")}`;
 }
 
 function getInitials(name: string): string {
@@ -227,30 +203,16 @@ function buildConnectionRationale(source: any, candidate: any): string {
 
 export function MovieDossierDetails({
   movie,
+  isTv = false,
+  episodeGuide,
   isLoadingDetails = false,
   statusLabel,
   languageLabel,
   watchlistMap,
   libraryMap,
-  hasLibraryEntry,
-  currentStatus,
-  onStatusChange,
   personalRating,
   onRatingCommit,
   onClearRating,
-  watchedDate,
-  onWatchedDateChange,
-  remindOn,
-  onReminderChange,
-  personalReview,
-  onReviewChange,
-  onSaveReview,
-  onClearReview,
-  isSavingReview,
-  reviewSaveState,
-  reviewError,
-  journalSyncError,
-  savedTimestamp,
   onOpenMovie,
   onToggleWatchlist,
   onToggleFavorite,
@@ -262,6 +224,11 @@ export function MovieDossierDetails({
   const ratingSystem = user?.settings?.rating_system || "stars5";
 
   const activeMovieId = Number(movie?.tmdb_id || movie?.id || 0);
+  const hasEpisodeGuide = Boolean(isTv && episodeGuide);
+  const castNum = hasEpisodeGuide ? "04" : "03";
+  const craftNum = hasEpisodeGuide ? "05" : "04";
+  const mediaNum = hasEpisodeGuide ? "06" : "05";
+  const similarNum = hasEpisodeGuide ? "07" : "06";
 
   // Interactive UI states
   const [hoverRating, setHoverRating] = React.useState<number>(0);
@@ -275,13 +242,6 @@ export function MovieDossierDetails({
   const [mediaFilter, setMediaFilter] = React.useState<"All" | "Videos" | "Stills" | "Posters">("All");
   const [lightboxIndex, setLightboxIndex] = React.useState<number | null>(null);
 
-  // Review Editor & Log inputs
-  const [isEditingReview, setIsEditingReview] = React.useState(false);
-  const [draftDate, setDraftDate] = React.useState(watchedDate);
-  const [draftRemindOn, setDraftRemindOn] = React.useState(remindOn);
-  const [dateError, setDateError] = React.useState<string | null>(null);
-  const [reminderError, setReminderError] = React.useState<string | null>(null);
-
   // Curated Discovery Spotlight (#similars)
   const [activeSimilarId, setActiveSimilarId] = React.useState<number | null>(null);
 
@@ -294,28 +254,12 @@ export function MovieDossierDetails({
     setShowAllCastGrid(false);
     setMediaFilter("All");
     setLightboxIndex(null);
-    setIsEditingReview(false);
     setActiveSimilarId(null);
   }, [activeMovieId]);
 
   React.useEffect(() => {
-    setDraftDate(watchedDate);
-  }, [watchedDate]);
-
-  React.useEffect(() => {
-    setDraftRemindOn(remindOn);
-  }, [remindOn]);
-
-  React.useEffect(() => {
     onLightboxChange?.(lightboxIndex !== null);
   }, [lightboxIndex, onLightboxChange]);
-
-  // Close editor automatically after successful save
-  React.useEffect(() => {
-    if (reviewSaveState === "saved" && isEditingReview) {
-      setIsEditingReview(false);
-    }
-  }, [reviewSaveState, isEditingReview]);
 
   // Verified external ratings only (IMDb & Letterboxd on 10-point scale — never TMDB)
 
@@ -400,14 +344,32 @@ export function MovieDossierDetails({
   const dossierRows = React.useMemo(() => {
     const rows: { label: string; value: string }[] = [];
     if (movie?.original_title) rows.push({ label: "Original Title", value: movie.original_title });
-    const rel = formatReleaseDateLong(movie?.release_date);
-    if (rel) rows.push({ label: "Release Date", value: rel });
-    if (statusLabel) rows.push({ label: "Status", value: statusLabel });
-    if (movie?.runtime && Number(movie.runtime) > 0) {
-      rows.push({
-        label: "Runtime",
-        value: `${formatRuntime(movie.runtime)} (${movie.runtime} min)`,
-      });
+    if (isTv) {
+      const firstAir = formatReleaseDateLong(movie?.first_air_date || movie?.release_date);
+      if (firstAir) rows.push({ label: "First Air Date", value: firstAir });
+      const lastAir = formatReleaseDateLong(movie?.last_air_date);
+      if (lastAir && lastAir !== firstAir) rows.push({ label: "Last Air Date", value: lastAir });
+      if (statusLabel) rows.push({ label: "Status", value: statusLabel });
+      if (typeof movie?.number_of_seasons === "number" && movie.number_of_seasons > 0) {
+        rows.push({ label: "Seasons", value: String(movie.number_of_seasons) });
+      }
+      if (typeof movie?.number_of_episodes === "number" && movie.number_of_episodes > 0) {
+        rows.push({ label: "Episodes", value: String(movie.number_of_episodes) });
+      }
+      if (Array.isArray(movie?.networks) && movie.networks.length > 0) {
+        const nets = movie.networks.map((n: any) => n?.name).filter(Boolean).slice(0, 3).join(", ");
+        if (nets) rows.push({ label: movie.networks.length > 1 ? "Networks" : "Network", value: nets });
+      }
+    } else {
+      const rel = formatReleaseDateLong(movie?.release_date);
+      if (rel) rows.push({ label: "Release Date", value: rel });
+      if (statusLabel) rows.push({ label: "Status", value: statusLabel });
+      if (movie?.runtime && Number(movie.runtime) > 0) {
+        rows.push({
+          label: "Runtime",
+          value: `${formatRuntime(movie.runtime)} (${movie.runtime} min)`,
+        });
+      }
     }
     if (languageLabel && languageLabel !== "--") {
       rows.push({ label: "Original Language", value: languageLabel });
@@ -430,12 +392,14 @@ export function MovieDossierDetails({
         .join(", ");
       if (companies) rows.push({ label: "Production Companies", value: companies });
     }
-    const budget = formatMoney(Number(movie?.budget));
-    if (budget) rows.push({ label: "Budget", value: budget });
-    const revenue = formatMoney(Number(movie?.revenue));
-    if (revenue) rows.push({ label: "Revenue", value: revenue });
+    if (!isTv) {
+      const budget = formatMoney(Number(movie?.budget));
+      if (budget) rows.push({ label: "Budget", value: budget });
+      const revenue = formatMoney(Number(movie?.revenue));
+      if (revenue) rows.push({ label: "Revenue", value: revenue });
+    }
     return rows;
-  }, [movie, statusLabel, languageLabel]);
+  }, [movie, isTv, statusLabel, languageLabel]);
 
   // Where to Watch (honors user region preference)
   const { regionCode, flatrate, rent, buy } = React.useMemo(() => {
@@ -671,40 +635,6 @@ export function MovieDossierDetails({
     ? getTmdbImageUrl(activeSimilar.poster_path, "w500")
     : null;
 
-  const formattedSavedAt = React.useMemo(() => {
-    if (!savedTimestamp) return null;
-    const d = new Date(savedTimestamp);
-    return isNaN(d.getTime())
-      ? null
-      : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  }, [savedTimestamp]);
-
-  const handleSaveReviewClick = () => {
-    if (draftDate && draftDate > getTodayIsoLocal()) {
-      setDateError("Screening date cannot be in the future.");
-      return;
-    }
-    setDateError(null);
-    onSaveReview(draftDate || undefined);
-    onNotify("Review saved", movie?.title);
-  };
-
-  const handleReminderSaveClick = () => {
-    if (!draftRemindOn) {
-      setReminderError(null);
-      onReminderChange(null);
-      onNotify("Reminder cleared", movie?.title);
-      return;
-    }
-    if (draftRemindOn < getTodayIsoLocal()) {
-      setReminderError("Pick today or a future date.");
-      return;
-    }
-    setReminderError(null);
-    onReminderChange(draftRemindOn);
-    onNotify("Watch reminder set", draftRemindOn);
-  };
-
   const renderRatingControls = (compact = false) => {
     if (ratingSystem === "thumbs") {
       return (
@@ -804,7 +734,7 @@ export function MovieDossierDetails({
               onMouseEnter={() => setHoverRating(num)}
               onClick={() => {
                 onRatingCommit(num);
-                onNotify(`Rated ${num} / 10`, "Synced with Your Review & Log");
+                onNotify(`Rated ${num} / 10`, movie?.title);
               }}
               className={cn(
                 "w-8 h-8 rounded-full text-xs font-semibold tabular-nums transition-all cursor-pointer border",
@@ -1013,14 +943,23 @@ export function MovieDossierDetails({
       </section>
 
       {/* ==================================================================
-          03 · PRINCIPAL CAST (6-Col Staggered 3:4 Portrait Grid)
+          03 · EPISODE LIST (TV Series Only)
+         ================================================================== */}
+      {hasEpisodeGuide && (
+        <section data-testid="section-episode-guide" aria-label="Seasons and Episodes">
+          {episodeGuide}
+        </section>
+      )}
+
+      {/* ==================================================================
+          PRINCIPAL CAST (6-Col Staggered 3:4 Portrait Grid)
          ================================================================== */}
       {(isLoadingDetails || fullCast.length > 0) && (
         <section data-testid="section-principal-cast" aria-label="Principal Cast">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
             <div>
               <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-brand font-semibold">03</span>
+                <span className="text-brand font-semibold">{castNum}</span>
                 <span>ENSEMBLE &amp; PERFORMANCE</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
@@ -1136,11 +1075,11 @@ export function MovieDossierDetails({
           <div className="lg:col-span-7 space-y-8">
             <div>
               <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-brand font-semibold">04</span>
+                <span className="text-brand font-semibold">{craftNum}</span>
                 <span>THE CRAFT</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                Behind the Film
+                {isTv ? "Behind the Series" : "Behind the Film"}
               </h2>
             </div>
 
@@ -1223,7 +1162,7 @@ export function MovieDossierDetails({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
             <div>
               <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-brand font-semibold">05</span>
+                <span className="text-brand font-semibold">{mediaNum}</span>
                 <span>VISUAL ARCHIVE</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
@@ -1351,289 +1290,7 @@ export function MovieDossierDetails({
       )}
 
       {/* ==================================================================
-          06 · YOUR REVIEW & LOG (Prominent 12-Col Editorial Log Card)
-         ================================================================== */}
-      <section
-        data-testid="section-review-log"
-        aria-label="Your Review and Log"
-        className="rounded-2xl bg-card border border-[var(--divider)] p-6 sm:p-9 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)]"
-      >
-        {(journalSyncError || reviewError) && (
-          <div
-            role="alert"
-            className="mb-6 rounded-xl bg-rose-500/10 border border-rose-500/25 px-4 py-2.5 flex items-center gap-2 text-xs text-rose-400"
-          >
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{journalSyncError || reviewError}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 items-stretch">
-          {/* Left 5 cols: Unified Dark Log Controls (zero nested grey boxes) */}
-          <div className="lg:col-span-5 lg:pr-10 space-y-6">
-            <div>
-              <div className="text-[11px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mb-2 flex items-center gap-2 tabular-nums">
-                <span className="text-brand">06</span>
-                <span>· Personal Log</span>
-              </div>
-              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-                Your Review &amp; Log
-              </h2>
-            </div>
-
-            <div className="space-y-5">
-              {/* Single Unified Status Segmented Control */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground">
-                    Viewing Status
-                  </span>
-                  <span
-                    className={cn(
-                      "text-xs font-semibold",
-                      hasLibraryEntry && isWatchedStatus(currentStatus)
-                        ? "text-brand"
-                        : "text-text-secondary"
-                    )}
-                  >
-                    {!hasLibraryEntry
-                      ? "Not Logged"
-                      : isWatchedStatus(currentStatus)
-                        ? "Watched"
-                        : "Unwatched"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-1 rounded-xl bg-background border border-[var(--divider)] p-1">
-                  {STATUS_OPTIONS.map((opt) => {
-                    const active =
-                      hasLibraryEntry &&
-                      (opt.value === "watched"
-                        ? isWatchedStatus(currentStatus)
-                        : !isWatchedStatus(currentStatus));
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          onStatusChange(opt.value);
-                          onNotify(`Status: ${opt.label}`, movie?.title);
-                        }}
-                        className={cn(
-                          "py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer",
-                          active
-                            ? opt.value === "watched"
-                              ? "bg-brand/20 text-brand"
-                              : "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground hover:bg-elevated"
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Logged Date */}
-              <div>
-                <label
-                  htmlFor="log-date-input"
-                  className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground mb-2"
-                >
-                  Logged Date
-                </label>
-                <div className="relative flex items-center">
-                  <Calendar
-                    className="w-4 h-4 text-muted-foreground absolute left-3.5 pointer-events-none"
-                    strokeWidth={1.7}
-                  />
-                  <input
-                    id="log-date-input"
-                    type="date"
-                    max={getTodayIsoLocal()}
-                    value={draftDate}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setDraftDate(next);
-                      if (next && next > getTodayIsoLocal()) {
-                        setDateError("Cannot be in the future.");
-                      } else {
-                        setDateError(null);
-                        onWatchedDateChange(next);
-                        if (next) onNotify("Log date updated", next);
-                      }
-                    }}
-                    className="w-full h-10 rounded-xl bg-background border border-[var(--divider)] pl-10 pr-4 text-xs sm:text-[13px] font-medium text-foreground tabular-nums focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/40 transition-colors"
-                  />
-                </div>
-                {dateError && <p className="text-[11px] text-rose-400 mt-1.5">{dateError}</p>}
-              </div>
-
-              {/* Watch Reminder */}
-              <div>
-                <label
-                  htmlFor="log-reminder-input"
-                  className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground mb-2"
-                >
-                  Remind Me To Watch
-                </label>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 flex items-center">
-                    <Bell
-                      className="w-4 h-4 text-muted-foreground absolute left-3.5 pointer-events-none"
-                      strokeWidth={1.7}
-                    />
-                    <input
-                      id="log-reminder-input"
-                      type="date"
-                      min={getTodayIsoLocal()}
-                      value={draftRemindOn}
-                      onChange={(e) => setDraftRemindOn(e.target.value)}
-                      className="w-full h-10 rounded-xl bg-background border border-[var(--divider)] pl-10 pr-3 text-xs sm:text-[13px] font-medium text-foreground tabular-nums focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/40 transition-colors"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleReminderSaveClick}
-                    className="h-10 px-4 rounded-xl bg-interactive hover:bg-elevated border border-[var(--divider)] text-xs font-semibold text-foreground cursor-pointer shrink-0 transition-colors"
-                  >
-                    {draftRemindOn ? "Set" : "Clear"}
-                  </button>
-                </div>
-                {reminderError ? (
-                  <p className="text-[11px] text-rose-400 mt-1.5">{reminderError}</p>
-                ) : (
-                  !draftRemindOn && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const tmr = getDefaultTomorrowIso();
-                        setDraftRemindOn(tmr);
-                        onReminderChange(tmr);
-                        onNotify("Watch reminder set", tmr);
-                      }}
-                      className="mt-2 text-xs font-medium text-brand hover:underline cursor-pointer"
-                    >
-                      Quick set for tomorrow
-                    </button>
-                  )
-                )}
-              </div>
-
-              {/* Personal Rating 1–10 (synced with 01 · THE STORY) */}
-              <div>
-                <div className="flex items-center justify-between mb-2.5">
-                  <span className="text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground">
-                    Personal Rating
-                  </span>
-                  <span className="text-xs font-bold text-brand tabular-nums">
-                    {personalRating > 0 ? `${personalRating} / 10` : "Unrated"}
-                  </span>
-                </div>
-                {renderRatingControls(false)}
-              </div>
-            </div>
-          </div>
-
-          {/* Right 7 cols: Calm Border-Separated Editorial Review Canvas (zero grey slab box) */}
-          <div className="lg:col-span-7 pt-8 border-t lg:pt-0 lg:border-t-0 lg:border-l border-[var(--divider)] lg:pl-10 flex flex-col justify-center">
-            {isEditingReview ? (
-              <div className="space-y-4 w-full">
-                <label
-                  htmlFor="personal-movie-review"
-                  className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-muted-foreground"
-                >
-                  Write Your Review
-                </label>
-                <textarea
-                  id="personal-movie-review"
-                  rows={6}
-                  value={personalReview}
-                  onChange={(e) => onReviewChange(e.target.value)}
-                  placeholder={`Share your thoughts on ${movie?.title}...`}
-                  className="w-full rounded-xl bg-background border border-[var(--divider)] p-4 sm:p-5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/40 resize-y transition-colors"
-                />
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={isSavingReview}
-                    onClick={handleSaveReviewClick}
-                    className="h-10 px-5 rounded-full bg-brand text-brand-foreground text-xs font-bold cursor-pointer disabled:opacity-60 hover:brightness-110 transition"
-                  >
-                    {isSavingReview ? "Saving..." : "Save Review"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingReview(false)}
-                    className="h-10 px-4 rounded-full bg-interactive hover:bg-elevated text-xs font-semibold text-foreground cursor-pointer transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : personalReview.trim() ? (
-              <div className="space-y-5 w-full">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                    {watchedDate
-                      ? `Logged on ${watchedDate}`
-                      : formattedSavedAt
-                        ? `Updated ${formattedSavedAt}`
-                        : "Personal note"}
-                  </span>
-                  <div className="flex items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingReview(true)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-foreground cursor-pointer transition-colors"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" strokeWidth={1.7} />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClearReview();
-                        onNotify("Review deleted", movie?.title);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-rose-400 cursor-pointer transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.7} />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
-                <p className="font-heading text-lg sm:text-xl font-medium leading-[1.6] text-foreground max-w-[56ch]">
-                  {personalReview.trim()}
-                </p>
-              </div>
-            ) : (
-              <div className="py-6 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 w-full">
-                <div className="space-y-2 max-w-md">
-                  <p className="font-heading text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-                    No review logged for {movie?.title} yet.
-                  </p>
-                  <p className="text-sm text-text-secondary leading-relaxed">
-                    Record a brief impression alongside your watch date to remember why this film stayed with you.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  data-testid="write-review-btn"
-                  onClick={() => setIsEditingReview(true)}
-                  className="h-10 px-6 rounded-full bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 cursor-pointer shrink-0 transition"
-                >
-                  Write Review
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ==================================================================
-          07 · IF [TITLE] RESONATED (Interactive Spotlight + Numbered Index)
+          IF [TITLE] RESONATED (Interactive Spotlight + Numbered Index)
          ================================================================== */}
       {similarMovies.length > 0 && activeSimilar && (
         <section
@@ -1643,7 +1300,7 @@ export function MovieDossierDetails({
           className="scroll-mt-24"
         >
           <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-            <span className="text-brand font-semibold">07</span>
+            <span className="text-brand font-semibold">{similarNum}</span>
             <span>CURATED DISCOVERY</span>
           </div>
           <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight mb-12">
@@ -1682,7 +1339,7 @@ export function MovieDossierDetails({
                   {activeSimilar.title}
                 </h3>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {formatYear(activeSimilar.release_date) || "Film"}
+                  {formatYear(activeSimilar.release_date || activeSimilar.first_air_date) || (isTv ? "Series" : "Film")}
                   {activeSimilar.original_language && LANG_NAME_MAP[activeSimilar.original_language]
                     ? ` · ${LANG_NAME_MAP[activeSimilar.original_language]}`
                     : ""}
@@ -1697,7 +1354,7 @@ export function MovieDossierDetails({
                     onClick={() => onOpenMovie(activeSimilar)}
                     className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-foreground text-background text-xs font-semibold cursor-pointer hover:opacity-90 transition"
                   >
-                    <span>Open Film Page</span>
+                    <span>{isTv ? "Open Series Page" : "Open Film Page"}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.8} />
                   </button>
 
@@ -1792,7 +1449,7 @@ export function MovieDossierDetails({
                           {film.title}
                         </div>
                         <div className="text-[11px] text-muted-foreground mt-0.5 tabular-nums truncate">
-                          {formatYear(film.release_date) || "Film"}
+                          {formatYear(film.release_date || film.first_air_date) || (isTv ? "Series" : "Film")}
                           {fGenre ? ` · ${fGenre}` : ""}
                         </div>
                       </div>

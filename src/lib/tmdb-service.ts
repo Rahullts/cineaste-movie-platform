@@ -184,21 +184,33 @@ export async function tmdbFetchGenres(): Promise<TMDBGenre[]> {
   }
 }
 
-export interface TvSeriesDetailsPayload extends Movie {
+export interface TvSeriesDetailsPayload extends Omit<Movie, "production_countries"> {
   media_type: "tv";
   tagline?: string;
   in_production?: boolean;
   type?: string;
   homepage?: string;
   certification?: string | null;
+  release_status?: string;
+  logo_path?: string | null;
+  logo_url?: string | null;
+  trailer_key?: string | null;
+  stills?: string[];
+  posters?: string[];
+  keywords?: string[];
+  production_countries?: (string | { iso_3166_1?: string; name?: string })[];
+  production_companies?: any[];
   networks: TvNetwork[];
   created_by: TvCreator[];
+  directors?: { id: number; name: string; job?: string; department?: string }[];
   seasons: TvSeasonSummary[];
   cast: CastCredit[];
   crew: CrewCredit[];
   videos: { key: string; name?: string; type?: string; site?: string }[];
   recommendations: Movie[];
+  similar?: Movie[];
   watch_providers: Record<string, any>;
+  providers?: Record<string, any>;
 }
 
 export async function tmdbCheckTvStatus(): Promise<{ tvSupported: boolean; message?: string }> {
