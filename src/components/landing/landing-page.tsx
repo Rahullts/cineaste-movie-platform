@@ -123,8 +123,8 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
           if (!hit) return m;
           return {
             ...m,
-            poster_path: hit.poster_path || m.poster_path,
-            backdrop_path: hit.backdrop_path || m.backdrop_path,
+            poster_path: m.poster_path || hit.poster_path,
+            backdrop_path: m.backdrop_path || hit.backdrop_path,
             overview: hit.overview || m.overview,
             imdb_rating: typeof hit.imdb_rating === "number" ? hit.imdb_rating : m.imdb_rating,
           };
@@ -146,8 +146,8 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         return hit
           ? {
               ...m,
-              poster_path: hit.poster_path || m.poster_path,
-              backdrop_path: hit.backdrop_path || m.backdrop_path,
+              poster_path: m.poster_path || hit.poster_path,
+              backdrop_path: m.backdrop_path || hit.backdrop_path,
               overview: hit.overview || m.overview,
               imdb_rating:
                 typeof hit.imdb_rating === "number" ? hit.imdb_rating : m.imdb_rating,
@@ -1040,10 +1040,10 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={getFilmKey(activeHero)}
-              src={getFilmImageUrl(activeHero, "backdrop", isOnline)}
+              src={getFilmImageUrl(activeHero, "backdrop", isOnline, false)}
               alt=""
               onError={(e) => {
-                e.currentTarget.src = fallbackPlateSvg(activeHero.title, activeHero.year, "backdrop");
+                e.currentTarget.src = fallbackPlateSvg(activeHero.title, activeHero.year, "backdrop", false);
               }}
               className="cf-hero-bg-img"
               style={{ opacity: 0.72 }}
@@ -1335,10 +1335,10 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={getFilmImageUrl(m, "backdrop", isOnline)}
+                        src={getFilmImageUrl(m, "backdrop", isOnline, false)}
                         alt={m.title}
                         onError={(e) => {
-                          e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop");
+                          e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop", false);
                         }}
                         className="absolute inset-0 w-full h-full object-cover opacity-55"
                       />
@@ -1572,13 +1572,14 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={getFilmImageUrl(m, active ? "backdrop" : "poster", isOnline)}
+                    src={getFilmImageUrl(m, active ? "backdrop" : "poster", isOnline, false)}
                     alt={m.title}
                     onError={(e) => {
                       e.currentTarget.src = fallbackPlateSvg(
                         m.title,
                         m.year,
-                        active ? "backdrop" : "poster"
+                        active ? "backdrop" : "poster",
+                        false
                       );
                     }}
                     className="absolute inset-0 w-full h-full object-cover transition-all duration-500"
@@ -1901,10 +1902,10 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                   <div className="absolute inset-3 rounded-[18px] overflow-hidden pointer-events-none">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={getFilmImageUrl(passFilm, "backdrop", isOnline)}
+                      src={getFilmImageUrl(passFilm, "backdrop", isOnline, false)}
                       alt=""
                       onError={(e) => {
-                        e.currentTarget.src = fallbackPlateSvg(passFilm.title, passFilm.year, "backdrop");
+                        e.currentTarget.src = fallbackPlateSvg(passFilm.title, passFilm.year, "backdrop", false);
                       }}
                       className="w-full h-full object-cover opacity-55 scale-[1.04]"
                     />
@@ -2070,10 +2071,10 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={getFilmImageUrl(m, "backdrop", isOnline)}
+                          src={getFilmImageUrl(m, "backdrop", isOnline, false)}
                           alt={m.title}
                           onError={(e) => {
-                            e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop");
+                            e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop", false);
                           }}
                           className="w-full h-full object-cover"
                         />

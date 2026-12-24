@@ -20,7 +20,8 @@ export interface FlagshipFilm {
   letterboxd_rating?: number | null;
 }
 
-export const LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v1";
+export const LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v2";
+const LEGACY_LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v1";
 export const PASS_PREFS_KEY = "cineaste:landing:pass_prefs:v1";
 export const LANDING_RATINGS_KEY = "cineaste:landing:star_ratings:v1";
 
@@ -174,7 +175,7 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     rgb: [176, 184, 196],
     realms: ["scifi"],
     poster_path: "/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
-    backdrop_path: "/yIZ1xendyqKvY3FGeeUYUd5X9Mm.jpg",
+    backdrop_path: "/8MUZz7oPXQftFTslZpRP3CVMOoq.jpg",
     overview:
       "A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear around the world.",
   },
@@ -318,6 +319,7 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     rgb: [116, 168, 224],
     realms: ["world"],
     poster_path: "/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+    backdrop_path: "/mSDsSDwaP3E7dEfUPWy4J0djt4O.jpg",
     overview:
       "Ten-year-old Chihiro wanders into a glowing spirit realm where she must work inside a bathhouse to free her parents.",
   },
@@ -541,7 +543,8 @@ export const GALLERY_MODE_TABS: { id: GalleryMode; label: string }[] = [
 export function fallbackPlateSvg(
   title: string,
   year?: string,
-  kind: "poster" | "backdrop" = "poster"
+  kind: "poster" | "backdrop" = "poster",
+  showText = true
 ): string {
   const safe = (title || "CINÉASTE")
     .replace(/&/g, "&amp;")
@@ -550,23 +553,30 @@ export function fallbackPlateSvg(
     .slice(0, kind === "backdrop" ? 42 : 24);
   const w = kind === "backdrop" ? 960 : 320;
   const h = kind === "backdrop" ? 540 : 480;
+  const backdropText = showText
+    ? `<text x="56" y="476" fill="#D8BE94" font-family="monospace" font-size="16" letter-spacing="3">${year || "ARCHIVE"}</text><text x="56" y="446" fill="#F5F2EB" font-family="sans-serif" font-weight="700" font-size="38">${safe}</text>`
+    : "";
+  const posterText = showText
+    ? `<text x="24" y="42" fill="#D8BE94" font-family="monospace" font-size="14" letter-spacing="2">${year || "ARCHIVE"}</text><text x="24" y="434" fill="#F5F2EB" font-family="sans-serif" font-weight="600" font-size="22">${safe}</text>`
+    : "";
   const svg =
     kind === "backdrop"
-      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="g" cx="70%" cy="35%" r="75%"><stop offset="0%" stop-color="#1A1713"/><stop offset="100%" stop-color="#040507"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="720" cy="180" r="220" fill="#D8BE94" fill-opacity="0.06"/><text x="56" y="476" fill="#D8BE94" font-family="monospace" font-size="16" letter-spacing="3">${year || "ARCHIVE"}</text><text x="56" y="446" fill="#F5F2EB" font-family="sans-serif" font-weight="700" font-size="38">${safe}</text></svg>`
-      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#171922"/><stop offset="100%" stop-color="#040507"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="240" cy="110" r="95" fill="#D8BE94" fill-opacity="0.07"/><text x="24" y="42" fill="#D8BE94" font-family="monospace" font-size="14" letter-spacing="2">${year || "ARCHIVE"}</text><text x="24" y="434" fill="#F5F2EB" font-family="sans-serif" font-weight="600" font-size="22">${safe}</text></svg>`;
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="g" cx="70%" cy="35%" r="75%"><stop offset="0%" stop-color="#1A1713"/><stop offset="100%" stop-color="#040507"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="720" cy="180" r="220" fill="#D8BE94" fill-opacity="0.06"/>${backdropText}</svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#171922"/><stop offset="100%" stop-color="#040507"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="240" cy="110" r="95" fill="#D8BE94" fill-opacity="0.07"/>${posterText}</svg>`;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
 export function getFilmImageUrl(
   m: FlagshipFilm | undefined,
   kind: "poster" | "backdrop" = "poster",
-  isOnline = true
+  isOnline = true,
+  showFallbackText = true
 ): string {
-  if (!m) return fallbackPlateSvg("CINÉASTE", "", kind);
-  if (!isOnline) return fallbackPlateSvg(m.title, m.year, kind);
+  if (!m) return fallbackPlateSvg("CINÉASTE", "", kind, showFallbackText);
+  if (!isOnline) return fallbackPlateSvg(m.title, m.year, kind, showFallbackText);
   const p =
     kind === "backdrop" ? m.backdrop_path || m.poster_path : m.poster_path;
-  if (!p) return fallbackPlateSvg(m.title, m.year, kind);
+  if (!p) return fallbackPlateSvg(m.title, m.year, kind, showFallbackText);
   if (p.startsWith("http") || p.startsWith("data:")) return p;
   return `${kind === "backdrop" ? IMG_W1280 : IMG_W500}${p.startsWith("/") ? p : `/${p}`}`;
 }
@@ -641,6 +651,7 @@ export function buildInitialCatalog(
 export function loadLandingCache(): Record<string, Partial<FlagshipFilm>> {
   if (typeof window === "undefined") return {};
   try {
+    localStorage.removeItem(LEGACY_LANDING_CACHE_KEY);
     const raw = localStorage.getItem(LANDING_CACHE_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch {
