@@ -57,6 +57,9 @@ export interface UpdatedRewatchShowcaseProps {
   onToggleWatchlist: (movie: Movie) => void;
   onToggleFavorite: (movie: Movie) => void;
   sectionIndexLabel?: string;
+  limit?: number;
+  gridCols?: "5" | "6";
+  showRankBadge?: boolean;
   className?: string;
 }
 
@@ -64,6 +67,7 @@ export interface UpdatedRewatchShowcaseProps {
  * Shared borderless editorial showcase mounted on BOTH Dashboard and Discover.
  * Displays fresh 2025–2026 Movies/Series and High Repeat-Value Rewatchables with
  * dual verified IMDb + Letterboxd rating slots (10-point scale; zero TMDB vote_average).
+ * Supports Dashboard Top 10 mode (`limit={10} gridCols="5" showRankBadge`).
  */
 export function UpdatedRewatchShowcase({
   pools,
@@ -74,6 +78,9 @@ export function UpdatedRewatchShowcase({
   onToggleWatchlist,
   onToggleFavorite,
   sectionIndexLabel,
+  limit = 12,
+  gridCols = "6",
+  showRankBadge = false,
   className,
 }: UpdatedRewatchShowcaseProps) {
   const [activeTab, setActiveTab] = React.useState<ShowcaseTabId>("updated_movies");
@@ -88,19 +95,47 @@ export function UpdatedRewatchShowcase({
   }, [pools, activeTab]);
 
   const { enrichMovie } = useExternalRatingsMap(activeItems);
-  const ratedItems = React.useMemo(
-    () => activeItems.slice(0, 12).map(enrichMovie),
-    [activeItems, enrichMovie]
-  );
+  const ratedItems = React.useMemo(() => {
+    const enriched = activeItems.map(enrichMovie);
+    if (showRankBadge) {
+      // Rank verified IMDb / Letterboxd scores first (10-pt scale; never TMDB vote_average)
+      enriched.sort((a, b) => {
+        const ra = getVerifiedExternalRatings(a);
+        const rb = getVerifiedExternalRatings(b);
+        const scoresA = [ra.imdb?.normalizedScore, ra.letterboxd?.normalizedScore].filter(
+          (v): v is number => typeof v === "number"
+        );
+        const scoresB = [rb.imdb?.normalizedScore, rb.letterboxd?.normalizedScore].filter(
+          (v): v is number => typeof v === "number"
+        );
+        const avgA = scoresA.length > 0 ? scoresA.reduce((x, y) => x + y, 0) / scoresA.length : -1;
+        const avgB = scoresB.length > 0 ? scoresB.reduce((x, y) => x + y, 0) / scoresB.length : -1;
+        if (avgB !== avgA) return avgB - avgA;
+        return 0;
+      });
+    }
+    return enriched.slice(0, limit);
+  }, [activeItems, enrichMovie, showRankBadge, limit]);
 
   const activeMeta = SHOWCASE_TABS.find((t) => t.id === activeTab) || SHOWCASE_TABS[0];
   const isRewatchTab = activeTab === "rewatch_movies" || activeTab === "rewatch_series";
+  const gridClass =
+    gridCols === "5"
+      ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-5"
+      : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5";
+
+  const top10Heading: Record<ShowcaseTabId, string> = {
+    updated_movies: "Top 10 Updated Movies",
+    updated_series: "Top 10 New TV Series",
+    rewatch_movies: "Top 10 Repeat Value",
+    rewatch_series: "Top 10 Rewatchable Series",
+  };
 
   return (
     <section
       aria-label="Updated Movies, New Series and High Repeat Value"
       data-testid="updated-rewatch-showcase"
-      className={cn("w-full space-y-6", className)}
+      className={cn("w-full space-y-5", className)}
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
@@ -110,12 +145,18 @@ export function UpdatedRewatchShowcase({
                 <span className="text-brand">{sectionIndexLabel}</span> ·{" "}
               </>
             ) : null}
-            Updated Cinema · IMDb &amp; Letterboxd (10-pt Scale)
+            {showRankBadge
+              ? "Top 10 · IMDb & Letterboxd (10-pt Scale)"
+              : "Updated Cinema · IMDb & Letterboxd (10-pt Scale)"}
           </p>
           <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1">
-            {isRewatchTab ? "High Repeat Value" : "New & Updated Releases"}
+            {showRankBadge
+              ? top10Heading[activeTab]
+              : isRewatchTab
+                ? "High Repeat Value"
+                : "New & Updated Releases"}
           </h2>
-          <p className="mt-1.5 text-sm text-text-secondary">
+          <p className="mt-1 text-sm text-text-secondary">
             {activeMeta.caption}
           </p>
         </div>
@@ -151,8 +192,8 @@ export function UpdatedRewatchShowcase({
       </div>
 
       {isLoading && ratedItems.length === 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
-          {Array.from({ length: 6 }).map((_, i) => (
+        <div className={gridClass}>
+          {Array.from({ length: gridCols === "5" ? 5 : 6 }).map((_, i) => (
             <div key={i} className="space-y-2.5 animate-pulse">
               <div className="aspect-[2/3] rounded-2xl bg-card" />
               <div className="h-3.5 w-3/4 rounded bg-card" />
@@ -165,8 +206,8 @@ export function UpdatedRewatchShowcase({
           No released titles available for this shelf right now.
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
-          {ratedItems.map((m) => {
+        <div className={gridClass}>
+          {ratedItems.map((m, idx) => {
             const ck = getCompositeKey(m);
             const inWl = Boolean(watchlistMap[ck]);
             const inFav = Boolean(libraryMap[ck]?.is_favorite);
@@ -223,10 +264,16 @@ export function UpdatedRewatchShowcase({
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"
                   />
 
-                  {/* Subtle Badge: Rewatch Value or New */}
-                  <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-[#F2F0E8]">
-                    {isRewatchTab ? "Rewatch" : isTvSeries(m) ? "New TV" : "New"}
-                  </span>
+                  {/* Rank Badge (Top 10 mode) or Subtle Status Badge */}
+                  {showRankBadge ? (
+                    <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.04em] text-brand tabular-nums shadow-[0_4px_12px_rgba(0,0,0,0.65)]">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                  ) : (
+                    <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-[#F2F0E8]">
+                      {isRewatchTab ? "Rewatch" : isTvSeries(m) ? "New TV" : "New"}
+                    </span>
+                  )}
 
                   {/* Hover / Mobile Borderless Action Icons */}
                   <div

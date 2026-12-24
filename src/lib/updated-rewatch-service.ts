@@ -79,7 +79,7 @@ export async function fetchUpdatedAndRewatchPools(): Promise<UpdatedAndRewatchPo
         sort_by: "popularity.desc",
         "primary_release_date.gte": twoYearsAgo,
         "primary_release_date.lte": now,
-        min_votes: 50,
+        min_votes: 120,
         page: 1,
       }),
       tmdbFetch({ action: "trending", window: "week", page: 1 }),
@@ -87,7 +87,7 @@ export async function fetchUpdatedAndRewatchPools(): Promise<UpdatedAndRewatchPo
         action: "tv_discover",
         sort_by: "popularity.desc",
         first_air_date_gte: twoYearsAgo,
-        min_votes: 25,
+        min_votes: 45,
         without_genres: "10767|10763",
         page: 1,
       }),
@@ -153,12 +153,12 @@ export async function fetchUpdatedAndRewatchPools(): Promise<UpdatedAndRewatchPo
         : newMovTrend.status === "fulfilled"
           ? newMovTrend.value.results || []
           : [],
-      12,
+      16,
       true
     ),
-    updatedSeries: dedupeReleased(rawNewTv, 12, true),
-    rewatchMovies: dedupeReleased(blendedRewatchMov, 12, true),
-    rewatchSeries: dedupeReleased(rawRewatchTv, 12, true),
+    updatedSeries: dedupeReleased(rawNewTv, 16, true),
+    rewatchMovies: dedupeReleased(blendedRewatchMov, 16, true),
+    rewatchSeries: dedupeReleased(rawRewatchTv, 16, true),
   };
 }
 

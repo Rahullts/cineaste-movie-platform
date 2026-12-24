@@ -198,22 +198,22 @@ export function TasteResonanceLoom({
   return (
     <section
       id="band-dna-loom"
-      aria-label="Personal Movie Intelligence Recommendations"
-      className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-6 mt-8 sm:mt-10"
+      aria-label="Because You Watched Recommendations"
+      className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-4 mt-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div>
           <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground inline-flex items-center gap-2 tabular-nums">
             <Sparkles className="w-3.5 h-3.5 text-brand" />
             <span>
-              <span className="text-brand">03</span> · Because You Watched
+              <span className="text-brand">03</span> · Personal Intelligence
             </span>
           </p>
           <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1">
-            The Taste Resonance Loom
+            Because You Watched
           </h2>
-          <p className="mt-1.5 font-sans text-sm text-text-secondary">
-            Interactive DNA resonance tree — strictly fresh, unowned movies &amp; new TV series
+          <p className="mt-1 font-sans text-sm text-text-secondary">
+            Matched directly to your library signals — fresh, unowned movies &amp; new TV series
           </p>
         </div>
 
@@ -325,8 +325,8 @@ export function TasteResonanceLoom({
               </div>
 
               {/* RIGHT: 3 Fresh Unowned Picks */}
-              <div className="space-y-4">
-                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground mb-3">
+              <div className="space-y-3">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground mb-2">
                   3 Fresh Unowned Picks
                 </p>
                 {loom.recs.map((rec) => {
@@ -349,7 +349,7 @@ export function TasteResonanceLoom({
                         toggleLock("rec", rec.key);
                       }}
                       className={cn(
-                        "loom-node relative flex gap-4 rounded-2xl bg-card p-4 cursor-pointer shadow-[0_20px_46px_-12px_rgba(0,0,0,0.65)]",
+                        "loom-node relative flex gap-3.5 rounded-2xl bg-card p-3 cursor-pointer shadow-[0_18px_40px_-14px_rgba(0,0,0,0.65)]",
                         isDimmed("rec", rec.key) && "loom-dim"
                       )}
                     >
@@ -360,7 +360,7 @@ export function TasteResonanceLoom({
                       <button
                         type="button"
                         onClick={() => onOpenDetail(enriched)}
-                        className="w-[74px] sm:w-[82px] aspect-[2/3] shrink-0 overflow-hidden rounded-lg bg-elevated cursor-pointer"
+                        className="w-[66px] sm:w-[70px] aspect-[2/3] shrink-0 overflow-hidden rounded-lg bg-elevated cursor-pointer"
                       >
                         {getPoster(enriched, 342) && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -375,7 +375,7 @@ export function TasteResonanceLoom({
                       <div className="flex min-w-0 flex-1 flex-col justify-between">
                         <div>
                           <div className="flex items-center justify-between gap-2">
-                            <p className="font-sans text-[11px] text-muted-foreground truncate tabular-nums">
+                            <p className="font-sans text-[10.5px] text-muted-foreground truncate tabular-nums">
                               {isTvSeries(enriched) ? "TV" : "Film"} · {yr} · {lang}
                               {rec.isFresh ? " · NEW" : ""}
                             </p>
@@ -383,7 +383,7 @@ export function TasteResonanceLoom({
                               {rec.matchPct}%
                             </span>
                           </div>
-                          <div className="mt-1.5 h-[2px] w-full rounded-full overflow-hidden bg-foreground/10">
+                          <div className="mt-1 h-[2px] w-full rounded-full overflow-hidden bg-foreground/10">
                             <div
                               className="h-full rounded-full bg-brand"
                               style={{ width: `${rec.matchPct}%` }}
@@ -391,14 +391,14 @@ export function TasteResonanceLoom({
                           </div>
                           <h3
                             onClick={() => onOpenDetail(enriched)}
-                            className="font-heading text-lg sm:text-xl font-bold tracking-tight text-foreground truncate mt-2 cursor-pointer hover:text-brand transition-colors"
+                            className="font-heading text-base sm:text-lg font-bold tracking-tight text-foreground truncate mt-1.5 cursor-pointer hover:text-brand transition-colors"
                           >
                             {enriched.title}
                           </h3>
-                          <p className="text-xs mt-0.5 leading-relaxed line-clamp-1 text-brand font-medium">
+                          <p className="text-[11px] mt-0.5 leading-snug line-clamp-1 text-brand font-medium">
                             {rec.attribution}
                           </p>
-                          <div className="mt-1.5 font-sans text-xs text-muted-foreground flex items-center gap-3 tabular-nums">
+                          <div className="mt-1 font-sans text-[11px] text-muted-foreground flex items-center gap-3 tabular-nums">
                             <span>
                               IMDb{" "}
                               <strong className={ext.imdb ? "text-foreground font-semibold" : "text-muted-foreground"}>
@@ -414,19 +414,19 @@ export function TasteResonanceLoom({
                           </div>
                         </div>
 
-                        <div className="mt-3 flex items-center gap-2">
+                        <div className="mt-2 flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => onSaveToWatchlist(enriched)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-3.5 text-[11px] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-3 h-3" />
                             <span>Save to Watchlist</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => onOpenDetail(enriched)}
-                            className="h-9 rounded-full bg-elevated hover:bg-interactive px-3.5 text-xs font-medium text-foreground transition-colors cursor-pointer"
+                            className="h-8 rounded-full bg-elevated hover:bg-interactive px-3 text-[11px] font-medium text-foreground transition-colors cursor-pointer"
                           >
                             Details
                           </button>
@@ -440,7 +440,7 @@ export function TasteResonanceLoom({
           </div>
 
           {/* Live Formula Strip */}
-          <div className="mt-8 rounded-full bg-card px-5 py-3 font-sans text-xs text-muted-foreground overflow-x-auto no-scrollbar whitespace-nowrap shadow-[0_12px_30px_-10px_rgba(0,0,0,0.5)]">
+          <div className="mt-5 rounded-full bg-card px-5 py-2.5 font-sans text-xs text-muted-foreground overflow-x-auto no-scrollbar whitespace-nowrap shadow-[0_12px_30px_-10px_rgba(0,0,0,0.5)]">
             <span className="text-amber-300 font-medium">{sTxt || "Seed Signals"}</span>
             <span className="mx-2 opacity-50">→</span>
             <span className="text-brand font-medium">{gTxt || "Resonance Genes"}</span>

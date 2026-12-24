@@ -318,7 +318,7 @@ function DashboardContent() {
 
   return (
     <AppShell>
-      <div className="relative z-10 w-full pb-20">
+      <div className="relative z-10 w-full pb-2">
         {/* BAND 01 — HERO PROJECTION STAGE + 3D WATCHLIST OPTICAL PRISM */}
         <PrivateScreeningHero
           movies={effectiveHeroList}
@@ -356,8 +356,8 @@ function DashboardContent() {
           />
         )}
 
-        {/* BAND 04 — UPDATED MOVIES (2025–26), NEW SERIES & HIGH REPEAT VALUE */}
-        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-6 mt-8 sm:mt-10">
+        {/* BAND 04 — TOP 10: UPDATED MOVIES, NEW TV SERIES, REPEAT VALUE & REWATCHABLE SERIES */}
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-4 mt-8">
           <UpdatedRewatchShowcase
             pools={pools}
             isLoading={isLoadingPools}
@@ -367,6 +367,9 @@ function DashboardContent() {
             onToggleWatchlist={handleToggleWatchlist}
             onToggleFavorite={handleToggleFavorite}
             sectionIndexLabel={enrichedLibrary.length > 0 ? "04" : "02"}
+            limit={10}
+            gridCols="5"
+            showRankBadge={true}
           />
         </div>
       </div>
