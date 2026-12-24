@@ -342,17 +342,14 @@ export function UpdatedRewatchShowcase({
                         {ratings.imdb ? ratings.imdb.formatted : "—"}
                       </span>
                     </span>
-                    <span className="inline-flex items-center gap-1 min-w-0" title={ratings.letterboxd ? "Letterboxd rating converted to 10-point scale" : "Official Letterboxd API credentials required"}>
-                      <span className="uppercase tracking-[0.04em] text-muted-foreground">LB</span>
-                      <span
-                        className={cn(
-                          "font-semibold",
-                          ratings.letterboxd ? "text-foreground" : "text-muted-foreground"
-                        )}
-                      >
-                        {ratings.letterboxd ? ratings.letterboxd.formatted : "—"}
+                    {ratings.letterboxd && (
+                      <span className="inline-flex items-center gap-1 min-w-0" title="Letterboxd rating converted to 10-point scale">
+                        <span className="uppercase tracking-[0.04em] text-muted-foreground">LB</span>
+                        <span className="font-semibold text-foreground">
+                          {ratings.letterboxd.formatted}
+                        </span>
                       </span>
-                    </span>
+                    )}
                   </div>
                 </div>
               </article>

@@ -21,7 +21,7 @@ import { RatingDisplay } from "@/components/ui/rating-display";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import { getMovieGenreLabels } from "@/components/layout/header-glass-shared";
-import { cn, formatYear } from "@/lib/utils";
+import { cn, formatYear, getGreeting } from "@/lib/utils";
 import type { Movie } from "@/types";
 
 const MOOD_ACCENTS = ["#d49a6a", "#5eead4", "#e07a5f", "#8ab4c8", "#a3b18a", "#c4b5fd"];
@@ -41,6 +41,7 @@ export interface PrivateScreeningHeroProps {
   movies: Movie[];
   activeIndex: number;
   isWatchlistQueue: boolean;
+  userName?: string | null;
   onSelectIndex: (idx: number) => void;
   isInWatchlist: boolean;
   isWatched: boolean;
@@ -54,13 +55,14 @@ export interface PrivateScreeningHeroProps {
 /**
  * BAND 01 — FULL-BLEED CINEMA HERO + INTEGRATED WATCHLIST QUEUE (100svh)
  * Edge-to-edge backdrop filling from top of viewport down through the
- * interactive 3D Optical Prism / Contact Strip Watchlist Queue.
- * Borderless icon-only controls inside the hero frame with crisp tooltips.
+ * centered Watchlist Queue. Details & borderless icon-only controls sit on
+ * the right so artwork shines unobstructed on the left.
  */
 export function PrivateScreeningHero({
   movies,
   activeIndex,
   isWatchlistQueue,
+  userName,
   onSelectIndex,
   isInWatchlist,
   isWatched,
@@ -76,7 +78,12 @@ export function PrivateScreeningHero({
   const [trailerKey, setTrailerKey] = React.useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = React.useState(false);
   const [winWidth, setWinWidth] = React.useState(1280);
+  const [greeting, setGreeting] = React.useState("Welcome back");
   const trailerIframeRef = React.useRef<HTMLIFrameElement | null>(null);
+
+  React.useEffect(() => {
+    setGreeting(getGreeting());
+  }, []);
 
   React.useEffect(() => {
     const sync = () => setWinWidth(window.innerWidth);
@@ -215,10 +222,10 @@ export function PrivateScreeningHero({
     <section
       id="hero-stage"
       aria-label="Private Screening Stage"
-      className="relative w-full min-h-[calc(100svh-0px)] flex flex-col justify-between overflow-x-clip bg-[#10120F]"
+      className="relative w-full min-h-[100svh] flex flex-col justify-between overflow-x-clip bg-[#10120F]"
     >
       {/* FULL-BLEED EDGE-TO-EDGE BACKDROP STAGE */}
-      <div className="relative w-full flex-1 flex flex-col justify-end min-h-[500px] sm:min-h-[540px] lg:min-h-[60svh] overflow-hidden">
+      <div className="relative w-full flex-1 flex flex-col justify-between min-h-[540px] sm:min-h-[580px] lg:min-h-[62svh] overflow-hidden">
         <div key={heroKey} className="iris-wipe absolute inset-0 w-full h-full">
           {ytEmbed ? (
             <iframe
@@ -233,20 +240,20 @@ export function PrivateScreeningHero({
             <img
               src={backdropSrc}
               alt={hero.title}
-              className="w-full h-full object-cover object-[center_22%]"
+              className="w-full h-full object-cover object-[center_14%]"
             />
           ) : (
             <div className="w-full h-full bg-card" />
           )}
         </div>
 
-        {/* Seamless dark cinematic vignette feathering edges into #10120F */}
+        {/* Seamless dark vignette: artwork bright on LEFT, typography crisply backed on RIGHT */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(16,18,15,0.68) 0%, rgba(16,18,15,0.12) 28%, rgba(16,18,15,0.42) 64%, #10120F 100%)",
+              "linear-gradient(180deg, rgba(16,18,15,0.72) 0%, rgba(16,18,15,0.14) 30%, rgba(16,18,15,0.40) 68%, #10120F 100%)",
           }}
         />
         <div
@@ -254,19 +261,37 @@ export function PrivateScreeningHero({
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg, rgba(16,18,15,0.90) 0%, rgba(16,18,15,0.52) 38%, rgba(16,18,15,0.08) 72%, rgba(16,18,15,0.28) 100%)",
+              "linear-gradient(270deg, rgba(16,18,15,0.92) 0%, rgba(16,18,15,0.60) 36%, rgba(16,18,15,0.10) 68%, rgba(16,18,15,0.22) 100%)",
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[16vh] right-[-8vw] w-[55vw] h-[55vh] rounded-full blur-[130px] opacity-[0.18] transition-colors duration-700"
+          className="pointer-events-none absolute -top-[14vh] left-[-8vw] w-[52vw] h-[52vh] rounded-full blur-[130px] opacity-[0.16] transition-colors duration-700"
           style={{ background: `radial-gradient(circle, ${mood} 0%, transparent 66%)` }}
         />
 
-        {/* Editorial Title + Details + Borderless Icon-Only Controls INSIDE the Backdrop */}
-        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-5 sm:pb-6">
-          <div key={`meta-${heroKey}`} className="serif-rise max-w-2xl space-y-2.5 sm:space-y-3">
-            <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2F0E8]/80 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+        {/* Time-of-Day Greeting + Name comfortably below the sticky navbar */}
+        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24">
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#10120F]/55 backdrop-blur-md px-3.5 py-1.5 font-sans text-xs font-medium text-[#F2F0E8]/90 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand shrink-0" />
+            <span>
+              {greeting}
+              {userName ? (
+                <>
+                  , <strong className="font-semibold text-[#F2F0E8]">{userName}</strong>
+                </>
+              ) : null}
+            </span>
+          </p>
+        </div>
+
+        {/* Editorial Title + Details + Borderless Icon-Only Controls on the RIGHT Side */}
+        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6 sm:pb-8 flex justify-end">
+          <div
+            key={`meta-${heroKey}`}
+            className="serif-rise max-w-xl text-right flex flex-col items-end space-y-2.5 sm:space-y-3"
+          >
+            <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F2F0E8]/80 flex flex-wrap justify-end items-center gap-x-2 gap-y-1 tabular-nums">
               <span className="text-brand">
                 {isWatchlistQueue ? "Watchlist Feature" : "New & Updated"}
               </span>
@@ -280,73 +305,43 @@ export function PrivateScreeningHero({
               {hero.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <RatingDisplay sourceData={hero} variant="inline" showUnavailable={false} />
+            <div className="flex flex-wrap justify-end items-center gap-x-3 gap-y-1.5">
               <span className="font-sans text-xs sm:text-[13px] text-[#F2F0E8]/80 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
                 {[hero.director, langLabel, genres].filter(Boolean).join(" · ")}
               </span>
+              <RatingDisplay sourceData={hero} variant="inline" showUnavailable={false} />
             </div>
 
             {hero.overview && (
-              <p className="text-xs sm:text-sm text-[#F2F0E8]/85 leading-relaxed line-clamp-2 max-w-xl drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+              <p className="text-xs sm:text-sm text-[#F2F0E8]/85 leading-relaxed line-clamp-2 max-w-lg drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
                 {hero.overview}
               </p>
             )}
 
-            {/* Pure Borderless Icon-Only Action Row (no squared boxes, no bulky text labels) */}
-            <div className="pt-2 flex items-center gap-2 sm:gap-2.5">
+            {/* Pure Borderless Icon-Only Action Row (right-aligned) */}
+            <div className="pt-2 flex items-center justify-end gap-2 sm:gap-2.5">
               <button
                 type="button"
-                onClick={() => void handlePlayInline()}
-                title={isPlayingTrailer ? "Pause Trailer" : "Play Trailer"}
-                aria-label={isPlayingTrailer ? `Pause trailer for ${hero.title}` : `Play trailer for ${hero.title}`}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#10120F] hover:scale-105 transition-transform shadow-[0_10px_28px_rgba(0,0,0,0.65)] cursor-pointer"
+                onClick={() => onOpenDetail(hero)}
+                title="View Details"
+                aria-label={`Open full details for ${hero.title}`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:text-brand hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
               >
-                {isPlayingTrailer ? (
-                  <Pause className="w-4 h-4 fill-current" />
-                ) : (
-                  <Play className="w-4 h-4 fill-current translate-x-[1px]" />
-                )}
-              </button>
-
-              {isPlayingTrailer && (
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  title={isMuted ? "Unmute Trailer" : "Mute Trailer"}
-                  aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:text-brand transition-colors drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
-                >
-                  {isMuted ? <VolumeX className="w-[18px] h-[18px]" /> : <Volume2 className="w-[18px] h-[18px]" />}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => void handleOpenLightbox()}
-                title="Fullscreen Trailer"
-                aria-label={`Open fullscreen trailer for ${hero.title}`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:text-white hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
-              >
-                <Maximize2 className="w-[18px] h-[18px]" />
+                <ArrowUpRight className="w-5 h-5" />
               </button>
 
               <button
                 type="button"
-                onClick={() => onToggleWatchlist(hero)}
-                title={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-                aria-label={isInWatchlist ? `Remove ${hero.title} from Watchlist` : `Add ${hero.title} to Watchlist`}
-                aria-pressed={isInWatchlist}
+                onClick={() => onToggleFavorite(hero)}
+                title={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                aria-label={isFavorite ? `Remove ${hero.title} from Favorites` : `Add ${hero.title} to Favorites`}
+                aria-pressed={isFavorite}
                 className={cn(
                   "inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer",
-                  isInWatchlist ? "text-brand" : "text-white/90 hover:text-white"
+                  isFavorite ? "text-rose-400" : "text-white/90 hover:text-rose-300"
                 )}
               >
-                {isInWatchlist ? (
-                  <BookmarkCheck className="w-5 h-5" />
-                ) : (
-                  <BookmarkPlus className="w-5 h-5" />
-                )}
+                <Heart className={cn("w-5 h-5", isFavorite && "fill-current")} />
               </button>
 
               <button
@@ -369,107 +364,137 @@ export function PrivateScreeningHero({
 
               <button
                 type="button"
-                onClick={() => onToggleFavorite(hero)}
-                title={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-                aria-label={isFavorite ? `Remove ${hero.title} from Favorites` : `Add ${hero.title} to Favorites`}
-                aria-pressed={isFavorite}
+                onClick={() => onToggleWatchlist(hero)}
+                title={isInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+                aria-label={isInWatchlist ? `Remove ${hero.title} from Watchlist` : `Add ${hero.title} to Watchlist`}
+                aria-pressed={isInWatchlist}
                 className={cn(
                   "inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer",
-                  isFavorite ? "text-rose-400" : "text-white/90 hover:text-rose-300"
+                  isInWatchlist ? "text-brand" : "text-white/90 hover:text-white"
                 )}
               >
-                <Heart className={cn("w-5 h-5", isFavorite && "fill-current")} />
+                {isInWatchlist ? (
+                  <BookmarkCheck className="w-5 h-5" />
+                ) : (
+                  <BookmarkPlus className="w-5 h-5" />
+                )}
               </button>
 
               <button
                 type="button"
-                onClick={() => onOpenDetail(hero)}
-                title="View Details"
-                aria-label={`Open full details for ${hero.title}`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:text-brand hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
+                onClick={() => void handleOpenLightbox()}
+                title="Fullscreen Trailer"
+                aria-label={`Open fullscreen trailer for ${hero.title}`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:text-white hover:bg-white/10 transition-all drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
               >
-                <ArrowUpRight className="w-5 h-5" />
+                <Maximize2 className="w-[18px] h-[18px]" />
+              </button>
+
+              {isPlayingTrailer && (
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  title={isMuted ? "Unmute Trailer" : "Mute Trailer"}
+                  aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:text-brand transition-colors drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] cursor-pointer"
+                >
+                  {isMuted ? <VolumeX className="w-[18px] h-[18px]" /> : <Volume2 className="w-[18px] h-[18px]" />}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handlePlayInline()}
+                title={isPlayingTrailer ? "Pause Trailer" : "Play Trailer"}
+                aria-label={isPlayingTrailer ? `Pause trailer for ${hero.title}` : `Play trailer for ${hero.title}`}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#10120F] hover:scale-105 transition-transform shadow-[0_10px_28px_rgba(0,0,0,0.65)] cursor-pointer"
+              >
+                {isPlayingTrailer ? (
+                  <Pause className="w-4 h-4 fill-current" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current translate-x-[1px]" />
+                )}
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* INTEGRATED 01 · YOUR WATCHLIST QUEUE (Optical Prism / Contact Strip) */}
+      {/* INTEGRATED 01 · YOUR WATCHLIST QUEUE (Centered Header Straight Above Unclipped Poster Cards) */}
       <div
         id="watchlist-prism"
-        className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5"
+        className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-          <div className="flex items-center gap-3">
-            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground tabular-nums">
-              {isWatchlistQueue ? "01 · Your Watchlist" : "01 · New & Updated Releases"}
-            </p>
-            <span className="font-sans text-xs font-medium text-brand tabular-nums">
-              {movies.length} title{movies.length === 1 ? "" : "s"}{" "}
-              {isWatchlistQueue ? "queued" : "live"}
-            </span>
+        {/* Top Mode Toggle Row (Optical Prism | Contact Strip + Arrows on right) */}
+        <div className="flex items-center justify-end gap-2 mb-2">
+          <div className="inline-flex items-center rounded-full bg-card p-1">
+            <button
+              type="button"
+              onClick={() => setPrismMode("prism")}
+              className={cn(
+                "rounded-full px-3 py-1 font-sans text-[11px] font-medium transition-colors cursor-pointer",
+                prismMode === "prism"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Optical Prism
+            </button>
+            <button
+              type="button"
+              onClick={() => setPrismMode("strip")}
+              className={cn(
+                "rounded-full px-3 py-1 font-sans text-[11px] font-medium transition-colors cursor-pointer",
+                prismMode === "strip"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Contact Strip
+            </button>
           </div>
+          <button
+            type="button"
+            aria-label="Previous title"
+            onClick={() => handleSelectAndProject((activeIndex - 1 + movies.length) % movies.length)}
+            className="h-7 w-7 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next title"
+            onClick={() => handleSelectAndProject((activeIndex + 1) % movies.length)}
+            className="h-7 w-7 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <div className="inline-flex items-center rounded-full bg-card p-1">
-              <button
-                type="button"
-                onClick={() => setPrismMode("prism")}
-                className={cn(
-                  "rounded-full px-3 py-1 font-sans text-[11px] font-medium transition-colors cursor-pointer",
-                  prismMode === "prism"
-                    ? "bg-primary text-primary-foreground font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Optical Prism
-              </button>
-              <button
-                type="button"
-                onClick={() => setPrismMode("strip")}
-                className={cn(
-                  "rounded-full px-3 py-1 font-sans text-[11px] font-medium transition-colors cursor-pointer",
-                  prismMode === "strip"
-                    ? "bg-primary text-primary-foreground font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Contact Strip
-              </button>
-            </div>
-            <button
-              type="button"
-              aria-label="Previous title"
-              onClick={() => handleSelectAndProject((activeIndex - 1 + movies.length) % movies.length)}
-              className="h-7 w-7 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next title"
-              onClick={() => handleSelectAndProject((activeIndex + 1) % movies.length)}
-              className="h-7 w-7 rounded-full bg-card hover:bg-interactive inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        {/* Centered "01 · YOUR WATCHLIST" Directly Above the Movie Posters */}
+        <div className="text-center mb-3">
+          <p className="font-sans text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-foreground tabular-nums">
+            {isWatchlistQueue ? "01 · Your Watchlist" : "01 · New & Updated Releases"}
+          </p>
+          <p className="mt-0.5 font-sans text-[11px] font-medium text-brand tabular-nums">
+            {movies.length} title{movies.length === 1 ? "" : "s"}{" "}
+            {isWatchlistQueue ? "queued" : "live"}
+          </p>
         </div>
 
         {prismMode === "prism" ? (
           <>
-            <div className="prism-stage relative h-[204px] sm:h-[222px] w-full overflow-hidden select-none">
+            <div className="prism-stage relative h-[248px] sm:h-[268px] w-full overflow-x-clip overflow-y-visible select-none">
               {visiblePrismItems.map((item, i) => {
                 const k = getCompositeKey(item);
                 const offset = i - activeIndex;
                 const abs = Math.abs(offset);
                 const isCenter = offset === 0;
-                const step = winWidth < 640 ? 118 : visiblePrismItems.length <= 3 ? 168 : 156;
+                const step = winWidth < 640 ? 128 : visiblePrismItems.length <= 3 ? 178 : 162;
                 const xShift = (offset - smallQueueOffset) * step;
                 const zShift = -abs * 95;
                 const rotY = Math.max(-28, Math.min(28, -offset * 11));
-                const scale = isCenter ? 1.04 : Math.max(0.74, 0.94 - abs * 0.08);
+                const scale = isCenter ? 1.04 : Math.max(0.76, 0.94 - abs * 0.08);
                 const opacity = abs > 4 ? 0 : isCenter ? 1 : Math.max(0.32, 0.88 - abs * 0.15);
                 const blur = abs >= 3 ? (abs - 2) * 1.1 : 0;
                 const pSrc = getImgUrl(item.poster_path || item.backdrop_path, "w342");
@@ -489,7 +514,7 @@ export function PrivateScreeningHero({
                         else handleSelectAndProject(i);
                       }
                     }}
-                    className="prism-card w-[104px] sm:w-[116px] cursor-pointer"
+                    className="prism-card w-[112px] sm:w-[126px] cursor-pointer"
                     style={{
                       transform: `translate(-50%, -50%) translate3d(${xShift}px, ${abs * 4}px, ${zShift}px) rotateY(${rotY}deg) scale(${scale})`,
                       opacity,
@@ -498,7 +523,7 @@ export function PrivateScreeningHero({
                     }}
                   >
                     <div
-                      className="relative aspect-[2/3] w-full overflow-hidden rounded-[10px] bg-elevated"
+                      className="relative aspect-[2/3] w-full overflow-hidden rounded-[11px] bg-elevated"
                       style={{
                         boxShadow: isCenter
                           ? `0 20px 42px -8px rgba(0,0,0,0.92), 0 8px 26px -8px ${itemMood}88`
@@ -520,7 +545,7 @@ export function PrivateScreeningHero({
                     </div>
                     <p
                       className={cn(
-                        "mt-1.5 text-center text-[11px] font-medium truncate",
+                        "mt-2 text-center text-[11px] font-medium truncate",
                         isCenter ? "text-foreground" : "text-muted-foreground"
                       )}
                     >
@@ -531,7 +556,7 @@ export function PrivateScreeningHero({
               })}
             </div>
 
-            <div className="flex items-center justify-center gap-2">
+            <div className="mt-1 flex items-center justify-center gap-2">
               {visiblePrismItems.map((item, i) => {
                 const active = i === activeIndex;
                 return (
@@ -552,7 +577,12 @@ export function PrivateScreeningHero({
             </div>
           </>
         ) : (
-          <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory">
+          <div
+            className={cn(
+              "no-scrollbar flex gap-4 overflow-x-auto pb-3 pt-2 snap-x snap-mandatory",
+              movies.length <= 6 && "justify-center"
+            )}
+          >
             {movies.map((item, i) => {
               const active = i === activeIndex;
               const pSrc = getImgUrl(item.poster_path || item.backdrop_path, "w342");
@@ -568,10 +598,10 @@ export function PrivateScreeningHero({
                       handleSelectAndProject(i);
                     }
                   }}
-                  className="snap-start shrink-0 w-[108px] sm:w-[122px] cursor-pointer"
+                  className="snap-start shrink-0 w-[114px] sm:w-[130px] cursor-pointer"
                 >
                   <div
-                    className="relative aspect-[2/3] w-full overflow-hidden rounded-[10px] bg-elevated"
+                    className="relative aspect-[2/3] w-full overflow-hidden rounded-[11px] bg-elevated"
                     style={{
                       boxShadow: active
                         ? "0 18px 34px rgba(0,0,0,0.88), 0 0 22px -6px rgba(0,200,120,0.45)"
@@ -583,10 +613,10 @@ export function PrivateScreeningHero({
                       <img src={pSrc} alt={item.title} className="h-full w-full object-cover" />
                     )}
                   </div>
-                  <h3 className="mt-1.5 font-heading text-[11px] font-semibold text-foreground truncate">
+                  <h3 className="mt-2 font-heading text-xs font-semibold text-foreground truncate text-center">
                     {item.title}
                   </h3>
-                  <p className="font-sans text-[10px] text-muted-foreground tabular-nums">
+                  <p className="font-sans text-[10px] text-muted-foreground tabular-nums text-center">
                     {formatYear(item.release_date || item.first_air_date) || "TBA"}
                     {isTvSeries(item) ? " · TV" : ""}
                   </p>

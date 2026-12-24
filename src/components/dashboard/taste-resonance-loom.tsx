@@ -405,12 +405,14 @@ export function TasteResonanceLoom({
                                 {ext.imdb ? ext.imdb.formatted : "—"}
                               </strong>
                             </span>
-                            <span>
-                              LB{" "}
-                              <strong className={ext.letterboxd ? "text-foreground font-semibold" : "text-muted-foreground"}>
-                                {ext.letterboxd ? ext.letterboxd.formatted : "—"}
-                              </strong>
-                            </span>
+                            {ext.letterboxd && (
+                              <span>
+                                LB{" "}
+                                <strong className="text-foreground font-semibold">
+                                  {ext.letterboxd.formatted}
+                                </strong>
+                              </span>
+                            )}
                           </div>
                         </div>
 

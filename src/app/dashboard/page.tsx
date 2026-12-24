@@ -324,6 +324,7 @@ function DashboardContent() {
           movies={effectiveHeroList}
           activeIndex={effectiveHeroIndex}
           isWatchlistQueue={isWatchlistQueue}
+          userName={user.display_name || user.handle || null}
           onSelectIndex={(idx) => {
             const picked = effectiveHeroList[idx];
             if (picked) setSelectedHeroKey(getCompositeKey(picked));
