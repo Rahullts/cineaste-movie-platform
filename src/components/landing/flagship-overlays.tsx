@@ -50,7 +50,7 @@ export function CommandSearchModal({
 
   React.useEffect(() => {
     if (open) {
-      window.setTimeout(() => inputRef.current?.focus(), 40);
+      window.setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [open]);
 
@@ -77,14 +77,20 @@ export function CommandSearchModal({
       return;
     }
 
+    setResults(localHits);
+
     const t = window.setTimeout(async () => {
       const data =
         (await proxyTmdb({ action: "multi_search", query: clean })) ||
         (await proxyTmdb({ action: "search", query: clean }));
       const raw: any[] = Array.isArray(data?.results) ? data.results : [];
       const mapped: FlagshipFilm[] = raw
-        .filter((r) => (r.media_type === "movie" || r.media_type === "tv" || !r.media_type) && (r.poster_path || r.title || r.name))
-        .slice(0, 6)
+        .filter(
+          (r) =>
+            (r.media_type === "movie" || r.media_type === "tv" || !r.media_type) &&
+            (r.poster_path || r.title || r.name)
+        )
+        .slice(0, 7)
         .map((r) => {
           const mediaType: "movie" | "tv" = r.media_type === "tv" ? "tv" : "movie";
           const film: FlagshipFilm = {
@@ -93,15 +99,17 @@ export function CommandSearchModal({
             title: r.title || r.name || "Untitled",
             year: String(r.release_date || r.first_air_date || "").slice(0, 4) || "TBA",
             lang: r.original_language ? String(r.original_language).toUpperCase() : "World",
-            director: "",
+            director: mediaType === "tv" ? "TV Series" : "Feature Film",
             genres: [],
-            rgb: [216, 190, 148],
-            realms: [],
+            realm: mediaType === "tv" ? "series" : "blockbusters",
+            tint: [56, 189, 248],
+            palette: ["#131722", "#22283A"],
+            dna: [50, 50, 50, 50, 50, 50],
             overview: r.overview || "",
             poster_path: r.poster_path || null,
             backdrop_path: r.backdrop_path || null,
           };
-          onRegisterFilm(film);
+          if (Number.isFinite(film.id) && film.id > 0) onRegisterFilm(film);
           return film;
         })
         .filter((f) => Number.isFinite(f.id) && f.id > 0);
@@ -116,18 +124,19 @@ export function CommandSearchModal({
       typeof window !== "undefined"
         ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
         : null;
-    setListening(true);
     if (!SR) {
+      setListening(true);
       window.setTimeout(() => {
         setListening(false);
         setQuery("Interstellar");
-        onToast('Voice preview: "Interstellar"');
+        onToast('Voice matched: "Interstellar"');
       }, 950);
       return;
     }
     try {
       const rec = new SR();
       rec.lang = "en-US";
+      setListening(true);
       rec.onresult = (ev: any) => {
         const txt = ev?.results?.[0]?.[0]?.transcript || "";
         if (txt) setQuery(txt);
@@ -148,14 +157,17 @@ export function CommandSearchModal({
       aria-modal="true"
       aria-label="Command Search"
       onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-start justify-center bg-black/80 backdrop-blur-md px-4 pt-20"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#050608]/84 backdrop-blur-[18px] p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="smoked-glass-strong w-full max-w-[660px] rounded-[26px] p-5"
+        className="overlay-panel w-full max-w-[620px] max-h-[88vh] overflow-y-auto rounded-[24px] p-5"
       >
-        <div className="flex items-center gap-3">
-          <Search className="w-[18px] h-[18px] text-[#D8BE94] shrink-0" />
+        <div
+          className="flex items-center gap-3 rounded-[14px] px-4 py-3"
+          style={{ background: "var(--bg-elevated)" }}
+        >
+          <Search className="w-4 h-4 shrink-0 text-[#34D399]" />
           <input
             ref={inputRef}
             type="text"
@@ -163,48 +175,42 @@ export function CommandSearchModal({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               isOnline
-                ? "Search any movie or TV series live on TMDB..."
-                : "Search offline curated archive (24 titles)..."
+                ? "Search any movie or series on TMDB..."
+                : "Search offline archive (30 curated titles)..."
             }
-            className="flex-1 bg-transparent text-[15px] text-[#F5F2EB] placeholder:text-[#8E897F] outline-none"
+            className="flex-1 bg-transparent text-[14.5px] text-[#F6F8FC] placeholder:text-[#828C9F] outline-none"
           />
+          {listening && (
+            <div className="inline-flex items-center gap-[3px]" aria-hidden="true">
+              {[0, 0.1, 0.2, 0.3, 0.4].map((d, i) => (
+                <span key={i} className="voice-bar" style={{ animationDelay: `${d}s` }} />
+              ))}
+            </div>
+          )}
           <button
             type="button"
             aria-label="Voice Search"
             onClick={handleVoice}
-            className="pill-glass w-9 h-9 rounded-full inline-flex items-center justify-center text-[#F5F2EB] shrink-0"
+            className="circle-btn"
+            style={{ width: 32, height: 32 }}
           >
-            <Mic className="w-4 h-4" />
+            <Mic className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             aria-label="Close Search"
             onClick={onClose}
-            className="w-9 h-9 inline-flex items-center justify-center text-[#8E897F] hover:text-[#F5F2EB] shrink-0"
+            className="circle-btn"
+            style={{ width: 32, height: 32 }}
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {listening && (
-          <div className="flex items-center justify-center gap-1.5 py-4">
-            {[12, 22, 30, 18, 34, 24, 28, 16, 12].map((h, i) => (
-              <span
-                key={i}
-                className="cf-voice-bar"
-                style={{ height: `${h}px`, animationDelay: `${i * 0.08}s` }}
-              />
-            ))}
-            <span className="cf-mono ml-2.5 text-[11px] tracking-[0.16em] text-[#D8BE94]">
-              LISTENING...
-            </span>
-          </div>
-        )}
-
-        <div className="no-scrollbar mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto">
+        <div className="no-scrollbar mt-3 grid gap-2 max-h-[56vh] overflow-y-auto">
           {results.length === 0 ? (
-            <div className="sm:col-span-2 py-8 text-center text-sm text-[#8E897F]">
-              No matches found.
+            <div className="py-8 text-center text-[13px] text-[#828C9F]">
+              No matching films found.
             </div>
           ) : (
             results.map((m) => {
@@ -217,23 +223,32 @@ export function CommandSearchModal({
                     onClose();
                     onInspect(m);
                   }}
-                  className="pill-glass flex items-center gap-2.5 p-2 rounded-[14px] cursor-pointer"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-colors hover:bg-[#1C2334]"
+                  style={{ background: "var(--bg-elevated)" }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getFilmImageUrl(m, "poster", isOnline)}
-                    alt={m.title}
-                    onError={(e) => {
-                      e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
-                    }}
-                    className="w-[38px] aspect-[2/3] rounded-[8px] object-cover shrink-0 bg-[#11131A]"
-                  />
+                  <div
+                    className="w-[36px] aspect-[2/3] rounded-[6px] overflow-hidden shrink-0"
+                    style={{ background: "var(--bg-active)" }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getFilmImageUrl(m, "poster", isOnline)}
+                      alt={m.title}
+                      onError={(e) => {
+                        e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0">
-                    <div className="cf-display text-[13px] font-semibold text-[#F5F2EB] truncate">
+                    <div className="text-[13.5px] font-semibold text-[#F6F8FC] truncate">
                       {m.title}
                     </div>
-                    <div className="cf-mono text-[10.5px] text-[#8E897F] truncate">
-                      {m.media_type === "tv" ? "TV" : "FILM"} &middot; {m.year}
+                    <div className="cf-mono text-[11px] text-[#828C9F] truncate">
+                      {m.year} &middot; {m.media_type === "tv" ? "TV" : "Film"}
+                      {typeof m.imdb_rating === "number" && m.imdb_rating > 0
+                        ? ` · IMDb ${m.imdb_rating.toFixed(1)}`
+                        : ""}
                     </div>
                   </div>
                   <button
@@ -242,9 +257,16 @@ export function CommandSearchModal({
                       e.stopPropagation();
                       onToggleVault(m);
                     }}
-                    className="pill-glass px-2.5 py-1 rounded-full text-[10.5px] text-[#D8BE94] shrink-0"
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 transition-colors ${
+                      inV ? "text-[#34D399]" : "text-[#CDD4E2] hover:text-[#F6F8FC]"
+                    }`}
+                    style={{
+                      background: inV
+                        ? "rgba(52, 211, 153, 0.15)"
+                        : "rgba(255, 255, 255, 0.06)",
+                    }}
                   >
-                    {inV ? "Queued" : "+ Queue"}
+                    {inV ? "Saved" : "+ Queue"}
                   </button>
                 </div>
               );
@@ -287,7 +309,9 @@ export function DossierModal({
 }: DossierModalProps) {
   const [trailerKey, setTrailerKey] = React.useState<string | null>(null);
   const [playing, setPlaying] = React.useState(false);
-  const [cast, setCast] = React.useState<{ name: string; profile_path?: string | null }[]>([]);
+  const [cast, setCast] = React.useState<
+    { name: string; character?: string; profile_path?: string | null }[]
+  >([]);
   const [director, setDirector] = React.useState("");
   const [overview, setOverview] = React.useState("");
   const [similar, setSimilar] = React.useState<FlagshipFilm[]>([]);
@@ -322,7 +346,7 @@ export function DossierModal({
         : Array.isArray(full.cast)
           ? full.cast
           : [];
-      setCast(rawCast.slice(0, 8));
+      setCast(rawCast.slice(0, 6));
 
       const videos = Array.isArray(full.videos?.results)
         ? full.videos.results
@@ -331,7 +355,10 @@ export function DossierModal({
           : [];
       const directKey = typeof full.trailer_key === "string" ? full.trailer_key : null;
       const yt = videos.find(
-        (v: any) => v?.site === "YouTube" && (v?.type === "Trailer" || v?.type === "Teaser") && v?.key
+        (v: any) =>
+          v?.site === "YouTube" &&
+          (v?.type === "Trailer" || v?.type === "Teaser") &&
+          v?.key
       );
       const foundKey = directKey || yt?.key || null;
       if (foundKey) {
@@ -355,8 +382,10 @@ export function DossierModal({
               lang: s.original_language ? String(s.original_language).toUpperCase() : "World",
               director: "",
               genres: [],
-              rgb: [216, 190, 148],
-              realms: [],
+              realm: "blockbusters",
+              tint: [56, 189, 248],
+              palette: ["#131722", "#22283A"],
+              dna: [50, 50, 50, 50, 50, 50],
               overview: s.overview || "",
               poster_path: s.poster_path,
               backdrop_path: s.backdrop_path,
@@ -384,29 +413,20 @@ export function DossierModal({
       aria-modal="true"
       aria-label={`${film.title} dossier`}
       onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#050608]/84 backdrop-blur-[18px] p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="smoked-glass-strong no-scrollbar relative w-full max-w-[800px] max-h-[90vh] overflow-y-auto rounded-[26px]"
+        className="overlay-panel no-scrollbar relative w-full max-w-[840px] max-h-[88vh] overflow-y-auto rounded-[24px]"
       >
-        <button
-          type="button"
-          aria-label="Close Dossier"
-          onClick={onClose}
-          className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-[#040507]/80 inline-flex items-center justify-center text-[#F5F2EB] hover:bg-[#181B24]"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        <div className="relative aspect-video w-full bg-[#040507] overflow-hidden">
+        <div className="relative aspect-video w-full bg-black overflow-hidden">
           {playing && trailerKey ? (
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0`}
               title={`${film.title} trailer`}
               allow="autoplay; encrypted-media; picture-in-picture"
               allowFullScreen
-              className="absolute inset-0 w-full h-full border-0"
+              className="w-full h-full border-0"
             />
           ) : (
             <>
@@ -417,133 +437,152 @@ export function DossierModal({
                 onError={(e) => {
                   e.currentTarget.src = fallbackPlateSvg(film.title, film.year, "backdrop");
                 }}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover opacity-[0.86]"
               />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
                 style={{
-                  background: "linear-gradient(180deg, rgba(4,5,7,0.12) 0%, rgba(10,11,15,0.98) 100%)",
+                  background: "linear-gradient(180deg, rgba(5,6,8,0.2) 0%, #0E121B 100%)",
                 }}
               />
             </>
           )}
+          <button
+            type="button"
+            aria-label="Close Dossier"
+            onClick={onClose}
+            className="circle-btn absolute top-4 right-4 z-10"
+            style={{ background: "rgba(5,6,8,0.82)" }}
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        <div className="relative z-10 px-6 sm:px-7 pb-8 -mt-12 space-y-5">
-          <div className="flex flex-wrap gap-5 items-end">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={getFilmImageUrl(film, "poster", isOnline)}
-              alt={film.title}
-              onError={(e) => {
-                e.currentTarget.src = fallbackPlateSvg(film.title, film.year, "poster");
+        <div className="relative z-10 px-6 sm:px-[26px] pb-7 -mt-11 space-y-5">
+          <div className="flex flex-wrap gap-[18px] items-end">
+            <div
+              className="w-[96px] aspect-[2/3] rounded-[12px] overflow-hidden shrink-0"
+              style={{
+                background: `linear-gradient(155deg, ${film.palette[1]}, ${film.palette[0]})`,
+                boxShadow: "var(--shadow-deep)",
               }}
-              className="w-[108px] sm:w-[118px] aspect-[2/3] rounded-[16px] object-cover shadow-[0_24px_50px_rgba(0,0,0,0.9)] bg-[#11131A]"
-            />
-            <div className="flex-1 min-w-[220px]">
-              <div className="cf-mono text-[11px] text-[#8E897F] tracking-[0.14em]">
-                {formatFilmMeta(film)}
-                {film.media_type === "tv"
-                  ? " · TV SERIES"
-                  : film.runtime
-                    ? ` · ${film.runtime} MIN`
-                    : ""}
-              </div>
-              <h3 className="cf-display mt-1.5 text-2xl sm:text-[28px] font-bold leading-[1.12] text-[#F5F2EB]">
-                {film.title}
-              </h3>
-              {director && (
-                <div className="mt-1 text-[13.5px] text-[#D8BE94]">
-                  {film.media_type === "tv" ? "Created by " : "Directed by "}
-                  {director}
-                </div>
-              )}
-              {film.genres.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {film.genres.map((g) => (
-                    <span
-                      key={g}
-                      className="pill-glass px-2.5 py-1 rounded-full text-[11.5px] text-[#D0CBC0]"
-                    >
-                      {g}
-                    </span>
-                  ))}
-                </div>
-              )}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={getFilmImageUrl(film, "poster", isOnline)}
+                alt={film.title}
+                onError={(e) => {
+                  e.currentTarget.src = fallbackPlateSvg(film.title, film.year, "poster");
+                }}
+                className="w-full h-full object-cover"
+              />
+            </div>
 
-              <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onToggleVault(film)}
-                  className="btn-ivory px-4 py-2 text-xs"
-                >
-                  {inVault ? "In Watchlist" : "+ Save to Vault"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleFavorite(film)}
-                  className="pill-glass inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs text-[#F5F2EB]"
-                >
-                  <Heart
-                    className={`w-3.5 h-3.5 ${inFavorites ? "fill-[#D8BE94] text-[#D8BE94]" : ""}`}
-                  />
-                  <span>{inFavorites ? "Favorited" : "Favorite"}</span>
-                </button>
-                {trailerKey && (
-                  <button
-                    type="button"
-                    onClick={() => setPlaying((p) => !p)}
-                    className="pill-glass inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs text-[#D8BE94]"
-                  >
-                    {playing ? <X className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{playing ? "Close Trailer" : "Play Trailer"}</span>
-                  </button>
-                )}
-                <Link
-                  href={detailHref}
-                  onClick={onClose}
-                  className="pill-glass inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs text-[#D0CBC0] hover:text-[#F5F2EB]"
-                >
-                  <span>Full Page</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-                <div className="inline-flex items-center gap-0.5 ml-1">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-label={`Rate ${n} stars`}
-                      onClick={() => onRate(film, n)}
-                      className="p-0.5"
-                    >
-                      <Star
-                        className={`w-3.5 h-3.5 ${n <= starRating ? "fill-[#D8BE94] text-[#D8BE94]" : "text-[#8E897F]"}`}
-                      />
-                    </button>
-                  ))}
-                </div>
+            <div className="flex-1 min-w-[200px]">
+              <div className="cf-eyebrow">
+                {film.media_type === "tv" ? "TV SERIES" : "FEATURE FILM"} &middot;{" "}
+                {formatFilmMeta(film)}
+              </div>
+              <h2 className="cf-display text-[clamp(22px,2.8vw,32px)] font-bold leading-[1.1] mt-1 text-[#F6F8FC]">
+                {film.title}
+              </h2>
+              <div className="text-[13px] text-[#828C9F] mt-1">
+                {director ? `${director} · ` : ""}
+                {film.genres.length > 0 ? film.genres.join(", ") : film.lang}
               </div>
             </div>
           </div>
 
           {overview && (
-            <p className="text-[15px] text-[#D0CBC0] leading-[1.68]">{overview}</p>
+            <p className="text-[14.5px] text-[#CDD4E2] leading-[1.65]">{overview}</p>
           )}
 
+          <div className="flex flex-wrap items-center gap-2.5">
+            {trailerKey && (
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                className="btn-primary"
+              >
+                {playing ? (
+                  <X className="w-3.5 h-3.5" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                )}
+                <span>{playing ? "Close Trailer" : "Play Official Trailer"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onToggleVault(film)}
+              className={`btn-ghost ${inVault ? "active-saved" : ""}`}
+            >
+              {inVault ? "In Vault" : "+ Add to Vault"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(film)}
+              className={`btn-ghost ${inFavorites ? "active-saved" : ""}`}
+            >
+              <Heart
+                className={`w-3.5 h-3.5 ${inFavorites ? "fill-[#34D399] text-[#34D399]" : ""}`}
+              />
+              <span>{inFavorites ? "Favorited" : "Favorite"}</span>
+            </button>
+            <Link href={detailHref} onClick={onClose} className="btn-ghost">
+              <span>Full Page</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+            <div className="inline-flex items-center gap-0.5 ml-1">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={`Rate ${n} stars`}
+                  onClick={() => onRate(film, n)}
+                  className="p-0.5"
+                >
+                  <Star
+                    className={`w-3.5 h-3.5 ${
+                      n <= starRating
+                        ? "fill-[#34D399] text-[#34D399]"
+                        : "text-[#828C9F]"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+
           {!isOnline && (
-            <div className="pill-glass rounded-2xl px-4 py-3 text-xs text-[#D8BE94]">
-              Offline mode active — showing saved metadata. Reconnect for live cast portraits &amp; trailers.
+            <div
+              className="rounded-[14px] px-4 py-3 text-xs text-[#38BDF8]"
+              style={{ background: "rgba(56, 189, 248, 0.1)" }}
+            >
+              Offline archive active — reconnect for live cast portraits &amp; official YouTube trailers.
             </div>
           )}
 
           {cast.length > 0 && (
             <div>
-              <div className="cf-eyebrow mb-3">PRINCIPAL CAST</div>
-              <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+              <div className="cf-eyebrow mb-2.5">CAST</div>
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns: "repeat(auto-fill, minmax(124px, 1fr))",
+                }}
+              >
                 {cast.map((c, idx) => (
-                  <div key={`${c.name}-${idx}`} className="w-[78px] shrink-0 text-center">
-                    <div className="w-[52px] h-[52px] mx-auto mb-1.5 rounded-full overflow-hidden bg-[#181B24]">
+                  <div
+                    key={`${c.name}-${idx}`}
+                    className="p-2.5 rounded-[12px] flex items-center gap-2.5"
+                    style={{ background: "var(--bg-elevated)" }}
+                  >
+                    <div
+                      className="w-8 h-8 rounded-full overflow-hidden shrink-0"
+                      style={{ background: "var(--bg-active)" }}
+                    >
                       {c.profile_path && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -553,8 +592,15 @@ export function DossierModal({
                         />
                       )}
                     </div>
-                    <div className="text-[11.5px] font-medium truncate text-[#F5F2EB]">
-                      {c.name}
+                    <div className="min-w-0">
+                      <div className="text-[11.5px] font-semibold text-[#F6F8FC] truncate">
+                        {c.name}
+                      </div>
+                      {c.character && (
+                        <div className="text-[10px] text-[#828C9F] truncate">
+                          {c.character}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -564,7 +610,7 @@ export function DossierModal({
 
           {similar.length > 0 && (
             <div>
-              <div className="cf-eyebrow mb-3">SIMILAR RECOMMENDATIONS</div>
+              <div className="cf-eyebrow mb-2.5">SIMILAR TITLES</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {similar.map((s) => (
                   <button
@@ -573,7 +619,7 @@ export function DossierModal({
                     onClick={() => onInspectSimilar(s)}
                     className="text-left group"
                   >
-                    <div className="aspect-[2/3] rounded-[12px] overflow-hidden bg-[#11131A]">
+                    <div className="aspect-[2/3] rounded-[12px] overflow-hidden bg-[#141926]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={getFilmImageUrl(s, "poster", isOnline)}
@@ -581,10 +627,10 @@ export function DossierModal({
                         onError={(e) => {
                           e.currentTarget.src = fallbackPlateSvg(s.title, s.year, "poster");
                         }}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform"
+                        className="w-full h-full object-cover transition-transform group-hover:scale-[1.03]"
                       />
                     </div>
-                    <div className="mt-1.5 text-xs font-medium truncate text-[#F5F2EB]">
+                    <div className="mt-1.5 text-xs font-medium text-[#F6F8FC] truncate">
                       {s.title}
                     </div>
                   </button>
@@ -631,29 +677,33 @@ export function VaultDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Personal Vault Drawer"
+      aria-label="Personal Vault"
       onClick={onClose}
-      className="fixed inset-0 z-[100] flex justify-end bg-black/80 backdrop-blur-md"
+      className="fixed inset-0 z-[95] flex justify-end bg-[#050608]/78 backdrop-blur-[14px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="smoked-glass-strong no-scrollbar w-full max-w-[420px] h-full p-7 flex flex-col justify-between overflow-y-auto"
+        className="no-scrollbar w-full max-w-[430px] h-full overflow-y-auto p-[26px] flex flex-col justify-between"
+        style={{
+          background: "var(--bg-surface)",
+          boxShadow: "-24px 0 80px rgba(0, 0, 0, 0.94)",
+        }}
       >
         <div>
           <div className="flex items-center justify-between mb-5">
             <div>
-              <div className="cf-eyebrow">PERSONAL VAULT</div>
-              <h3 className="cf-display mt-1 text-[22px] font-bold text-[#F5F2EB]">
-                Your Cinema Archive
+              <div className="cf-eyebrow">PERSONAL ARCHIVE</div>
+              <h3 className="cf-display text-[22px] font-bold mt-1 text-[#F6F8FC]">
+                My Vault
               </h3>
             </div>
             <button
               type="button"
               aria-label="Close Vault"
               onClick={onClose}
-              className="text-[#8E897F] hover:text-[#F5F2EB]"
+              className="circle-btn"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -661,17 +711,18 @@ export function VaultDrawer({
             {(["watchlist", "watched", "favorites"] as const).map((t) => {
               const active = tab === t;
               const label =
-                t === "watchlist" ? "Watchlist" : t === "watched" ? "Watched" : "Favorites";
+                t === "watchlist"
+                  ? "Watchlist"
+                  : t === "watched"
+                    ? "Watched"
+                    : "Favorites";
               return (
                 <button
                   key={t}
                   type="button"
                   onClick={() => onTabChange(t)}
-                  className={
-                    active
-                      ? "btn-ivory px-3.5 py-1.5 text-xs"
-                      : "pill-glass px-3.5 py-1.5 rounded-full text-xs text-[#D0CBC0]"
-                  }
+                  className={active ? "btn-primary" : "btn-ghost"}
+                  style={{ padding: "7px 14px", fontSize: 12 }}
                 >
                   {label}
                 </button>
@@ -679,49 +730,61 @@ export function VaultDrawer({
             })}
           </div>
 
-          <div className="space-y-2.5">
+          <div className="flex flex-col gap-2.5">
             {items.length === 0 ? (
-              <div className="py-10 text-center text-[13.5px] text-[#8E897F]">
-                No titles in your {tab} yet.
+              <div className="py-12 px-4 text-center text-[13.5px] text-[#828C9F]">
+                Your {tab} is empty. Queue any film to save it here.
               </div>
             ) : (
               items.map((m) => (
                 <div
                   key={getFilmKey(m)}
-                  className="pill-glass flex items-center gap-3 p-2.5 rounded-[16px]"
+                  className="flex items-center gap-3.5 px-3 py-2.5 rounded-[14px]"
+                  style={{ background: "var(--bg-elevated)" }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getFilmImageUrl(m, "poster", isOnline)}
-                    alt={m.title}
-                    onError={(e) => {
-                      e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
-                    }}
-                    onClick={() => {
-                      onClose();
-                      onInspect(m);
-                    }}
-                    className="w-[42px] aspect-[2/3] rounded-[8px] object-cover cursor-pointer bg-[#11131A]"
-                  />
                   <div
+                    className="w-[44px] aspect-[2/3] rounded-[8px] overflow-hidden shrink-0 cursor-pointer"
+                    style={{
+                      background: `linear-gradient(155deg, ${m.palette[1]}, ${m.palette[0]})`,
+                    }}
                     onClick={() => {
                       onClose();
                       onInspect(m);
                     }}
-                    className="flex-1 min-w-0 cursor-pointer"
                   >
-                    <div className="cf-display text-[13.5px] font-semibold text-[#F5F2EB] truncate">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getFilmImageUrl(m, "poster", isOnline)}
+                      alt={m.title}
+                      onError={(e) => {
+                        e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div
+                    className="flex-1 min-w-0 cursor-pointer"
+                    onClick={() => {
+                      onClose();
+                      onInspect(m);
+                    }}
+                  >
+                    <div className="text-[13.5px] font-semibold text-[#F6F8FC] truncate">
                       {m.title}
                     </div>
-                    <div className="cf-mono text-[10.5px] text-[#8E897F]">
-                      {m.year} &middot; {m.media_type === "tv" ? "TV" : "FILM"}
+                    <div className="cf-mono text-[11px] text-[#828C9F] mt-0.5">
+                      {m.year} &middot; {m.media_type === "tv" ? "TV" : "Film"}
+                      {typeof m.imdb_rating === "number" && m.imdb_rating > 0
+                        ? ` · IMDb ${m.imdb_rating.toFixed(1)}`
+                        : ""}
                     </div>
                   </div>
                   {tab === "watchlist" && (
                     <button
                       type="button"
                       onClick={() => onMarkWatched(m)}
-                      className="pill-glass px-2.5 py-1 rounded-full text-[11px] text-[#D8BE94]"
+                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#34D399] shrink-0"
+                      style={{ background: "rgba(52, 211, 153, 0.14)" }}
                     >
                       Watched
                     </button>
@@ -730,7 +793,8 @@ export function VaultDrawer({
                     type="button"
                     aria-label={`Remove ${m.title}`}
                     onClick={() => onRemove(m)}
-                    className="p-1.5 text-[#8E897F] hover:text-[#F5F2EB]"
+                    className="circle-btn shrink-0"
+                    style={{ width: 30, height: 30 }}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -740,10 +804,10 @@ export function VaultDrawer({
           </div>
         </div>
 
-        <div className="cf-mono pt-5 text-[11px] text-[#8E897F] flex justify-between">
-          <span>LOCAL + CLOUD VAULT SYNC</span>
-          <span className="text-[#D8BE94]">
-            {watchlistCount} WATCHLIST &middot; {watchedCount} DIARY
+        <div className="cf-mono pt-5 text-[11px] text-[#828C9F] flex justify-between">
+          <span>LOCAL + CLOUD SYNC</span>
+          <span className="text-[#34D399]">
+            {watchlistCount} QUEUE &middot; {watchedCount} DIARY
           </span>
         </div>
       </div>

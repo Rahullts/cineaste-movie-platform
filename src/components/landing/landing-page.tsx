@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -9,17 +8,13 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Compass,
   Download,
   Film,
-  Layers,
-  Minus,
   Play,
   Search,
   Shield,
-  Sparkles,
-  Star,
+  User,
 } from "lucide-react";
 import { useUser } from "@/lib/user-context";
 import { useLibrary } from "@/lib/library-store";
@@ -28,14 +23,20 @@ import { isWatchedStatus, isUnwatchedStatus } from "@/lib/status-utils";
 import { AuthModal } from "@/components/auth/auth-modal";
 import type { LandingCatalogBundle } from "@/lib/landing-catalog";
 import {
+  DESK_KEYS,
+  DNA_ARCHETYPES,
+  DNA_AXES,
+  DNA_CHIP_KEYS,
   FINISHES,
+  GALLERY_KEYS,
   GALLERY_MODE_TABS,
   HERO_KEYS,
+  JOURNEY_STEPS,
   LANDING_RATINGS_KEY,
   PASS_PREFS_KEY,
-  PILLAR_DATA,
   REALM_TABS,
   SWATCH_KEYS,
+  VAULT_DEFS,
   buildInitialCatalog,
   fallbackPlateSvg,
   fetchVerifiedImdbBatch,
@@ -50,6 +51,7 @@ import {
   type FlagshipFilm,
   type GalleryMode,
   type RealmId,
+  type StudioTab,
 } from "./flagship-data";
 import {
   CommandSearchModal,
@@ -64,11 +66,18 @@ interface LandingPageProps {
 
 const NAV_SECTIONS = [
   { id: "act-premiere", label: "Premiere" },
-  { id: "act-features", label: "Features" },
+  { id: "act-features", label: "Studio" },
   { id: "act-slates", label: "Realms" },
   { id: "act-gallery", label: "Gallery" },
   { id: "act-pass", label: "Founding Pass" },
 ];
+
+const DEFAULT_DESK_SCORES: Record<string, number> = {
+  "movie:693134": 9.2,
+  "movie:410331": 9.6,
+  "tv:95396": 9.4,
+  "movie:496243": 9.8,
+};
 
 export function LandingPage({ initialCatalog }: LandingPageProps) {
   const router = useRouter();
@@ -89,14 +98,14 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     };
   }, []);
 
-  // Redirect signed-in users directly to Dashboard (preserve existing app behavior)
+  // Redirect authenticated users straight to Dashboard
   React.useEffect(() => {
     if (isLoaded && isAuthenticated) {
       router.replace("/dashboard");
     }
   }, [isLoaded, isAuthenticated, router]);
 
-  // Catalog state (SSR seeds + localStorage cache + live /api/tmdb & /api/ratings hydration)
+  // Curated 30-title catalog + SSR bundle + localStorage v3 cache + live IMDb hydration
   const [catalog, setCatalog] = React.useState<FlagshipFilm[]>(() =>
     buildInitialCatalog(initialCatalog)
   );
@@ -113,7 +122,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     extraFilmsRef.current.set(getFilmKey(film), film);
   }, []);
 
-  // Apply cached TMDB art/overview/IMDb ratings right after mount (instant offline richness)
+  // Apply cached artwork/IMDb right after mount
   React.useEffect(() => {
     const cached = loadLandingCache();
     if (Object.keys(cached).length > 0) {
@@ -126,14 +135,15 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
             poster_path: m.poster_path || hit.poster_path,
             backdrop_path: m.backdrop_path || hit.backdrop_path,
             overview: hit.overview || m.overview,
-            imdb_rating: typeof hit.imdb_rating === "number" ? hit.imdb_rating : m.imdb_rating,
+            imdb_rating:
+              typeof hit.imdb_rating === "number" ? hit.imdb_rating : m.imdb_rating,
           };
         })
       );
     }
   }, []);
 
-  // Hydrate missing art & verified IMDb ratings via server-side proxies when online
+  // Hydrate missing art via /api/tmdb & verified IMDb ratings via /api/ratings
   React.useEffect(() => {
     if (!isOnline) return;
     let cancelled = false;
@@ -155,11 +165,9 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
           : m;
       });
 
-      // Fetch missing poster/backdrop paths via /api/tmdb (batched softly to avoid 429 bursts)
       const missing = merged.filter((m) => !m.poster_path || !m.backdrop_path);
-      const BATCH = 4;
-      for (let i = 0; i < missing.length && !cancelled; i += BATCH) {
-        const slice = missing.slice(i, i + BATCH);
+      for (let i = 0; i < missing.length && !cancelled; i += 4) {
+        const slice = missing.slice(i, i + 4);
         await Promise.all(
           slice.map(async (m) => {
             const action = m.media_type === "tv" ? "tv_details" : "details";
@@ -170,12 +178,9 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
             if (data.overview) m.overview = data.overview;
           })
         );
-        if (!cancelled) {
-          setCatalog(merged.map((x) => ({ ...x })));
-        }
+        if (!cancelled) setCatalog(merged.map((x) => ({ ...x })));
       }
 
-      // Hydrate verified IMDb ratings via /api/ratings (never substitutes TMDB vote_average)
       const ratings = await fetchVerifiedImdbBatch(merged);
       if (cancelled) return;
       for (const m of merged) {
@@ -205,7 +210,9 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
   // Overlays & toast
   const [cmdOpen, setCmdOpen] = React.useState(false);
   const [vaultOpen, setVaultOpen] = React.useState(false);
-  const [vaultTab, setVaultTab] = React.useState<"watchlist" | "watched" | "favorites">("watchlist");
+  const [vaultTab, setVaultTab] = React.useState<"watchlist" | "watched" | "favorites">(
+    "watchlist"
+  );
   const [dossierFilm, setDossierFilm] = React.useState<FlagshipFilm | null>(null);
   const [dossierAutoTrailer, setDossierAutoTrailer] = React.useState(false);
   const [toast, setToast] = React.useState<string | null>(null);
@@ -217,7 +224,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
-  // Real library-backed Watchlist / Watched / Favorites maps
+  // Real library-backed Watchlist / Watched / Favorites
   const { vaultKeys, watchedKeys, favKeys } = React.useMemo(() => {
     const v = new Set<string>();
     const w = new Set<string>();
@@ -245,13 +252,31 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
       const libMovie = toLibraryMovie(film);
       if (vaultKeys.has(k)) {
         await library.removeFromWatchlist(film.id, film.media_type);
-        showToast(`Removed "${film.title}" from Watchlist`);
+        showToast(`Removed "${film.title}" from Vault`);
       } else {
         await library.addToWatchlist(libMovie);
-        showToast(`Saved "${film.title}" to Watchlist`);
+        showToast(`Saved "${film.title}" to Vault`);
       }
     },
     [library, vaultKeys, showToast]
+  );
+
+  const handleSaveVaultShelf = React.useCallback(
+    async (keys: readonly string[]) => {
+      let added = 0;
+      for (const k of keys) {
+        const f = filmMap.get(k);
+        if (!f || vaultKeys.has(k)) continue;
+        await library.addToWatchlist(toLibraryMovie(f));
+        added += 1;
+      }
+      showToast(
+        added > 0
+          ? `Added ${added} film${added === 1 ? "" : "s"} to My Vault`
+          : "All films in this vault are already saved"
+      );
+    },
+    [filmMap, vaultKeys, library, showToast]
   );
 
   const handleMarkWatched = React.useCallback(
@@ -292,16 +317,19 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     [showToast]
   );
 
-  const openDossier = React.useCallback((film: FlagshipFilm, autoTrailer = false) => {
-    registerFilm(film);
-    setDossierAutoTrailer(autoTrailer);
-    setDossierFilm(film);
-  }, [registerFilm]);
+  const openDossier = React.useCallback(
+    (film: FlagshipFilm, autoTrailer = false) => {
+      registerFilm(film);
+      setDossierAutoTrailer(autoTrailer);
+      setDossierFilm(film);
+    },
+    [registerFilm]
+  );
 
-  // Ambient 60fps Canvas & target RGB
+  // Volumetric ambient canvas
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const targetRgbRef = React.useRef<[number, number, number]>([216, 190, 148]);
-  const currentRgbRef = React.useRef<[number, number, number]>([216, 190, 148]);
+  const targetTintRef = React.useRef<[number, number, number]>([56, 189, 248]);
+  const curTintRef = React.useRef<[number, number, number]>([56, 189, 248]);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -311,59 +339,47 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     let w = 0;
     let h = 0;
     const resize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
 
-    const motes = Array.from({ length: 34 }, () => ({
-      x: Math.random() * 1600,
-      y: Math.random() * 1000,
-      r: 0.6 + Math.random() * 1.2,
-      vx: (Math.random() - 0.5) * 0.12,
-      vy: -0.07 - Math.random() * 0.16,
-      a: 0.05 + Math.random() * 0.16,
+    const motes = Array.from({ length: 28 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.7 + Math.random() * 1.4,
+      vy: 0.00008 + Math.random() * 0.00018,
+      a: 0.08 + Math.random() * 0.22,
     }));
 
     let raf = 0;
-    const loop = (time: number) => {
-      const t = time * 0.0003;
-      for (let i = 0; i < 3; i++) {
-        currentRgbRef.current[i] +=
-          (targetRgbRef.current[i] - currentRgbRef.current[i]) * 0.02;
+    const loop = (t: number) => {
+      for (let i = 0; i < 3; i += 1) {
+        curTintRef.current[i] += (targetTintRef.current[i] - curTintRef.current[i]) * 0.025;
       }
-      const [r, g, b] = currentRgbRef.current.map(Math.round);
-
+      const [r, g, b] = curTintRef.current.map((v) => Math.round(v));
       ctx.clearRect(0, 0, w, h);
-      const bx = w * (0.52 + Math.sin(t) * 0.1);
-      const by = h * (0.26 + Math.cos(t * 0.7) * 0.07);
-      const grad = ctx.createRadialGradient(
-        bx,
-        by,
-        20,
-        bx,
-        by,
-        Math.max(w, h) * 0.58
-      );
-      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.055)`);
-      grad.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.018)`);
-      grad.addColorStop(1, "rgba(4, 5, 7, 0)");
+
+      const gx = w * (0.72 + Math.sin(t * 0.0002) * 0.06);
+      const gy = h * 0.18;
+      const grad = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(w, h) * 0.56);
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.13)`);
+      grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.03)`);
+      grad.addColorStop(1, "rgba(5, 6, 8, 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
       for (const m of motes) {
-        m.x += m.vx;
-        m.y += m.vy;
-        if (m.y < -10) {
-          m.y = h + 10;
-          m.x = Math.random() * w;
-        }
-        if (m.x < -10) m.x = w + 10;
-        if (m.x > w + 10) m.x = -10;
+        m.y -= m.vy;
+        if (m.y < -0.02) m.y = 1.02;
         ctx.beginPath();
-        ctx.arc(m.x % (w + 20), m.y, m.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${m.a})`;
+        ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(220, 232, 245, ${m.a})`;
         ctx.fill();
       }
       raf = window.requestAnimationFrame(loop);
@@ -376,54 +392,85 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     };
   }, []);
 
-  // Scroll filament + nav scroll-spy + reveal observer
+  // Scroll filament + nav spy + hero parallax + reveal observer
   const [activeNav, setActiveNav] = React.useState("act-premiere");
   const filamentRef = React.useRef<HTMLDivElement | null>(null);
+  const heroScrollWrapRef = React.useRef<HTMLDivElement | null>(null);
+  const galleryTargetRef = React.useRef(0);
 
   React.useEffect(() => {
+    let lastScrollY = window.scrollY;
     const onScroll = () => {
+      const sy = window.scrollY;
       const max = Math.max(
         1,
         document.documentElement.scrollHeight - window.innerHeight
       );
       if (filamentRef.current) {
-        filamentRef.current.style.width = `${(window.scrollY / max) * 100}%`;
+        filamentRef.current.style.width = `${(sy / max) * 100}%`;
       }
+
+      if (heroScrollWrapRef.current && sy < window.innerHeight) {
+        const p = Math.min(1, sy / window.innerHeight);
+        heroScrollWrapRef.current.style.transform = `translate3d(0, ${(p * 24).toFixed(1)}px, 0)`;
+        heroScrollWrapRef.current.style.opacity = String(
+          Math.max(0.28, 1 - p * 0.62).toFixed(3)
+        );
+      }
+
+      const galEl = document.getElementById("act-gallery");
+      if (galEl) {
+        const gr = galEl.getBoundingClientRect();
+        if (gr.top < window.innerHeight * 0.8 && gr.bottom > window.innerHeight * 0.2) {
+          galleryTargetRef.current += (sy - lastScrollY) * 0.0018;
+        }
+      }
+      lastScrollY = sy;
+
       let cur = NAV_SECTIONS[0].id;
       for (const sec of NAV_SECTIONS) {
         const el = document.getElementById(sec.id);
-        if (el && window.scrollY >= el.offsetTop - 260) cur = sec.id;
+        if (el && sy >= el.offsetTop - 260) cur = sec.id;
       }
       setActiveNav(cur);
     };
+
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
     const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
+      (ents) => {
+        for (const e of ents) {
           if (e.isIntersecting) e.target.classList.add("in-view");
         }
       },
-      { threshold: 0.08 }
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
     );
-    document.querySelectorAll(".cineaste-flagship .cf-reveal").forEach((el) => io.observe(el));
+    document
+      .querySelectorAll(".cineaste-flagship .cf-reveal, .cineaste-flagship .cf-reveal-scale")
+      .forEach((el) => io.observe(el));
+
     return () => {
       window.removeEventListener("scroll", onScroll);
       io.disconnect();
     };
   }, []);
 
-  // ACT I — 3D Spring Hero Stage
+  // ACT I — 3D Spring Premiere Stage
   const [heroIdx, setHeroIdx] = React.useState(0);
+  const [heroBgToggle, setHeroBgToggle] = React.useState(false);
+  const [heroBgA, setHeroBgA] = React.useState("");
+  const [heroBgB, setHeroBgB] = React.useState("");
+
   const heroStageRef = React.useRef<HTMLDivElement | null>(null);
   const heroCardElsRef = React.useRef<Array<HTMLDivElement | null>>([]);
-  const heroSheenElsRef = React.useRef<Array<HTMLDivElement | null>>([]);
   const heroHaloElsRef = React.useRef<Array<HTMLDivElement | null>>([]);
+  const heroSheenElsRef = React.useRef<Array<HTMLDivElement | null>>([]);
   const heroProgressRef = React.useRef<HTMLDivElement | null>(null);
   const heroTargetPosRef = React.useRef(0);
   const heroCurPosRef = React.useRef(0);
   const heroPausedRef = React.useRef(false);
+  const heroTimerRef = React.useRef(0);
   const heroMouseRef = React.useRef({ x: 0, y: 0 });
   const heroIdxRef = React.useRef(0);
   heroIdxRef.current = heroIdx;
@@ -435,8 +482,16 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
   const activeHero = heroFilms[heroIdx] || heroFilms[0];
 
   React.useEffect(() => {
-    if (activeHero?.rgb) targetRgbRef.current = activeHero.rgb;
-  }, [activeHero]);
+    if (!activeHero) return;
+    targetTintRef.current = activeHero.tint;
+    const url = getFilmImageUrl(activeHero, "backdrop", isOnline, false);
+    setHeroBgToggle((prev) => {
+      const next = !prev;
+      if (next) setHeroBgA(url);
+      else setHeroBgB(url);
+      return next;
+    });
+  }, [activeHero, isOnline]);
 
   React.useEffect(() => {
     const stage = heroStageRef.current;
@@ -444,23 +499,29 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     let dragging = false;
     let startX = 0;
     let startTarget = 0;
-    let autoProg = 0;
-    let lastT = performance.now();
+    let lastTime = performance.now();
     let raf = 0;
     const n = heroFilms.length || 1;
 
     const onDown = (e: PointerEvent) => {
       dragging = true;
-      heroPausedRef.current = true;
       startX = e.clientX;
       startTarget = heroTargetPosRef.current;
+      heroPausedRef.current = true;
     };
     const onMove = (e: PointerEvent) => {
       const r = stage.getBoundingClientRect();
-      heroMouseRef.current = {
-        x: ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2,
-        y: ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2,
-      };
+      if (
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom &&
+        e.clientX >= r.left &&
+        e.clientX <= r.right
+      ) {
+        heroMouseRef.current = {
+          x: ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2,
+          y: ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2,
+        };
+      }
       if (!dragging) return;
       heroTargetPosRef.current = startTarget - (e.clientX - startX) / 180;
       const snapped = ((Math.round(heroTargetPosRef.current) % n) + n) % n;
@@ -469,32 +530,50 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     const onUp = () => {
       if (!dragging) return;
       dragging = false;
-      heroPausedRef.current = false;
       heroTargetPosRef.current = Math.round(heroTargetPosRef.current);
+      const snapped = ((Math.round(heroTargetPosRef.current) % n) + n) % n;
+      setHeroIdx(snapped);
+      heroPausedRef.current = false;
+      heroTimerRef.current = 0;
+    };
+    const onEnter = () => {
+      heroPausedRef.current = true;
+    };
+    const onLeave = () => {
+      heroPausedRef.current = false;
+      heroMouseRef.current = { x: 0, y: 0 };
     };
 
     stage.addEventListener("pointerdown", onDown);
+    stage.addEventListener("mouseenter", onEnter);
+    stage.addEventListener("mouseleave", onLeave);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp);
 
     const tick = (now: number) => {
-      const dt = Math.min(50, now - lastT);
-      lastT = now;
+      const dt = Math.min(50, now - lastTime);
+      lastTime = now;
 
-      if (!heroPausedRef.current && window.scrollY < window.innerHeight * 0.9) {
-        autoProg += dt / 6000;
-        if (autoProg >= 1) {
-          autoProg = 0;
+      if (!heroPausedRef.current && !dragging) {
+        heroTimerRef.current += dt;
+        if (heroProgressRef.current) {
+          heroProgressRef.current.style.width = `${Math.min(
+            100,
+            (heroTimerRef.current / 6500) * 100
+          ).toFixed(1)}%`;
+        }
+        if (heroTimerRef.current >= 6500) {
+          heroTimerRef.current = 0;
           heroTargetPosRef.current = Math.round(heroTargetPosRef.current) + 1;
           setHeroIdx(((Math.round(heroTargetPosRef.current) % n) + n) % n);
         }
       }
-      if (heroProgressRef.current) {
-        heroProgressRef.current.style.width = `${Math.min(100, autoProg * 100).toFixed(1)}%`;
-      }
 
       heroCurPosRef.current += (heroTargetPosRef.current - heroCurPosRef.current) * 0.1;
-      const scrollZ = Math.min(100, window.scrollY * 0.18);
+      const scrollZ = Math.min(85, window.scrollY * 0.15);
+      const stageW = stage.clientWidth || 560;
+      const cardStep =
+        window.innerWidth < 640 ? 96 : Math.min(134, Math.max(96, stageW * 0.195));
 
       for (let idx = 0; idx < n; idx++) {
         const el = heroCardElsRef.current[idx];
@@ -505,15 +584,15 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         const absD = Math.abs(diff);
         const isCenter = absD < 0.45;
 
-        const tx = diff * (window.innerWidth < 640 ? 104 : 148);
-        const tz = (isCenter ? 106 - absD * 130 : -60 - absD * 60) - scrollZ;
+        const tx = diff * cardStep;
+        const tz = (isCenter ? 95 - absD * 120 : -55 - absD * 58) - scrollZ;
         const ry = isCenter
-          ? heroMouseRef.current.x * 12 - diff * 26
-          : -Math.sign(diff) * Math.min(50, 26 + absD * 12);
-        const rx = isCenter ? -heroMouseRef.current.y * 9 : 0;
-        const sc = Math.max(0.68, 1.03 - absD * 0.13);
-        const op = Math.max(0, 1 - absD * 0.28);
-        const blur = isCenter ? 0 : Math.min(3.5, (absD - 0.45) * 1.4);
+          ? heroMouseRef.current.x * 10 - diff * 24
+          : -Math.sign(diff) * Math.min(46, 24 + absD * 10);
+        const rx = isCenter ? -heroMouseRef.current.y * 7 : 0;
+        const sc = Math.max(0.68, 1.02 - absD * 0.13);
+        const op = Math.max(0, 1 - absD * 0.3);
+        const blur = isCenter ? 0 : Math.min(3, (absD - 0.45) * 1.25);
 
         el.style.transform = `translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(1)}px) rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
         el.style.zIndex = String(Math.round(50 - absD * 10));
@@ -521,14 +600,14 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         el.style.filter = blur > 0.1 ? `blur(${blur.toFixed(1)}px)` : "none";
 
         const halo = heroHaloElsRef.current[idx];
-        if (halo) halo.style.opacity = isCenter ? "0.75" : "0";
+        if (halo) halo.style.opacity = isCenter ? "0.62" : "0";
         const sheen = heroSheenElsRef.current[idx];
         if (sheen) {
           sheen.style.opacity = isCenter ? "1" : "0";
           if (isCenter) {
             const sx = Math.round((heroMouseRef.current.x * 0.5 + 0.5) * 100);
             const sy = Math.round((heroMouseRef.current.y * 0.5 + 0.5) * 100);
-            sheen.style.background = `radial-gradient(circle 190px at ${sx}% ${sy}%, rgba(255,255,255,0.20), rgba(216,190,148,0.08) 45%, transparent 72%)`;
+            sheen.style.background = `radial-gradient(circle 190px at ${sx}% ${sy}%, rgba(255,255,255,0.20), transparent 72%)`;
           }
         }
       }
@@ -539,6 +618,8 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     return () => {
       window.cancelAnimationFrame(raf);
       stage.removeEventListener("pointerdown", onDown);
+      stage.removeEventListener("mouseenter", onEnter);
+      stage.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -548,29 +629,16 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     (dir: number) => {
       const n = heroFilms.length || 1;
       heroTargetPosRef.current = Math.round(heroTargetPosRef.current) + dir;
+      heroTimerRef.current = 0;
       setHeroIdx(((Math.round(heroTargetPosRef.current) % n) + n) % n);
     },
     [heroFilms.length]
   );
 
-  // ACT II — Pillars
-  const [activePillar, setActivePillar] = React.useState(0);
-
-  // ACT III — Kinetic Widescreen Slates
-  const [realm, setRealm] = React.useState<RealmId>("blockbusters");
-  const [activeSlateIdx, setActiveSlateIdx] = React.useState(0);
-  const realmTabsRef = React.useRef<HTMLDivElement | null>(null);
-  const realmIndRef = React.useRef<HTMLDivElement | null>(null);
-
-  const realmFilms = React.useMemo(() => {
-    const inRealm = catalog.filter((m) => m.realms.includes(realm));
-    const rest = catalog.filter((m) => !m.realms.includes(realm));
-    return [...inRealm, ...rest].slice(0, 6);
-  }, [catalog, realm]);
-
+  // Sliding tab indicator helper
   const syncIndicator = React.useCallback(
     (wrap: HTMLDivElement | null, ind: HTMLDivElement | null) => {
-      const active = wrap?.querySelector<HTMLButtonElement>(".cf-sliding-tab-btn.active");
+      const active = wrap?.querySelector<HTMLButtonElement>(".sliding-tab-btn.active");
       if (!wrap || !ind || !active) return;
       ind.style.width = `${active.offsetWidth}px`;
       ind.style.transform = `translateX(${active.offsetLeft - 4}px)`;
@@ -578,142 +646,289 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     []
   );
 
-  React.useEffect(() => {
-    syncIndicator(realmTabsRef.current, realmIndRef.current);
-  }, [realm, syncIndicator]);
+  // ACT II — Live Cinema OS Studio (Screening Desk, Taste DNA Radar, 3D Vaults)
+  const [studioTab, setStudioTab] = React.useState<StudioTab>("queue");
+  const studioTabsRef = React.useRef<HTMLDivElement | null>(null);
+  const studioIndRef = React.useRef<HTMLDivElement | null>(null);
 
-  // ACT IV — 3D Spatial Gallery
+  const [deskActiveKey, setDeskActiveKey] = React.useState("movie:693134");
+  const [deskLogged, setDeskLogged] = React.useState<Set<string>>(
+    () => new Set(["movie:410331"])
+  );
+  const [deskScores, setDeskScores] = React.useState<Record<string, number>>(
+    DEFAULT_DESK_SCORES
+  );
+
+  const deskFilms = React.useMemo(
+    () => DESK_KEYS.map((k) => filmMap.get(k)).filter((x): x is FlagshipFilm => Boolean(x)),
+    [filmMap]
+  );
+  const activeDeskFilm = filmMap.get(deskActiveKey) || deskFilms[0];
+  const activeDeskDone = activeDeskFilm ? deskLogged.has(getFilmKey(activeDeskFilm)) : false;
+  const activeDeskScore = activeDeskFilm
+    ? (deskScores[getFilmKey(activeDeskFilm)] ?? 9.0)
+    : 9.0;
+
+  // DNA Radar state
+  const [dnaSelected, setDnaSelected] = React.useState<Set<string>>(
+    () => new Set(["movie:693134", "movie:410331", "movie:496243", "tv:95396"])
+  );
+  const dnaCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const dnaCurRef = React.useRef<number[]>([65, 72, 60, 82, 80, 85]);
+  const dnaTargetRef = React.useRef<number[]>([65, 72, 60, 82, 80, 85]);
+
+  const dnaStats = React.useMemo(() => {
+    const picked = Array.from(dnaSelected)
+      .map((k) => filmMap.get(k))
+      .filter((x): x is FlagshipFilm => Boolean(x));
+    if (picked.length === 0) {
+      return {
+        target: [30, 30, 30, 30, 30, 30],
+        archetype: "Blank Slate",
+        meanLabel: "—",
+        meanCaption: "SELECT FILMS",
+      };
+    }
+    const sums = [0, 0, 0, 0, 0, 0];
+    let imdbSum = 0;
+    let imdbCount = 0;
+    for (const f of picked) {
+      f.dna.forEach((v, i) => {
+        sums[i] += v;
+      });
+      if (typeof f.imdb_rating === "number" && f.imdb_rating > 0) {
+        imdbSum += f.imdb_rating;
+        imdbCount += 1;
+      }
+    }
+    const target = sums.map((s) =>
+      Math.min(98, Math.max(24, Math.round(s / picked.length)))
+    );
+    const maxVal = Math.max(...target);
+    const maxIdx = target.indexOf(maxVal);
+    return {
+      target,
+      archetype: DNA_ARCHETYPES[maxIdx] || "Cinema Auteurist",
+      meanLabel: imdbCount > 0 ? `${(imdbSum / imdbCount).toFixed(1)} / 10` : `${maxVal}%`,
+      meanCaption: imdbCount > 0 ? "VERIFIED IMDB MEAN" : "PEAK AFFINITY",
+    };
+  }, [dnaSelected, filmMap]);
+
+  React.useEffect(() => {
+    dnaTargetRef.current = dnaStats.target;
+  }, [dnaStats.target]);
+
+  React.useEffect(() => {
+    if (studioTab !== "dna") return;
+    const canvas = dnaCanvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+
+    let raf = 0;
+    const render = (t: number) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const w = rect.width;
+        const h = rect.height;
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+        const maxR = Math.min(w, h) * 0.33;
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < 6; i += 1) {
+          dnaCurRef.current[i] +=
+            (dnaTargetRef.current[i] - dnaCurRef.current[i]) * 0.08;
+        }
+
+        [0.33, 0.66, 1].forEach((frac) => {
+          ctx.beginPath();
+          for (let i = 0; i <= 6; i += 1) {
+            const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+            const x = cx + Math.cos(a) * maxR * frac;
+            const y = cy + Math.sin(a) * maxR * frac;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        ctx.font = '500 10.5px "JetBrains Mono", monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i < 6; i += 1) {
+          const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+          ctx.stroke();
+
+          const lx = cx + Math.cos(a) * (maxR + 26);
+          const ly = cy + Math.sin(a) * (maxR + 18);
+          ctx.fillStyle = "#9CA7BB";
+          ctx.fillText(DNA_AXES[i].toUpperCase(), lx, ly);
+        }
+
+        const pulse = 1 + Math.sin(t * 0.002) * 0.015;
+        const pts: { x: number; y: number }[] = [];
+        ctx.beginPath();
+        for (let i = 0; i < 6; i += 1) {
+          const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+          const val = (dnaCurRef.current[i] / 100) * maxR * pulse;
+          const x = cx + Math.cos(a) * val;
+          const y = cy + Math.sin(a) * val;
+          pts.push({ x, y });
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        const pGrad = ctx.createLinearGradient(cx - maxR, cy - maxR, cx + maxR, cy + maxR);
+        pGrad.addColorStop(0, "rgba(56, 189, 248, 0.28)");
+        pGrad.addColorStop(1, "rgba(52, 211, 153, 0.32)");
+        ctx.fillStyle = pGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#34D399";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        for (const p of pts) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#F6F8FC";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(52, 211, 153, 0.25)";
+          ctx.fill();
+        }
+      }
+      raf = window.requestAnimationFrame(render);
+    };
+    raf = window.requestAnimationFrame(render);
+    return () => window.cancelAnimationFrame(raf);
+  }, [studioTab]);
+
+  // ACT III — Five Curated Realms (Expanding Widescreen Blades)
+  const [realm, setRealm] = React.useState<RealmId>("blockbusters");
+  const [expandedSlate, setExpandedSlate] = React.useState(0);
+  const realmTabsRef = React.useRef<HTMLDivElement | null>(null);
+  const realmIndRef = React.useRef<HTMLDivElement | null>(null);
+
+  const realmFilms = React.useMemo(
+    () => catalog.filter((f) => f.realm === realm).slice(0, 6),
+    [catalog, realm]
+  );
+
+  // ACT IV — 3D Spatial Gallery + Interactive 35mm Screening Journey Reel
   const [galleryMode, setGalleryMode] = React.useState<GalleryMode>("carousel");
   const [galleryIdx, setGalleryIdx] = React.useState(0);
-  const [scrubberVal, setScrubberVal] = React.useState(0);
   const galleryTabsRef = React.useRef<HTMLDivElement | null>(null);
   const galleryIndRef = React.useRef<HTMLDivElement | null>(null);
   const galleryVpRef = React.useRef<HTMLDivElement | null>(null);
   const gallerySlabElsRef = React.useRef<Array<HTMLDivElement | null>>([]);
-  const galleryTargetRef = React.useRef(0);
   const galleryCurRef = React.useRef(0);
-  const galleryVelRef = React.useRef(0);
-  const galleryMouseRef = React.useRef({ x: 0, y: 0 });
   const galleryModeRef = React.useRef<GalleryMode>("carousel");
   galleryModeRef.current = galleryMode;
   const galleryIdxRef = React.useRef(0);
   galleryIdxRef.current = galleryIdx;
 
-  const galleryFilms = React.useMemo(() => catalog.slice(0, 12), [catalog]);
+  const galleryFilms = React.useMemo(
+    () =>
+      GALLERY_KEYS.map((k) => filmMap.get(k)).filter((x): x is FlagshipFilm => Boolean(x)),
+    [filmMap]
+  );
   const activeGalleryFilm = galleryFilms[galleryIdx] || galleryFilms[0];
-
-  React.useEffect(() => {
-    syncIndicator(galleryTabsRef.current, galleryIndRef.current);
-  }, [galleryMode, syncIndicator]);
 
   React.useEffect(() => {
     const vp = galleryVpRef.current;
     if (!vp) return;
     const n = galleryFilms.length || 12;
-    const curState = galleryFilms.map(() => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, s: 1, o: 1 }));
     let dragging = false;
-    let lastX = 0;
+    let startX = 0;
+    let startTarget = 0;
     let raf = 0;
 
     const onDown = (e: PointerEvent) => {
-      if ((e.target as HTMLElement)?.closest?.(".cf-gallery-hud")) return;
+      if ((e.target as HTMLElement)?.closest?.("button")) return;
       dragging = true;
-      lastX = e.clientX;
-      galleryVelRef.current = 0;
+      startX = e.clientX;
+      startTarget = galleryTargetRef.current;
     };
     const onMove = (e: PointerEvent) => {
-      const r = vp.getBoundingClientRect();
-      galleryMouseRef.current = {
-        x: ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2,
-        y: ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2,
-      };
       if (!dragging) return;
-      const dx = e.clientX - lastX;
-      lastX = e.clientX;
-      galleryTargetRef.current -= dx * 0.012;
-      galleryVelRef.current = -dx * 0.008;
+      galleryTargetRef.current = startTarget - (e.clientX - startX) / 160;
+      const norm = ((Math.round(galleryTargetRef.current) % n) + n) % n;
+      if (norm !== galleryIdxRef.current) setGalleryIdx(norm);
     };
     const onUp = () => {
+      if (!dragging) return;
       dragging = false;
+      galleryTargetRef.current = Math.round(galleryTargetRef.current);
+      setGalleryIdx(((Math.round(galleryTargetRef.current) % n) + n) % n);
     };
 
     vp.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp);
 
-    const tick = () => {
-      if (!dragging) {
-        galleryTargetRef.current += galleryVelRef.current;
-        galleryVelRef.current *= 0.92;
-      }
-      if (galleryModeRef.current === "corridor") {
-        galleryTargetRef.current = Math.max(0, Math.min(n - 1, galleryTargetRef.current));
-      }
-      galleryCurRef.current += (galleryTargetRef.current - galleryCurRef.current) * 0.1;
-
-      const normIdx = ((Math.round(galleryCurRef.current) % n) + n) % n;
-      if (normIdx !== galleryIdxRef.current) {
-        setGalleryIdx(normIdx);
-        setScrubberVal(normIdx * 100);
-      }
-
-      const radius = window.innerWidth < 640 ? 250 : 400;
+    const tick = (time: number) => {
+      galleryCurRef.current += (galleryTargetRef.current - galleryCurRef.current) * 0.09;
+      const vw = vp.clientWidth || 1000;
+      const radius = Math.min(430, Math.max(240, vw * 0.36));
 
       for (let idx = 0; idx < n; idx++) {
         const el = gallerySlabElsRef.current[idx];
         if (!el) continue;
-        let tx = 0;
-        let ty = 0;
-        let tz = 0;
-        let rx = 0;
-        let ry = 0;
-        let sc = 1;
-        let op = 1;
+        let diff = idx - galleryCurRef.current;
+        while (diff > n / 2) diff -= n;
+        while (diff < -n / 2) diff += n;
+        const absD = Math.abs(diff);
 
         if (galleryModeRef.current === "carousel") {
-          const angle = ((idx - galleryCurRef.current) / n) * Math.PI * 2;
-          tx = Math.sin(angle) * radius;
-          tz = Math.cos(angle) * radius - radius * 0.65;
-          ry = (angle * 180) / Math.PI;
-          rx = -galleryMouseRef.current.y * 5;
-          sc = 0.78 + ((Math.cos(angle) + 1) / 2) * 0.34;
-          op = 0.25 + ((Math.cos(angle) + 1) / 2) * 0.75;
+          const angle = (diff / n) * Math.PI * 2;
+          const x = Math.sin(angle) * radius;
+          const z = Math.cos(angle) * radius - radius + 60;
+          const ry = (-angle * 180) / Math.PI;
+          const sc = Math.max(0.65, 1 - absD * 0.08);
+          const op = Math.max(0.18, 1 - absD * 0.22);
+          el.style.transform = `translate3d(${x.toFixed(1)}px, -16px, ${z.toFixed(1)}px) rotateY(${ry.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+          el.style.opacity = op.toFixed(2);
+          el.style.zIndex = String(Math.round(500 + z));
+          el.style.filter =
+            absD < 0.6 ? "none" : `blur(${Math.min(2.6, (absD - 0.6) * 0.8).toFixed(1)}px)`;
         } else if (galleryModeRef.current === "corridor") {
-          const d = idx - galleryCurRef.current;
-          const side = idx % 2 === 0 ? -1 : 1;
-          tx = side * (window.innerWidth < 640 ? 102 : 192) + galleryMouseRef.current.x * 24;
-          ty = d * 10 + galleryMouseRef.current.y * 16;
-          tz = -d * 210 + 90;
-          ry = -side * 24;
-          sc = Math.max(0.55, 1.08 - Math.abs(d) * 0.1);
-          op = d < -1.1 ? 0 : Math.max(0, 1 - Math.abs(d) * 0.22);
+          const side = diff === 0 ? 0 : Math.sign(diff);
+          const x = diff * Math.min(185, vw * 0.16);
+          const z = -absD * 170 + 80;
+          const ry = -side * 34;
+          const op = Math.max(0, 1 - absD * 0.28);
+          el.style.transform = `translate3d(${x.toFixed(1)}px, -14px, ${z.toFixed(1)}px) rotateY(${ry}deg) scale(${Math.max(0.7, 1.05 - absD * 0.08).toFixed(3)})`;
+          el.style.opacity = op.toFixed(2);
+          el.style.zIndex = String(Math.round(500 - absD * 30));
+          el.style.filter =
+            absD < 0.5 ? "none" : `blur(${Math.min(3, absD * 0.7).toFixed(1)}px)`;
         } else {
-          const col = idx % 4;
-          const row = Math.floor(idx / 4);
-          const gapX = window.innerWidth < 640 ? 106 : 188;
-          const gapY = window.innerWidth < 640 ? 118 : 150;
-          tx = (col - 1.5) * gapX;
-          ty = (row - 1) * gapY;
-          const isFocus = idx === galleryIdxRef.current;
-          tz = (isFocus ? 75 : -40) - Math.abs(col - 1.5) * 18;
-          ry = galleryMouseRef.current.x * 16;
-          rx = -galleryMouseRef.current.y * 14;
-          sc = isFocus ? 0.88 : 0.72;
-          op = isFocus ? 1 : 0.76;
+          const col = (idx % 4) - 1.5;
+          const row = Math.floor(idx / 4) - 1;
+          const floatY = Math.sin(time * 0.0016 + idx * 0.9) * 8;
+          const x = col * Math.min(205, vw * 0.19);
+          const y = row * 120 + floatY - 12;
+          const z = absD < 0.55 ? 85 : -45;
+          el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z}px) scale(${absD < 0.55 ? 1.04 : 0.86})`;
+          el.style.opacity = absD < 0.55 ? "1" : "0.72";
+          el.style.zIndex = absD < 0.55 ? "80" : String(20 + idx);
+          el.style.filter = "none";
         }
-
-        const c = curState[idx];
-        c.x += (tx - c.x) * 0.14;
-        c.y += (ty - c.y) * 0.14;
-        c.z += (tz - c.z) * 0.14;
-        c.rx += (rx - c.rx) * 0.14;
-        c.ry += (ry - c.ry) * 0.14;
-        c.s += (sc - c.s) * 0.14;
-        c.o += (op - c.o) * 0.14;
-
-        el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, ${c.z.toFixed(1)}px) rotateX(${c.rx.toFixed(1)}deg) rotateY(${c.ry.toFixed(1)}deg) scale(${c.s.toFixed(3)})`;
-        el.style.opacity = c.o.toFixed(2);
-        el.style.zIndex = String(Math.round(c.z + 1000));
       }
       raf = window.requestAnimationFrame(tick);
     };
@@ -727,7 +942,38 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     };
   }, [galleryFilms.length]);
 
-  // Global keyboard shortcuts (Cmd+K, Esc, Left/Right Hero)
+  const [journeyIdx, setJourneyIdx] = React.useState(0);
+  const activeJourney = JOURNEY_STEPS[journeyIdx] || JOURNEY_STEPS[0];
+  const activeJourneyFilm = filmMap.get(activeJourney.filmKey) || catalog[0];
+
+  // Sync sliding tab pills on changes & resize
+  React.useEffect(() => {
+    syncIndicator(studioTabsRef.current, studioIndRef.current);
+  }, [studioTab, syncIndicator]);
+
+  React.useEffect(() => {
+    syncIndicator(realmTabsRef.current, realmIndRef.current);
+  }, [realm, syncIndicator]);
+
+  React.useEffect(() => {
+    syncIndicator(galleryTabsRef.current, galleryIndRef.current);
+  }, [galleryMode, syncIndicator]);
+
+  React.useEffect(() => {
+    const syncAll = () => {
+      syncIndicator(studioTabsRef.current, studioIndRef.current);
+      syncIndicator(realmTabsRef.current, realmIndRef.current);
+      syncIndicator(galleryTabsRef.current, galleryIndRef.current);
+    };
+    const timer = window.setTimeout(syncAll, 60);
+    window.addEventListener("resize", syncAll);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", syncAll);
+    };
+  }, [syncIndicator]);
+
+  // Global keyboard shortcuts
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -749,24 +995,16 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
       }
     };
     window.addEventListener("keydown", onKey);
-    const onResize = () => {
-      syncIndicator(realmTabsRef.current, realmIndRef.current);
-      syncIndicator(galleryTabsRef.current, galleryIndRef.current);
-    };
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [cmdOpen, dossierFilm, authOpen, stepHero, syncIndicator]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cmdOpen, dossierFilm, authOpen, stepHero]);
 
-  // ACT V — 3D Holographic Founding Pass
-  const [passName, setPassName] = React.useState("Your Name");
+  // ACT V — Vivid 3D Founding Pass (neutral defaults: zero personal info hardcoded)
+  const [passName, setPassName] = React.useState("Collector");
   const [passHandle, setPassHandle] = React.useState("@cineaste");
-  const [passFinish, setPassFinish] = React.useState<FinishId>("gold");
-  const [passScene, setPassScene] = React.useState("movie:693134");
+  const [passFinish, setPassFinish] = React.useState<FinishId>("emerald");
+  const [passFilmKey, setPassFilmKey] = React.useState("movie:693134");
   const passCardRef = React.useRef<HTMLDivElement | null>(null);
-  const passFoilRef = React.useRef<HTMLDivElement | null>(null);
+  const passGlareRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     try {
@@ -776,7 +1014,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         if (parsed.name) setPassName(parsed.name);
         if (parsed.handle) setPassHandle(parsed.handle);
         if (parsed.finish && parsed.finish in FINISHES) setPassFinish(parsed.finish);
-        if (parsed.scene) setPassScene(parsed.scene);
+        if (parsed.passFilmKey) setPassFilmKey(parsed.passFilmKey);
       } else if (user?.display_name && !user.display_name.toLowerCase().includes("guest")) {
         setPassName(user.display_name);
         if (user.handle) setPassHandle(`@${user.handle.replace(/^@/, "")}`);
@@ -788,766 +1026,901 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     try {
       localStorage.setItem(
         PASS_PREFS_KEY,
-        JSON.stringify({ name: passName, handle: passHandle, finish: passFinish, scene: passScene })
+        JSON.stringify({
+          name: passName,
+          handle: passHandle,
+          finish: passFinish,
+          passFilmKey,
+        })
       );
     } catch {}
-  }, [passName, passHandle, passFinish, passScene]);
+  }, [passName, passHandle, passFinish, passFilmKey]);
 
-  React.useEffect(() => {
-    const card = passCardRef.current;
-    const foil = passFoilRef.current;
-    if (!card || !foil) return;
-    let trx = 0;
-    let try_ = 0;
-    let crx = 0;
-    let cry = 0;
-    let gx = 40;
-    let gy = 30;
-    let raf = 0;
-
-    const onMove = (e: MouseEvent) => {
-      const r = card.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width;
-      const py = (e.clientY - r.top) / r.height;
-      trx = (0.5 - py) * 16;
-      try_ = (px - 0.5) * 18;
-      gx = Math.round(px * 100);
-      gy = Math.round(py * 100);
-    };
-    const onLeave = () => {
-      trx = 0;
-      try_ = 0;
-    };
-    card.addEventListener("mousemove", onMove);
-    card.addEventListener("mouseleave", onLeave);
-
-    const tick = () => {
-      crx += (trx - crx) * 0.12;
-      cry += (try_ - cry) * 0.12;
-      const f = FINISHES[passFinish];
-      card.style.transform = `rotateX(${crx.toFixed(2)}deg) rotateY(${cry.toFixed(2)}deg)`;
-      foil.style.background = `radial-gradient(circle 250px at ${gx}% ${gy}%, ${f.sheen}, rgba(245,242,235,0.08) 45%, transparent 72%)`;
-      raf = window.requestAnimationFrame(tick);
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      card.removeEventListener("mousemove", onMove);
-      card.removeEventListener("mouseleave", onLeave);
-    };
-  }, [passFinish]);
-
+  const activePassFilm = filmMap.get(passFilmKey) || catalog[0];
   const activeFinish = FINISHES[passFinish];
-  const passFilm = filmMap.get(passScene) || catalog[0];
 
-  const downloadPassPng = React.useCallback(() => {
-    const f = FINISHES[passFinish];
-    const m = passFilm;
-    const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 740;
-    const ctx = canvas.getContext("2d");
+  const handlePassMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const card = passCardRef.current;
+    const glare = passGlareRef.current;
+    if (!card || !glare) return;
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX - r.left) / Math.max(1, r.width);
+    const py = (e.clientY - r.top) / Math.max(1, r.height);
+    card.style.transform = `rotateX(${((0.5 - py) * 14).toFixed(2)}deg) rotateY(${((px - 0.5) * 16).toFixed(2)}deg)`;
+    glare.style.background = `radial-gradient(circle 260px at ${Math.round(px * 100)}% ${Math.round(py * 100)}%, rgba(255,255,255,0.18), transparent 68%)`;
+  };
+
+  const handlePassLeave = () => {
+    if (passCardRef.current) {
+      passCardRef.current.style.transform = "rotateX(0deg) rotateY(0deg)";
+    }
+    if (passGlareRef.current) {
+      passGlareRef.current.style.background = "none";
+    }
+  };
+
+  const handleDownloadPassPNG = () => {
+    const c = document.createElement("canvas");
+    c.width = 1200;
+    c.height = 740;
+    const ctx = c.getContext("2d");
     if (!ctx) return;
 
-    const finishDraw = () => {
-      const g = ctx.createLinearGradient(0, 0, 1200, 740);
-      g.addColorStop(0, "rgba(4,5,7,0.82)");
-      g.addColorStop(0.5, "rgba(4,5,7,0.48)");
-      g.addColorStop(1, "rgba(4,5,7,0.92)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 1200, 740);
-
-      const sheen = ctx.createRadialGradient(380, 200, 30, 380, 200, 560);
-      sheen.addColorStop(0, f.sheen);
-      sheen.addColorStop(1, "rgba(4,5,7,0)");
-      ctx.fillStyle = sheen;
-      ctx.fillRect(0, 0, 1200, 740);
-
-      ctx.fillStyle = "#F5F2EB";
-      ctx.font = '700 22px "Sora", sans-serif';
-      ctx.fillText("CINÉASTE", 64, 104);
-
-      ctx.fillStyle = f.accent;
-      ctx.font = '500 20px "JetBrains Mono", monospace';
-      ctx.textAlign = "right";
-      ctx.fillText("FOUNDING NO. 0042", 1136, 104);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#F5F2EB";
-      ctx.font = '700 74px "Sora", sans-serif';
-      ctx.fillText(passName || "Cinephile", 64, 380);
-
-      ctx.fillStyle = "#D0CBC0";
-      ctx.font = '500 26px "JetBrains Mono", monospace';
-      ctx.fillText(passHandle || "@cineaste", 64, 428);
-
-      ctx.fillStyle = f.accent;
-      ctx.font = '500 20px "JetBrains Mono", monospace';
-      ctx.fillText(`${vaultKeys.size} TITLES IN VAULT`, 64, 668);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#F5F2EB";
-      ctx.fillText(m.title.toUpperCase(), 1136, 668);
-
-      const a = document.createElement("a");
-      a.download = `cineaste-pass-${(passName || "member").toLowerCase().replace(/\s+/g, "-")}.png`;
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-      showToast("Downloaded 1200×740 Founding Pass PNG");
-    };
-
-    const bg = ctx.createLinearGradient(0, 0, 1200, 740);
-    bg.addColorStop(
-      0,
-      passFinish === "crimson" ? "#1E0F12" : passFinish === "platinum" ? "#161A22" : "#1A160E"
-    );
-    bg.addColorStop(1, "#040507");
-    ctx.fillStyle = bg;
+    const grad = ctx.createLinearGradient(0, 0, 1200, 740);
+    grad.addColorStop(0, activeFinish.c1);
+    grad.addColorStop(0.55, "#090D16");
+    grad.addColorStop(1, activeFinish.c2);
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1200, 740);
 
-    if (isOnline && m.backdrop_path) {
-      const im = new Image();
-      im.crossOrigin = "anonymous";
-      im.onload = () => {
-        try {
-          ctx.drawImage(im, 0, 0, 1200, 740);
-        } catch {}
-        finishDraw();
-      };
-      im.onerror = finishDraw;
-      im.src = getFilmImageUrl(m, "backdrop", isOnline);
-    } else {
-      finishDraw();
-    }
-  }, [passFinish, passFilm, passName, passHandle, vaultKeys.size, isOnline, showToast]);
+    const bloom = ctx.createRadialGradient(920, 200, 30, 920, 200, 560);
+    bloom.addColorStop(0, "rgba(52, 211, 153, 0.22)");
+    bloom.addColorStop(1, "transparent");
+    ctx.fillStyle = bloom;
+    ctx.fillRect(0, 0, 1200, 740);
 
-  // Vault Drawer items resolved from library + catalog
-  const drawerItems = React.useMemo<FlagshipFilm[]>(() => {
-    const keySet =
-      vaultTab === "watched" ? watchedKeys : vaultTab === "favorites" ? favKeys : vaultKeys;
+    const displayName = passName.trim() || "Collector";
+    const displayHandle = passHandle.trim().startsWith("@")
+      ? passHandle.trim()
+      : `@${passHandle.trim() || "cineaste"}`;
+
+    ctx.fillStyle = activeFinish.accent;
+    ctx.font = '700 24px "Space Grotesk", sans-serif';
+    ctx.fillText("CINÉASTE FOUNDING PASS", 76, 110);
+
+    ctx.fillStyle = "#9BA6BC";
+    ctx.font = '500 18px "JetBrains Mono", monospace';
+    ctx.fillText("ARCHIVE PASS · NO. 085 · 2026", 76, 146);
+
+    ctx.fillStyle = "#F6F8FC";
+    ctx.font = '700 76px "Space Grotesk", sans-serif';
+    ctx.fillText(displayName, 76, 385);
+
+    ctx.fillStyle = "#CDD4E2";
+    ctx.font = '500 28px "JetBrains Mono", monospace';
+    ctx.fillText(displayHandle, 76, 440);
+
+    ctx.fillStyle = "#828C9F";
+    ctx.font = '600 16px "JetBrains Mono", monospace';
+    ctx.fillText("FEATURED FILM", 76, 610);
+    ctx.fillStyle = "#F6F8FC";
+    ctx.font = '700 28px "Space Grotesk", sans-serif';
+    ctx.fillText(`${activePassFilm.title} (${activePassFilm.year})`, 76, 650);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#828C9F";
+    ctx.font = '600 16px "JetBrains Mono", monospace';
+    ctx.fillText("VAULT QUEUE", 1124, 610);
+    ctx.fillStyle = activeFinish.accent;
+    ctx.font = '700 28px "Space Grotesk", sans-serif';
+    ctx.fillText(`${vaultKeys.size} Title${vaultKeys.size === 1 ? "" : "s"}`, 1124, 650);
+
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `cineaste-pass-${displayName.toLowerCase().replace(/\s+/g, "-")}.png`;
+    a.click();
+    showToast("Downloaded 1200×740 Founding Pass PNG");
+  };
+
+  // Vault Drawer items from real library store
+  const vaultDrawerItems = React.useMemo(() => {
     const out: FlagshipFilm[] = [];
-    keySet.forEach((ck) => {
-      const known = filmMap.get(ck);
-      if (known) {
-        out.push(known);
-        return;
-      }
-      const lib = (library.movies || []).find((m) => getCompositeKey(m) === ck);
-      if (lib) {
+    for (const m of library.movies || []) {
+      const mt = getMediaType(m);
+      const match =
+        vaultTab === "watchlist"
+          ? isUnwatchedStatus(m.status)
+          : vaultTab === "watched"
+            ? isWatchedStatus(m.status)
+            : Boolean(m.is_favorite);
+      if (!match) continue;
+      const tmdbId = Number(m.tmdb_id || m.id);
+      const ck = `${mt}:${tmdbId}`;
+      const existing = filmMap.get(ck);
+      if (existing) {
+        out.push(existing);
+      } else {
         out.push({
-          id: Number(lib.tmdb_id || lib.id),
-          media_type: getMediaType(lib),
-          title: lib.title,
-          year: String(lib.release_date || lib.first_air_date || "").slice(0, 4) || "TBA",
-          lang: (lib.original_language || "World").toUpperCase(),
-          director: lib.director || "",
+          id: tmdbId,
+          media_type: mt,
+          title: m.title || "Untitled",
+          year: String(m.release_date || m.first_air_date || "").slice(0, 4) || "—",
+          lang: (m.original_language || "en").toUpperCase(),
+          director: m.director || "",
           genres: [],
-          rgb: [216, 190, 148],
-          realms: [],
-          overview: lib.overview || "",
-          poster_path: lib.poster_path,
-          backdrop_path: lib.backdrop_path,
+          realm: mt === "tv" ? "series" : "blockbusters",
+          tint: [56, 189, 248],
+          palette: ["#131722", "#22283A"],
+          dna: [50, 50, 50, 50, 50, 50],
+          overview: m.overview || "",
+          poster_path: m.poster_path || null,
+          backdrop_path: m.backdrop_path || null,
         });
       }
-    });
+    }
     return out;
-  }, [vaultTab, vaultKeys, watchedKeys, favKeys, filmMap, library.movies]);
+  }, [library.movies, vaultTab, filmMap]);
+
+  const handleJourneyAction = () => {
+    const act = activeJourney.action;
+    if (act === "search") setCmdOpen(true);
+    else if (act === "queue" && activeJourneyFilm) void handleToggleVault(activeJourneyFilm);
+    else if (act === "vaults") {
+      setStudioTab("vaults");
+      document.getElementById("act-features")?.scrollIntoView({ behavior: "smooth" });
+    } else if (act === "dossier" && activeJourneyFilm) openDossier(activeJourneyFilm);
+    else if (act === "vault") setVaultOpen(true);
+  };
 
   const activeHeroInVault = activeHero ? vaultKeys.has(getFilmKey(activeHero)) : false;
-  const activeGalleryInVault = activeGalleryFilm ? vaultKeys.has(getFilmKey(activeGalleryFilm)) : false;
+  const formattedHandle = passHandle.trim().startsWith("@")
+    ? passHandle.trim()
+    : `@${passHandle.trim() || "cineaste"}`;
 
   return (
     <div className="cineaste-flagship">
-      <canvas ref={canvasRef} className="cf-ambient-canvas" aria-hidden="true" />
-      <div className="cf-scroll-track" aria-hidden="true">
-        <div ref={filamentRef} className="cf-scroll-filament" />
+      {/* Scoped Typography: Space Grotesk + Plus Jakarta Sans (does not alter Dashboard/Discover/Library) */}
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      />
+
+      {/* Ambient Volumetric Light Canvas & 35mm Optical Grain */}
+      <canvas ref={canvasRef} className="ambient-canvas" aria-hidden="true" />
+      <div className="film-grain" aria-hidden="true" />
+
+      {/* Scroll Progress Filament */}
+      <div className="scroll-track" aria-hidden="true">
+        <div ref={filamentRef} className="scroll-filament" />
       </div>
 
-      {/* 0. BORDERLESS FLOATING SMOKED-GLASS NAVBAR */}
-      <header className="cf-navbar-wrap">
-        <div className="cf-navbar smoked-glass">
-          <a href="#act-premiere" className="cf-brand">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65">
-              <circle cx="12" cy="12" r="9.5" stroke="#F5F2EB" />
-              <circle cx="12" cy="12" r="3" fill="#D8BE94" stroke="none" />
+      {/* ==================================================================== */}
+      {/* MINIMAL FLOATING NAVBAR (LOGO + CENTER LINKS + ICON-ONLY ACTIONS)    */}
+      {/* ==================================================================== */}
+      <header className="navbar-wrap">
+        <div className="navbar smoked-glass">
+          <a href="#act-premiere" className="brand" aria-label="CINÉASTE Home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" stroke="#F6F8FC" strokeWidth="2" />
+              <path
+                d="M15.5 9H9.5V15H15.5"
+                stroke="#34D399"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
             <span>CINÉASTE</span>
           </a>
 
-          <nav className="cf-nav-links" aria-label="Primary">
+          <nav className="nav-links" aria-label="Primary Navigation">
             {NAV_SECTIONS.map((s) => (
               <a
                 key={s.id}
                 href={`#${s.id}`}
-                className={`cf-nav-link ${activeNav === s.id ? "active" : ""}`}
+                className={`nav-link ${activeNav === s.id ? "active" : ""}`}
               >
                 {s.label}
               </a>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="nav-actions">
             <button
               type="button"
-              aria-label="Command Search"
+              aria-label="Search movies and series"
+              data-tip="Search (⌘K)"
               onClick={() => setCmdOpen(true)}
-              className="pill-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs text-[#D0CBC0]"
+              className="hdr-icon-btn"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span className="cf-mono text-[10.5px] text-[#D8BE94] hidden sm:inline">⌘K</span>
+              <Search className="w-4 h-4" />
             </button>
 
             <button
               type="button"
+              aria-label="Open Personal Vault"
+              data-tip="My Vault"
               onClick={() => setVaultOpen(true)}
-              className="pill-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
+              className="hdr-icon-btn"
             >
-              <Bookmark className="w-3.5 h-3.5 text-[#D8BE94]" />
-              <span className="hidden sm:inline">Vault</span>
-              <span className="cf-mono text-[11px] text-[#D8BE94]">{vaultKeys.size}</span>
+              <Bookmark className="w-4 h-4" />
+              <span className="vault-dot-badge">{vaultKeys.size}</span>
             </button>
 
-            {isAuthenticated ? (
-              <Link href="/dashboard" className="btn-ivory px-4 py-1.5 text-xs">
-                Dashboard
-              </Link>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openAuth("signin")}
-                  className="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium text-[#D0CBC0] hover:text-[#F5F2EB]"
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuth("signup")}
-                  className="btn-ivory px-4 py-1.5 text-xs"
-                >
-                  Start Free
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              aria-label="Sign In or Create Account"
+              data-tip="Account"
+              onClick={() => openAuth("signup")}
+              className="hdr-icon-btn accent-icon"
+            >
+              <User className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </header>
 
-      {/* 1. ACT I — 3D ANAMORPHIC PREMIERE STAGE */}
-      <section id="act-premiere" className="cf-premiere">
-        <div className="cf-hero-bg-layer">
-          {activeHero && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={getFilmKey(activeHero)}
-              src={getFilmImageUrl(activeHero, "backdrop", isOnline, false)}
-              alt=""
-              onError={(e) => {
-                e.currentTarget.src = fallbackPlateSvg(activeHero.title, activeHero.year, "backdrop", false);
-              }}
-              className="cf-hero-bg-img"
-              style={{ opacity: 0.72 }}
-            />
-          )}
-          <div className="cf-hero-vignette" />
+      {/* ==================================================================== */}
+      {/* 1. ACT I — 3D PREMIERE STAGE (100SVH FIT)                            */}
+      {/* ==================================================================== */}
+      <section id="act-premiere">
+        <div className="hero-bg-layer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={heroBgA || getFilmImageUrl(activeHero, "backdrop", isOnline, false)}
+            alt=""
+            onError={(e) => {
+              e.currentTarget.src = fallbackPlateSvg(
+                activeHero?.title || "CINÉASTE",
+                activeHero?.year,
+                "backdrop",
+                false
+              );
+            }}
+            className={`hero-bg-img ${heroBgToggle ? "visible" : ""}`}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={heroBgB || getFilmImageUrl(activeHero, "backdrop", isOnline, false)}
+            alt=""
+            onError={(e) => {
+              e.currentTarget.src = fallbackPlateSvg(
+                activeHero?.title || "CINÉASTE",
+                activeHero?.year,
+                "backdrop",
+                false
+              );
+            }}
+            className={`hero-bg-img ${!heroBgToggle ? "visible" : ""}`}
+          />
+          <div className="hero-vignette" />
         </div>
 
         <div className="cf-container">
-          <div className="cf-hero-grid">
+          <div ref={heroScrollWrapRef} className="hero-grid">
             <div>
-              <div className="cf-status-pill smoked-glass">
-                <span className="cf-status-dot" />
+              <div className="live-pill smoked-glass">
+                <span className={`live-dot ${isOnline ? "" : "offline"}`} />
                 <span>
                   {isOnline
-                    ? "THE PERSONAL CINEMA PLATFORM · LIVE TMDB"
-                    : "OFFLINE ARCHIVE · LOCAL VAULT READY"}
+                    ? "Personal Cinema OS · Live TMDB"
+                    : "Offline Archive · Local Vault Ready"}
                 </span>
               </div>
 
-              <h1 className="cf-hero-headline">
-                {["Every", "film", "you", "love."].map((w, i) => (
-                  <span
-                    key={w}
-                    className="cf-hero-word"
-                    style={{ animationDelay: `${0.04 + i * 0.06}s` }}
-                  >
-                    {w}
-                  </span>
-                ))}
-                <span className="cf-hero-serif-accent">
-                  Discovered, remembered, yours.
+              <h1 className="hero-headline">
+                <span className="hero-word" style={{ animationDelay: "0.04s" }}>
+                  Cinema,
+                </span>
+                <span className="hero-word" style={{ animationDelay: "0.10s" }}>
+                  curated
+                </span>
+                <span className="hero-word" style={{ animationDelay: "0.16s" }}>
+                  by
+                </span>
+                <span className="hero-word" style={{ animationDelay: "0.22s" }}>
+                  you.
+                </span>
+                <span
+                  className="hero-gradient-line hero-word"
+                  style={{ animationDelay: "0.28s" }}
+                >
+                  Discover. Track. Remember.
                 </span>
               </h1>
 
-              <p className="cf-body-copy mt-4">
-                CINÉASTE is your distraction-free cinema discovery engine and personal film archive. Explore global blockbusters, Indian masterpieces, and world auteurs — build a smart watchlist, log every screening, and decode your living Taste DNA.
+              <p className="hero-lead">
+                A distraction-free home for global and Indian cinema — save every
+                recommendation, log screenings, and decode your living Taste DNA.
               </p>
 
-              <div className="mt-6 flex flex-wrap gap-2.5">
+              <div className="hero-ctas">
                 <button
                   type="button"
-                  onClick={() => (isAuthenticated ? router.push("/dashboard") : openAuth("signup"))}
-                  className="btn-ivory px-6 py-3 text-[13.5px]"
+                  onClick={() => openAuth("signup")}
+                  className="btn-primary"
                 >
-                  <span>Enter Your Cinema</span>
+                  <span>Start Free</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
+
                 <button
                   type="button"
                   onClick={() => activeHero && openDossier(activeHero, true)}
-                  className="smoked-glass inline-flex items-center gap-2 px-5 py-3 rounded-full text-[13px] font-medium"
+                  className="btn-ghost"
                 >
-                  <Play className="w-3.5 h-3.5 text-[#D8BE94]" />
-                  <span>Watch Trailer</span>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Trailer</span>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => activeHero && void handleToggleVault(activeHero)}
-                  className="smoked-glass inline-flex items-center gap-2 px-4 py-3 rounded-full text-[13px] font-medium"
+                  className={`btn-ghost ${activeHeroInVault ? "active-saved" : ""}`}
                 >
-                  {activeHeroInVault ? (
-                    <Check className="w-3.5 h-3.5 text-[#D8BE94]" />
-                  ) : (
-                    <Bookmark className="w-3.5 h-3.5 text-[#D8BE94]" />
-                  )}
-                  <span>{activeHeroInVault ? "Queued" : "Queue Active"}</span>
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>{activeHeroInVault ? "Saved" : "Queue"}</span>
                 </button>
               </div>
 
-              <div className="cf-proof-strip smoked-glass">
-                <div className="flex flex-col gap-1">
-                  <div className="cf-display flex items-center gap-1.5 text-[13px] font-semibold">
-                    <Film className="w-3.5 h-3.5 text-[#D8BE94]" />
-                    <span>1M+ Titles</span>
-                  </div>
-                  <span className="text-xs text-[#8E897F]">Live TMDB films &amp; series</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="cf-display flex items-center gap-1.5 text-[13px] font-semibold">
-                    <Compass className="w-3.5 h-3.5 text-[#D8BE94]" />
-                    <span>5 Realms</span>
-                  </div>
-                  <span className="text-xs text-[#8E897F]">Indian, Global &amp; Auteurs</span>
-                </div>
-                <div className="flex flex-col items-start gap-1">
-                  <div className="cf-display flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap">
-                    <Bookmark className="w-3.5 h-3.5 text-[#D8BE94] shrink-0" />
-                    <span>Watchlist</span>
-                  </div>
-                  <span className="text-xs text-[#8E897F]">Track, rate &amp; diary</span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="cf-display flex items-center gap-1.5 text-[13px] font-semibold">
-                    <Shield className="w-3.5 h-3.5 text-[#D8BE94]" />
-                    <span>Zero Ads</span>
-                  </div>
-                  <span className="text-xs text-[#8E897F]">Pure obsidian focus</span>
-                </div>
+              <div className="hero-micro-strip">
+                <span className="hero-micro-item">
+                  <Film className="w-3.5 h-3.5 text-[#34D399]" />
+                  <strong>1M+</strong> Titles
+                </span>
+                <span className="hero-micro-item">
+                  <Compass className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <strong>5</strong> Realms
+                </span>
+                <span className="hero-micro-item">
+                  <Shield className="w-3.5 h-3.5 text-[#34D399]" />
+                  <strong>Zero</strong> Ads
+                </span>
               </div>
             </div>
 
-            {/* Right: 7-Film 3D Spring-Physics Poster Stage */}
-            <div className="relative flex flex-col items-center select-none">
+            <div className="hero-3d-wrap">
               <div
                 ref={heroStageRef}
-                className="cf-hero-3d-stage"
-                onMouseEnter={() => {
-                  heroPausedRef.current = true;
-                }}
-                onMouseLeave={() => {
-                  heroPausedRef.current = false;
-                  heroMouseRef.current = { x: 0, y: 0 };
-                }}
+                className="hero-3d-stage"
+                aria-label="Featured 3D Premiere Poster Stage"
               >
-                {heroFilms.map((m, idx) => (
+                {heroFilms.map((f, idx) => (
                   <div
-                    key={getFilmKey(m)}
+                    key={getFilmKey(f)}
                     ref={(el) => {
                       heroCardElsRef.current[idx] = el;
                     }}
+                    className="hero-3d-card"
                     onClick={() => {
-                      if (idx === heroIdx) openDossier(m, false);
+                      if (idx === heroIdx) openDossier(f);
                       else {
-                        const n = heroFilms.length;
-                        let diff = idx - (((Math.round(heroTargetPosRef.current) % n) + n) % n);
-                        if (diff > n / 2) diff -= n;
-                        if (diff < -n / 2) diff += n;
-                        heroTargetPosRef.current += diff;
+                        heroTargetPosRef.current = idx;
+                        heroTimerRef.current = 0;
                         setHeroIdx(idx);
                       }
                     }}
-                    className="cf-hero-3d-card"
                   >
                     <div
                       ref={(el) => {
                         heroHaloElsRef.current[idx] = el;
                       }}
-                      className="absolute -inset-4 rounded-[30px] blur-[36px] -z-10 opacity-0 transition-opacity duration-500 pointer-events-none"
-                      style={{ background: `rgba(${m.rgb.join(",")}, 0.45)` }}
+                      className="hero-card-halo"
+                      style={{ background: `rgba(${f.tint.join(",")},0.36)` }}
                     />
-                    <div className="cf-hero-3d-poster-box">
+                    <div
+                      className="hero-card-inner"
+                      style={{
+                        background: `linear-gradient(155deg, ${f.palette[1]}, ${f.palette[0]})`,
+                      }}
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={getFilmImageUrl(m, "poster", isOnline)}
-                        alt={m.title}
+                        src={getFilmImageUrl(f, "poster", isOnline)}
+                        alt={f.title}
                         onError={(e) => {
-                          e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
+                          e.currentTarget.src = fallbackPlateSvg(f.title, f.year, "poster");
                         }}
-                        className="w-full h-full object-cover pointer-events-none"
                       />
                       <div
                         ref={(el) => {
                           heroSheenElsRef.current[idx] = el;
                         }}
-                        className="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-300"
+                        className="hero-card-sheen"
                       />
                     </div>
-                    <div className="cf-hero-3d-reflection" aria-hidden="true">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={getFilmImageUrl(m, "poster", isOnline)}
-                        alt=""
-                        onError={(e) => {
-                          e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
-                        }}
-                      />
-                    </div>
+                    <div
+                      className="hero-card-reflection"
+                      style={{
+                        background: `linear-gradient(180deg, ${f.palette[1]}, transparent)`,
+                      }}
+                    />
                   </div>
                 ))}
               </div>
 
-              {activeHero && (
-                <div className="smoked-glass relative w-full max-w-[630px] mt-3 rounded-[22px] p-4 sm:px-5 overflow-hidden z-10">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex-1 min-w-[210px]">
-                      <div className="cf-mono text-[11px] tracking-[0.14em] text-[#D8BE94]">
-                        {formatFilmMeta(activeHero)}
-                      </div>
-                      <h2 className="cf-display mt-1 text-[19px] font-semibold text-[#F5F2EB]">
-                        {activeHero.title}
-                      </h2>
-                      <p className="mt-1 text-[13.5px] text-[#D0CBC0] truncate">
-                        {activeHero.overview}
+              <div className="active-film-ribbon smoked-glass">
+                <div className="ribbon-top">
+                  <div className="min-w-0 flex-1">
+                    <div className="ribbon-meta">
+                      {activeHero ? formatFilmMeta(activeHero) : ""}
+                    </div>
+                    <div className="ribbon-title">{activeHero?.title}</div>
+                  </div>
+
+                  <div className="ribbon-controls">
+                    <button
+                      type="button"
+                      aria-label="Previous film"
+                      onClick={() => stepHero(-1)}
+                      className="circle-btn"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next film"
+                      onClick={() => stepHero(1)}
+                      className="circle-btn"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => activeHero && openDossier(activeHero)}
+                      className="btn-ghost"
+                      style={{ padding: "8px 14px", fontSize: 12 }}
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => activeHero && void handleToggleVault(activeHero)}
+                      className="btn-primary"
+                      style={{ padding: "8px 14px", fontSize: 12 }}
+                    >
+                      {activeHeroInVault ? "Saved" : "+ Queue"}
+                    </button>
+                  </div>
+                </div>
+                <div className="ribbon-progress-track">
+                  <div ref={heroProgressRef} className="hero-progress-fill" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================================================================== */}
+      {/* 2. ACT II — LIVE CINEMA OS STUDIO                                    */}
+      {/* ==================================================================== */}
+      <section id="act-features" className="section-pad">
+        <div className="cf-container">
+          <div className="section-header cf-reveal">
+            <div>
+              <div className="cf-eyebrow">01 &middot; INTERACTIVE CINEMA OS</div>
+              <h2 className="section-title">
+                Your screening room, <span>alive in real time.</span>
+              </h2>
+            </div>
+
+            <div
+              ref={studioTabsRef}
+              className="sliding-tabs smoked-glass no-scrollbar"
+            >
+              <div ref={studioIndRef} className="sliding-indicator" />
+              {(
+                [
+                  { id: "queue", label: "Screening Desk" },
+                  { id: "dna", label: "Live Taste DNA" },
+                  { id: "vaults", label: "3D Vaults" },
+                ] as { id: StudioTab; label: string }[]
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setStudioTab(t.id)}
+                  className={`sliding-tab-btn ${studioTab === t.id ? "active" : ""}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="studio-shell cf-reveal-scale">
+            {/* PANE 1: SCREENING DESK */}
+            {studioTab === "queue" && activeDeskFilm && (
+              <div className="studio-pane pane-queue">
+                <div className="desk-spotlight">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getFilmImageUrl(activeDeskFilm, "backdrop", isOnline, false)}
+                    alt={activeDeskFilm.title}
+                    onError={(e) => {
+                      e.currentTarget.src = fallbackPlateSvg(
+                        activeDeskFilm.title,
+                        activeDeskFilm.year,
+                        "backdrop",
+                        false
+                      );
+                    }}
+                  />
+                  <div className="desk-spotlight-scrim" />
+                  <div className="relative z-10 flex flex-col gap-3.5">
+                    <div className="flex items-center justify-between gap-2.5 flex-wrap">
+                      <span
+                        className="smoked-glass cf-mono px-3 py-1 rounded-full text-[10.5px]"
+                        style={{ color: "var(--accent)" }}
+                      >
+                        {activeDeskDone ? "LOGGED IN DIARY" : "UP NEXT QUEUE"} &middot;{" "}
+                        {activeDeskFilm.year}
+                      </span>
+                      <span className="cf-mono text-[12.5px] font-semibold text-[#F6F8FC]">
+                        YOUR SCORE: {activeDeskScore.toFixed(1)} / 10
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="cf-display text-[clamp(24px,2.8vw,34px)] font-bold leading-[1.08] text-[#F6F8FC]">
+                        {activeDeskFilm.title}
+                      </h3>
+                      <p className="text-[13px] text-[#CDD4E2] mt-1">
+                        {activeDeskFilm.director} &middot;{" "}
+                        {activeDeskFilm.genres.join(", ")}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
-                        aria-label="Previous film"
-                        onClick={() => stepHero(-1)}
-                        className="pill-glass w-8 h-8 rounded-full inline-flex items-center justify-center"
+                        onClick={() => {
+                          const key = getFilmKey(activeDeskFilm);
+                          setDeskLogged((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(key)) {
+                              next.delete(key);
+                              showToast(`Moved "${activeDeskFilm.title}" back to Queue`);
+                            } else {
+                              next.add(key);
+                              showToast(
+                                `Logged "${activeDeskFilm.title}" (${activeDeskScore.toFixed(1)}/10)`
+                              );
+                            }
+                            return next;
+                          });
+                        }}
+                        className="btn-primary"
+                        style={{ padding: "9px 18px", fontSize: 12 }}
                       >
-                        <ChevronLeft className="w-4 h-4" />
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{activeDeskDone ? "Logged as Watched" : "Log as Watched"}</span>
                       </button>
-                      <button
-                        type="button"
-                        aria-label="Next film"
-                        onClick={() => stepHero(1)}
-                        className="pill-glass w-8 h-8 rounded-full inline-flex items-center justify-center"
+
+                      <div
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full"
+                        style={{ background: "rgba(13,16,24,0.85)" }}
                       >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
+                        <span className="cf-mono text-[10.5px] text-[#828C9F]">RATE</span>
+                        <input
+                          type="range"
+                          aria-label="Your personal rating score"
+                          min="6.0"
+                          max="10.0"
+                          step="0.2"
+                          value={activeDeskScore}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            const key = getFilmKey(activeDeskFilm);
+                            setDeskScores((prev) => ({ ...prev, [key]: val }));
+                            setDeskLogged((prev) => new Set(prev).add(key));
+                          }}
+                          style={{ width: 110, accentColor: "#34D399", cursor: "pointer" }}
+                        />
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => openDossier(activeHero, false)}
-                        className="pill-glass px-3.5 py-2 rounded-full text-xs font-medium"
+                        onClick={() => openDossier(activeDeskFilm)}
+                        className="btn-ghost"
+                        style={{ padding: "9px 14px", fontSize: 12 }}
                       >
                         Inspect Dossier
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleVault(activeHero)}
-                        className="btn-ivory px-3.5 py-2 text-xs"
-                      >
-                        {activeHeroInVault ? "Queued" : "+ Queue"}
-                      </button>
                     </div>
-                  </div>
-                  <div className="absolute left-0 right-0 bottom-0 h-[2px] bg-white/5">
-                    <div
-                      ref={heroProgressRef}
-                      className="h-full w-0 bg-[#D8BE94] shadow-[0_0_10px_#D8BE94]"
-                    />
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* 2. ACT II — WHAT IS CINÉASTE? */}
-      <section id="act-features" className="cf-section-pad">
-        <div className="cf-container">
-          <div className="cf-reveal mb-11">
-            <div className="cf-eyebrow">01 &middot; INSIDE THE PLATFORM</div>
-            <h2 className="cf-section-title">
-              Everything a serious film lover needs.
-              <span className="cf-serif italic font-normal text-[#D8BE94] block">
-                Nothing that gets in the way.
-              </span>
-            </h2>
-            <p className="cf-body-copy mt-4">
-              CINÉASTE replaces scattered notes, ad-heavy databases, and shallow streaming queues with one unified personal cinema room. Hover or click any pillar below to inspect how the platform works.
-            </p>
-          </div>
+                <div className="desk-queue-list">
+                  <div className="flex items-center justify-between px-1 pb-1">
+                    <span className="cf-mono text-[10.5px] tracking-[0.14em] text-[#828C9F]">
+                      UP NEXT QUEUE &middot; CLICK TO PROJECT
+                    </span>
+                    <span className="cf-mono text-[11px] text-[#34D399]">
+                      {deskLogged.size} / {deskFilms.length} LOGGED
+                    </span>
+                  </div>
 
-          <div className="cf-pillars-grid cf-reveal">
-            <div className="flex flex-col gap-3">
-              {PILLAR_DATA.map((p, idx) => {
-                const Icon = [Compass, Bookmark, Sparkles, Layers][idx];
-                const isAct = activePillar === idx;
-                return (
-                  <button
-                    key={p.num}
-                    type="button"
-                    onClick={() => setActivePillar(idx)}
-                    onMouseEnter={() => setActivePillar(idx)}
-                    className={`cf-pillar-btn ${isAct ? "active" : ""}`}
-                  >
-                    <div className="cf-mono text-[11px] tracking-[0.16em] text-[#D8BE94] inline-flex items-center gap-2">
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{p.num}</span>
-                    </div>
-                    <div className="cf-display mt-2 text-[18px] font-semibold text-[#F5F2EB]">
-                      {p.title}
-                    </div>
-                    <p className="mt-2 text-[14.5px] leading-[1.65] text-[#D0CBC0]">
-                      {p.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="tonal-surface lg:sticky lg:top-24 rounded-[26px] p-7 flex flex-col gap-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="cf-eyebrow">{PILLAR_DATA[activePillar].eyebrow}</span>
-                <span className="cf-mono text-[11px] text-[#8E897F]">
-                  {PILLAR_DATA[activePillar].tag}
-                </span>
-              </div>
-
-              <div className="relative rounded-[18px] overflow-hidden min-h-[280px] bg-[#0A0B0F]">
-                {activePillar === 0 && (() => {
-                  const m = filmMap.get("movie:743563") || catalog[0];
-                  return (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={getFilmImageUrl(m, "backdrop", isOnline, false)}
-                        alt={m.title}
-                        onError={(e) => {
-                          e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop", false);
-                        }}
-                        className="absolute inset-0 w-full h-full object-cover opacity-55"
-                      />
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: "linear-gradient(180deg, rgba(4,5,7,0.35) 0%, rgba(4,5,7,0.95) 100%)",
-                        }}
-                      />
-                      <div className="relative z-10 p-6 flex flex-col justify-between min-h-[280px]">
+                  <div className="flex flex-col gap-[9px]">
+                    {deskFilms.map((f) => {
+                      const k = getFilmKey(f);
+                      const active = k === deskActiveKey;
+                      const logged = deskLogged.has(k);
+                      const sc = deskScores[k] ?? 9.0;
+                      return (
                         <button
+                          key={k}
                           type="button"
-                          onClick={() => setCmdOpen(true)}
-                          className="smoked-glass flex items-center justify-between px-4 py-2.5 rounded-[14px] text-left"
+                          onClick={() => setDeskActiveKey(k)}
+                          className={`desk-queue-row ${active ? "active" : ""}`}
                         >
-                          <span className="text-[13px] text-[#D0CBC0]">
-                            Search &ldquo;Tamil thriller&rdquo; or &ldquo;Denis Villeneuve&rdquo;...
-                          </span>
-                          <span className="cf-mono text-[10.5px] text-[#D8BE94]">⌘K</span>
-                        </button>
-                        <div>
-                          <div className="flex flex-wrap gap-1.5 mb-3">
-                            {["Tamil", "Malayalam", "Korean", "Sci-Fi", "Noir"].map((t) => (
-                              <span
-                                key={t}
-                                className="pill-glass px-3 py-1 rounded-full text-[11.5px] text-[#F5F2EB]"
-                              >
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-                          <div className="cf-display text-lg font-semibold">
-                            {m.title} ({m.year})
-                          </div>
-                          <div className="text-[13.5px] text-[#D0CBC0] mt-0.5">
-                            Instant trailer, cast portraits &amp; regional context.
-                          </div>
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
-
-                {activePillar === 1 && (
-                  <div className="p-5 flex flex-col gap-3">
-                    <div className="cf-mono text-[10.5px] tracking-[0.16em] text-[#D8BE94]">
-                      INTERACTIVE WATCHLIST TO DIARY
-                    </div>
-                    {["movie:693134", "movie:410331", "movie:496243"]
-                      .map((k) => filmMap.get(k))
-                      .filter((x): x is FlagshipFilm => Boolean(x))
-                      .map((m) => {
-                        const isW = watchedKeys.has(getFilmKey(m));
-                        return (
                           <div
-                            key={getFilmKey(m)}
-                            className="pill-glass flex items-center gap-3 p-2.5 rounded-[14px]"
+                            className="w-[42px] aspect-[2/3] rounded-[8px] overflow-hidden shrink-0"
+                            style={{
+                              background: `linear-gradient(155deg,${f.palette[1]},${f.palette[0]})`,
+                            }}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={getFilmImageUrl(m, "poster", isOnline)}
-                              alt={m.title}
+                              src={getFilmImageUrl(f, "poster", isOnline)}
+                              alt={f.title}
                               onError={(e) => {
-                                e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
+                                e.currentTarget.src = fallbackPlateSvg(
+                                  f.title,
+                                  f.year,
+                                  "poster"
+                                );
                               }}
-                              className="w-9 aspect-[2/3] rounded-[8px] object-cover bg-[#11131A]"
+                              className="w-full h-full object-cover"
                             />
-                            <div className="flex-1 min-w-0">
-                              <div className="cf-display text-[13.5px] font-semibold text-[#F5F2EB] truncate">
-                                {m.title}
-                              </div>
-                              <div className="cf-mono text-[10.5px] text-[#8E897F]">
-                                {formatFilmMeta(m)}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => void handleMarkWatched(m)}
-                              className={
-                                isW
-                                  ? "pill-glass px-3 py-1.5 rounded-full text-[11.5px]"
-                                  : "btn-ivory px-3 py-1.5 text-[11.5px]"
-                              }
-                            >
-                              {isW ? "Logged" : "Mark Watched"}
-                            </button>
                           </div>
-                        );
-                      })}
+                          <div className="flex-1 min-w-0">
+                            <div className="cf-display text-[14.5px] font-bold text-[#F6F8FC] truncate">
+                              {f.title}
+                            </div>
+                            <div className="cf-mono text-[10.5px] text-[#828C9F] mt-0.5 truncate">
+                              {f.year} &middot; {f.genres.join(", ")}
+                            </div>
+                          </div>
+                          <span
+                            className="cf-mono text-[10.5px] px-2.5 py-1 rounded-full shrink-0"
+                            style={{
+                              background: logged
+                                ? "var(--accent-soft)"
+                                : "rgba(255,255,255,0.06)",
+                              color: logged ? "var(--accent)" : "var(--muted)",
+                            }}
+                          >
+                            {logged ? `★ ${sc.toFixed(1)}` : "QUEUED"}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
+                </div>
+              </div>
+            )}
 
-                {activePillar === 2 && (
-                  <div className="p-6 flex flex-col gap-4">
-                    <div className="flex justify-between items-baseline">
-                      <span className="cf-mono text-[10.5px] tracking-[0.16em] text-[#D8BE94]">
-                        LIVE CINEMA TASTE DNA
-                      </span>
-                      <span className="cf-mono text-[11px] text-[#D0CBC0]">MEAN 4.7 / 5</span>
+            {/* PANE 2: LIVE TASTE DNA RADAR */}
+            {studioTab === "dna" && (
+              <div className="studio-pane pane-dna">
+                <div className="dna-radar-box">
+                  <canvas ref={dnaCanvasRef} className="dna-radar-canvas" />
+                  <div className="absolute top-4 left-[18px]">
+                    <div className="cf-mono text-[10px] tracking-[0.16em] text-[#34D399]">
+                      LIVE ARCHETYPE
                     </div>
-                    {[
-                      { label: "Sci-Fi & Mystery", pct: 42 },
-                      { label: "Tamil & Malayalam Craft", pct: 34 },
-                      { label: "World Auteurs & Thrillers", pct: 24 },
-                    ].map((b) => (
-                      <div key={b.label}>
-                        <div className="flex justify-between text-[13.5px] text-[#F5F2EB] mb-1.5">
-                          <span>{b.label}</span>
-                          <span className="cf-mono text-[#D8BE94]">{b.pct}%</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                    <div className="cf-display text-[20px] font-bold mt-0.5 text-[#F6F8FC]">
+                      {dnaStats.archetype}
+                    </div>
+                  </div>
+                  <div className="absolute bottom-4 right-[18px] text-right">
+                    <div className="cf-mono text-[10px] tracking-[0.14em] text-[#828C9F]">
+                      {dnaStats.meanCaption}
+                    </div>
+                    <div className="cf-mono text-[16px] font-bold text-[#F6F8FC]">
+                      {dnaStats.meanLabel}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-[18px]">
+                  <div>
+                    <div className="cf-eyebrow">REAL-TIME TASTE CALIBRATION</div>
+                    <h3 className="cf-display text-[24px] font-bold mt-1.5 text-[#F6F8FC]">
+                      Toggle films to reshape your DNA.
+                    </h3>
+                    <p className="text-[13.5px] text-[#828C9F] mt-1.5">
+                      Every film you watch or favorite dynamically evolves your cinema
+                      fingerprint.
+                    </p>
+                  </div>
+
+                  <div className="dna-chips-grid grid grid-cols-2 gap-2.5">
+                    {DNA_CHIP_KEYS.map((k) => {
+                      const f = filmMap.get(k);
+                      if (!f) return null;
+                      const active = dnaSelected.has(k);
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => {
+                            setDnaSelected((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(k) && next.size > 1) next.delete(k);
+                              else next.add(k);
+                              return next;
+                            });
+                          }}
+                          className={`dna-film-chip ${active ? "active" : ""}`}
+                        >
                           <div
-                            className="h-full rounded-full bg-[#D8BE94]"
-                            style={{ width: `${b.pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                    <div className="text-[13px] text-[#D0CBC0] pt-1">
-                      Archetype:{" "}
-                      <strong className="text-[#F5F2EB]">Nocturnal World-Cinema Archivist</strong>
-                    </div>
-                  </div>
-                )}
-
-                {activePillar === 3 && (
-                  <div className="p-6 flex flex-col items-center justify-center min-h-[280px] gap-4">
-                    <div className="relative h-[168px] w-[240px] flex items-center justify-center">
-                      {["movie:410331", "movie:335984", "movie:496243"]
-                        .map((k) => filmMap.get(k))
-                        .filter((x): x is FlagshipFilm => Boolean(x))
-                        .map((m, i) => {
-                          const off = i - 1;
-                          return (
-                            // eslint-disable-next-line @next/next/no-img-element
+                            className="w-[34px] aspect-[2/3] rounded-[7px] overflow-hidden shrink-0"
+                            style={{
+                              background: `linear-gradient(155deg,${f.palette[1]},${f.palette[0]})`,
+                            }}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              key={getFilmKey(m)}
-                              src={getFilmImageUrl(m, "poster", isOnline)}
-                              alt={m.title}
+                              src={getFilmImageUrl(f, "poster", isOnline)}
+                              alt={f.title}
                               onError={(e) => {
-                                e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
+                                e.currentTarget.src = fallbackPlateSvg(
+                                  f.title,
+                                  f.year,
+                                  "poster"
+                                );
                               }}
-                              className="absolute w-[104px] aspect-[2/3] rounded-[14px] object-cover shadow-[0_20px_44px_rgba(0,0,0,0.9)] bg-[#11131A]"
-                              style={{
-                                transform: `translateX(${off * 52}px) rotate(${off * 8}deg)`,
-                                zIndex: i === 1 ? 3 : 1,
-                              }}
+                              className="w-full h-full object-cover"
                             />
+                          </div>
+                          <div className="min-w-0 text-left flex-1">
+                            <div className="text-[12.5px] font-semibold text-[#F6F8FC] truncate">
+                              {f.title}
+                            </div>
+                            <div
+                              className="cf-mono text-[10px]"
+                              style={{ color: active ? "var(--accent)" : "var(--muted)" }}
+                            >
+                              {active ? "ACTIVE SIGNAL" : "CLICK TO ADD"}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PANE 3: 3D FANNED CURATED VAULTS */}
+            {studioTab === "vaults" && (
+              <div className="studio-pane pane-vaults">
+                {VAULT_DEFS.map((v) => {
+                  const lead = filmMap.get(v.keys[0]);
+                  return (
+                    <div key={v.id} className="vault-showcase-card">
+                      {lead && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          className="vault-bg-blur"
+                          src={getFilmImageUrl(lead, "backdrop", isOnline, false)}
+                          alt=""
+                          onError={(e) => {
+                            e.currentTarget.src = fallbackPlateSvg(
+                              lead.title,
+                              lead.year,
+                              "backdrop",
+                              false
+                            );
+                          }}
+                        />
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            "linear-gradient(180deg, rgba(8,10,16,0.52) 0%, rgba(8,10,16,0.92) 100%)",
+                        }}
+                      />
+
+                      <div className="relative z-10 flex justify-between items-center">
+                        <span className="cf-mono text-[10px] tracking-[0.16em] text-[#34D399]">
+                          {v.tag}
+                        </span>
+                        <span className="cf-mono text-[10.5px] text-[#CDD4E2]">
+                          {v.keys.length} FILMS
+                        </span>
+                      </div>
+
+                      <div className="vault-fan">
+                        {v.keys.map((fk, i) => {
+                          const f = filmMap.get(fk);
+                          if (!f) return null;
+                          return (
+                            <div
+                              key={fk}
+                              className={`vault-fan-poster vf-${i}`}
+                              onClick={() => openDossier(f)}
+                              style={{
+                                background: `linear-gradient(155deg,${f.palette[1]},${f.palette[0]})`,
+                              }}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={getFilmImageUrl(f, "poster", isOnline)}
+                                alt={f.title}
+                                onError={(e) => {
+                                  e.currentTarget.src = fallbackPlateSvg(
+                                    f.title,
+                                    f.year,
+                                    "poster"
+                                  );
+                                }}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
                           );
                         })}
-                    </div>
-                    <div className="text-center">
-                      <div className="cf-display text-base font-semibold text-[#F5F2EB]">
-                        Midnight Thrillers &amp; Noir
                       </div>
-                      <div className="cf-mono text-[10.5px] text-[#D8BE94] mt-1">
-                        PRIVATE VAULT &middot; INSTANT JSON / CSV BACKUP
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
 
-              <div>
-                <div className="cf-mono text-[11px] tracking-[0.16em] text-[#D8BE94] mb-3">
-                  KEY HIGHLIGHTS
-                </div>
-                <ul className="space-y-2.5 text-[14.5px] text-[#D0CBC0]">
-                  {PILLAR_DATA[activePillar].highlights.map((h) => (
-                    <li key={h} className="flex gap-2.5 items-start">
-                      <Check className="w-4 h-4 text-[#D8BE94] shrink-0 mt-1" />
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
+                      <div className="relative z-10 flex items-end justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="cf-display text-[19px] font-bold text-[#F6F8FC]">
+                            {v.name}
+                          </div>
+                          <div className="text-[12px] text-[#828C9F] mt-0.5">
+                            Click any poster or queue entire shelf
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveVaultShelf(v.keys)}
+                          className="btn-primary shrink-0"
+                          style={{ padding: "8px 14px", fontSize: 11.5 }}
+                        >
+                          + Save All
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* 3. ACT III — KINETIC EXPANDING WIDESCREEN SLATES */}
-      <section id="act-slates" className="cf-section-pad">
+      {/* ==================================================================== */}
+      {/* 3. ACT III — KINETIC EXPANDING WIDESCREEN SLATES                     */}
+      {/* ==================================================================== */}
+      <section id="act-slates" className="section-pad">
         <div className="cf-container">
-          <div className="cf-reveal flex flex-wrap items-end justify-between gap-6 mb-10">
-            <div className="max-w-[620px]">
-              <div className="cf-eyebrow">02 &middot; CURATED DISCOVERY REALMS</div>
-              <h2 className="cf-section-title">
-                Five worlds of cinema,{" "}
-                <span className="cf-serif italic font-normal text-[#D8BE94]">
-                  choreographed in living dark.
-                </span>
+          <div className="section-header cf-reveal">
+            <div>
+              <div className="cf-eyebrow">02 &middot; FIVE CURATED REALMS</div>
+              <h2 className="section-title">
+                Widescreen slates <span>across world cinema.</span>
               </h2>
-              <p className="cf-body-copy mt-3">
-                Switch between five dedicated discovery realms below. Hover or click any widescreen blade to expand the frame, read its story, watch its trailer, or add it directly to your personal vault.
-              </p>
             </div>
 
-            <div ref={realmTabsRef} className="cf-sliding-tabs smoked-glass no-scrollbar">
-              <div ref={realmIndRef} className="cf-sliding-indicator" />
+            <div
+              ref={realmTabsRef}
+              className="sliding-tabs smoked-glass no-scrollbar"
+            >
+              <div ref={realmIndRef} className="sliding-indicator" />
               {REALM_TABS.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => {
                     setRealm(t.id);
-                    setActiveSlateIdx(0);
+                    setExpandedSlate(0);
                   }}
-                  className={`cf-sliding-tab-btn ${realm === t.id ? "active" : ""}`}
+                  className={`sliding-tab-btn ${realm === t.id ? "active" : ""}`}
                 >
                   {t.label}
                 </button>
@@ -1555,126 +1928,125 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
             </div>
           </div>
 
-          <div className="cf-slates-container cf-reveal no-scrollbar">
-            {realmFilms.map((m, idx) => {
-              const active = idx === activeSlateIdx;
-              const inV = vaultKeys.has(getFilmKey(m));
+          <div className="slates-container cf-reveal-scale no-scrollbar">
+            {realmFilms.map((f, idx) => {
+              const inV = vaultKeys.has(getFilmKey(f));
+              const expanded = idx === expandedSlate;
               return (
-                <div
-                  key={`${realm}-${getFilmKey(m)}`}
-                  onMouseEnter={() => {
-                    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
-                      setActiveSlateIdx(idx);
-                    }
+                <article
+                  key={getFilmKey(f)}
+                  onMouseEnter={() => setExpandedSlate(idx)}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement)?.closest("button")) return;
+                    setExpandedSlate(idx);
                   }}
-                  onClick={() => setActiveSlateIdx(idx)}
-                  className={`cf-slate-blade ${active ? "active" : ""}`}
+                  className={`slate-blade ${expanded ? "expanded" : ""}`}
+                  style={{
+                    background: `linear-gradient(155deg,${f.palette[1]},${f.palette[0]})`,
+                  }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={getFilmImageUrl(m, active ? "backdrop" : "poster", isOnline, false)}
-                    alt={m.title}
+                    className="slate-img"
+                    src={getFilmImageUrl(f, "backdrop", isOnline, false)}
+                    alt={f.title}
+                    loading="lazy"
                     onError={(e) => {
                       e.currentTarget.src = fallbackPlateSvg(
-                        m.title,
-                        m.year,
-                        active ? "backdrop" : "poster",
+                        f.title,
+                        f.year,
+                        "backdrop",
                         false
                       );
                     }}
-                    className="absolute inset-0 w-full h-full object-cover transition-all duration-500"
-                    style={{
-                      filter: `brightness(${active ? "0.84" : "0.42"}) contrast(1.06)`,
-                    }}
                   />
-                  <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        "linear-gradient(180deg, rgba(4,5,7,0.2) 0%, rgba(4,5,7,0.18) 42%, rgba(4,5,7,0.96) 100%)",
-                    }}
-                  />
-                  <div className="cf-slate-collapsed">
-                    <span className="cf-mono text-[11px] text-[#D8BE94]">0{idx + 1}</span>
-                    <span className="cf-vertical-title">{m.title}</span>
-                    <span className="cf-mono text-[10.5px] text-[#D0CBC0]">{m.year}</span>
+                  <div className="slate-scrim" />
+
+                  <div className="slate-collapsed">
+                    <span className="cf-mono text-[11px] text-[#34D399]">
+                      0{idx + 1}
+                    </span>
+                    <span className="vertical-title">{f.title}</span>
+                    <span className="cf-mono text-[10.5px] text-[#828C9F]">
+                      {f.year}
+                    </span>
                   </div>
-                  <div className="cf-slate-expanded">
-                    <div className="cf-mono text-[11px] tracking-[0.14em] text-[#D8BE94]">
-                      0{idx + 1} &middot; {formatFilmMeta(m)}
+
+                  <div className="slate-expanded">
+                    <div className="flex items-center justify-between gap-2.5">
+                      <span className="smoked-glass cf-mono px-3 py-1 rounded-full text-[10.5px] text-[#34D399]">
+                        {f.media_type === "tv" ? "SERIES" : "FILM"} &middot;{" "}
+                        {f.year}
+                        {typeof f.imdb_rating === "number" && f.imdb_rating > 0
+                          ? ` · IMDb ${f.imdb_rating.toFixed(1)}`
+                          : ""}
+                      </span>
+                      <span className="text-[12px] text-[#CDD4E2] font-medium truncate">
+                        {f.director}
+                      </span>
                     </div>
-                    <h3 className="cf-display mt-2 text-2xl sm:text-[34px] font-bold leading-[1.1]">
-                      {m.title}
-                    </h3>
-                    <p className="mt-2 text-[14.5px] text-[#D0CBC0] max-w-[540px] line-clamp-2">
-                      {m.overview}
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openDossier(m, false);
-                        }}
-                        className="btn-ivory px-4 py-2 text-xs"
-                      >
-                        Inspect
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openDossier(m, true);
-                        }}
-                        className="smoked-glass inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs"
-                      >
-                        <Play className="w-3 h-3" />
-                        <span>Trailer</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleToggleVault(m);
-                        }}
-                        className="smoked-glass px-4 py-2 rounded-full text-xs text-[#D8BE94]"
-                      >
-                        {inV ? "Queued" : "+ Queue"}
-                      </button>
+
+                    <div className="max-w-[460px]">
+                      <div className="cf-mono text-[11px] tracking-[0.08em] uppercase text-[#828C9F]">
+                        {f.genres.join(", ")}
+                      </div>
+                      <h3 className="cf-display text-[clamp(22px,2.3vw,30px)] font-bold mt-1.5 leading-[1.1] text-[#F6F8FC]">
+                        {f.title}
+                      </h3>
+                      <p className="mt-2 text-[13.5px] text-[#CDD4E2] leading-[1.55] line-clamp-2">
+                        {f.overview}
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openDossier(f)}
+                          className="btn-primary"
+                          style={{ padding: "9px 16px", fontSize: 12 }}
+                        >
+                          Details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleVault(f)}
+                          className={`btn-ghost ${inV ? "active-saved" : ""}`}
+                          style={{ padding: "9px 16px", fontSize: 12 }}
+                        >
+                          {inV ? "Saved" : "+ Queue"}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* 4. ACT IV — 3D SPATIAL GALLERY + 5-STEP WORKFLOW + COMPARISON */}
-      <section id="act-gallery" className="cf-section-pad">
+      {/* ==================================================================== */}
+      {/* 4. ACT IV — 3D SPATIAL GALLERY + INTERACTIVE 35MM SCREENING REEL     */}
+      {/* ==================================================================== */}
+      <section id="act-gallery" className="section-pad">
         <div className="cf-container">
-          <div className="cf-reveal flex flex-wrap items-end justify-between gap-6 mb-10">
-            <div className="max-w-[600px]">
-              <div className="cf-eyebrow">03 &middot; SPATIAL VISUAL BROWSING</div>
-              <h2 className="cf-section-title">
-                Browse cinema in{" "}
-                <span className="cf-serif italic font-normal text-[#D8BE94]">
-                  three dimensions.
-                </span>
+          <div className="section-header cf-reveal">
+            <div>
+              <div className="cf-eyebrow">03 &middot; SPATIAL BROWSING</div>
+              <h2 className="section-title">
+                Browse cinema <span>in three dimensions.</span>
               </h2>
-              <p className="cf-body-copy mt-3">
-                CINÉASTE turns static poster grids into tactile spatial exploration. Drag, scrub, or switch between three live 3D viewing modes below.
-              </p>
             </div>
 
-            <div ref={galleryTabsRef} className="cf-sliding-tabs smoked-glass no-scrollbar">
-              <div ref={galleryIndRef} className="cf-sliding-indicator" />
+            <div
+              ref={galleryTabsRef}
+              className="sliding-tabs smoked-glass no-scrollbar"
+            >
+              <div ref={galleryIndRef} className="sliding-indicator" />
               {GALLERY_MODE_TABS.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setGalleryMode(t.id)}
-                  className={`cf-sliding-tab-btn ${galleryMode === t.id ? "active" : ""}`}
+                  className={`sliding-tab-btn ${galleryMode === t.id ? "active" : ""}`}
                 >
                   {t.label}
                 </button>
@@ -1682,401 +2054,449 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
             </div>
           </div>
 
-          <div ref={galleryVpRef} className="cf-gallery-viewport cf-reveal">
-            <div
-              className="pointer-events-none absolute left-1/2 top-[48%] w-[520px] h-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px] opacity-30 transition-colors duration-700"
-              style={{
-                backgroundColor: `rgba(${(activeGalleryFilm?.rgb || [216, 190, 148]).join(",")}, 0.45)`,
-              }}
-            />
-            <div className="cf-serif italic absolute inset-0 flex items-center justify-center text-[clamp(3.6rem,10vw,9.2rem)] text-[#F5F2EB]/[0.035] whitespace-nowrap pointer-events-none z-[1]">
-              {activeGalleryFilm?.title}
-            </div>
-
-            <div className="cf-gallery-3d-stage">
-              {galleryFilms.map((m, idx) => (
+          <div ref={galleryVpRef} className="gallery-viewport cf-reveal-scale">
+            <div className="gallery-ghost-title">{activeGalleryFilm?.title}</div>
+            <div className="gallery-stage">
+              {galleryFilms.map((f, idx) => (
                 <div
-                  key={getFilmKey(m)}
+                  key={getFilmKey(f)}
                   ref={(el) => {
                     gallerySlabElsRef.current[idx] = el;
                   }}
+                  className="gallery-slab"
                   onClick={() => {
-                    if (idx === galleryIdx) openDossier(m, false);
+                    const n = galleryFilms.length || 12;
+                    const curNorm = ((Math.round(galleryTargetRef.current) % n) + n) % n;
+                    if (curNorm === idx) openDossier(f);
                     else {
-                      galleryTargetRef.current = idx;
+                      let diff = idx - curNorm;
+                      if (diff > n / 2) diff -= n;
+                      if (diff < -n / 2) diff += n;
+                      galleryTargetRef.current = Math.round(galleryTargetRef.current) + diff;
                       setGalleryIdx(idx);
-                      setScrubberVal(idx * 100);
                     }
                   }}
-                  className="cf-gallery-slab"
+                  style={{
+                    background: `linear-gradient(155deg,${f.palette[1]},${f.palette[0]})`,
+                  }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={getFilmImageUrl(m, "poster", isOnline)}
-                    alt={m.title}
+                    src={getFilmImageUrl(f, "poster", isOnline)}
+                    alt={f.title}
                     onError={(e) => {
-                      e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "poster");
-                    }}
-                    className="w-full h-full object-cover pointer-events-none"
-                  />
-                  <div
-                    className="absolute inset-0 pointer-events-none opacity-40"
-                    style={{
-                      background:
-                        "linear-gradient(135deg, rgba(255,255,255,0.14) 0%, transparent 45%)",
+                      e.currentTarget.src = fallbackPlateSvg(f.title, f.year, "poster");
                     }}
                   />
                 </div>
               ))}
             </div>
 
-            {activeGalleryFilm && (
-              <div className="cf-gallery-hud smoked-glass absolute left-5 right-5 bottom-4 z-10 rounded-[22px] px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-default">
-                <div className="min-w-[160px]">
-                  <div className="cf-display text-[15px] font-semibold">
-                    {activeGalleryFilm.title}
-                  </div>
-                  <div className="cf-mono text-[11px] text-[#D8BE94]">
-                    {formatFilmMeta(activeGalleryFilm)} &middot; {activeGalleryFilm.lang}
-                  </div>
+            <div className="gallery-hud smoked-glass">
+              <button
+                type="button"
+                aria-label="Previous gallery film"
+                onClick={() => {
+                  const n = galleryFilms.length || 12;
+                  galleryTargetRef.current = Math.round(galleryTargetRef.current) - 1;
+                  setGalleryIdx(((Math.round(galleryTargetRef.current) % n) + n) % n);
+                }}
+                className="circle-btn"
+                style={{ width: 30, height: 30 }}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <div className="text-center min-w-[128px] sm:min-w-[150px]">
+                <div className="cf-display text-[13.5px] sm:text-[14px] font-bold text-[#F6F8FC] truncate">
+                  {activeGalleryFilm?.title}
                 </div>
-
-                <div className="flex items-center gap-2.5">
-                  <span className="cf-mono text-[10px] text-[#8E897F] tracking-[0.14em]">
-                    FOCAL
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={(galleryFilms.length - 1) * 100}
-                    value={scrubberVal}
-                    aria-label="3D Gallery Focal Scrubber"
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      setScrubberVal(v);
-                      galleryTargetRef.current = v / 100;
-                      galleryVelRef.current = 0;
-                    }}
-                    className="cf-scrubber-input"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openDossier(activeGalleryFilm, true)}
-                    className="btn-ivory px-3.5 py-1.5 text-xs"
-                  >
-                    <Play className="w-3 h-3" />
-                    <span>Trailer</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openDossier(activeGalleryFilm, false)}
-                    className="pill-glass px-3.5 py-1.5 rounded-full text-xs"
-                  >
-                    Inspect
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleVault(activeGalleryFilm)}
-                    className="pill-glass px-3.5 py-1.5 rounded-full text-xs text-[#D8BE94]"
-                  >
-                    {activeGalleryInVault ? "Queued" : "+ Queue"}
-                  </button>
+                <div className="cf-mono text-[10.5px] text-[#34D399]">
+                  {activeGalleryFilm?.year}
+                  {typeof activeGalleryFilm?.imdb_rating === "number" &&
+                  activeGalleryFilm.imdb_rating > 0
+                    ? ` · IMDb ${activeGalleryFilm.imdb_rating.toFixed(1)}`
+                    : ` · ${activeGalleryFilm?.lang || "Cinema"}`}
                 </div>
               </div>
-            )}
+              <button
+                type="button"
+                aria-label="Next gallery film"
+                onClick={() => {
+                  const n = galleryFilms.length || 12;
+                  galleryTargetRef.current = Math.round(galleryTargetRef.current) + 1;
+                  setGalleryIdx(((Math.round(galleryTargetRef.current) % n) + n) % n);
+                }}
+                className="circle-btn"
+                style={{ width: 30, height: 30 }}
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => activeGalleryFilm && openDossier(activeGalleryFilm)}
+                className="btn-primary"
+                style={{ padding: "7px 14px", fontSize: 11.5 }}
+              >
+                Inspect
+              </button>
+            </div>
           </div>
 
-          {/* 5-Step Editorial Workflow Timeline */}
-          <div className="cf-reveal mt-24">
-            <div className="mb-9">
-              <div className="cf-eyebrow">04 &middot; THE CINÉASTE WORKFLOW</div>
-              <h2 className="cf-section-title">
-                From first discovery to{" "}
-                <span className="cf-serif italic font-normal text-[#D8BE94]">
-                  lifetime archive.
-                </span>
-              </h2>
-            </div>
+          {/* Interactive 35mm Screening Journey Reel */}
+          <div className="journey-stage cf-reveal-scale">
+            <div className="journey-steps">
+              <div className="px-3 pb-2.5">
+                <div className="cf-eyebrow">THE SCREENING RITUAL</div>
+                <div className="cf-display text-[21px] font-bold mt-1 text-[#F6F8FC]">
+                  From spark to permanent memory.
+                </div>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {[
-                { num: "01", title: "Discover", icon: Compass, copy: "Find standout films via Realms, ⌘K Command Search, Voice, or Taste matches." },
-                { num: "02", title: "Save", icon: Bookmark, copy: "Queue movies & series into your prioritized Watchlist with a single click." },
-                { num: "03", title: "Curate", icon: Layers, copy: "Organize films into thematic vaults by mood, director, or cinema movement." },
-                { num: "04", title: "Log & Rate", icon: Star, copy: "Record your personal score, screening date, and spoiler-safe reflections." },
-                { num: "05", title: "Remember", icon: Clock, copy: "Watch your Taste DNA, Projectionist's Four, and Collections evolve over time." },
-              ].map((s) => {
-                const Icon = s.icon;
-                return (
-                  <div
-                    key={s.num}
-                    className="rounded-[22px] p-6 bg-[#0A0B0F] hover:bg-[#11131A] hover:-translate-y-1 transition-all duration-300"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="cf-serif italic text-[36px] leading-none text-[#D8BE94]">
-                        {s.num}
+              <div className="flex flex-col gap-1.5">
+                {JOURNEY_STEPS.map((s, i) => {
+                  const active = i === journeyIdx;
+                  return (
+                    <button
+                      key={s.num}
+                      type="button"
+                      onMouseEnter={() => setJourneyIdx(i)}
+                      onClick={() => setJourneyIdx(i)}
+                      className={`journey-step-btn ${active ? "active" : ""}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="cf-mono text-[11px] font-semibold"
+                          style={{ color: active ? "var(--accent)" : "var(--muted)" }}
+                        >
+                          {s.num}
+                        </span>
+                        <span
+                          className="cf-display text-[15.5px] font-bold"
+                          style={{ color: active ? "var(--ink)" : "var(--ink-soft)" }}
+                        >
+                          {s.label}
+                        </span>
+                      </div>
+                      <span
+                        className="cf-mono text-[10px]"
+                        style={{ color: active ? "var(--accent)" : "var(--muted)" }}
+                      >
+                        {s.chip.split("·")[0].trim()}
                       </span>
-                      <Icon className="w-4 h-4 text-[#D8BE94]" />
-                    </div>
-                    <h3 className="cf-display mt-3.5 text-base font-semibold">{s.title}</h3>
-                    <p className="mt-2 text-sm text-[#D0CBC0] leading-[1.62]">{s.copy}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Borderless Comparison Ledger */}
-          <div className="cf-reveal mt-24">
-            <div className="mb-8">
-              <div className="cf-eyebrow">05 &middot; WHY CINÉASTE</div>
-              <h2 className="cf-section-title">
-                Built for cinema,{" "}
-                <span className="cf-serif italic font-normal text-[#D8BE94]">
-                  not ad impressions.
-                </span>
-              </h2>
-            </div>
-
-            <div className="rounded-[26px] overflow-hidden bg-[#0A0B0F] shadow-[0_24px_64px_rgba(0,0,0,0.68)]">
-              <div className="cf-comp-row cf-comp-header bg-[#181B24] cf-mono text-[11px] tracking-[0.16em] text-[#8E897F]">
-                <div>CAPABILITY</div>
-                <div>GENERIC TRACKERS</div>
-                <div>SPREADSHEETS &amp; NOTES</div>
-                <div className="text-[#D8BE94]">CINÉASTE</div>
+                    </button>
+                  );
+                })}
               </div>
-              {[
-                ["Interface & Focus", "Banner ads & cluttered feeds", "Plain text with no artwork", "Pure obsidian darkroom, zero ads"],
-                ["Indian & World Cinema", "Buried behind Western charts", "Manual entry & zero discovery", "Dedicated Tamil, Malayalam, Hindi & Auteur realms"],
-                ["Discovery Speed", "Slow paginated grids", "No trailers or cast links", "Live ⌘K command search, Voice & 3D browsing"],
-                ["Data Ownership", "Paywalled exports", "Local files only, no sync", "Instant JSON/CSV export & transparent INR Pro"],
-              ].map(([cap, gen, note, ours]) => (
-                <div key={cap} className="cf-comp-row">
-                  <div className="cf-display font-semibold text-[14.5px]">{cap}</div>
-                  <div className="text-[13.5px] text-[#8E897F] flex items-center gap-2">
-                    <Minus className="w-3.5 h-3.5 shrink-0" />
-                    <span>{gen}</span>
+
+              <div
+                className="mt-3.5 px-3.5 py-3 rounded-[14px] flex flex-wrap gap-3.5 cf-mono text-[10.5px] text-[#828C9F]"
+                style={{ background: "rgba(255,255,255,0.03)" }}
+              >
+                <span className="text-[#34D399]">● ZERO ADS</span>
+                <span>● INDIAN + GLOBAL</span>
+                <span>● INLINE HD TRAILERS</span>
+                <span>● OPEN EXPORTS</span>
+              </div>
+            </div>
+
+            <div className="journey-visual-viewport">
+              {activeJourneyFilm && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  className="journey-visual-bg"
+                  src={getFilmImageUrl(activeJourneyFilm, "backdrop", isOnline, false)}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.src = fallbackPlateSvg(
+                      activeJourneyFilm.title,
+                      activeJourneyFilm.year,
+                      "backdrop",
+                      false
+                    );
+                  }}
+                />
+              )}
+              <div className="journey-visual-scrim" />
+
+              <div className="relative z-10 w-full flex items-end justify-between gap-[18px] flex-wrap">
+                <div className="flex items-end gap-4 min-w-0 flex-1">
+                  <div
+                    className="w-[82px] aspect-[2/3] rounded-[12px] overflow-hidden shrink-0"
+                    style={{
+                      boxShadow: "0 20px 44px rgba(0,0,0,0.9)",
+                      background: "var(--bg-elevated)",
+                    }}
+                  >
+                    {activeJourneyFilm && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={getFilmImageUrl(activeJourneyFilm, "poster", isOnline)}
+                        alt={activeJourneyFilm.title}
+                        onError={(e) => {
+                          e.currentTarget.src = fallbackPlateSvg(
+                            activeJourneyFilm.title,
+                            activeJourneyFilm.year,
+                            "poster"
+                          );
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    )}
                   </div>
-                  <div className="text-[13.5px] text-[#8E897F] flex items-center gap-2">
-                    <Minus className="w-3.5 h-3.5 shrink-0" />
-                    <span>{note}</span>
-                  </div>
-                  <div className="text-sm text-[#F5F2EB] font-medium flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#D8BE94] shrink-0" />
-                    <span>{ours}</span>
+                  <div className="min-w-0">
+                    <span className="smoked-glass cf-mono inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] text-[#34D399]">
+                      {activeJourney.chip}
+                    </span>
+                    <h3 className="cf-display text-[22px] sm:text-[26px] font-bold mt-2 leading-[1.1] text-[#F6F8FC]">
+                      {activeJourney.title}
+                    </h3>
+                    <p className="text-[13.5px] text-[#CDD4E2] mt-1 max-w-[44ch]">
+                      {activeJourney.sub}
+                    </p>
                   </div>
                 </div>
-              ))}
+
+                <button
+                  type="button"
+                  onClick={handleJourneyAction}
+                  className="btn-primary shrink-0"
+                  style={{ padding: "10px 18px", fontSize: 12 }}
+                >
+                  {activeJourney.cta}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. ACT V — 3D HOLOGRAPHIC FOUNDING PASS & MEMBERSHIP */}
-      <section id="act-pass" className="cf-section-pad">
+      {/* ==================================================================== */}
+      {/* 5. ACT V — VIVID 3D FOUNDING PASS                                    */}
+      {/* ==================================================================== */}
+      <section id="act-pass" className="section-pad">
         <div className="cf-container">
-          <div className="cf-reveal max-w-[680px] mb-11">
-            <div className="cf-eyebrow">06 &middot; FREE FOUNDING ACCESS</div>
-            <h2 className="cf-section-title">
-              Claim your personal{" "}
-              <span className="cf-serif italic font-normal text-[#D8BE94]">
-                Cinéaste Founding Pass.
-              </span>
-            </h2>
-            <p className="cf-body-copy mt-3.5">
-              Personalize your metallic Founding Pass below, download it as a high-resolution 1200×740 PNG, and start your archive for free — no credit card required.
-            </p>
+          <div className="section-header cf-reveal">
+            <div>
+              <div className="cf-eyebrow">04 &middot; FOUNDING ACCESS</div>
+              <h2 className="section-title">
+                Claim your <span>Cinéaste Founding Pass.</span>
+              </h2>
+            </div>
           </div>
 
-          <div className="cf-pass-grid cf-reveal">
-            <div className="flex flex-col gap-6">
-              <div className="w-full max-w-[540px] mx-auto" style={{ perspective: "1300px" }}>
+          <div className="pass-grid">
+            <div className="cf-reveal flex flex-col gap-5">
+              <div className="pass-stage">
                 <div
                   ref={passCardRef}
-                  className="relative aspect-[1.62/1] w-full rounded-[26px] overflow-hidden p-5 sm:p-8 flex flex-col justify-between select-none cursor-grab shadow-[0_44px_100px_-20px_rgba(0,0,0,0.96)]"
-                  style={{ background: activeFinish.bg, transformStyle: "preserve-3d" }}
+                  onMouseMove={handlePassMove}
+                  onMouseLeave={handlePassLeave}
+                  className="founding-pass-card"
                 >
-                  <div className="absolute inset-3 rounded-[18px] overflow-hidden pointer-events-none">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {/* Vivid Full-Color Widescreen Backdrop */}
+                  {activePassFilm && (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={getFilmImageUrl(passFilm, "backdrop", isOnline, false)}
+                      className="pass-bg-img"
+                      src={getFilmImageUrl(activePassFilm, "backdrop", isOnline, false)}
                       alt=""
                       onError={(e) => {
-                        e.currentTarget.src = fallbackPlateSvg(passFilm.title, passFilm.year, "backdrop", false);
-                      }}
-                      className="w-full h-full object-cover opacity-55 scale-[1.04]"
-                    />
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, rgba(4,5,7,0.76) 0%, rgba(4,5,7,0.28) 50%, rgba(4,5,7,0.92) 100%)",
+                        e.currentTarget.src = fallbackPlateSvg(
+                          activePassFilm.title,
+                          activePassFilm.year,
+                          "backdrop",
+                          false
+                        );
                       }}
                     />
-                  </div>
+                  )}
                   <div
-                    ref={passFoilRef}
-                    className="absolute inset-0 pointer-events-none opacity-70"
-                    style={{ mixBlendMode: "screen" }}
+                    className="pass-finish-layer"
+                    style={{ background: activeFinish.bg }}
                   />
+                  <div ref={passGlareRef} className="pass-glare" />
 
-                  <div className="relative z-10 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-2 h-2 rounded-full"
-                        style={{
-                          background: activeFinish.accent,
-                          boxShadow: `0 0 10px ${activeFinish.accent}`,
-                        }}
-                      />
-                      <span className="cf-display text-[11.5px] font-bold tracking-[0.26em]">
-                        CINÉASTE
-                      </span>
-                    </div>
-                    <span
-                      className="cf-mono text-[11px] tracking-[0.16em]"
-                      style={{ color: activeFinish.accent }}
-                    >
-                      FOUNDING NO. 0042
-                    </span>
-                  </div>
+                  {/* Pass Content + Embedded 3D Movie Poster */}
+                  <div className="pass-layout">
+                    <div className="pass-left-col">
+                      <div>
+                        <div
+                          className="cf-display text-[11.5px] font-bold tracking-[0.22em]"
+                          style={{ color: activeFinish.accent }}
+                        >
+                          CINÉASTE FOUNDING
+                        </div>
+                        <div className="cf-mono text-[10.5px] text-[#F6F8FC]/70 mt-1">
+                          ARCHIVE PASS &middot; NO. 085
+                        </div>
+                      </div>
 
-                  <div className="relative z-10 my-auto">
-                    <div className="cf-display text-[clamp(1.75rem,3vw,2.35rem)] font-bold tracking-[-0.02em] leading-[1.1]">
-                      {passName || "Your Name"}
-                    </div>
-                    <div className="cf-mono mt-1 text-xs text-[#F5F2EB]/75">
-                      {passHandle || "@cineaste"}
-                    </div>
-                  </div>
+                      <div className="my-auto py-2">
+                        <div
+                          className="cf-display text-[clamp(24px,2.8vw,34px)] font-bold text-white truncate"
+                          style={{ textShadow: "0 4px 20px rgba(0,0,0,0.6)" }}
+                        >
+                          {passName.trim() || "Collector"}
+                        </div>
+                        <div className="cf-mono text-[12.5px] text-[#F6F8FC]/85 mt-0.5 truncate">
+                          {formattedHandle}
+                        </div>
+                      </div>
 
-                  <div className="relative z-10 flex items-center justify-between gap-3">
-                    <span
-                      className="cf-mono px-3 py-1 rounded-full bg-white/10 text-[10.5px] tracking-[0.14em]"
-                      style={{ color: activeFinish.accent }}
-                    >
-                      {vaultKeys.size} TITLES IN VAULT
-                    </span>
-                    <span className="cf-mono text-[10px] tracking-[0.16em] text-[#F5F2EB]/75 uppercase truncate">
-                      {passFilm.title}
-                    </span>
+                      <div className="flex items-end gap-5">
+                        <div className="min-w-0">
+                          <div className="cf-mono text-[9px] tracking-[0.16em] text-[#F6F8FC]/60">
+                            FEATURED FILM
+                          </div>
+                          <div className="text-[13px] font-bold text-white mt-0.5 truncate">
+                            {activePassFilm?.title}
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <div className="cf-mono text-[9px] tracking-[0.16em] text-[#F6F8FC]/60">
+                            VAULT
+                          </div>
+                          <div
+                            className="cf-mono text-[13px] font-bold mt-0.5"
+                            style={{ color: activeFinish.accent }}
+                          >
+                            {vaultKeys.size} Title{vaultKeys.size === 1 ? "" : "s"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Crisp 3D Floating Movie Poster */}
+                    <div className="pass-poster-frame">
+                      {activePassFilm && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={getFilmImageUrl(activePassFilm, "poster", isOnline)}
+                          alt={`${activePassFilm.title} poster`}
+                          onError={(e) => {
+                            e.currentTarget.src = fallbackPlateSvg(
+                              activePassFilm.title,
+                              activePassFilm.year,
+                              "poster"
+                            );
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="tonal-surface rounded-[22px] p-5 flex flex-col gap-3">
-                  <div className="flex items-baseline justify-between">
-                    <span className="cf-display text-[15px] font-semibold">Free Forever</span>
-                    <span className="cf-mono text-xs text-[#D8BE94]">₹0</span>
+              <div className="tier-compare-grid">
+                <div className="tier-card">
+                  <div className="cf-eyebrow">FREE FOREVER</div>
+                  <div className="cf-display text-[28px] font-bold mt-1.5 text-[#F6F8FC]">
+                    ₹0{" "}
+                    <span className="text-[12px] font-medium text-[#828C9F]">
+                      / forever
+                    </span>
                   </div>
-                  <ul className="space-y-1.5 text-[13px] text-[#D0CBC0]">
-                    <li className="flex items-center gap-2"><Check className="w-3 h-3 text-[#D8BE94]" />Unlimited Watchlist &amp; Diary</li>
-                    <li className="flex items-center gap-2"><Check className="w-3 h-3 text-[#D8BE94]" />Live TMDB Discovery &amp; Trailers</li>
-                    <li className="flex items-center gap-2"><Check className="w-3 h-3 text-[#D8BE94]" />Up to 3 Custom Collections</li>
-                  </ul>
+                  <div className="text-[12.5px] text-[#CDD4E2] mt-1.5">
+                    Watchlist &middot; Diary &middot; 5 Realms &middot; 3 Vaults
+                  </div>
                 </div>
-
-                <div className="tonal-base rounded-[22px] p-5 flex flex-col gap-3">
-                  <div className="flex items-baseline justify-between">
-                    <span className="cf-display text-[15px] font-semibold">CINÉASTE Pro</span>
-                    <span className="cf-mono text-xs text-[#D8BE94]">₹299/mo</span>
+                <div className="tier-card pro-card">
+                  <div className="cf-eyebrow">OPTIONAL PRO</div>
+                  <div className="cf-display text-[28px] font-bold mt-1.5 text-[#F6F8FC]">
+                    ₹299{" "}
+                    <span className="text-[12px] font-medium text-[#828C9F]">
+                      / month
+                    </span>
                   </div>
-                  <ul className="space-y-1.5 text-[13px] text-[#D0CBC0]">
-                    <li className="flex items-center gap-2"><Check className="w-3 h-3 text-[#D8BE94]" />Unlimited Collections &amp; Vaults</li>
-                    <li className="flex items-center gap-2"><Check className="w-3 h-3 text-[#D8BE94]" />AI Discovery &amp; Deep Taste DNA</li>
-                    <li className="flex items-center gap-2"><Check className="w-3 h-3 text-[#D8BE94]" />Full JSON / CSV Export &amp; GST</li>
-                  </ul>
+                  <div className="text-[12.5px] text-[#CDD4E2] mt-1.5">
+                    Unlimited Vaults &middot; AI Mood &middot; Full DNA
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="tonal-surface rounded-[26px] p-7 flex flex-col gap-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="cf-pass-name" className="cf-mono block text-[11px] tracking-[0.14em] text-[#8E897F] mb-1.5">
-                    YOUR NAME
-                  </label>
-                  <input
-                    id="cf-pass-name"
-                    type="text"
-                    maxLength={22}
-                    value={passName}
-                    onChange={(e) => setPassName(e.target.value)}
-                    className="cf-console-input"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cf-pass-handle" className="cf-mono block text-[11px] tracking-[0.14em] text-[#8E897F] mb-1.5">
-                    @HANDLE
-                  </label>
-                  <input
-                    id="cf-pass-handle"
-                    type="text"
-                    maxLength={20}
-                    value={passHandle}
-                    onChange={(e) => {
-                      let v = e.target.value.trim();
-                      if (v && !v.startsWith("@")) v = `@${v}`;
-                      setPassHandle(v);
-                    }}
-                    className="cf-console-input cf-mono"
-                  />
+            <div
+              className="surface-card cf-reveal rounded-[24px] p-[26px] flex flex-col gap-[18px]"
+              style={{ ["--d" as any]: "80ms" }}
+            >
+              <div>
+                <label htmlFor="pass-name-input" className="field-label">
+                  Your Name
+                </label>
+                <input
+                  id="pass-name-input"
+                  type="text"
+                  maxLength={28}
+                  value={passName}
+                  onChange={(e) => setPassName(e.target.value)}
+                  className="dark-input"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="pass-handle-input" className="field-label">
+                  Collector Handle
+                </label>
+                <input
+                  id="pass-handle-input"
+                  type="text"
+                  maxLength={28}
+                  value={passHandle}
+                  onChange={(e) => setPassHandle(e.target.value)}
+                  className="dark-input"
+                />
+              </div>
+
+              <div>
+                <span className="field-label">Card Finish</span>
+                <div className="flex flex-wrap gap-2">
+                  {(Object.keys(FINISHES) as FinishId[]).map((id) => {
+                    const active = passFinish === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setPassFinish(id)}
+                        className={active ? "btn-primary" : "btn-ghost"}
+                        style={{ padding: "8px 15px", fontSize: 12 }}
+                      >
+                        {FINISHES[id].label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div>
-                <div className="cf-mono text-[11px] tracking-[0.14em] text-[#8E897F] mb-2">
-                  METALLIC FINISH
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["gold", "platinum", "crimson"] as const).map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setPassFinish(id)}
-                      className={
-                        passFinish === id
-                          ? "btn-ivory py-2.5 px-2 text-xs"
-                          : "pill-glass py-2.5 px-2 rounded-full text-xs text-[#D0CBC0]"
-                      }
-                    >
-                      {FINISHES[id].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="cf-mono text-[11px] tracking-[0.14em] text-[#8E897F] mb-2">
-                  EMBEDDED FILM FRAME (LIVE TMDB)
-                </div>
-                <div className="grid grid-cols-4 gap-2">
+                <span className="field-label">Featured Movie &amp; Backdrop</span>
+                <div className="swatch-grid">
                   {SWATCH_KEYS.map((k) => {
-                    const m = filmMap.get(k);
-                    if (!m) return null;
-                    const act = k === passScene;
+                    const f = filmMap.get(k);
+                    if (!f) return null;
                     return (
                       <button
                         key={k}
                         type="button"
-                        title={m.title}
-                        onClick={() => setPassScene(k)}
-                        className={`aspect-video rounded-[12px] overflow-hidden bg-[#0A0B0F] transition-all ${
-                          act ? "opacity-100 scale-105 shadow-[0_10px_24px_rgba(0,0,0,0.8)]" : "opacity-50 hover:opacity-85"
-                        }`}
+                        title={f.title}
+                        onClick={() => setPassFilmKey(k)}
+                        className={`scene-swatch ${k === passFilmKey ? "active" : ""}`}
+                        style={{
+                          background: `linear-gradient(145deg,${f.palette[1]},${f.palette[0]})`,
+                        }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={getFilmImageUrl(m, "backdrop", isOnline, false)}
-                          alt={m.title}
+                          src={getFilmImageUrl(f, "backdrop", isOnline, false)}
+                          alt={f.title}
+                          loading="lazy"
                           onError={(e) => {
-                            e.currentTarget.src = fallbackPlateSvg(m.title, m.year, "backdrop", false);
+                            e.currentTarget.src = fallbackPlateSvg(
+                              f.title,
+                              f.year,
+                              "backdrop",
+                              false
+                            );
                           }}
-                          className="w-full h-full object-cover"
                         />
                       </button>
                     );
@@ -2087,19 +2507,19 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
               <div className="flex flex-wrap gap-2.5 pt-1">
                 <button
                   type="button"
-                  onClick={() => (isAuthenticated ? router.push("/dashboard") : openAuth("signup"))}
-                  className="btn-ivory flex-1 py-3 px-5 text-[13px]"
+                  onClick={() => openAuth("signup")}
+                  className="btn-primary flex-1"
                 >
-                  <span>Claim Founding Account</span>
+                  <span>Claim Free Account</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
-                  onClick={downloadPassPng}
-                  className="pill-glass inline-flex items-center gap-2 py-3 px-4 rounded-full text-[13px] font-medium"
+                  onClick={handleDownloadPassPNG}
+                  className="btn-ghost"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download Pass PNG</span>
+                  <span>Download PNG</span>
                 </button>
               </div>
             </div>
@@ -2107,48 +2527,30 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="cf-container relative z-[2] pt-8 pb-14 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="cf-display text-[12.5px] font-bold tracking-[0.24em] text-[#F5F2EB]">
+      {/* Minimal Footer */}
+      <footer>
+        <div className="cf-container flex flex-wrap items-center justify-between gap-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="cf-display text-[13px] font-bold tracking-[0.24em] text-[#F6F8FC]">
               CINÉASTE
-            </div>
-            <div className="text-[13.5px] text-[#D0CBC0] mt-1">
-              Your Personal Cinema Discovery &amp; Archive Platform.
-            </div>
+            </span>
+            <span className="text-[12.5px] text-[#828C9F]">Personal Cinema OS</span>
           </div>
-          <div className="flex flex-wrap gap-5 text-[13px] text-[#D0CBC0]">
-            {NAV_SECTIONS.map((s) => (
-              <a key={s.id} href={`#${s.id}`} className="hover:text-[#F5F2EB]">
-                {s.label}
-              </a>
-            ))}
-            <Link href="/legal/privacy" className="hover:text-[#F5F2EB]">
-              Privacy
-            </Link>
-            <Link href="/legal/terms" className="hover:text-[#F5F2EB]">
-              Terms
-            </Link>
+          <div className="cf-mono text-[11.5px] text-[#828C9F]">
+            {isOnline ? "Live TMDB v3 · Pure Obsidian" : "Offline Archive · Local Vault"}
           </div>
-        </div>
-        <div className="flex flex-wrap justify-between gap-3 text-xs text-[#8E897F]">
-          <span>
-            Film metadata &amp; artwork powered by the TMDB v3 API. Not endorsed or certified by TMDB.
-          </span>
-          <span>&copy; 2026 CINÉASTE. All rights reserved.</span>
         </div>
       </footer>
 
-      {/* OVERLAYS */}
+      {/* Overlays */}
       <CommandSearchModal
         open={cmdOpen}
         isOnline={isOnline}
         catalog={catalog}
         vaultKeys={vaultKeys}
         onClose={() => setCmdOpen(false)}
-        onToggleVault={(m) => void handleToggleVault(m)}
-        onInspect={(m) => openDossier(m, false)}
+        onToggleVault={(f) => void handleToggleVault(f)}
+        onInspect={(f) => openDossier(f)}
         onRegisterFilm={registerFilm}
         onToast={showToast}
       />
@@ -2161,10 +2563,10 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         inFavorites={dossierFilm ? favKeys.has(getFilmKey(dossierFilm)) : false}
         starRating={dossierFilm ? starRatings[getFilmKey(dossierFilm)] || 0 : 0}
         onClose={() => setDossierFilm(null)}
-        onToggleVault={(m) => void handleToggleVault(m)}
-        onToggleFavorite={(m) => void handleToggleFavorite(m)}
+        onToggleVault={(f) => void handleToggleVault(f)}
+        onToggleFavorite={(f) => void handleToggleFavorite(f)}
         onRate={handleRateFilm}
-        onInspectSimilar={(m) => openDossier(m, false)}
+        onInspectSimilar={(f) => openDossier(f)}
         onRegisterFilm={registerFilm}
       />
 
@@ -2172,37 +2574,27 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         open={vaultOpen}
         isOnline={isOnline}
         tab={vaultTab}
-        items={drawerItems}
+        items={vaultDrawerItems}
         watchlistCount={vaultKeys.size}
         watchedCount={watchedKeys.size}
         onTabChange={setVaultTab}
         onClose={() => setVaultOpen(false)}
-        onInspect={(m) => openDossier(m, false)}
-        onMarkWatched={(m) => void handleMarkWatched(m)}
-        onRemove={(m) => {
-          const k = getFilmKey(m);
-          if (vaultTab === "watchlist") void handleToggleVault(m);
-          else if (vaultTab === "favorites") void handleToggleFavorite(m);
-          else {
-            void library.updateStatus(m.id, "want", undefined, m.media_type);
-            showToast(`Removed "${m.title}" from Diary`);
-          }
-          void k;
+        onInspect={(f) => openDossier(f)}
+        onMarkWatched={(f) => void handleMarkWatched(f)}
+        onRemove={(f) => {
+          if (vaultTab === "favorites") void handleToggleFavorite(f);
+          else void library.removeFromWatchlist(f.id, f.media_type);
         }}
       />
 
       <AuthModal
         isOpen={authOpen}
-        defaultMode={authMode}
         onClose={() => setAuthOpen(false)}
+        defaultMode={authMode}
       />
 
       {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="smoked-glass-strong fixed bottom-6 left-1/2 -translate-x-1/2 z-[130] rounded-full px-5 py-2.5 text-[13px] font-medium text-[#F5F2EB] whitespace-nowrap"
-        >
+        <div role="status" aria-live="polite" className="cf-toast">
           {toast}
         </div>
       )}

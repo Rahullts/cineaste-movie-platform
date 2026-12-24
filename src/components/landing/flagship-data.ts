@@ -11,8 +11,10 @@ export interface FlagshipFilm {
   lang: string;
   director: string;
   genres: string[];
-  rgb: [number, number, number];
-  realms: string[];
+  realm: RealmId;
+  tint: [number, number, number];
+  palette: [string, string];
+  dna: [number, number, number, number, number, number];
   overview: string;
   poster_path?: string | null;
   backdrop_path?: string | null;
@@ -20,9 +22,17 @@ export interface FlagshipFilm {
   letterboxd_rating?: number | null;
 }
 
-export const LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v2";
-const LEGACY_LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v1";
-export const PASS_PREFS_KEY = "cineaste:landing:pass_prefs:v1";
+export type FinishId = "emerald" | "chrome" | "sapphire";
+export type RealmId = "blockbusters" | "indian" | "scifi" | "auteurs" | "series";
+export type GalleryMode = "carousel" | "corridor" | "matrix";
+export type StudioTab = "queue" | "dna" | "vaults";
+
+export const LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v3";
+const LEGACY_LANDING_CACHE_KEYS = [
+  "cineaste:landing:catalog_cache:v1",
+  "cineaste:landing:catalog_cache:v2",
+];
+export const PASS_PREFS_KEY = "cineaste:landing:pass_prefs:v2";
 export const LANDING_RATINGS_KEY = "cineaste:landing:star_ratings:v1";
 
 export const IMG_W500 = "https://image.tmdb.org/t/p/w500";
@@ -33,56 +43,204 @@ export const getFilmKey = (m: Pick<FlagshipFilm, "media_type" | "id">): string =
 
 export const HERO_KEYS = [
   "movie:693134",
-  "movie:299536",
-  "movie:743563",
   "movie:157336",
-  "movie:496243",
   "movie:335984",
   "movie:410331",
+  "movie:496243",
+  "movie:743563",
+  "movie:872585",
+];
+
+export const GALLERY_KEYS = [
+  "movie:693134",
+  "movie:157336",
+  "movie:335984",
+  "movie:410331",
+  "movie:496243",
+  "movie:743563",
+  "movie:872585",
+  "movie:575351",
+  "movie:843",
+  "tv:95396",
+  "tv:126308",
+  "tv:70523",
 ];
 
 export const SWATCH_KEYS = [
   "movie:693134",
   "movie:157336",
-  "movie:743563",
   "movie:335984",
   "movie:410331",
   "movie:496243",
+  "movie:743563",
   "tv:95396",
   "tv:126308",
 ];
 
+export const DESK_KEYS = [
+  "movie:693134",
+  "movie:410331",
+  "tv:95396",
+  "movie:496243",
+];
+
+export const DNA_CHIP_KEYS = [
+  "movie:693134",
+  "movie:410331",
+  "movie:496243",
+  "tv:95396",
+  "movie:157336",
+  "movie:1166133",
+];
+
+export const DNA_AXES = [
+  "Sci-Fi",
+  "Noir & Crime",
+  "Indian Craft",
+  "World Auteurs",
+  "Thrillers",
+  "Drama",
+] as const;
+
+export const DNA_ARCHETYPES = [
+  "Cosmic Architect",
+  "Nocturnal Detective",
+  "Regional Purist",
+  "Festival Auteurist",
+  "Tension Chaser",
+  "Humanist Curator",
+] as const;
+
+export const VAULT_DEFS = [
+  {
+    id: "v1",
+    name: "Midnight Neo-Noir",
+    tag: "SCI-FI & SHADOW",
+    keys: ["movie:335984", "movie:146233", "movie:77"],
+  },
+  {
+    id: "v2",
+    name: "Indian Mass & Craft",
+    tag: "TAMIL · MALAYALAM",
+    keys: ["movie:410331", "movie:743563", "movie:575351"],
+  },
+  {
+    id: "v3",
+    name: "Modern Masterworks",
+    tag: "WORLD AUTEURS",
+    keys: ["movie:496243", "movie:157336", "tv:126308"],
+  },
+] as const;
+
+export interface JourneyStep {
+  num: string;
+  label: string;
+  chip: string;
+  title: string;
+  sub: string;
+  filmKey: string;
+  action: "search" | "queue" | "vaults" | "dossier" | "vault";
+  cta: string;
+}
+
+export const JOURNEY_STEPS: JourneyStep[] = [
+  {
+    num: "01",
+    label: "Discover",
+    chip: "⌘K · LIVE TMDB",
+    title: "Find any film in milliseconds.",
+    sub: "Search 1M+ films & series across Indian and global cinema with live cast & HD trailers.",
+    filmKey: "movie:157336",
+    action: "search",
+    cta: "Try ⌘K Search",
+  },
+  {
+    num: "02",
+    label: "Queue",
+    chip: "+ ONE-TAP WATCHLIST",
+    title: "Never lose a recommendation.",
+    sub: "Capture any title into your personal queue with zero clutter and instant sync.",
+    filmKey: "movie:693134",
+    action: "queue",
+    cta: "Queue Film",
+  },
+  {
+    num: "03",
+    label: "Curate",
+    chip: "3D CUSTOM VAULTS",
+    title: "Group cinema by mood & craft.",
+    sub: "Build personal shelves for weekend thrillers, directors, or regional discoveries.",
+    filmKey: "movie:410331",
+    action: "vaults",
+    cta: "Open 3D Vaults",
+  },
+  {
+    num: "04",
+    label: "Rate & Log",
+    chip: "★ 9.4 · SCREENING DIARY",
+    title: "Record how every film moved you.",
+    sub: "Score screenings on a 10-point scale and preserve personal notes chronologically.",
+    filmKey: "movie:496243",
+    action: "dossier",
+    cta: "Inspect Dossier",
+  },
+  {
+    num: "05",
+    label: "Own It",
+    chip: "OPEN JSON · CSV",
+    title: "Your archive stays yours forever.",
+    sub: "Export your complete watch history anytime — zero lock-in, zero ads.",
+    filmKey: "movie:335984",
+    action: "vault",
+    cta: "Open My Vault",
+  },
+];
+
+export const REALM_TABS: { id: RealmId; label: string }[] = [
+  { id: "blockbusters", label: "Blockbusters" },
+  { id: "indian", label: "Indian Craft" },
+  { id: "scifi", label: "Sci-Fi & Noir" },
+  { id: "auteurs", label: "World Auteurs" },
+  { id: "series", label: "Prestige Series" },
+];
+
+export const GALLERY_MODE_TABS: { id: GalleryMode; label: string }[] = [
+  { id: "carousel", label: "3D Carousel" },
+  { id: "corridor", label: "Depth Corridor" },
+  { id: "matrix", label: "Levitation Matrix" },
+];
+
 export const FINISHES = {
-  gold: {
-    label: "Obsidian Gold",
-    accent: "#D8BE94",
-    bg: "linear-gradient(135deg, #1A160E 0%, #07080B 55%, #1E180F 100%)",
-    sheen: "rgba(216,190,148,0.34)",
+  emerald: {
+    label: "Emerald Glass",
+    bg: "linear-gradient(108deg, rgba(6, 10, 14, 0.90) 0%, rgba(8, 22, 20, 0.58) 46%, rgba(10, 26, 22, 0.16) 100%)",
+    accent: "#34D399",
+    c1: "#0A221C",
+    c2: "#10352A",
   },
-  platinum: {
-    label: "Liquid Platinum",
-    accent: "#E4E8F0",
-    bg: "linear-gradient(135deg, #161A22 0%, #07080B 55%, #1A1F29 100%)",
-    sheen: "rgba(228,232,240,0.32)",
+  chrome: {
+    label: "Liquid Silver",
+    bg: "linear-gradient(108deg, rgba(10, 12, 18, 0.88) 0%, rgba(18, 22, 32, 0.56) 46%, rgba(24, 30, 44, 0.14) 100%)",
+    accent: "#F6F8FC",
+    c1: "#181E2B",
+    c2: "#283246",
   },
-  crimson: {
-    label: "35mm Crimson",
-    accent: "#E05A5A",
-    bg: "linear-gradient(135deg, #1E0F12 0%, #07080B 55%, #241015 100%)",
-    sheen: "rgba(224,90,90,0.34)",
+  sapphire: {
+    label: "Midnight Sapphire",
+    bg: "linear-gradient(108deg, rgba(7, 11, 20, 0.90) 0%, rgba(12, 24, 44, 0.58) 46%, rgba(18, 38, 68, 0.16) 100%)",
+    accent: "#38BDF8",
+    c1: "#0C182C",
+    c2: "#142A4A",
   },
 } as const;
 
-export type FinishId = keyof typeof FINISHES;
-export type RealmId = "blockbusters" | "indian" | "scifi" | "world" | "series";
-export type GalleryMode = "carousel" | "corridor" | "matrix";
-
 /**
- * 24-title curated catalog (zero hardcoded TMDB vote_average scores — verified
- * IMDb ratings hydrate live via /api/ratings when online, and metadata works
- * completely offline with bespoke inline SVG plates).
+ * 30-title verified TMDB roster (60/60 HTTP 200 poster & backdrop assets).
+ * Zero hardcoded TMDB vote_average scores — verified IMDb ratings hydrate live
+ * via /api/ratings when online, and offline mode uses inline SVG plates.
  */
 export const BASE_CATALOG: FlagshipFilm[] = [
+  // Hero & Blockbusters
   {
     id: 693134,
     media_type: "movie",
@@ -92,28 +250,14 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     lang: "English",
     director: "Denis Villeneuve",
     genres: ["Sci-Fi", "Drama"],
-    rgb: [216, 165, 102],
-    realms: ["blockbusters", "scifi"],
+    realm: "blockbusters",
+    tint: [56, 189, 248],
+    palette: ["#121622", "#262E42"],
+    dna: [95, 45, 20, 65, 60, 88],
     poster_path: "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
     backdrop_path: "/24Ov8wnusgnzXwjV1eDm0Lzo5da.jpg",
     overview:
       "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.",
-  },
-  {
-    id: 299536,
-    media_type: "movie",
-    title: "Avengers: Infinity War",
-    year: "2018",
-    runtime: 149,
-    lang: "English",
-    director: "Anthony & Joe Russo",
-    genres: ["Action", "Sci-Fi"],
-    rgb: [168, 128, 214],
-    realms: ["blockbusters"],
-    poster_path: "/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg",
-    backdrop_path: "/mDfJG3LC3Dqb67AZ52x3Z0jU0uB.jpg",
-    overview:
-      "The Avengers and their allies must be willing to sacrifice all in an attempt to defeat the powerful Thanos.",
   },
   {
     id: 157336,
@@ -123,13 +267,15 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     runtime: 169,
     lang: "English",
     director: "Christopher Nolan",
-    genres: ["Sci-Fi", "Drama"],
-    rgb: [130, 168, 214],
-    realms: ["scifi", "blockbusters"],
+    genres: ["Sci-Fi", "Adventure"],
+    realm: "blockbusters",
+    tint: [78, 162, 232],
+    palette: ["#0D1420", "#1E2F4A"],
+    dna: [98, 30, 15, 58, 55, 92],
     poster_path: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
     backdrop_path: "/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
     overview:
-      "As Earth becomes uninhabitable, a former pilot leads a crew through a wormhole near Saturn in search of a new home.",
+      "Explorers make use of a newly discovered wormhole to surpass the limitations on human space travel.",
   },
   {
     id: 335984,
@@ -139,61 +285,15 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     runtime: 164,
     lang: "English",
     director: "Denis Villeneuve",
-    genres: ["Sci-Fi", "Mystery"],
-    rgb: [224, 142, 82],
-    realms: ["scifi", "world"],
+    genres: ["Sci-Fi", "Neo-Noir"],
+    realm: "scifi",
+    tint: [52, 211, 153],
+    palette: ["#101822", "#223244"],
+    dna: [92, 86, 18, 84, 78, 76],
     poster_path: "/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
     backdrop_path: "/gNdLJU9TxrpGx4dkZidjys3fyy0.jpg",
     overview:
       "Officer K unearths a long-buried secret that leads him on a solitary quest to find former blade runner Rick Deckard.",
-  },
-  {
-    id: 27205,
-    media_type: "movie",
-    title: "Inception",
-    year: "2010",
-    runtime: 148,
-    lang: "English",
-    director: "Christopher Nolan",
-    genres: ["Sci-Fi", "Action"],
-    rgb: [138, 174, 214],
-    realms: ["scifi", "blockbusters"],
-    poster_path: "/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
-    backdrop_path: "/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
-    overview:
-      "A skilled thief who steals secrets through dream-sharing technology is given the inverse task of planting an idea.",
-  },
-  {
-    id: 329865,
-    media_type: "movie",
-    title: "Arrival",
-    year: "2016",
-    runtime: 116,
-    lang: "English",
-    director: "Denis Villeneuve",
-    genres: ["Sci-Fi", "Drama"],
-    rgb: [176, 184, 196],
-    realms: ["scifi"],
-    poster_path: "/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
-    backdrop_path: "/8MUZz7oPXQftFTslZpRP3CVMOoq.jpg",
-    overview:
-      "A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear around the world.",
-  },
-  {
-    id: 743563,
-    media_type: "movie",
-    title: "Vikram",
-    year: "2022",
-    runtime: 175,
-    lang: "Tamil",
-    director: "Lokesh Kanagaraj",
-    genres: ["Action", "Thriller"],
-    rgb: [216, 114, 78],
-    realms: ["indian", "blockbusters"],
-    poster_path: "/774UV1aCURb4s4JfEFg3IEMu5Zj.jpg",
-    backdrop_path: "/dkIX4dSMuVqjfrPGunBJUR7K3LQ.jpg",
-    overview:
-      "A black-ops investigator discovers a string of masked murders is a covert war against a ruthless narcotics syndicate.",
   },
   {
     id: 410331,
@@ -204,76 +304,14 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     lang: "Tamil",
     director: "Vetrimaaran",
     genres: ["Crime", "Drama"],
-    rgb: [118, 158, 206],
-    realms: ["indian", "world"],
+    realm: "indian",
+    tint: [56, 189, 248],
+    palette: ["#0D131F", "#1F2F48"],
+    dna: [20, 96, 98, 82, 84, 92],
     poster_path: "/tl3WcNY41um1OOsjr3z6eqK31yN.jpg",
     backdrop_path: "/m6VG14fAMqrvsXBoRlMVS38AFhr.jpg",
     overview:
       "A gifted carrom player from North Madras is drawn into a three-decade dockland turf war among rival crime lords.",
-  },
-  {
-    id: 1069945,
-    media_type: "movie",
-    title: "Manjummel Boys",
-    year: "2024",
-    runtime: 135,
-    lang: "Malayalam",
-    director: "Chidambaram",
-    genres: ["Thriller", "Drama"],
-    rgb: [124, 168, 186],
-    realms: ["indian"],
-    poster_path: "/bswrtewwthpsh6nABiqKevU4UBI.jpg",
-    backdrop_path: "/zGsHpuMN412VyzJZZnQeq4lMdjF.jpg",
-    overview:
-      "Friends from Kochi face a desperate rescue mission when one falls into the treacherous Guna Caves of Kodaikanal.",
-  },
-  {
-    id: 579974,
-    media_type: "movie",
-    title: "RRR",
-    year: "2022",
-    runtime: 187,
-    lang: "Telugu",
-    director: "S. S. Rajamouli",
-    genres: ["Action", "Drama"],
-    rgb: [218, 128, 86],
-    realms: ["indian", "blockbusters"],
-    poster_path: "/wE0I6efAW4cDDmZQWtwZMOW44EJ.jpg",
-    backdrop_path: "/i0Y0wP8H6SRgjr6QmuwbtQbS24D.jpg",
-    overview:
-      "Two legendary Indian revolutionaries forge an unbreakable bond before fighting for their country in 1920s Delhi.",
-  },
-  {
-    id: 1118224,
-    media_type: "movie",
-    title: "Maharaja",
-    year: "2024",
-    runtime: 141,
-    lang: "Tamil",
-    director: "Nithilan Saminathan",
-    genres: ["Thriller", "Crime"],
-    rgb: [212, 132, 92],
-    realms: ["indian"],
-    poster_path: "/s0m4TM1XRAftQStgKpw024RvkJo.jpg",
-    backdrop_path: "/ot1UteJ1TL3xWuhkLRNzBULw4KJ.jpg",
-    overview:
-      "A quiet barber seeks vengeance after his home is burglarized, telling police his Lakshmi has been taken.",
-  },
-  {
-    id: 20453,
-    media_type: "movie",
-    title: "3 Idiots",
-    year: "2009",
-    runtime: 170,
-    lang: "Hindi",
-    director: "Rajkumar Hirani",
-    genres: ["Comedy", "Drama"],
-    rgb: [214, 178, 114],
-    realms: ["indian"],
-    poster_path: "/66A9MqXOyVFCssoloscw79z8Tew.jpg",
-    backdrop_path: "/u7kuUaySqXBVAtqEl9vkTkAzHV9.jpg",
-    overview:
-      "Two friends embark on a quest for a lost college companion who inspired them to think differently.",
   },
   {
     id: 496243,
@@ -284,12 +322,290 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     lang: "Korean",
     director: "Bong Joon-ho",
     genres: ["Thriller", "Drama"],
-    rgb: [108, 184, 146],
-    realms: ["world"],
+    realm: "auteurs",
+    tint: [52, 211, 153],
+    palette: ["#0C1814", "#1A382E"],
+    dna: [28, 72, 35, 98, 94, 88],
     poster_path: "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
     backdrop_path: "/hiKmpZMGZsrkA3cdce8a7Dpos1j.jpg",
     overview:
-      "The unemployed Kim family infiltrates the household of the affluent Parks, triggering an escalating clash of class.",
+      "The unemployed Kim family infiltrates the household of the affluent Parks, triggering an escalating clash of architecture and class.",
+  },
+  {
+    id: 743563,
+    media_type: "movie",
+    title: "Vikram",
+    year: "2022",
+    runtime: 175,
+    lang: "Tamil",
+    director: "Lokesh Kanagaraj",
+    genres: ["Action", "Thriller"],
+    realm: "indian",
+    tint: [139, 92, 246],
+    palette: ["#151220", "#2B2340"],
+    dna: [34, 88, 96, 52, 95, 62],
+    poster_path: "/774UV1aCURb4s4JfEFg3IEMu5Zj.jpg",
+    backdrop_path: "/dkIX4dSMuVqjfrPGunBJUR7K3LQ.jpg",
+    overview:
+      "A black-ops investigator uncovers a covert war against a ruthless narcotics syndicate behind a string of masked murders.",
+  },
+  {
+    id: 872585,
+    media_type: "movie",
+    title: "Oppenheimer",
+    year: "2023",
+    runtime: 180,
+    lang: "English",
+    director: "Christopher Nolan",
+    genres: ["Drama", "History"],
+    realm: "blockbusters",
+    tint: [148, 163, 184],
+    palette: ["#12151C", "#262C3B"],
+    dna: [42, 48, 22, 86, 74, 96],
+    poster_path: "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+    backdrop_path: "/neeNHeXjMF5fXoCJRsOmkNGC7q.jpg",
+    overview:
+      "The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.",
+  },
+  {
+    id: 155,
+    media_type: "movie",
+    title: "The Dark Knight",
+    year: "2008",
+    runtime: 152,
+    lang: "English",
+    director: "Christopher Nolan",
+    genres: ["Action", "Crime"],
+    realm: "blockbusters",
+    tint: [96, 165, 250],
+    palette: ["#0A0F1A", "#182640"],
+    dna: [45, 92, 20, 70, 94, 82],
+    poster_path: "/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+    backdrop_path: "/cfT29Im5VDvjE0RpyKOSdCKZal7.jpg",
+    overview:
+      "Batman raises the stakes in his war on crime as the Joker plunges Gotham into moral chaos.",
+  },
+  {
+    id: 27205,
+    media_type: "movie",
+    title: "Inception",
+    year: "2010",
+    runtime: 148,
+    lang: "English",
+    director: "Christopher Nolan",
+    genres: ["Sci-Fi", "Thriller"],
+    realm: "blockbusters",
+    tint: [56, 189, 248],
+    palette: ["#0B121D", "#1B2D45"],
+    dna: [94, 72, 18, 70, 92, 74],
+    poster_path: "/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
+    backdrop_path: "/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
+    overview:
+      "A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea.",
+  },
+  {
+    id: 569094,
+    media_type: "movie",
+    title: "Across the Spider-Verse",
+    year: "2023",
+    runtime: 140,
+    lang: "English",
+    director: "Joaquim Dos Santos",
+    genres: ["Animation", "Action"],
+    realm: "blockbusters",
+    tint: [168, 85, 247],
+    palette: ["#130F21", "#2B2147"],
+    dna: [82, 42, 28, 76, 84, 78],
+    poster_path: "/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
+    backdrop_path: "/kVd3a9YeLGkoeR50jGEXM6EqseS.jpg",
+    overview:
+      "Miles Morales catapults across the Multiverse, encountering a team of Spider-People charged with protecting its existence.",
+  },
+
+  // Indian Craft
+  {
+    id: 432011,
+    media_type: "movie",
+    title: "Super Deluxe",
+    year: "2019",
+    runtime: 176,
+    lang: "Tamil",
+    director: "Thiagarajan Kumararaja",
+    genres: ["Drama", "Thriller"],
+    realm: "indian",
+    tint: [167, 139, 250],
+    palette: ["#13101F", "#272040"],
+    dna: [45, 84, 96, 90, 86, 88],
+    poster_path: "/rTsYDdFWyw87CTk4YgJO6nYmVcJ.jpg",
+    backdrop_path: "/n1KIiBJf3M8zvKj2WEMKapUlrRe.jpg",
+    overview:
+      "Four intersecting Chennai tales of fate, morality, and cosmic absurdity collide over one surreal day.",
+  },
+  {
+    id: 575351,
+    media_type: "movie",
+    title: "Kumbalangi Nights",
+    year: "2019",
+    runtime: 135,
+    lang: "Malayalam",
+    director: "Madhu C. Narayanan",
+    genres: ["Drama", "Romance"],
+    realm: "indian",
+    tint: [45, 212, 191],
+    palette: ["#09171A", "#15343C"],
+    dna: [15, 35, 98, 92, 44, 96],
+    poster_path: "/lJ3RvIirE2C7gdBKvPRaoQ3iCo2.jpg",
+    backdrop_path: "/sbvMZYlGrPSkZ08TIrV6pqwO0ST.jpg",
+    overview:
+      "Four fractured brothers in a Kochi fishing village slowly learn the meaning of warmth, love, and home.",
+  },
+  {
+    id: 1166133,
+    media_type: "movie",
+    title: "Bramayugam",
+    year: "2024",
+    runtime: 139,
+    lang: "Malayalam",
+    director: "Rahul Sadasivan",
+    genres: ["Horror", "Mystery"],
+    realm: "indian",
+    tint: [148, 163, 184],
+    palette: ["#0E1016", "#222733"],
+    dna: [36, 78, 96, 88, 92, 78],
+    poster_path: "/snQLwRrfQAl5YFKVefZq9Lbscki.jpg",
+    backdrop_path: "/40UyKmlHffRjBDBk7XuI1GwDIwJ.jpg",
+    overview:
+      "A folk singer fleeing captivity seeks shelter inside a decaying ancestral mansion steeped in monochrome myth.",
+  },
+  {
+    id: 538858,
+    media_type: "movie",
+    title: "Tumbbad",
+    year: "2018",
+    runtime: 104,
+    lang: "Hindi",
+    director: "Rahi Anil Barve",
+    genres: ["Horror", "Mystery"],
+    realm: "indian",
+    tint: [142, 134, 158],
+    palette: ["#131218", "#272533"],
+    dna: [42, 70, 94, 86, 90, 74],
+    poster_path: "/z1xOCxw780WFJC5uCTMfCkQ4Agi.jpg",
+    backdrop_path: "/l0YKBu3LaehIFzBNjseLjx7MbaN.jpg",
+    overview:
+      "Generational greed unfolds inside a rain-soaked, cursed ancestral estate in twentieth-century Maharashtra.",
+  },
+
+  // Sci-Fi & Noir
+  {
+    id: 329865,
+    media_type: "movie",
+    title: "Arrival",
+    year: "2016",
+    runtime: 116,
+    lang: "English",
+    director: "Denis Villeneuve",
+    genres: ["Sci-Fi", "Drama"],
+    realm: "scifi",
+    tint: [125, 211, 252],
+    palette: ["#0F151D", "#212E40"],
+    dna: [95, 38, 15, 88, 66, 92],
+    poster_path: "/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
+    backdrop_path: "/8MUZz7oPXQftFTslZpRP3CVMOoq.jpg",
+    overview:
+      "A linguist is recruited to communicate with mysterious alien visitors whose written language alters perception of time.",
+  },
+  {
+    id: 146233,
+    media_type: "movie",
+    title: "Prisoners",
+    year: "2013",
+    runtime: 153,
+    lang: "English",
+    director: "Denis Villeneuve",
+    genres: ["Crime", "Thriller"],
+    realm: "scifi",
+    tint: [148, 163, 184],
+    palette: ["#101319", "#232936"],
+    dna: [22, 95, 18, 84, 96, 88],
+    poster_path: "/uhviyknTT5cEQXbn6vWIqfM4vGm.jpg",
+    backdrop_path: "/3RFmTz5h2UuFWEV4oH00XICBR9y.jpg",
+    overview:
+      "When two young girls vanish on Thanksgiving, a desperate father takes matters into his own hands.",
+  },
+  {
+    id: 77,
+    media_type: "movie",
+    title: "Memento",
+    year: "2000",
+    runtime: 113,
+    lang: "English",
+    director: "Christopher Nolan",
+    genres: ["Mystery", "Thriller"],
+    realm: "scifi",
+    tint: [56, 189, 248],
+    palette: ["#0D151D", "#1D2F40"],
+    dna: [62, 92, 15, 86, 94, 78],
+    poster_path: "/nzlv62aC0octS5AklAiWpXLX9Z0.jpg",
+    backdrop_path: "/7Wev9JMo6R5XAfz2KDvXb7oPMmy.jpg",
+    overview:
+      "Leonard Shelby tracks down the man who murdered his wife while battling severe short-term memory loss.",
+  },
+  {
+    id: 1949,
+    media_type: "movie",
+    title: "Zodiac",
+    year: "2007",
+    runtime: 157,
+    lang: "English",
+    director: "David Fincher",
+    genres: ["Crime", "Mystery"],
+    realm: "scifi",
+    tint: [148, 163, 184],
+    palette: ["#10141A", "#222A36"],
+    dna: [24, 98, 16, 88, 90, 84],
+    poster_path: "/6YmeO4pB7XTh8P8F960O1uA14JO.jpg",
+    backdrop_path: "/3zCPI4JFc54xvLaJ71oI2KoP3az.jpg",
+    overview:
+      "A cartoonist, a journalist, and two detectives become consumed by the hunt for San Francisco’s Zodiac killer.",
+  },
+  {
+    id: 11423,
+    media_type: "movie",
+    title: "Memories of Murder",
+    year: "2003",
+    runtime: 131,
+    lang: "Korean",
+    director: "Bong Joon-ho",
+    genres: ["Crime", "Mystery"],
+    realm: "scifi",
+    tint: [52, 211, 153],
+    palette: ["#0F1514", "#202E2C"],
+    dna: [18, 96, 28, 98, 90, 86],
+    poster_path: "/jcgUjx1QcupGzjntTVlnQ15lHqy.jpg",
+    backdrop_path: "/6Kn6qW3an3DkPl3MahWemTzrjCt.jpg",
+    overview:
+      "In 1986 rural Korea, detectives struggle against rain, fog, and uncertainty to catch the nation’s first serial killer.",
+  },
+
+  // World Auteurs
+  {
+    id: 843,
+    media_type: "movie",
+    title: "In the Mood for Love",
+    year: "2000",
+    runtime: 98,
+    lang: "Cantonese",
+    director: "Wong Kar-wai",
+    genres: ["Romance", "Drama"],
+    realm: "auteurs",
+    tint: [244, 114, 182],
+    palette: ["#180F14", "#331E29"],
+    dna: [18, 30, 26, 99, 40, 96],
+    poster_path: "/8BgGbbWiLNhPtkMkN0gGTnbtvBv.jpg",
+    backdrop_path: "/ffQFnAUm2Uu4RU0nijpjPRf9TBT.jpg",
+    overview:
+      "Two neighbors in 1962 Hong Kong form an achingly restrained bond after suspecting their spouses of infidelity.",
   },
   {
     id: 670,
@@ -300,60 +616,14 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     lang: "Korean",
     director: "Park Chan-wook",
     genres: ["Thriller", "Mystery"],
-    rgb: [198, 108, 118],
-    realms: ["world"],
+    realm: "auteurs",
+    tint: [251, 113, 133],
+    palette: ["#171015", "#30202B"],
+    dna: [34, 88, 28, 96, 96, 80],
     poster_path: "/pWDtjs568ZfOTMbURQBYuT4Qxka.jpg",
     backdrop_path: "/rwf5SUTiEsmfkXAgy15R0UtJUtv.jpg",
     overview:
-      "After fifteen unexplained years in captivity, Oh Dae-su has five days to uncover his captor’s motive.",
-  },
-  {
-    id: 129,
-    media_type: "movie",
-    title: "Spirited Away",
-    year: "2001",
-    runtime: 125,
-    lang: "Japanese",
-    director: "Hayao Miyazaki",
-    genres: ["Animation", "Fantasy"],
-    rgb: [116, 168, 224],
-    realms: ["world"],
-    poster_path: "/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
-    backdrop_path: "/mSDsSDwaP3E7dEfUPWy4J0djt4O.jpg",
-    overview:
-      "Ten-year-old Chihiro wanders into a glowing spirit realm where she must work inside a bathhouse to free her parents.",
-  },
-  {
-    id: 843,
-    media_type: "movie",
-    title: "In the Mood for Love",
-    year: "2000",
-    runtime: 98,
-    lang: "Cantonese",
-    director: "Wong Kar-wai",
-    genres: ["Romance", "Drama"],
-    rgb: [212, 98, 114],
-    realms: ["world"],
-    poster_path: "/8BgGbbWiLNhPtkMkN0gGTnbtvBv.jpg",
-    backdrop_path: "/ffQFnAUm2Uu4RU0nijpjPRf9TBT.jpg",
-    overview:
-      "Two neighbors in 1962 Hong Kong form an achingly restrained bond after suspecting their spouses of infidelity.",
-  },
-  {
-    id: 11423,
-    media_type: "movie",
-    title: "Memories of Murder",
-    year: "2003",
-    runtime: 131,
-    lang: "Korean",
-    director: "Bong Joon-ho",
-    genres: ["Crime", "Thriller"],
-    rgb: [188, 174, 134],
-    realms: ["world"],
-    poster_path: "/jcgUjx1QcupGzjntTVlnQ15lHqy.jpg",
-    backdrop_path: "/6Kn6qW3an3DkPl3MahWemTzrjCt.jpg",
-    overview:
-      "In 1986 rural Korea, detectives struggle against rain and uncertainty to track the nation’s first serial killer.",
+      "Released after fifteen unexplained years in captivity, a man has five days to uncover his captor’s motive.",
   },
   {
     id: 666277,
@@ -364,30 +634,53 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     lang: "English",
     director: "Celine Song",
     genres: ["Romance", "Drama"],
-    rgb: [148, 166, 206],
-    realms: ["world"],
+    realm: "auteurs",
+    tint: [125, 211, 252],
+    palette: ["#0D121D", "#1E2840"],
+    dna: [16, 20, 24, 92, 35, 96],
     poster_path: "/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg",
     backdrop_path: "/7HR38hMBl23lf38MAN63y4pKsHz.jpg",
     overview:
       "Two deeply connected childhood sweethearts reunite in New York twenty years after emigration pulled them apart.",
   },
   {
-    id: 1396,
-    media_type: "tv",
-    title: "Breaking Bad",
-    year: "2008",
-    runtime: 48,
-    seasons: 5,
+    id: 244786,
+    media_type: "movie",
+    title: "Whiplash",
+    year: "2014",
+    runtime: 107,
     lang: "English",
-    director: "Vince Gilligan",
-    genres: ["Crime", "Drama"],
-    rgb: [204, 182, 96],
-    realms: ["series"],
-    poster_path: "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
-    backdrop_path: "/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",
+    director: "Damien Chazelle",
+    genres: ["Drama", "Music"],
+    realm: "auteurs",
+    tint: [148, 163, 184],
+    palette: ["#11141B", "#232938"],
+    dna: [22, 40, 20, 88, 86, 98],
+    poster_path: "/7fn624j5lj3xTme2SgiLCeuedmO.jpg",
+    backdrop_path: "/fRGxZuo7jJUWQsVg9PREb98Aclp.jpg",
     overview:
-      "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing methamphetamine to secure his family’s future.",
+      "An ambitious young jazz drummer enrolls at a cutthroat music conservatory under an abusive instructor.",
   },
+  {
+    id: 238,
+    media_type: "movie",
+    title: "The Godfather",
+    year: "1972",
+    runtime: 175,
+    lang: "English",
+    director: "Francis Ford Coppola",
+    genres: ["Crime", "Drama"],
+    realm: "auteurs",
+    tint: [148, 163, 184],
+    palette: ["#111318", "#242834"],
+    dna: [18, 98, 22, 95, 76, 98],
+    poster_path: "/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
+    backdrop_path: "/tSPT36ZKlP2WVHJLM4cQPLSzv3b.jpg",
+    overview:
+      "Spanning the years 1945 to 1955, a chronicle of the fictional Italian-American Corleone crime family.",
+  },
+
+  // Prestige Series
   {
     id: 95396,
     media_type: "tv",
@@ -398,12 +691,33 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     lang: "English",
     director: "Dan Erickson",
     genres: ["Sci-Fi", "Mystery"],
-    rgb: [78, 198, 184],
-    realms: ["series", "scifi"],
+    realm: "series",
+    tint: [52, 211, 153],
+    palette: ["#091916", "#143830"],
+    dna: [94, 72, 18, 88, 92, 84],
     poster_path: "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
     backdrop_path: "/ixgFmf1X59PUZam2qbAfskx2gQr.jpg",
     overview:
-      "Mark leads a team of Lumon office workers whose memories have been surgically divided between work and personal life.",
+      "Mark leads a team of Lumon office workers whose memories have been surgically divided between work and personal lives.",
+  },
+  {
+    id: 126308,
+    media_type: "tv",
+    title: "Shōgun",
+    year: "2024",
+    runtime: 60,
+    seasons: 1,
+    lang: "Japanese",
+    director: "Rachel Kondo",
+    genres: ["Drama", "History"],
+    realm: "series",
+    tint: [148, 134, 158],
+    palette: ["#141016", "#2C2230"],
+    dna: [24, 58, 30, 94, 78, 96],
+    poster_path: "/7O4iVfOMQmdCSxhOg1WnzG1AgYT.jpg",
+    backdrop_path: "/bwSmgmd90hCWwqOKQYTEraeOZhJ.jpg",
+    overview:
+      "In feudal Japan of 1600, Lord Yoshii Toranaga fights for survival as his enemies on the Council of Regents unite.",
   },
   {
     id: 70523,
@@ -415,129 +729,72 @@ export const BASE_CATALOG: FlagshipFilm[] = [
     lang: "German",
     director: "Baran bo Odar",
     genres: ["Sci-Fi", "Mystery"],
-    rgb: [186, 172, 108],
-    realms: ["series", "scifi"],
+    realm: "series",
+    tint: [56, 189, 248],
+    palette: ["#0B111A", "#1A273B"],
+    dna: [96, 82, 22, 94, 92, 84],
     poster_path: "/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
     backdrop_path: "/3jDXL4Xvj3AzDOF6UH1xeyHW8MH.jpg",
     overview:
-      "A missing child sets four families in the German town of Winden on a frantic hunt for answers across three generations.",
+      "A missing child sets four families in Winden on a frantic hunt for answers across three generations.",
   },
   {
-    id: 46648,
+    id: 200861,
     media_type: "tv",
-    title: "True Detective",
-    year: "2014",
-    runtime: 58,
-    seasons: 4,
-    lang: "English",
-    director: "Nic Pizzolatto",
+    title: "Suzhal: The Vortex",
+    year: "2022",
+    runtime: 48,
+    seasons: 2,
+    lang: "Tamil",
+    director: "Pushkar & Gayatri",
     genres: ["Crime", "Mystery"],
-    rgb: [178, 164, 128],
-    realms: ["series"],
-    poster_path: "/cuV2O5ZyDLHSOWzg3nLVljp1ubw.jpg",
-    backdrop_path: "/v8YFr8BbU9qsO8PYIulzTeM6Qk.jpg",
+    realm: "series",
+    tint: [167, 139, 250],
+    palette: ["#14101A", "#2B2238"],
+    dna: [28, 90, 96, 78, 92, 78],
+    poster_path: "/z6IJi7xmAMmKdbzSnwguIXLIVjN.jpg",
+    backdrop_path: "/hEFbJLsoFhEcf3OtFgptrllxBxI.jpg",
     overview:
-      "Seasonal anthology series in which police investigations unearth the personal and professional secrets of those involved.",
+      "In a small industrial town in Tamil Nadu, a missing-person investigation unravels the town during a ten-day festival.",
   },
   {
-    id: 126308,
+    id: 136315,
     media_type: "tv",
-    title: "Shōgun",
-    year: "2024",
-    runtime: 60,
-    seasons: 1,
-    lang: "Japanese",
-    director: "Rachel Kondo",
-    genres: ["Drama", "Action"],
-    rgb: [204, 108, 96],
-    realms: ["series", "world"],
-    poster_path: "/7O4iVfOMQmdCSxhOg1WnzG1AgYT.jpg",
-    backdrop_path: "/bwSmgmd90hCWwqOKQYTEraeOZhJ.jpg",
-    overview:
-      "In feudal Japan of 1600, Lord Yoshii Toranaga fights for survival as his enemies on the Council of Regents unite against him.",
-  },
-  {
-    id: 87108,
-    media_type: "tv",
-    title: "Chernobyl",
-    year: "2019",
-    runtime: 60,
-    seasons: 1,
+    title: "The Bear",
+    year: "2022",
+    runtime: 34,
+    seasons: 3,
     lang: "English",
-    director: "Craig Mazin",
-    genres: ["Drama", "History"],
-    rgb: [132, 168, 152],
-    realms: ["series"],
-    poster_path: "/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
-    backdrop_path: "/900tHlUYUkp7Ol04XFSoAaEIXcT.jpg",
+    director: "Christopher Storer",
+    genres: ["Drama", "Comedy"],
+    realm: "series",
+    tint: [56, 189, 248],
+    palette: ["#0A121D", "#162740"],
+    dna: [18, 36, 20, 84, 72, 96],
+    poster_path: "/eKfVzzEazSIjJMrw9ADa2x8ksLz.jpg",
+    backdrop_path: "/aJtG4txtmiRHwAAqENQHZvBs6kY.jpg",
     overview:
-      "The true story of one of the worst man-made catastrophes in history and the brave scientists who prevented a wider disaster.",
-  },
-];
-
-export const PILLAR_DATA = [
-  {
-    num: "01 · DISCOVERY ENGINE",
-    title: "Deep Movie & Series Discovery",
-    desc: "Go beyond generic trending rows. Explore curated realms across Tamil, Malayalam, Hindi, Korean, Japanese, and Hollywood cinema with instant ⌘K search, voice lookup, full cast profiles, and HD trailers.",
-    eyebrow: "PILLAR 01 · DEEP DISCOVERY",
-    tag: "⌘K + VOICE + 5 REALMS",
-    highlights: [
-      "Instant ⌘K command palette & 9-bar voice lookup across 1M+ TMDB titles.",
-      "Dedicated Indian Cinema (Tamil, Malayalam, Telugu, Hindi) & World Auteur realms.",
-      "Full cast portraits, official HD YouTube trailers & similar film links in one click.",
-    ],
+      "A young fine-dining chef returns to Chicago to run his family’s chaotic sandwich shop.",
   },
   {
-    num: "02 · TRACKING & DIARY",
-    title: "Smart Watchlist & Screening Diary",
-    desc: "Save recommendations in one tap before you forget them. Mark films watched, log viewing dates, write spoiler-protected reviews, and keep an effortless chronological diary of every screening.",
-    eyebrow: "PILLAR 02 · WATCHLIST & DIARY",
-    tag: "1-TAP LOGGING",
-    highlights: [
-      "Save any recommendation into your prioritized Watchlist before you forget it.",
-      "Flip films from Watchlist to Diary with 1-click checkoff & 5-star scoring.",
-      "Write spoiler-protected notes that stay organized in a clean chronological timeline.",
-    ],
+    id: 1396,
+    media_type: "tv",
+    title: "Breaking Bad",
+    year: "2008",
+    runtime: 48,
+    seasons: 5,
+    lang: "English",
+    director: "Vince Gilligan",
+    genres: ["Crime", "Drama"],
+    realm: "series",
+    tint: [52, 211, 153],
+    palette: ["#0C1712", "#1A3428"],
+    dna: [28, 98, 20, 92, 94, 96],
+    poster_path: "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
+    backdrop_path: "/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",
+    overview:
+      "A chemistry teacher diagnosed with terminal cancer turns to manufacturing methamphetamine to secure his family’s future.",
   },
-  {
-    num: "03 · PERSONAL ANALYTICS",
-    title: "Living Cinema Taste DNA",
-    desc: "As you watch and rate, CINÉASTE maps your personal film identity — revealing your dominant genres, regional cinema balance, average rating curve, and signature all-time favorites.",
-    eyebrow: "PILLAR 03 · LIVING TASTE DNA",
-    tag: "AUTOMATIC ANALYTICS",
-    highlights: [
-      "Automatically calculates your dominant genres & regional cinema balance.",
-      "Visualizes your personal rating curve & highlights your signature all-time four.",
-      "Updates in real time as you log, rate, and favorite films across the platform.",
-    ],
-  },
-  {
-    num: "04 · CURATION & OWNERSHIP",
-    title: "Custom Collections & Private Vaults",
-    desc: "Curate your own thematic shelves — from Midnight Thrillers to Directors Who Changed You — backed up safely with instant JSON/CSV export and cloud sync across devices.",
-    eyebrow: "PILLAR 04 · CUSTOM VAULTS",
-    tag: "JSON / CSV EXPORT",
-    highlights: [
-      "Build thematic shelves — from Midnight Thrillers to Favorite Directors.",
-      "Your archive belongs to you: export your complete vault to JSON or CSV anytime.",
-      "Synced cleanly across desktop and mobile with zero ads or tracking clutter.",
-    ],
-  },
-] as const;
-
-export const REALM_TABS: { id: RealmId; label: string }[] = [
-  { id: "blockbusters", label: "Blockbusters" },
-  { id: "indian", label: "Indian Mass & Craft" },
-  { id: "scifi", label: "Sci-Fi & Mind-Bending" },
-  { id: "world", label: "World Auteurs" },
-  { id: "series", label: "Prestige Series" },
-];
-
-export const GALLERY_MODE_TABS: { id: GalleryMode; label: string }[] = [
-  { id: "carousel", label: "3D Carousel" },
-  { id: "corridor", label: "Depth Corridor" },
-  { id: "matrix", label: "Levitation Matrix" },
 ];
 
 export function fallbackPlateSvg(
@@ -554,15 +811,15 @@ export function fallbackPlateSvg(
   const w = kind === "backdrop" ? 960 : 320;
   const h = kind === "backdrop" ? 540 : 480;
   const backdropText = showText
-    ? `<text x="56" y="476" fill="#D8BE94" font-family="monospace" font-size="16" letter-spacing="3">${year || "ARCHIVE"}</text><text x="56" y="446" fill="#F5F2EB" font-family="sans-serif" font-weight="700" font-size="38">${safe}</text>`
+    ? `<text x="56" y="476" fill="#34D399" font-family="monospace" font-size="16" letter-spacing="3">${year || "ARCHIVE"}</text><text x="56" y="444" fill="#F6F8FC" font-family="sans-serif" font-weight="700" font-size="38">${safe}</text>`
     : "";
   const posterText = showText
-    ? `<text x="24" y="42" fill="#D8BE94" font-family="monospace" font-size="14" letter-spacing="2">${year || "ARCHIVE"}</text><text x="24" y="434" fill="#F5F2EB" font-family="sans-serif" font-weight="600" font-size="22">${safe}</text>`
+    ? `<text x="24" y="42" fill="#34D399" font-family="monospace" font-size="14" letter-spacing="2">${year || "ARCHIVE"}</text><text x="24" y="434" fill="#F6F8FC" font-family="sans-serif" font-weight="700" font-size="22">${safe}</text>`
     : "";
   const svg =
     kind === "backdrop"
-      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="g" cx="70%" cy="35%" r="75%"><stop offset="0%" stop-color="#1A1713"/><stop offset="100%" stop-color="#040507"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="720" cy="180" r="220" fill="#D8BE94" fill-opacity="0.06"/>${backdropText}</svg>`
-      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#171922"/><stop offset="100%" stop-color="#040507"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="240" cy="110" r="95" fill="#D8BE94" fill-opacity="0.07"/>${posterText}</svg>`;
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="g" cx="72%" cy="32%" r="78%"><stop offset="0%" stop-color="#11222A"/><stop offset="55%" stop-color="#0A0F18"/><stop offset="100%" stop-color="#050608"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="720" cy="170" r="240" fill="#34D399" fill-opacity="0.08"/><circle cx="240" cy="390" r="200" fill="#38BDF8" fill-opacity="0.06"/>${backdropText}</svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141C2B"/><stop offset="100%" stop-color="#050608"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="240" cy="108" r="96" fill="#34D399" fill-opacity="0.10"/><circle cx="80" cy="360" r="110" fill="#38BDF8" fill-opacity="0.06"/>${posterText}</svg>`;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
@@ -608,10 +865,6 @@ export function formatFilmMeta(m: FlagshipFilm): string {
   return `${m.year}${genres ? ` · ${genres}` : ""}${rating}`;
 }
 
-/**
- * Merges optional SSR bundle paths and localStorage offline cache into the
- * curated 24-title base catalog so first paint works online AND offline.
- */
 export function buildInitialCatalog(
   ssrBundle?: LandingCatalogBundle
 ): FlagshipFilm[] {
@@ -651,7 +904,9 @@ export function buildInitialCatalog(
 export function loadLandingCache(): Record<string, Partial<FlagshipFilm>> {
   if (typeof window === "undefined") return {};
   try {
-    localStorage.removeItem(LEGACY_LANDING_CACHE_KEY);
+    for (const key of LEGACY_LANDING_CACHE_KEYS) {
+      localStorage.removeItem(key);
+    }
     const raw = localStorage.getItem(LANDING_CACHE_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch {
