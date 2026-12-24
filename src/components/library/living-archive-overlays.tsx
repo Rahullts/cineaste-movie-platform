@@ -831,46 +831,91 @@ export function VaultStudioModal({
   ) => Collection;
   onClose: () => void;
 }) {
+  const [vaultTab, setVaultTab] = React.useState<"import" | "export" | "history">("import");
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[90vh] overflow-y-auto no-scrollbar rounded-[26px] bg-[#0A0B0F] p-6 sm:p-8 space-y-6"
+        className="w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden rounded-[26px] bg-[#0A0B0F]"
         style={{ boxShadow: "0 36px 96px rgba(0,0,0,0.95)" }}
       >
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D8BE94]">
-              My Library · Data Tools
-            </p>
-            <h3 className="font-heading text-2xl font-bold text-[#F4F0E8]">
-              Import &amp; Export
-            </h3>
+        {/* Clean Sticky Header + 3-Tab Switcher */}
+        <div className="px-6 sm:px-7 pt-6 pb-4 flex flex-col gap-4 shrink-0 bg-[#0A0B0F]">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D8BE94]">
+                My Library
+              </p>
+              <h3 className="font-heading text-2xl font-bold text-[#F4F0E8] tracking-tight mt-0.5">
+                Import &amp; Export
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Import and Export"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#12141C] text-[#8E8B82] hover:bg-[#1B1E29] hover:text-[#F4F0E8] transition-colors cursor-pointer shrink-0"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Import and Export"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#12141C] text-[#8E8B82] hover:text-[#F4F0E8] cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+
+          <div className="inline-flex self-start items-center gap-1 rounded-full bg-[#12141C] p-1">
+            {(
+              [
+                { id: "import", label: "Import CSV" },
+                { id: "export", label: "Export" },
+                { id: "history", label: "Manage Imports" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setVaultTab(t.id)}
+                className={`rounded-full px-4 py-1.5 font-sans text-xs font-medium transition-colors cursor-pointer ${
+                  vaultTab === t.id
+                    ? "bg-[#F4F0E8] text-[#040507] font-semibold"
+                    : "text-[#8E8B82] hover:text-[#F4F0E8]"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <LibraryExportBar
-          movies={movies}
-          collections={collections}
-          activities={activities}
-        />
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto no-scrollbar px-6 sm:px-7 pb-7">
+          {vaultTab === "import" && (
+            <ImportSection
+              existingMovies={movies}
+              onBatchImport={onBatchImport}
+              onCreateCollection={onCreateCollection}
+              section="import"
+            />
+          )}
 
-        <ImportSection
-          existingMovies={movies}
-          onBatchImport={onBatchImport}
-          onCreateCollection={onCreateCollection}
-        />
+          {vaultTab === "export" && (
+            <LibraryExportBar
+              movies={movies}
+              collections={collections}
+              activities={activities}
+            />
+          )}
+
+          {vaultTab === "history" && (
+            <ImportSection
+              existingMovies={movies}
+              onBatchImport={onBatchImport}
+              onCreateCollection={onCreateCollection}
+              section="history"
+            />
+          )}
+        </div>
       </div>
     </div>
   );

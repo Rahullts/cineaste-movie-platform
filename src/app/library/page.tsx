@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Archive,
   ArrowLeft,
@@ -13,7 +14,6 @@ import {
   Heart,
   Layers,
   Plus,
-  Search,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -23,11 +23,15 @@ import { AppShell } from "@/components/layout/app-shell";
 import { useLibrary } from "@/lib/library-store";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
-import { getCompositeKey, getMediaType, isTvSeries } from "@/lib/media-identity";
+import {
+  getCompositeKey,
+  getMediaDetailPath,
+  getMediaType,
+  isTvSeries,
+} from "@/lib/media-identity";
 import { isWatchedStatus, isUnwatchedStatus } from "@/lib/status-utils";
 import {
   PosterArt,
-  collectionContainsMovie,
   getArtworkUrl,
   getCollectionMovies,
   getFinishTimeLabel,
@@ -44,13 +48,10 @@ import {
   DarkroomLightTable,
 } from "@/components/library/living-archive-views";
 import {
-  LiveAddTitleModal,
   NewCollectionModal,
-  QuickLibrarySearchModal,
-  TitleDossierDrawer,
   VaultStudioModal,
 } from "@/components/library/living-archive-overlays";
-import type { Collection, Movie } from "@/types";
+import type { Movie } from "@/types";
 
 type MediaScope = "everything" | "movie" | "tv";
 type ShelfId = "watchlist" | "watched" | "favorites" | "collections";
@@ -71,6 +72,7 @@ function resolveInitialTab(raw: string | null): {
 }
 
 function LibraryContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const library = useLibrary();
 
@@ -86,9 +88,6 @@ function LibraryContent() {
   const [rouletteIndex, setRouletteIndex] = React.useState<number | null>(null);
   const [tonightPick, setTonightPick] = React.useState<Movie | null>(null);
 
-  const [detailKey, setDetailKey] = React.useState<string | null>(null);
-  const [cmdOpen, setCmdOpen] = React.useState(false);
-  const [addModalOpen, setAddModalOpen] = React.useState(false);
   const [newColOpen, setNewColOpen] = React.useState(false);
   const [vaultModalOpen, setVaultModalOpen] = React.useState(init.openVault);
 
@@ -96,11 +95,14 @@ function LibraryContent() {
   const toastTimerRef = React.useRef<number | null>(null);
   const [progressMap, setProgressMap] = React.useState<Record<string, number>>({});
 
+  // Cache lazily-hydrated TMDB w1280 backdrop URLs for any library item missing backdrop_path
+  const [backdropCache, setBackdropCache] = React.useState<Record<string, string>>({});
+  const backdropFetchedRef = React.useRef<Set<string>>(new Set());
+
   React.useEffect(() => {
     setProgressMap(loadTvProgressMap());
   }, []);
 
-  // Sync URL ?tab changes cleanly
   React.useEffect(() => {
     const next = resolveInitialTab(tabParam);
     setActiveShelf(next.shelf);
@@ -114,18 +116,19 @@ function LibraryContent() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
+  const handleOpenDetail = React.useCallback(
+    (movie: Movie) => {
+      router.push(getMediaDetailPath(movie));
+    },
+    [router]
+  );
+
   // Hydrate verified IMDb & Letterboxd ratings across the user's real library
   const { enrichMovie } = useExternalRatingsMap(library.movies);
   const catalog = React.useMemo(
     () => (library.movies || []).map(enrichMovie),
     [library.movies, enrichMovie]
   );
-
-  const catalogMap = React.useMemo(() => {
-    const m = new Map<string, Movie>();
-    for (const it of catalog) m.set(getCompositeKey(it), it);
-    return m;
-  }, [catalog]);
 
   const matchesScope = React.useCallback(
     (item: Movie | undefined) =>
@@ -161,7 +164,6 @@ function LibraryContent() {
     return [];
   }, [activeShelf, activeCollection, catalog, matchesScope, scopedCatalog]);
 
-  // If Watchlist is empty on first visit while Watched has items, default gracefully
   const hasAutoSelectedRef = React.useRef(false);
   React.useEffect(() => {
     if (!library.isLoaded || hasAutoSelectedRef.current || tabParam) return;
@@ -177,9 +179,47 @@ function LibraryContent() {
 
   const safeIndex = shelfItems.length > 0 ? Math.min(activeIndex, shelfItems.length - 1) : 0;
   const focusedItem = shelfItems[safeIndex] || null;
-  const ambientBackdrop = focusedItem
-    ? getArtworkUrl(focusedItem, "backdrop")
-    : null;
+  const focusedKey = focusedItem ? getCompositeKey(focusedItem) : "";
+
+  // Ensure every focused movie/series gets a real high-res w1280 backdrop via /api/tmdb
+  React.useEffect(() => {
+    if (!focusedItem) return;
+    const ck = getCompositeKey(focusedItem);
+    if (focusedItem.backdrop_path || backdropCache[ck] || backdropFetchedRef.current.has(ck)) {
+      return;
+    }
+    const id = Number(focusedItem.tmdb_id || focusedItem.id);
+    if (!id) return;
+    backdropFetchedRef.current.add(ck);
+    let cancelled = false;
+    fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: isTvSeries(focusedItem) ? "tv_details" : "details", id }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const bp = data?.backdrop_path;
+        if (typeof bp === "string" && bp) {
+          const url = bp.startsWith("http")
+            ? bp
+            : `https://image.tmdb.org/t/p/w1280${bp.startsWith("/") ? bp : `/${bp}`}`;
+          setBackdropCache((prev) => ({ ...prev, [ck]: url }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [focusedItem, focusedKey, backdropCache]);
+
+  const ambientBackdrop = React.useMemo(() => {
+    if (!focusedItem) return null;
+    if (focusedItem.backdrop_path) return getArtworkUrl(focusedItem, "backdrop");
+    if (backdropCache[focusedKey]) return backdropCache[focusedKey];
+    return getArtworkUrl(focusedItem, "poster");
+  }, [focusedItem, focusedKey, backdropCache]);
 
   const archiveWhisper = React.useMemo(() => {
     const queued = catalog.filter((c) => isUnwatchedStatus(c.status)).length;
@@ -190,15 +230,7 @@ function LibraryContent() {
   // Keyboard shortcuts
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setCmdOpen((v) => !v);
-        return;
-      }
       if (e.key === "Escape") {
-        setDetailKey(null);
-        setCmdOpen(false);
-        setAddModalOpen(false);
         setNewColOpen(false);
         setVaultModalOpen(false);
         setTonightPick(null);
@@ -207,11 +239,8 @@ function LibraryContent() {
       const tag = (document.activeElement as HTMLElement | null)?.tagName || "";
       if (
         ["INPUT", "TEXTAREA", "SELECT"].includes(tag) ||
-        cmdOpen ||
-        addModalOpen ||
         newColOpen ||
         vaultModalOpen ||
-        detailKey ||
         tonightPick
       ) {
         return;
@@ -224,7 +253,7 @@ function LibraryContent() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [shelfItems.length, cmdOpen, addModalOpen, newColOpen, vaultModalOpen, detailKey, tonightPick]);
+  }, [shelfItems.length, newColOpen, vaultModalOpen, tonightPick]);
 
   // Real Supabase mutations
   const handleToggleFavorite = React.useCallback(
@@ -273,21 +302,6 @@ function LibraryContent() {
     [library, handleRateOrWatch, showToast]
   );
 
-  const handleSaveNote = React.useCallback(
-    async (item: Movie, nextNote: string) => {
-      const id = item.tmdb_id || item.id;
-      const res = await library.updateRating(
-        id,
-        item.rating,
-        nextNote,
-        item.watched_date || item.watched_at,
-        getMediaType(item)
-      );
-      if (res.ok) showToast("Saved personal note");
-    },
-    [library, showToast]
-  );
-
   const handleStepEpisode = React.useCallback(
     async (series: Movie, delta: number) => {
       if (!isTvSeries(series)) return;
@@ -317,40 +331,7 @@ function LibraryContent() {
         item.tmdb_id || item.id,
         getMediaType(item)
       );
-      if (res.ok) {
-        setDetailKey((curr) => (curr === getCompositeKey(item) ? null : curr));
-        showToast(`Removed "${item.title}" from My Library`);
-      }
-    },
-    [library, showToast]
-  );
-
-  const handleToggleCollectionMembership = React.useCallback(
-    async (col: Collection, item: Movie) => {
-      const exists = collectionContainsMovie(col, item);
-      if (exists) {
-        await library.removeMovieFromCollection(col.id, item.tmdb_id || item.id);
-      } else {
-        await library.addMovieToCollection(col.id, item);
-      }
-      showToast(`Updated "${col.title}"`);
-    },
-    [library, showToast]
-  );
-
-  const handleAddNewItem = React.useCallback(
-    async (movie: Movie, status: "want" | "watched") => {
-      const res =
-        status === "watched"
-          ? await library.markWatched(movie)
-          : await library.addToWatchlist(movie);
-      if (res.ok) {
-        setActiveShelf(status === "watched" ? "watched" : "watchlist");
-        setSelectedCollectionId(null);
-        setViewMode("closet");
-        setActiveIndex(0);
-        showToast(`Added "${movie.title}" to My Library`);
-      }
+      if (res.ok) showToast(`Removed "${item.title}" from My Library`);
     },
     [library, showToast]
   );
@@ -362,29 +343,6 @@ function LibraryContent() {
       showToast(`Created "${title}"`);
     },
     [library, showToast]
-  );
-
-  const handleJumpToTitle = React.useCallback(
-    (item: Movie) => {
-      setMediaScope("everything");
-      const targetShelf: ShelfId = isWatchedStatus(item.status)
-        ? "watched"
-        : "watchlist";
-      setActiveShelf(targetShelf);
-      setSelectedCollectionId(null);
-      setViewMode("closet");
-      const targetList = catalog.filter((c) =>
-        targetShelf === "watched"
-          ? isWatchedStatus(c.status)
-          : isUnwatchedStatus(c.status)
-      );
-      const idx = targetList.findIndex(
-        (c) => getCompositeKey(c) === getCompositeKey(item)
-      );
-      window.setTimeout(() => setActiveIndex(Math.max(0, idx)), 30);
-      setCmdOpen(false);
-    },
-    [catalog]
   );
 
   // Choreographed ~1.5s Decaying Shelf-Wave Roulette
@@ -424,7 +382,6 @@ function LibraryContent() {
     runStep();
   }, [catalog, matchesScope, showToast]);
 
-  const detailItem = detailKey ? catalogMap.get(detailKey) || null : null;
   const showingBoxSets = activeShelf === "collections" && !activeCollection;
   const focusedRatings = focusedItem ? getVerifiedExternalRatings(focusedItem) : null;
   const focusedIsTV = focusedItem ? isTvSeries(focusedItem) : false;
@@ -435,40 +392,39 @@ function LibraryContent() {
   return (
     <AppShell>
       <div className="relative min-h-[calc(100vh-4rem)] flex flex-col overflow-x-clip bg-[#040507] text-[#F4F0E8] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-5 pt-4 sm:pt-6">
-        {/* LIVING AMBIENT WIDESCREEN BACKDROP */}
-        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        {/* VIVID LIVING WIDESCREEN BACKDROP — CLEARLY VISIBLE FOR EVERY TITLE */}
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#040507]">
           {ambientBackdrop && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={ambientBackdrop}
               src={ambientBackdrop}
               alt=""
-              className="h-full w-full object-cover opacity-[0.26] scale-105 transition-opacity duration-700"
+              className="h-full w-full object-cover object-[center_22%] opacity-[0.68] brightness-[0.94] contrast-[1.06] scale-[1.02] transition-opacity duration-500"
             />
           )}
           <div
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 68% 54% at 50% 34%, rgba(4,5,7,0.16) 0%, rgba(4,5,7,0.88) 72%, #040507 100%), linear-gradient(180deg, rgba(4,5,7,0.72) 0%, rgba(4,5,7,0.18) 36%, #040507 100%)",
+                "linear-gradient(180deg, rgba(4,5,7,0.62) 0%, rgba(4,5,7,0.12) 28%, rgba(4,5,7,0.22) 62%, rgba(4,5,7,0.86) 88%, #040507 100%), radial-gradient(ellipse 80% 65% at 50% 38%, rgba(4,5,7,0.04) 0%, rgba(4,5,7,0.56) 100%)",
             }}
           />
         </div>
 
-        {/* LIBRARY CONTROL BAR (SINGLE CLEAN BORDERLESS ROW — ZERO DUPLICATE BRAND) */}
+        {/* LIBRARY CONTROL BAR — ZERO SEARCH BAR, ZERO ADD ICON */}
         <div className="relative z-20 mx-auto w-full max-w-[1380px] flex flex-wrap items-center justify-between gap-3 pt-1 pb-3">
           <div className="flex items-center gap-3">
-            <h1 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-[#F4F0E8]">
+            <h1 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-[#F4F0E8] drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
               My Library
             </h1>
-            <span className="hidden xl:inline font-mono text-[10.5px] tracking-[0.14em] text-[#8E8B82] tabular-nums">
+            <span className="hidden xl:inline font-mono text-[10.5px] tracking-[0.14em] text-[#D5D0C6]/80 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
               {archiveWhisper}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Media Scope */}
-            <div className="flex items-center gap-0.5 rounded-full bg-[#0A0B0F]/85 backdrop-blur-xl p-1">
+            <div className="flex items-center gap-0.5 rounded-full bg-[#0A0B0F]/82 backdrop-blur-xl p-1">
               {(
                 [
                   { id: "everything", label: "Everything" },
@@ -483,7 +439,7 @@ function LibraryContent() {
                   className={`rounded-full px-3 py-1.5 font-sans text-[11.5px] font-medium transition-colors cursor-pointer ${
                     mediaScope === m.id
                       ? "bg-[#1B1E29] text-[#F4F0E8]"
-                      : "text-[#8E8B82] hover:text-[#F4F0E8]"
+                      : "text-[#A8A39A] hover:text-[#F4F0E8]"
                   }`}
                 >
                   {m.label}
@@ -491,8 +447,7 @@ function LibraryContent() {
               ))}
             </div>
 
-            {/* Shelf Switchers (old Library labels) */}
-            <div className="flex items-center gap-0.5 rounded-full bg-[#0A0B0F]/85 backdrop-blur-xl p-1">
+            <div className="flex items-center gap-0.5 rounded-full bg-[#0A0B0F]/82 backdrop-blur-xl p-1">
               {(
                 [
                   { id: "watchlist", label: "Watchlist" },
@@ -511,7 +466,7 @@ function LibraryContent() {
                   className={`rounded-full px-3 py-1.5 font-sans text-[11.5px] font-medium transition-colors cursor-pointer ${
                     activeShelf === s.id
                       ? "bg-[#F4F0E8] text-[#040507] font-semibold"
-                      : "text-[#8E8B82] hover:text-[#F4F0E8]"
+                      : "text-[#A8A39A] hover:text-[#F4F0E8]"
                   }`}
                 >
                   {s.label}
@@ -520,11 +475,12 @@ function LibraryContent() {
             </div>
           </div>
 
+          {/* Right Controls: Pick Tonight + Import/Export Icon ONLY */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={triggerPickTonight}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1E29] px-3.5 py-1.5 font-sans text-xs font-medium text-[#D8BE94] hover:bg-[#D8BE94] hover:text-[#040507] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1E29]/90 backdrop-blur-xl px-3.5 py-1.5 font-sans text-xs font-medium text-[#D8BE94] hover:bg-[#D8BE94] hover:text-[#040507] transition-colors cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>Pick Tonight</span>
@@ -532,31 +488,10 @@ function LibraryContent() {
 
             <button
               type="button"
-              onClick={() => setCmdOpen(true)}
-              aria-label="Instant Library Search"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0A0B0F]/85 px-3 py-1.5 font-sans text-xs text-[#F4F0E8] hover:bg-[#12141C] transition-colors cursor-pointer"
-            >
-              <Search className="h-3.5 w-3.5 text-[#8E8B82]" />
-              <span className="hidden sm:inline font-mono text-[10.5px] text-[#D8BE94]">
-                ⌘K
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAddModalOpen(true)}
-              className="inline-flex items-center gap-1 rounded-full bg-[#F4F0E8] px-3.5 py-1.5 font-sans text-xs font-semibold text-[#040507] hover:bg-white transition-colors cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setVaultModalOpen(true)}
               aria-label="Import and Export"
               title="Import / Export"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0A0B0F]/85 text-[#8E8B82] hover:bg-[#12141C] hover:text-[#D8BE94] transition-colors cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0A0B0F]/85 backdrop-blur-xl text-[#D5D0C6] hover:bg-[#1B1E29] hover:text-[#D8BE94] transition-colors cursor-pointer"
             >
               <Archive className="h-4 w-4" />
             </button>
@@ -570,7 +505,7 @@ function LibraryContent() {
               <button
                 type="button"
                 onClick={() => setSelectedCollectionId(null)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#12141C] px-4 py-1.5 font-sans text-xs font-medium text-[#F4F0E8] hover:bg-[#1B1E29] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#12141C]/90 backdrop-blur-md px-4 py-1.5 font-sans text-xs font-medium text-[#F4F0E8] hover:bg-[#1B1E29] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5 text-[#D8BE94]" />
                 <span className="text-[#8E8B82]">Back to Collections</span>
@@ -578,7 +513,7 @@ function LibraryContent() {
                 <span className="font-semibold">{activeCollection.title}</span>
               </button>
             ) : (
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#8E8B82] tabular-nums">
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#D5D0C6]/85 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
                 {showingBoxSets
                   ? "COLLECTIONS"
                   : `${activeShelf.toUpperCase()} · ${shelfItems.length} ${shelfItems.length === 1 ? "TITLE" : "TITLES"}`}
@@ -587,7 +522,7 @@ function LibraryContent() {
           </div>
 
           {!showingBoxSets && (
-            <div className="inline-flex items-center gap-1 rounded-full bg-[#0A0B0F]/85 backdrop-blur-xl p-1">
+            <div className="inline-flex items-center gap-1 rounded-full bg-[#0A0B0F]/82 backdrop-blur-xl p-1">
               {(
                 [
                   { id: "closet", label: "The Closet", icon: Layers },
@@ -605,7 +540,7 @@ function LibraryContent() {
                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-sans text-[11.5px] font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-[#1B1E29] text-[#D8BE94]"
-                        : "text-[#8E8B82] hover:text-[#F4F0E8]"
+                        : "text-[#A8A39A] hover:text-[#F4F0E8]"
                     }`}
                   >
                     <ModeIcon className="h-3.5 w-3.5" />
@@ -620,11 +555,10 @@ function LibraryContent() {
         {/* MAIN STAGE */}
         <div className="relative z-10 flex-1 flex flex-col justify-center mx-auto w-full max-w-[1380px] pb-16">
           {!library.isLoaded ? (
-            <div className="py-28 text-center font-mono text-xs uppercase tracking-[0.2em] text-[#8E8B82]">
+            <div className="py-28 text-center font-mono text-xs uppercase tracking-[0.2em] text-[#D5D0C6]">
               Loading My Library…
             </div>
           ) : showingBoxSets ? (
-            /* COLLECTIONS BOX SETS VIEW */
             <section className="py-6 space-y-8">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -647,7 +581,7 @@ function LibraryContent() {
               </div>
 
               {library.collections.length === 0 ? (
-                <div className="py-20 text-center space-y-3 rounded-[26px] bg-[#0A0B0F]/80">
+                <div className="py-20 text-center space-y-3 rounded-[26px] bg-[#0A0B0F]/80 backdrop-blur-md">
                   <p className="font-heading text-lg font-semibold text-[#F4F0E8]">
                     No collections yet
                   </p>
@@ -668,7 +602,7 @@ function LibraryContent() {
                           setSelectedCollectionId(col.id);
                           setViewMode("closet");
                         }}
-                        className="group relative rounded-[26px] bg-[#0A0B0F]/90 backdrop-blur-md p-7 text-left hover:bg-[#12141C] transition-colors cursor-pointer flex flex-col justify-between gap-6"
+                        className="group relative rounded-[26px] bg-[#0A0B0F]/85 backdrop-blur-md p-7 text-left hover:bg-[#12141C]/90 transition-colors cursor-pointer flex flex-col justify-between gap-6"
                         style={{ boxShadow: "0 28px 70px rgba(0,0,0,0.75)" }}
                       >
                         <div className="relative h-48 flex items-end justify-center pt-4">
@@ -731,17 +665,15 @@ function LibraryContent() {
               <p className="font-heading text-xl font-semibold text-[#F4F0E8]">
                 No titles on this shelf
               </p>
-              <p className="font-sans text-sm text-[#8E8B82]">
-                Search TMDB to add a movie or TV series directly into My Library.
+              <p className="font-sans text-sm text-[#A8A39A]">
+                Explore Discover to queue movies and TV series into My Library.
               </p>
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F0E8] px-5 py-2.5 font-sans text-xs font-semibold text-[#040507] hover:bg-white cursor-pointer"
+              <Link
+                href="/discover"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F0E8] px-5 py-2.5 font-sans text-xs font-semibold text-[#040507] hover:bg-white"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Title</span>
-              </button>
+                <span>Explore Discover</span>
+              </Link>
             </div>
           ) : (
             <div className="space-y-6">
@@ -752,7 +684,7 @@ function LibraryContent() {
                   rouletteIndex={rouletteIndex}
                   progressMap={progressMap}
                   onSelectIndex={setActiveIndex}
-                  onInspect={(item) => setDetailKey(getCompositeKey(item))}
+                  onInspect={handleOpenDetail}
                 />
               )}
 
@@ -761,7 +693,7 @@ function LibraryContent() {
                   items={shelfItems}
                   activeIndex={safeIndex}
                   onSelectIndex={setActiveIndex}
-                  onInspect={(item) => setDetailKey(getCompositeKey(item))}
+                  onInspect={handleOpenDetail}
                   onToggleFavorite={handleToggleFavorite}
                   onMarkWatched={(item) => void handleToggleWatched(item)}
                 />
@@ -773,7 +705,7 @@ function LibraryContent() {
                   activeIndex={safeIndex}
                   progressMap={progressMap}
                   onSelectIndex={setActiveIndex}
-                  onInspect={(item) => setDetailKey(getCompositeKey(item))}
+                  onInspect={handleOpenDetail}
                   onMarkWatched={(item) => void handleToggleWatched(item)}
                   onStepEpisode={(item, d) => void handleStepEpisode(item, d)}
                   onToggleFavorite={handleToggleFavorite}
@@ -783,7 +715,7 @@ function LibraryContent() {
               {/* FLOATING PROJECTIONIST'S COMPANION BAR */}
               {viewMode !== "anamorphic" && focusedItem && (
                 <section
-                  className="mx-auto w-full max-w-4xl rounded-[24px] bg-[#0A0B0F]/88 backdrop-blur-xl px-6 py-5 space-y-4"
+                  className="mx-auto w-full max-w-4xl rounded-[24px] bg-[#0A0B0F]/84 backdrop-blur-xl px-6 py-5 space-y-4"
                   style={{ boxShadow: "0 28px 72px rgba(0,0,0,0.82)" }}
                 >
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -801,7 +733,10 @@ function LibraryContent() {
                           : ""}
                       </div>
                       <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#F4F0E8] tracking-tight">
+                        <h2
+                          onClick={() => handleOpenDetail(focusedItem)}
+                          className="font-heading text-2xl sm:text-3xl font-bold text-[#F4F0E8] tracking-tight cursor-pointer hover:text-[#D8BE94] transition-colors"
+                        >
                           {focusedItem.title}
                         </h2>
                         <span className="font-sans text-sm text-[#D8BE94]">
@@ -811,7 +746,7 @@ function LibraryContent() {
                         </span>
                       </div>
                       {(focusedItem.review || focusedItem.overview) && (
-                        <p className="mt-1 font-sans text-xs sm:text-sm text-[#8E8B82] line-clamp-1">
+                        <p className="mt-1 font-sans text-xs sm:text-sm text-[#A8A39A] line-clamp-1">
                           {focusedItem.review
                             ? `"${focusedItem.review}"`
                             : focusedItem.overview}
@@ -928,7 +863,7 @@ function LibraryContent() {
 
                       <button
                         type="button"
-                        onClick={() => setDetailKey(getCompositeKey(focusedItem))}
+                        onClick={() => handleOpenDetail(focusedItem)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#12141C] px-3.5 py-2 font-sans text-xs font-medium text-[#F4F0E8] hover:bg-[#1B1E29] transition-colors cursor-pointer"
                       >
                         <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -1035,9 +970,9 @@ function LibraryContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      const k = getCompositeKey(tonightPick);
+                      const pick = tonightPick;
                       setTonightPick(null);
-                      setDetailKey(k);
+                      handleOpenDetail(pick);
                     }}
                     className="rounded-full bg-[#12141C] px-4 py-2 font-sans text-xs font-medium text-[#F4F0E8] cursor-pointer"
                   >
@@ -1050,39 +985,6 @@ function LibraryContent() {
         </div>
       )}
 
-      {/* SLIDE-OVER DOSSIER */}
-      {detailItem && (
-        <TitleDossierDrawer
-          item={detailItem}
-          collections={library.collections}
-          progressMap={progressMap}
-          onClose={() => setDetailKey(null)}
-          onSaveNote={(note) => void handleSaveNote(detailItem, note)}
-          onRate={(score) => void handleRateOrWatch(detailItem, score)}
-          onStepEpisode={(d) => void handleStepEpisode(detailItem, d)}
-          onToggleFavorite={() => void handleToggleFavorite(detailItem)}
-          onToggleCollection={(col) => void handleToggleCollectionMembership(col, detailItem)}
-          onRemove={() => void handleRemoveItem(detailItem)}
-        />
-      )}
-
-      {/* ⌘K INSTANT SEARCH */}
-      {cmdOpen && (
-        <QuickLibrarySearchModal
-          catalog={catalog}
-          onClose={() => setCmdOpen(false)}
-          onSelect={handleJumpToTitle}
-        />
-      )}
-
-      {/* + ADD TITLE */}
-      {addModalOpen && (
-        <LiveAddTitleModal
-          onClose={() => setAddModalOpen(false)}
-          onAdd={(m, s) => void handleAddNewItem(m, s)}
-        />
-      )}
-
       {/* + NEW COLLECTION */}
       {newColOpen && (
         <NewCollectionModal
@@ -1092,7 +994,7 @@ function LibraryContent() {
         />
       )}
 
-      {/* REAL IMPORT / EXPORT & REMOVE IMPORTED MOVIES VAULT */}
+      {/* POLISHED 3-TAB IMPORT / EXPORT & MANAGE IMPORTS MODAL */}
       {vaultModalOpen && (
         <VaultStudioModal
           movies={library.movies}

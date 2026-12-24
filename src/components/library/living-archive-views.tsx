@@ -334,7 +334,7 @@ export function DarkroomLightTable({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
-      className="relative w-full h-[520px] sm:h-[560px] rounded-[28px] overflow-hidden bg-[#0A0B0F] select-none cursor-grab active:cursor-grabbing"
+      className="relative w-full h-[520px] sm:h-[560px] rounded-[28px] overflow-hidden bg-[#0A0B0F]/65 backdrop-blur-sm select-none cursor-grab active:cursor-grabbing"
       style={{ boxShadow: "0 28px 80px rgba(0,0,0,0.85)" }}
     >
       <div
@@ -481,7 +481,7 @@ export function AnamorphicCinemaGates({
             onClick={() => {
               if (!expanded) onSelectIndex(idx);
             }}
-            className="relative w-full rounded-[22px] overflow-hidden bg-[#0A0B0F] cursor-pointer"
+            className="relative w-full rounded-[22px] overflow-hidden bg-[#0A0B0F]/72 backdrop-blur-sm cursor-pointer"
             style={{
               height: expanded ? "268px" : "74px",
               transition: "height 520ms cubic-bezier(0.22, 1, 0.36, 1)",

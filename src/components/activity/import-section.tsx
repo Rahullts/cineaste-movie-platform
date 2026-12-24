@@ -69,6 +69,7 @@ interface ImportSectionProps {
     description?: string,
     initialMovies?: Movie[]
   ) => Collection;
+  section?: "all" | "import" | "history";
 }
 
 const FILE_TYPE_LABELS: Record<LetterboxdFileType, string> = {
@@ -86,6 +87,7 @@ export function ImportSection({
   existingMovies,
   onBatchImport,
   onCreateCollection,
+  section = "all",
 }: ImportSectionProps) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [parsedFiles, setParsedFiles] = React.useState<ParsedFile[]>([]);
@@ -486,40 +488,48 @@ export function ImportSection({
     URL.revokeObjectURL(url);
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Temporary batch cleanup & permanent import history */}
-      <RemoveImportedMovies />
+  if (section === "history") {
+    return (
+      <div className="space-y-5">
+        <RemoveImportedMovies />
+      </div>
+    );
+  }
 
-      {/* Completed Summary View (Original Cineaste FNe view) */}
+  return (
+    <div className="space-y-5">
+      {/* Temporary batch cleanup & permanent import history */}
+      {section === "all" && <RemoveImportedMovies />}
+
+      {/* Completed Summary View */}
       {importState === "done" && summary ? (
-        <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-gradient-to-br from-[#141520] via-[#15181D] to-[#0E1013] shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="space-y-5">
+          <div className="p-5 sm:p-6 rounded-[20px] bg-[#12141C] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <span className="w-12 h-12 rounded-2xl bg-[#F2F4F7] text-black grid place-items-center font-black text-xl shadow-lg shadow-[#F2F4F7]/30">
-                <Check className="w-6 h-6 stroke-[3]" />
+              <span className="w-11 h-11 rounded-full bg-[#F4F0E8] text-[#040507] grid place-items-center shrink-0">
+                <Check className="w-5 h-5 stroke-[2.5]" />
               </span>
               <div>
-                <h3 className="font-heading text-lg font-bold text-white">
-                  Import Complete!
+                <h3 className="font-heading text-lg font-bold text-[#F4F0E8]">
+                  Import Complete
                 </h3>
-                <p className="text-xs text-[#9496A1]">
-                  Your Letterboxd library has been successfully integrated into your Cineaste Film Vault.
+                <p className="font-sans text-xs text-[#8E8B82]">
+                  Your Letterboxd library has been added to My Library.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleClear}
-                className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-semibold hover:bg-white/15 transition"
+                className="px-4 py-2 rounded-full bg-[#1B1E29] text-[#F4F0E8] font-sans text-xs font-medium hover:bg-[#252A3A] transition cursor-pointer"
               >
                 Import More
               </button>
               <Link
                 href="/watchlist"
-                className="px-5 py-2 rounded-xl bg-[#F2F4F7] text-black font-extrabold text-xs hover:bg-[#FFFFFF] transition shadow-lg shadow-[#F2F4F7]/20 inline-flex items-center gap-1.5"
+                className="px-5 py-2 rounded-full bg-[#F4F0E8] text-[#040507] font-sans font-semibold text-xs hover:bg-white transition inline-flex items-center gap-1.5"
               >
                 <span>Go to Watchlist</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -527,107 +537,105 @@ export function ImportSection({
             </div>
           </div>
 
-          {/* 7-Card Summary Metrics Matrix (Original Cineaste FNe breakdown) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">New Watched Entries</p>
-                <p className="text-xl font-heading font-black text-[#F2F4F7]">
+                <p className="font-sans text-[11px] text-[#8E8B82]">Watched Added</p>
+                <p className="text-xl font-heading font-bold text-[#F4F0E8] tabular-nums">
                   {summary.addedWatched}
                 </p>
               </div>
-              <Eye className="w-5 h-5 text-[#F2F4F7]" />
+              <Eye className="w-4 h-4 text-[#D8BE94]" />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">New Watchlist Entries</p>
-                <p className="text-xl font-heading font-black text-[#F2F4F7]">
+                <p className="font-sans text-[11px] text-[#8E8B82]">Watchlist Added</p>
+                <p className="text-xl font-heading font-bold text-[#F4F0E8] tabular-nums">
                   {summary.addedWant}
                 </p>
               </div>
-              <Bookmark className="w-5 h-5 text-[#F2F4F7]" />
+              <Bookmark className="w-4 h-4 text-[#D8BE94]" />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">Existing Entries Updated</p>
-                <p className="text-xl font-heading font-black text-indigo-400">
+                <p className="font-sans text-[11px] text-[#8E8B82]">Updated</p>
+                <p className="text-xl font-heading font-bold text-[#F4F0E8] tabular-nums">
                   {summary.updated}
                 </p>
               </div>
-              <CheckCircle2 className="w-5 h-5 text-indigo-400" />
+              <CheckCircle2 className="w-4 h-4 text-[#D8BE94]" />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">Collections Created</p>
-                <p className="text-xl font-heading font-black text-foreground">
+                <p className="font-sans text-[11px] text-[#8E8B82]">Collections</p>
+                <p className="text-xl font-heading font-bold text-[#F4F0E8] tabular-nums">
                   {summary.collectionsCreated}
                 </p>
               </div>
-              <FolderHeart className="w-5 h-5 text-foreground" />
+              <FolderHeart className="w-4 h-4 text-[#D8BE94]" />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">Films Added to Collections</p>
-                <p className="text-xl font-heading font-black text-cyan-400">
+                <p className="font-sans text-[11px] text-[#8E8B82]">In Collections</p>
+                <p className="text-xl font-heading font-bold text-[#F4F0E8] tabular-nums">
                   {summary.collectionMoviesAdded}
                 </p>
               </div>
-              <Layers className="w-5 h-5 text-cyan-400" />
+              <Layers className="w-4 h-4 text-[#8E8B82]" />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">Already in Your Vault</p>
-                <p className="text-xl font-heading font-black text-[#9496A1]">
+                <p className="font-sans text-[11px] text-[#8E8B82]">Already Saved</p>
+                <p className="text-xl font-heading font-bold text-[#8E8B82] tabular-nums">
                   {summary.skipped}
                 </p>
               </div>
-              <CheckCircle2 className="w-5 h-5 text-[#9496A1]" />
+              <CheckCircle2 className="w-4 h-4 text-[#8E8B82]" />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">Unmatched on TMDB</p>
-                <p className="text-xl font-heading font-black text-red-400">
+                <p className="font-sans text-[11px] text-[#8E8B82]">Unmatched</p>
+                <p className="text-xl font-heading font-bold text-[#F4F0E8] tabular-nums">
                   {summary.unmatched}
                 </p>
               </div>
-              <AlertCircle className="w-5 h-5 text-red-400" />
+              <AlertCircle className="w-4 h-4 text-[#8E8B82]" />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#15181D] shadow-md flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-[#12141C] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#9496A1]">Total Records Parsed</p>
-                <p className="text-xl font-heading font-black text-white">
+                <p className="font-sans text-[11px] text-[#8E8B82]">Total Parsed</p>
+                <p className="text-xl font-heading font-bold text-[#F4F0E8] tabular-nums">
                   {summary.totalParsed}
                 </p>
               </div>
-              <FileText className="w-5 h-5 text-white" />
+              <FileText className="w-4 h-4 text-[#8E8B82]" />
             </div>
           </div>
         </div>
       ) : (
-        /* Active Import Workspace (Original Cineaste $Ne Dropzone & File List) */
-        <div className="space-y-6">
-          {/* Error Message */}
+        /* Active Import Workspace */
+        <div className="space-y-4">
           {errorMessage && (
-            <div className="p-4 rounded-2xl bg-red-500/10 text-xs text-red-400 flex items-center justify-between">
+            <div className="p-3.5 rounded-[14px] bg-rose-500/12 font-sans text-xs text-rose-300 flex items-center justify-between">
               <span>{errorMessage}</span>
               <button
                 type="button"
                 onClick={() => setErrorMessage(null)}
-                className="p-1 hover:text-white"
+                className="p-1 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           )}
 
-          {/* Drag & Drop Upload Zone */}
+          {/* Clean Obsidian Dropzone */}
           <div
             onClick={() => fileInputRef.current?.click()}
             onDragOver={(e) => e.preventDefault()}
@@ -635,7 +643,7 @@ export function ImportSection({
               e.preventDefault();
               if (e.dataTransfer.files) handleFiles(e.dataTransfer.files);
             }}
-            className="rounded-3xl bg-[#15181D]/70 p-10 sm:p-14 text-center cursor-pointer hover:bg-[#F2F4F7]/5 transition-all duration-300 space-y-4 shadow-xl select-none"
+            className="rounded-[22px] bg-[#12141C] p-8 sm:p-10 text-center cursor-pointer hover:bg-[#181B26] transition-colors space-y-3.5 select-none"
           >
             <input
               ref={fileInputRef}
@@ -648,40 +656,42 @@ export function ImportSection({
               }}
             />
 
-            <span className="w-16 h-16 rounded-3xl bg-[#F2F4F7]/10 grid place-items-center text-[#F2F4F7] mx-auto shadow-xl">
-              <Upload className="w-7 h-7 stroke-[2.5]" />
+            <span className="w-12 h-12 rounded-2xl bg-[#1B1E29] grid place-items-center text-[#D8BE94] mx-auto">
+              <Upload className="w-5 h-5" />
             </span>
 
-            <div className="space-y-1.5 max-w-md mx-auto">
-              <h3 className="font-heading text-base sm:text-lg font-bold text-white">
-                Drop your Letterboxd CSVs here or click to browse
+            <div className="space-y-1 max-w-md mx-auto">
+              <h3 className="font-heading text-base sm:text-lg font-bold text-[#F4F0E8]">
+                Drop Letterboxd CSV files or click to browse
               </h3>
-              <p className="text-xs text-[#9496A1] leading-relaxed">
-                Supports <code>watched.csv</code>, <code>ratings.csv</code>, <code>watchlist.csv</code>, and custom list CSVs.
+              <p className="font-sans text-xs text-[#8E8B82] leading-relaxed">
+                Supports <span className="font-mono text-[#D5D0C6]">watched.csv</span>,{" "}
+                <span className="font-mono text-[#D5D0C6]">ratings.csv</span>,{" "}
+                <span className="font-mono text-[#D5D0C6]">watchlist.csv</span>, and custom list CSVs.
               </p>
             </div>
 
-            <div className="pt-2">
-              <span className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#F2F4F7] text-black font-extrabold text-xs shadow-lg shadow-[#F2F4F7]/25">
-                <span>Browse CSV Files</span>
+            <div className="pt-1">
+              <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#F4F0E8] text-[#040507] font-sans font-semibold text-xs">
+                Browse CSV Files
               </span>
             </div>
           </div>
 
           {/* Staged Files List */}
           {parsedFiles.length > 0 && (
-            <div className="p-5 rounded-2xl bg-[#15181D] shadow-xl space-y-4">
+            <div className="p-5 rounded-[20px] bg-[#12141C] space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-heading text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                  <Film className="w-4 h-4 text-[#F2F4F7]" />
+                <h3 className="font-heading text-sm sm:text-base font-bold text-[#F4F0E8] flex items-center gap-2 tabular-nums">
+                  <Film className="w-4 h-4 text-[#D8BE94]" />
                   <span>
-                    {totalEntriesCount} films across {parsedFiles.length} file{parsedFiles.length > 1 ? "s" : ""}
+                    {totalEntriesCount} titles across {parsedFiles.length} file{parsedFiles.length > 1 ? "s" : ""}
                   </span>
                 </h3>
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="text-xs text-[#9496A1] hover:text-white transition"
+                  className="font-sans text-xs text-[#8E8B82] hover:text-[#F4F0E8] transition cursor-pointer"
                 >
                   Clear All
                 </button>
@@ -691,38 +701,37 @@ export function ImportSection({
                 {parsedFiles.map((f, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-[#141520]/60"
+                    className="flex items-center gap-3 p-3 rounded-[14px] bg-[#1B1E29]"
                   >
-                    <span className="w-8 h-8 rounded-lg bg-[#F2F4F7]/10 grid place-items-center text-[#F2F4F7] shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-[#0A0B0F] grid place-items-center text-[#D8BE94] shrink-0">
                       <FileText className="w-4 h-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-white truncate">{f.name}.csv</p>
-                      <p className="text-[10px] text-[#9496A1]">
-                        {FILE_TYPE_LABELS[f.type]} • {f.entries.length} films
+                      <p className="font-sans text-xs font-semibold text-[#F4F0E8] truncate">{f.name}.csv</p>
+                      <p className="font-mono text-[10px] text-[#8E8B82] tabular-nums">
+                        {FILE_TYPE_LABELS[f.type]} · {f.entries.length} titles
                       </p>
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Resolution Progress / Action Button */}
               {importState === "matching" || importState === "saving" ? (
-                <div className="p-4 rounded-xl bg-[#141520] space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-white">
+                <div className="p-4 rounded-[14px] bg-[#0A0B0F] space-y-2.5">
+                  <div className="flex items-center justify-between font-sans text-xs font-semibold text-[#F4F0E8]">
                     <span className="flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#F2F4F7]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[#D8BE94]" />
                       <span>
                         {importState === "matching"
-                          ? `Matching films to TMDB… ${matchProgress}%`
-                          : "Saving to your library & generating timeline…"}
+                          ? `Matching titles to TMDB… ${matchProgress}%`
+                          : "Saving to My Library…"}
                       </span>
                     </span>
-                    <span className="tabular-nums text-[#F2F4F7]">{matchProgress}%</span>
+                    <span className="font-mono tabular-nums text-[#D8BE94]">{matchProgress}%</span>
                   </div>
-                  <div className="h-2 rounded-full bg-[#181922] overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-[#1B1E29] overflow-hidden">
                     <div
-                      className="h-full bg-[#F2F4F7] transition-all duration-200"
+                      className="h-full bg-[#D8BE94] transition-all duration-200"
                       style={{ width: importState === "saving" ? "100%" : `${matchProgress}%` }}
                     />
                   </div>
@@ -731,46 +740,46 @@ export function ImportSection({
                 <button
                   type="button"
                   onClick={handleExecuteImport}
-                  className="w-full h-11 rounded-xl bg-[#F2F4F7] text-black font-extrabold text-xs inline-flex items-center justify-center gap-2 hover:bg-[#FFFFFF] transition shadow-lg shadow-[#F2F4F7]/20 select-none"
+                  className="w-full h-11 rounded-full bg-[#F4F0E8] text-[#040507] font-sans font-semibold text-xs inline-flex items-center justify-center gap-2 hover:bg-white transition select-none cursor-pointer"
                 >
-                  <Upload className="w-4 h-4 stroke-[2.5]" />
-                  <span>Import {totalEntriesCount} Films to Cineaste</span>
+                  <Upload className="w-4 h-4" />
+                  <span>Import {totalEntriesCount} Titles to My Library</span>
                 </button>
               )}
             </div>
           )}
 
-          {/* Original "How It Works" Box (Original Cineaste Guidance) */}
-          <div className="rounded-2xl bg-[#15181D]/60 p-5 text-xs text-[#9496A1] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <p className="font-bold text-white flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-[#F2F4F7]" />
-                <span>How Letterboxd Migration Works</span>
+          {/* Compact Mapping Guide */}
+          <div className="rounded-[20px] bg-[#12141C] p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-heading text-xs font-semibold text-[#F4F0E8] flex items-center gap-2">
+                <HelpCircle className="w-3.5 h-3.5 text-[#D8BE94]" />
+                <span>How Letterboxd Import Works</span>
               </p>
               <button
                 type="button"
                 onClick={handleDownloadSample}
-                className="text-[11px] text-[#F2F4F7] hover:underline font-semibold inline-flex items-center gap-1"
+                className="font-mono text-[10.5px] text-[#D8BE94] hover:text-[#F4F0E8] inline-flex items-center gap-1 cursor-pointer"
               >
                 <Download className="w-3 h-3" />
-                <span>Download Sample CSV</span>
+                <span>Sample CSV</span>
               </button>
             </div>
-            <p className="leading-relaxed">
-              Export your data from Letterboxd in <strong>Settings → &quot;Export your data&quot;</strong>. You will receive a ZIP file containing individual CSV files. Drop the relevant CSVs into the box above:
+            <p className="font-sans text-xs text-[#8E8B82] leading-relaxed">
+              Export from Letterboxd via <span className="text-[#D5D0C6]">Settings → Export your data</span>, unzip, and drop the CSV files above:
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px]">
-              <div className="p-2.5 rounded-xl bg-[#141520]">
-                <span className="font-bold text-white">watched.csv</span> → marked as watched with original screening date
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-sans text-[11px] text-[#8E8B82]">
+              <div className="p-3 rounded-[12px] bg-[#0A0B0F]">
+                <span className="font-mono font-medium text-[#F4F0E8]">watched.csv</span> · Marked watched with date
               </div>
-              <div className="p-2.5 rounded-xl bg-[#141520]">
-                <span className="font-bold text-white">watchlist.csv</span> → added to your Want to Watch list
+              <div className="p-3 rounded-[12px] bg-[#0A0B0F]">
+                <span className="font-mono font-medium text-[#F4F0E8]">watchlist.csv</span> · Added to Watchlist
               </div>
-              <div className="p-2.5 rounded-xl bg-[#141520]">
-                <span className="font-bold text-white">ratings.csv</span> → user star ratings applied to films
+              <div className="p-3 rounded-[12px] bg-[#0A0B0F]">
+                <span className="font-mono font-medium text-[#F4F0E8]">ratings.csv</span> · Personal scores applied
               </div>
-              <div className="p-2.5 rounded-xl bg-[#141520]">
-                <span className="font-bold text-white">list CSVs</span> → automatically created as private curated collections
+              <div className="p-3 rounded-[12px] bg-[#0A0B0F]">
+                <span className="font-mono font-medium text-[#F4F0E8]">list CSVs</span> · Saved as private collections
               </div>
             </div>
           </div>

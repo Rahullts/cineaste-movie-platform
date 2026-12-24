@@ -59,14 +59,14 @@ export function LibraryExportBar({ movies, collections, activities }: LibraryExp
   };
 
   return (
-    <div className="rounded-2xl bg-[#11141C] shadow-[0_18px_44px_-22px_rgba(0,0,0,0.85)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="rounded-[20px] bg-[#12141C] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="space-y-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400">
+        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D8BE94]">
           Backup &amp; Portability
         </p>
-        <h2 className="font-heading text-lg font-bold text-white">Export Your Archive</h2>
-        <p className="text-xs text-[#8A93A2]">
-          Download your real Movies &amp; TV Series library ({movies.length} titles, {collections.length} collections) as JSON or CSV.
+        <h2 className="font-heading text-lg font-bold text-[#F4F0E8]">Export My Library</h2>
+        <p className="font-sans text-xs text-[#8E8B82] tabular-nums">
+          Download your Movies &amp; TV Series library ({movies.length} titles, {collections.length} collections) as JSON or CSV.
         </p>
       </div>
 
@@ -75,19 +75,19 @@ export function LibraryExportBar({ movies, collections, activities }: LibraryExp
           type="button"
           onClick={handleExportJson}
           disabled={movies.length === 0 && collections.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#090B10] hover:bg-neutral-200 disabled:opacity-40 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F0E8] px-4 py-2 font-sans text-xs font-semibold text-[#040507] hover:bg-white disabled:opacity-40 transition-colors cursor-pointer"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>Backup (.json)</span>
+          <span>Export JSON</span>
         </button>
         <button
           type="button"
           onClick={handleExportCsv}
           disabled={movies.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#161A25] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E2432] disabled:opacity-40 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1E29] px-4 py-2 font-sans text-xs font-medium text-[#F4F0E8] hover:bg-[#252A3A] disabled:opacity-40 transition-colors cursor-pointer"
         >
           <FileText className="h-3.5 w-3.5" />
-          <span>Spreadsheet (.csv)</span>
+          <span>Export CSV</span>
         </button>
       </div>
     </div>
