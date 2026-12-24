@@ -22,6 +22,7 @@ import { getCompositeKey, getMediaDetailPath, isSameMedia, isTvSeries } from "@/
 import { formatYear } from "@/lib/utils";
 import {
   LightFilament,
+  SMOKED_GLASS_STYLE,
   getFilmGlow,
   getGlassBackdropUrl,
   getGlassPosterUrl,
@@ -182,14 +183,14 @@ export function BorderlessSearchVeil({
   const showResultsGrid = Boolean(query.trim()) || aiMode || voice.isListening;
 
   const activeGlow = voice.isListening
-    ? "rgba(45, 212, 191, 0.44)"
+    ? "rgba(56, 189, 248, 0.36)"
     : aiMode
-      ? "rgba(167, 139, 250, 0.46)"
+      ? "rgba(59, 130, 246, 0.38)"
       : focusedGlow.glow;
   const activeGlow2 = voice.isListening
-    ? "rgba(56, 189, 248, 0.32)"
+    ? "rgba(37, 99, 235, 0.28)"
     : aiMode
-      ? "rgba(244, 114, 182, 0.32)"
+      ? "rgba(14, 165, 233, 0.26)"
       : focusedGlow.glow2;
 
   const isSavedInLibrary = (m: Movie) =>
@@ -210,7 +211,7 @@ export function BorderlessSearchVeil({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 bg-black/25 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 bg-black/45 backdrop-blur-[2px]"
       onClick={onClose}
       data-testid="header-search-veil-backdrop"
     >
@@ -227,43 +228,37 @@ export function BorderlessSearchVeil({
             y: Math.round(((e.clientY - r.top) / r.height) * 100),
           });
         }}
-        className="glass-veil-in relative w-full max-w-[492px] rounded-[28px] overflow-hidden p-4 text-white"
-        style={{
-          background:
-            "linear-gradient(150deg, rgba(24, 30, 46, 0.78) 0%, rgba(10, 13, 22, 0.90) 100%)",
-          backdropFilter: "blur(42px) saturate(195%)",
-          WebkitBackdropFilter: "blur(42px) saturate(195%)",
-          boxShadow: `0 38px 98px -18px rgba(0, 0, 0, 0.94), 0 0 72px -22px ${activeGlow}`,
-        }}
+        className="glass-veil-in relative w-full max-w-[492px] rounded-[28px] overflow-hidden p-4 text-white transition-all duration-300"
+        style={SMOKED_GLASS_STYLE}
       >
-        {/* Refracted Movie Backdrop Wash */}
+        {/* Ultra-Muted Poster Wash (prevents warm/teal bleed through pure black glass) */}
         {activeBackdrop && (
           <img
             src={activeBackdrop}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 blur-[46px] opacity-[0.26] transition-all duration-700"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 blur-[44px] opacity-[0.045] grayscale-[0.85] transition-all duration-700"
           />
         )}
 
-        {/* Dual-Lobe Breathing Auras */}
+        {/* Whisper Monochrome Corner Auras */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -left-10 h-44 w-56 rounded-full blur-3xl transition-colors duration-700 aura-float"
+          className="pointer-events-none absolute -top-16 -left-10 h-36 w-44 rounded-full blur-3xl opacity-[0.09] transition-colors duration-700 aura-float"
           style={{ background: activeGlow }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 -right-10 h-44 w-56 rounded-full blur-3xl transition-colors duration-700 aura-float-slow"
+          className="pointer-events-none absolute -bottom-16 -right-10 h-36 w-44 rounded-full blur-3xl opacity-[0.09] transition-colors duration-700 aura-float-slow"
           style={{ background: activeGlow2 }}
         />
 
-        {/* Cursor-Tracked Specular Dome */}
+        {/* Cursor-Tracked Neutral White Specular Dome */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            background: `radial-gradient(circle 190px at ${spot.x}% ${spot.y}%, rgba(255,255,255,0.12), transparent 72%)`,
+            background: `radial-gradient(circle 180px at ${spot.x}% ${spot.y}%, rgba(255, 255, 255, 0.055), transparent 72%)`,
           }}
         />
 
@@ -273,20 +268,19 @@ export function BorderlessSearchVeil({
           className="pointer-events-none absolute inset-x-8 top-0 h-[1px]"
           style={{
             background:
-              "linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)",
+              "linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent)",
           }}
         />
 
         {/* Input Bar */}
         <div className="relative z-10 flex items-center gap-2.5">
           <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-100 transition-colors"
             style={{
-              background: voice.isListening
-                ? "rgba(45, 212, 191, 0.25)"
-                : aiMode
-                  ? "rgba(167, 139, 250, 0.25)"
-                  : "rgba(255, 255, 255, 0.10)",
+              background:
+                voice.isListening || aiMode
+                  ? "rgba(255, 255, 255, 0.14)"
+                  : "rgba(255, 255, 255, 0.06)",
             }}
           >
             {isSearching ? (
@@ -326,7 +320,7 @@ export function BorderlessSearchVeil({
                   ? "Ask by mood, twist, or vibe..."
                   : "Search films, series, directors..."
             }
-            className="w-full min-w-0 bg-transparent text-[13.5px] font-medium text-white placeholder-white/45 focus:outline-none"
+            className="w-full min-w-0 bg-transparent text-[13.5px] font-medium text-white placeholder-slate-400/50 focus:outline-none"
           />
 
           <div className="flex shrink-0 items-center gap-1">
@@ -337,8 +331,8 @@ export function BorderlessSearchVeil({
               aria-pressed={aiMode}
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-bold transition-all cursor-pointer ${
                 aiMode
-                  ? "bg-gradient-to-r from-violet-400 to-fuchsia-400 text-[#080A0F] shadow-[0_0_16px_rgba(167,139,250,0.6)]"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+                  ? "bg-gradient-to-r from-blue-500 to-sky-400 text-[#020617] shadow-[0_0_16px_rgba(56,189,248,0.45)]"
+                  : "bg-blue-400/[0.10] text-slate-200/75 hover:bg-blue-400/[0.18] hover:text-white"
               }`}
             >
               <Sparkles className="h-3 w-3" strokeWidth={2} />
@@ -352,8 +346,8 @@ export function BorderlessSearchVeil({
               aria-pressed={voice.isListening}
               className={`flex h-7 w-7 items-center justify-center rounded-full transition-all cursor-pointer ${
                 voice.isListening
-                  ? "bg-teal-300 text-[#080A0F] shadow-[0_0_16px_rgba(45,212,191,0.75)]"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+                  ? "bg-sky-400 text-[#020617] shadow-[0_0_16px_rgba(56,189,248,0.60)]"
+                  : "bg-blue-400/[0.10] text-slate-200/75 hover:bg-blue-400/[0.18] hover:text-white"
               }`}
             >
               <AudioLines className="h-3.5 w-3.5" strokeWidth={1.85} />
@@ -370,14 +364,14 @@ export function BorderlessSearchVeil({
                 }
               }}
               aria-label={query ? "Clear search" : "Close search"}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-white/50 hover:bg-white/[0.10] hover:text-white transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400/60 hover:bg-blue-400/[0.12] hover:text-white transition-colors cursor-pointer"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.85} />
             </button>
           </div>
         </div>
 
-        {/* Morphing Chromatic Filament */}
+        {/* Morphing Sapphire / Ice-Blue Filament */}
         <div className="relative z-10 mt-3">
           <LightFilament
             mode={filamentMode}
@@ -395,7 +389,7 @@ export function BorderlessSearchVeil({
                 className={`flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[11px] ${
                   voice.voiceError
                     ? "bg-rose-500/20 text-rose-200"
-                    : "bg-teal-400/20 text-teal-100"
+                    : "bg-sky-400/[0.16] text-sky-100"
                 }`}
               >
                 <span className="truncate flex items-center gap-1.5">
@@ -413,7 +407,7 @@ export function BorderlessSearchVeil({
               </div>
             )}
             <div className="flex flex-wrap items-center gap-1 px-1">
-              <span className="text-[9.5px] uppercase tracking-wider text-white/45 mr-1">Mic Lang</span>
+              <span className="text-[9.5px] uppercase tracking-wider text-slate-400/60 mr-1">Mic Lang</span>
               {VOICE_LANGUAGE_OPTIONS.map((opt) => (
                 <button
                   key={opt.code}
@@ -421,8 +415,8 @@ export function BorderlessSearchVeil({
                   onClick={() => voice.setVoiceLang(opt.code)}
                   className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold transition-colors cursor-pointer ${
                     voice.voiceLang === opt.code
-                      ? "bg-teal-300 text-[#080A0F]"
-                      : "bg-white/[0.08] text-white/70 hover:bg-white/[0.15] hover:text-white"
+                      ? "bg-sky-400 text-[#020617]"
+                      : "bg-blue-400/[0.10] text-slate-200/75 hover:bg-blue-400/[0.18] hover:text-white"
                   }`}
                 >
                   {opt.label}
@@ -440,7 +434,7 @@ export function BorderlessSearchVeil({
                 key={cue}
                 type="button"
                 onClick={() => setQuery(cue)}
-                className="rounded-full bg-white/[0.08] px-3 py-1 text-[10.5px] font-semibold text-white/85 hover:bg-white hover:text-[#080A0F] transition-colors cursor-pointer"
+                className="rounded-full bg-blue-400/[0.10] px-3 py-1 text-[10.5px] font-semibold text-slate-200/85 hover:bg-white hover:text-[#020617] transition-colors cursor-pointer"
               >
                 {cue}
               </button>
@@ -448,7 +442,7 @@ export function BorderlessSearchVeil({
           </div>
         )}
 
-        {/* Idle State: Instant-Jump Glowing Cinema Orbs (Live library + trending) */}
+        {/* Idle State: Instant-Jump Midnight Cinema Orbs (Live library + trending) */}
         {!showResultsGrid && idleOrbs.length > 0 && (
           <div className="relative z-10 mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {idleOrbs.map((item, idx) => {
@@ -469,8 +463,8 @@ export function BorderlessSearchVeil({
                   className="group flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 transition-all duration-200 cursor-pointer"
                   style={{
                     background: active
-                      ? "rgba(255, 255, 255, 0.14)"
-                      : "rgba(255, 255, 255, 0.06)",
+                      ? "rgba(59, 130, 246, 0.28)"
+                      : "rgba(30, 58, 138, 0.22)",
                     boxShadow: active ? `0 0 18px -6px ${glow.glow}` : "none",
                   }}
                 >
@@ -487,7 +481,7 @@ export function BorderlessSearchVeil({
                       />
                     )}
                   </div>
-                  <span className="max-w-[92px] truncate text-[11px] font-medium text-white/85 group-hover:text-white">
+                  <span className="max-w-[92px] truncate text-[11px] font-medium text-slate-200/85 group-hover:text-white">
                     {item.title.split(":")[0]}
                   </span>
                 </button>
@@ -511,7 +505,7 @@ export function BorderlessSearchVeil({
                 ))}
               </div>
             ) : ratedResults.length === 0 ? (
-              <div className="py-6 text-center text-xs text-white/55">
+              <div className="py-6 text-center text-xs text-slate-400/60">
                 No matches for &ldquo;{query}&rdquo;
               </div>
             ) : (
@@ -550,8 +544,8 @@ export function BorderlessSearchVeil({
                           style={{
                             background: `linear-gradient(155deg, ${glow.p1}, ${glow.p0})`,
                             boxShadow: active
-                              ? `0 14px 30px -10px rgba(0,0,0,0.92), 0 0 22px -6px ${glow.glow}`
-                              : "0 10px 22px -12px rgba(0,0,0,0.85)",
+                              ? "0 14px 30px -10px rgba(0,0,0,0.95), 0 0 22px -6px rgba(59,130,246,0.45)"
+                              : "0 10px 22px -12px rgba(0,0,0,0.88)",
                           }}
                         >
                           {poster ? (
@@ -562,7 +556,7 @@ export function BorderlessSearchVeil({
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-end p-2 text-[10px] font-semibold text-white/80">
+                            <div className="flex h-full w-full items-end p-2 text-[10px] font-semibold text-slate-200/80">
                               {item.title}
                             </div>
                           )}
@@ -575,8 +569,8 @@ export function BorderlessSearchVeil({
                             }}
                             className={`absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-md transition-all cursor-pointer ${
                               saved
-                                ? "bg-white text-[#080A0F]"
-                                : "bg-[#080A0F]/70 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                                ? "bg-white text-[#020617]"
+                                : "bg-[#020617]/75 text-slate-100 opacity-100 md:opacity-0 md:group-hover:opacity-100"
                             }`}
                           >
                             <Bookmark
@@ -586,10 +580,10 @@ export function BorderlessSearchVeil({
                             />
                           </button>
                         </div>
-                        <div className="mt-1.5 truncate text-[11px] font-semibold text-white/90">
+                        <div className="mt-1.5 truncate text-[11px] font-semibold text-slate-100">
                           {item.title}
                         </div>
-                        <div className="text-[9.5px] text-white/50 truncate tabular-nums">
+                        <div className="text-[9.5px] text-slate-400/65 truncate tabular-nums">
                           {yr || "TBA"} · {isTvSeries(item) ? "TV" : ext ? `${ext.source} ${ext.scoreText}` : "Film"}
                         </div>
                       </div>
@@ -601,7 +595,7 @@ export function BorderlessSearchVeil({
                   <button
                     type="button"
                     onClick={() => navigateToDiscover(query, aiMode)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-[10.5px] font-semibold text-white/85 hover:bg-white hover:text-[#080A0F] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-blue-400/[0.10] px-3 py-1 text-[10.5px] font-semibold text-slate-200/85 hover:bg-white hover:text-[#020617] transition-colors cursor-pointer"
                   >
                     <span>All results on Discover</span>
                     <ArrowRight className="h-3 w-3" />

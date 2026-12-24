@@ -27,6 +27,7 @@ import { getCompositeKey, getMediaDetailPath, isSameMedia, isTvSeries } from "@/
 import { formatYear } from "@/lib/utils";
 import {
   LightFilament,
+  SMOKED_GLASS_STYLE,
   getFilmGlow,
   getGlassBackdropUrl,
   getGlassPosterUrl,
@@ -257,7 +258,7 @@ export function MagneticQuickAddDeck({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 bg-black/25 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 bg-black/45 backdrop-blur-[2px]"
       onClick={onClose}
       data-testid="header-quick-add-backdrop"
     >
@@ -274,34 +275,28 @@ export function MagneticQuickAddDeck({
             y: Math.round(((e.clientY - r.top) / r.height) * 100),
           });
         }}
-        className="glass-veil-in relative w-full max-w-[468px] rounded-[30px] overflow-hidden p-4 text-white"
-        style={{
-          background:
-            "linear-gradient(155deg, rgba(24, 30, 46, 0.78) 0%, rgba(10, 13, 22, 0.90) 100%)",
-          backdropFilter: "blur(42px) saturate(195%)",
-          WebkitBackdropFilter: "blur(42px) saturate(195%)",
-          boxShadow: `0 40px 104px -18px rgba(0, 0, 0, 0.95), 0 0 80px -22px ${focusedGlow.glow}`,
-        }}
+        className="glass-veil-in relative w-full max-w-[468px] rounded-[30px] overflow-hidden p-4 text-white transition-all duration-300"
+        style={SMOKED_GLASS_STYLE}
       >
-        {/* Refracted Poster Chromatic Blur */}
+        {/* Ultra-Muted Poster Wash (prevents warm/teal bleed through pure black glass) */}
         {activeBackdrop && (
           <img
             src={activeBackdrop}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 blur-[48px] opacity-[0.30] transition-all duration-700"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 blur-[44px] opacity-[0.045] grayscale-[0.85] transition-all duration-700"
           />
         )}
 
-        {/* Breathing Color Lobes */}
+        {/* Whisper Corner Auras */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-12 h-52 w-60 rounded-full blur-3xl transition-colors duration-700 aura-float"
+          className="pointer-events-none absolute -top-20 -right-12 h-40 w-48 rounded-full blur-3xl opacity-[0.09] transition-colors duration-700 aura-float"
           style={{ background: focusedGlow.glow }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-20 -left-12 h-48 w-60 rounded-full blur-3xl transition-colors duration-700 aura-float-slow"
+          className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-48 rounded-full blur-3xl opacity-[0.09] transition-colors duration-700 aura-float-slow"
           style={{ background: focusedGlow.glow2 }}
         />
 
@@ -310,7 +305,7 @@ export function MagneticQuickAddDeck({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            background: `radial-gradient(circle 210px at ${spot.x}% ${spot.y}%, rgba(255,255,255,0.12), transparent 72%)`,
+            background: `radial-gradient(circle 180px at ${spot.x}% ${spot.y}%, rgba(255, 255, 255, 0.055), transparent 72%)`,
           }}
         />
 
@@ -320,13 +315,16 @@ export function MagneticQuickAddDeck({
           className="pointer-events-none absolute inset-x-10 top-0 h-[1px]"
           style={{
             background:
-              "linear-gradient(90deg, transparent, rgba(255,255,255,0.42), transparent)",
+              "linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent)",
           }}
         />
 
         {/* Top Input Row: Search / Link + AI + Voice + Capture Link + Close */}
         <div className="relative z-10 flex items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.10] text-white/85">
+          <div
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-100"
+            style={{ background: "rgba(255, 255, 255, 0.06)" }}
+          >
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : linkMode ? (
@@ -361,9 +359,9 @@ export function MagneticQuickAddDeck({
                   ? "Listening..."
                   : aiMode
                     ? "Describe tonight’s mood..."
-                    : "Add title — film or TV series..."
+                    : "Quick add film or series..."
             }
-            className="w-full min-w-0 bg-transparent text-[13px] font-medium text-white placeholder-white/45 focus:outline-none"
+            className="w-full min-w-0 bg-transparent text-[13px] font-medium text-white placeholder-slate-400/50 focus:outline-none"
           />
 
           <div className="flex shrink-0 items-center gap-1">
@@ -377,8 +375,8 @@ export function MagneticQuickAddDeck({
               aria-pressed={aiMode && !linkMode}
               className={`flex h-7 w-7 items-center justify-center rounded-full transition-all cursor-pointer ${
                 aiMode && !linkMode
-                  ? "bg-gradient-to-r from-violet-400 to-fuchsia-400 text-[#080A0F]"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+                  ? "bg-gradient-to-r from-blue-500 to-sky-400 text-[#020617] shadow-[0_0_16px_rgba(56,189,248,0.45)]"
+                  : "bg-blue-400/[0.10] text-slate-200/75 hover:bg-blue-400/[0.18] hover:text-white"
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -391,8 +389,8 @@ export function MagneticQuickAddDeck({
               aria-pressed={voice.isListening}
               className={`flex h-7 w-7 items-center justify-center rounded-full transition-all cursor-pointer ${
                 voice.isListening
-                  ? "bg-teal-300 text-[#080A0F]"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+                  ? "bg-sky-400 text-[#020617] shadow-[0_0_16px_rgba(56,189,248,0.60)]"
+                  : "bg-blue-400/[0.10] text-slate-200/75 hover:bg-blue-400/[0.18] hover:text-white"
               }`}
             >
               <AudioLines className="h-3.5 w-3.5" />
@@ -409,8 +407,8 @@ export function MagneticQuickAddDeck({
               title="Capture Link"
               className={`flex h-7 w-7 items-center justify-center rounded-full transition-all cursor-pointer ${
                 linkMode
-                  ? "bg-white text-[#080A0F]"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.14] hover:text-white"
+                  ? "bg-white text-[#020617]"
+                  : "bg-blue-400/[0.10] text-slate-200/75 hover:bg-blue-400/[0.18] hover:text-white"
               }`}
             >
               <Link2 className="h-3.5 w-3.5" />
@@ -420,14 +418,14 @@ export function MagneticQuickAddDeck({
               type="button"
               onClick={onClose}
               aria-label="Close Add Title"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-white/50 hover:bg-white/[0.10] hover:text-white transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400/60 hover:bg-blue-400/[0.12] hover:text-white transition-colors cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Shared Chromatic Filament */}
+        {/* Shared Sapphire / Ice-Blue Filament */}
         <div className="relative z-10 mt-3">
           <LightFilament
             mode={filamentMode}
@@ -442,7 +440,7 @@ export function MagneticQuickAddDeck({
             className={`relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[11px] ${
               voice.voiceError || errorMsg
                 ? "bg-rose-500/20 text-rose-200"
-                : "bg-teal-400/20 text-teal-100"
+                : "bg-sky-400/[0.16] text-sky-100"
             }`}
           >
             <span className="flex items-center gap-1.5 min-w-0">
@@ -468,7 +466,7 @@ export function MagneticQuickAddDeck({
           style={{ perspective: "980px" }}
         >
           {deckItems.length === 0 ? (
-            <div className="text-xs text-white/50">
+            <div className="text-xs text-slate-400/60">
               {isLoading ? "Finding matches..." : query.trim() ? "No matching titles found." : "Loading trending cinema..."}
             </div>
           ) : (
@@ -504,8 +502,8 @@ export function MagneticQuickAddDeck({
                     opacity: isCenter ? 1 : Math.max(0.42, 0.85 - Math.abs(diff) * 0.18),
                     background: `linear-gradient(155deg, ${glow.p1}, ${glow.p0})`,
                     boxShadow: isCenter
-                      ? `0 22px 44px -10px rgba(0,0,0,0.95), 0 0 32px -8px ${glow.glow}`
-                      : "0 14px 28px -12px rgba(0,0,0,0.88)",
+                      ? "0 22px 44px -10px rgba(0,0,0,0.96), 0 0 32px -10px rgba(59,130,246,0.42)"
+                      : "0 14px 28px -12px rgba(0,0,0,0.90)",
                   }}
                 >
                   {poster ? (
@@ -516,7 +514,7 @@ export function MagneticQuickAddDeck({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-end p-2.5 text-left text-[10px] font-bold text-white/85">
+                    <div className="flex h-full w-full items-end p-2.5 text-left text-[10px] font-bold text-slate-200/85">
                       {item.title}
                     </div>
                   )}
@@ -532,7 +530,7 @@ export function MagneticQuickAddDeck({
             <div className="text-[14.5px] font-bold tracking-tight text-white truncate">
               {focusedItem.title}
             </div>
-            <div className="mt-0.5 text-[10.5px] text-white/55 truncate tabular-nums">
+            <div className="mt-0.5 text-[10.5px] text-slate-300/60 truncate tabular-nums">
               {[
                 focusedYear || "TBA",
                 isTvSeries(focusedItem) ? "TV Series" : "Film",
@@ -549,7 +547,7 @@ export function MagneticQuickAddDeck({
         {showCollections && focusedItem && (
           <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-1.5">
             {(library.collections || []).length === 0 ? (
-              <span className="text-[10.5px] text-white/50">
+              <span className="text-[10.5px] text-slate-400/60">
                 No collections yet — create one in My Library.
               </span>
             ) : (
@@ -562,8 +560,8 @@ export function MagneticQuickAddDeck({
                     onClick={() => void handleToggleCollection(col.id, col.title, col.movie_ids)}
                     className={`rounded-full px-3 py-1 text-[10.5px] font-semibold transition-all cursor-pointer ${
                       active
-                        ? "bg-white text-[#080A0F]"
-                        : "bg-white/[0.08] text-white/80 hover:bg-white/[0.16] hover:text-white"
+                        ? "bg-white text-[#020617]"
+                        : "bg-blue-400/[0.10] text-slate-200/80 hover:bg-blue-400/[0.20] hover:text-white"
                     }`}
                   >
                     {col.title}
@@ -585,8 +583,8 @@ export function MagneticQuickAddDeck({
               onClick={() => void handleToggleWatched()}
               className={`flex h-9 w-9 items-center justify-center rounded-full transition-all cursor-pointer disabled:opacity-40 ${
                 isWatched
-                  ? "bg-emerald-300 text-[#080A0F] shadow-[0_0_16px_rgba(52,211,153,0.6)]"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.16] hover:text-white"
+                  ? "bg-emerald-400/20 text-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.22)]"
+                  : "bg-blue-400/[0.09] text-slate-300/75 hover:bg-blue-400/[0.16] hover:text-white"
               }`}
             >
               <Eye className="h-4 w-4" />
@@ -600,8 +598,8 @@ export function MagneticQuickAddDeck({
               onClick={() => void handleToggleFavorite()}
               className={`flex h-9 w-9 items-center justify-center rounded-full transition-all cursor-pointer disabled:opacity-40 ${
                 isFav
-                  ? "bg-rose-400 text-[#080A0F] shadow-[0_0_16px_rgba(251,113,133,0.6)]"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.16] hover:text-white"
+                  ? "bg-rose-500/20 text-rose-300 shadow-[0_0_16px_rgba(244,63,94,0.24)]"
+                  : "bg-blue-400/[0.09] text-slate-300/75 hover:bg-blue-400/[0.16] hover:text-white"
               }`}
             >
               <Heart className="h-4 w-4" fill={isFav ? "currentColor" : "none"} />
@@ -615,8 +613,8 @@ export function MagneticQuickAddDeck({
               onClick={() => setShowCollections((v) => !v)}
               className={`flex h-9 w-9 items-center justify-center rounded-full transition-all cursor-pointer disabled:opacity-40 ${
                 showCollections
-                  ? "bg-white/[0.20] text-white"
-                  : "bg-white/[0.08] text-white/75 hover:bg-white/[0.16] hover:text-white"
+                  ? "bg-blue-400/25 text-blue-100"
+                  : "bg-blue-400/[0.09] text-slate-300/75 hover:bg-blue-400/[0.16] hover:text-white"
               }`}
             >
               <FolderPlus className="h-4 w-4" />
@@ -629,8 +627,8 @@ export function MagneticQuickAddDeck({
             onClick={() => void handlePrimaryAction()}
             className={`inline-flex h-9 flex-1 max-w-[196px] items-center justify-center gap-1.5 rounded-full px-4 text-[12px] font-bold transition-all cursor-pointer disabled:opacity-40 ${
               isSaved && !linkMode
-                ? "bg-white/[0.16] text-white hover:bg-white/[0.24]"
-                : "bg-white text-[#080A0F] hover:bg-neutral-200 shadow-[0_0_24px_rgba(255,255,255,0.22)]"
+                ? "bg-blue-500/20 text-blue-100 hover:bg-blue-500/30"
+                : "bg-white text-[#020617] hover:bg-slate-200 shadow-[0_0_24px_rgba(147,197,253,0.24)]"
             }`}
           >
             {isSaved && !linkMode ? (

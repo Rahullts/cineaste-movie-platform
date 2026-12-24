@@ -173,7 +173,7 @@ export function TopNav({}: TopNavProps) {
 
   const baseIdleColor = isLightMode
     ? "text-foreground/85 hover:text-foreground"
-    : "text-[#F4F6F8]/90 hover:text-white";
+    : "text-slate-300/85 hover:text-white";
 
   const iconButtonClass = (active: boolean) =>
     cn(
@@ -182,10 +182,10 @@ export function TopNav({}: TopNavProps) {
       active
         ? isLightMode
           ? "bg-foreground text-background"
-          : "bg-white text-[#080A0F]"
+          : "bg-white text-[#020617] shadow-[0_0_20px_rgba(147,197,253,0.35)]"
         : isLightMode
           ? "text-foreground/85 hover:bg-foreground/[0.08] hover:text-foreground"
-          : "text-[#F4F6F8]/90 hover:bg-white/[0.10] hover:text-white"
+          : "text-slate-200/85 hover:bg-blue-500/15 hover:text-white"
     );
 
   const showAvatarImg = Boolean(isAuthenticated && user.avatar_url && !avatarError);
@@ -198,14 +198,14 @@ export function TopNav({}: TopNavProps) {
           scrolled
             ? isLightMode
               ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(20,24,28,0.08),0_8px_24px_-12px_rgba(20,24,28,0.12)]"
-              : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-2xl saturate-150 shadow-[0_1px_0_rgba(255,255,255,0.08),0_8px_24px_-12px_rgba(5,8,12,0.55)]"
+              : "pointer-events-auto bg-black/80 backdrop-blur-2xl shadow-[0_10px_28px_-14px_rgba(0,0,0,0.92)]"
             : isFullBleed
               ? isLightMode
                 ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/35 to-transparent"
-                : "pointer-events-none bg-gradient-to-b from-[#0E1013]/70 via-[#0E1013]/25 to-transparent"
+                : "pointer-events-none bg-gradient-to-b from-black/80 via-black/35 to-transparent"
               : isLightMode
                 ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-md"
-                : "pointer-events-auto bg-[#0E1013]/95 backdrop-blur-xl"
+                : "pointer-events-auto bg-black/75 backdrop-blur-2xl"
         )}
       >
         {/* Left Cluster: Logo + Discover & My Library */}
@@ -372,7 +372,7 @@ export function TopNav({}: TopNavProps) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#080A0F] shadow-xl pointer-events-none"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-[#0B1B3B] px-4 py-1.5 text-xs font-bold text-sky-100 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.92)] pointer-events-none"
         >
           {toast}
         </div>

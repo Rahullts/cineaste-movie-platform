@@ -28,6 +28,7 @@ import {
   HEADER_TILT_STORAGE_KEY,
   LightFilament,
   PROFILE_AURAS,
+  SMOKED_GLASS_STYLE,
   getFilmGlow,
   getGlassBackdropUrl,
   getGlassPosterUrl,
@@ -194,7 +195,7 @@ export function LiquidGlassProfileDock({
     return entries.map(([name, count]) => ({
       name,
       pct: Math.round((count / total) * 100),
-      color: GENRE_SPECTRUM_COLORS[name] || "#A78BFA",
+      color: GENRE_SPECTRUM_COLORS[name] || "#60A5FA",
     }));
   }, [library.movies]);
 
@@ -243,7 +244,7 @@ export function LiquidGlassProfileDock({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center sm:justify-end sm:pr-8 pt-[74px] px-4 bg-black/25 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center sm:justify-end sm:pr-8 pt-[74px] px-4 bg-black/45 backdrop-blur-[2px]"
       onClick={onClose}
       data-testid="header-profile-dock-backdrop"
     >
@@ -256,33 +257,29 @@ export function LiquidGlassProfileDock({
         onMouseLeave={() => setTilt({ x: 0, y: 0 })}
         className="glass-veil-in relative w-full max-w-[322px] rounded-[28px] overflow-hidden p-4 text-white transition-transform duration-200 ease-out"
         style={{
+          ...SMOKED_GLASS_STYLE,
           transform: `perspective(960px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-          background:
-            "linear-gradient(150deg, rgba(24, 30, 46, 0.80) 0%, rgba(10, 13, 22, 0.90) 100%)",
-          backdropFilter: "blur(42px) saturate(195%)",
-          WebkitBackdropFilter: "blur(42px) saturate(195%)",
-          boxShadow: `0 38px 98px -18px rgba(0, 0, 0, 0.94), 0 0 68px -22px ${activeGlow}`,
         }}
       >
-        {/* Refracted Backdrop Wash */}
+        {/* Ultra-Muted Poster Wash (prevents warm/teal bleed through pure black glass) */}
         {activeBackdrop && (
           <img
             src={activeBackdrop}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 blur-[46px] opacity-[0.30] transition-all duration-700"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 blur-[44px] opacity-[0.045] grayscale-[0.85] transition-all duration-700"
           />
         )}
 
-        {/* Dual-Lobe Breathing Auras */}
+        {/* Whisper Corner Auras */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-10 h-48 w-56 rounded-full blur-3xl transition-colors duration-700 aura-float"
+          className="pointer-events-none absolute -top-16 -right-10 h-36 w-44 rounded-full blur-3xl opacity-[0.09] transition-colors duration-700 aura-float"
           style={{ background: activeGlow }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-56 rounded-full blur-3xl transition-colors duration-700 aura-float-slow"
+          className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-44 rounded-full blur-3xl opacity-[0.09] transition-colors duration-700 aura-float-slow"
           style={{ background: activeGlow2 }}
         />
 
@@ -291,7 +288,7 @@ export function LiquidGlassProfileDock({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            background: `radial-gradient(circle 175px at ${spot.x}% ${spot.y}%, rgba(255,255,255,0.13), transparent 72%)`,
+            background: `radial-gradient(circle 180px at ${spot.x}% ${spot.y}%, rgba(255, 255, 255, 0.055), transparent 72%)`,
           }}
         />
 
@@ -301,7 +298,7 @@ export function LiquidGlassProfileDock({
           className="pointer-events-none absolute inset-x-8 top-0 h-[1px]"
           style={{
             background:
-              "linear-gradient(90deg, transparent, rgba(255,255,255,0.40), transparent)",
+              "linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent)",
           }}
         />
 
@@ -313,7 +310,7 @@ export function LiquidGlassProfileDock({
                 type="button"
                 aria-label="Back to account overview"
                 onClick={() => setSubView("main")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.10] text-white hover:bg-white hover:text-[#080A0F] transition-all cursor-pointer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-400/[0.12] text-white hover:bg-white hover:text-[#020617] transition-all cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -321,12 +318,12 @@ export function LiquidGlassProfileDock({
               <div className="relative h-11 w-11 shrink-0 flex items-center justify-center">
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-full ring-spin-slow opacity-90"
+                  className="absolute inset-0 rounded-full ring-spin-slow opacity-75"
                   style={{
-                    background: `conic-gradient(from 0deg, ${aura.dot}, rgba(255,255,255,0.85), transparent 55%, ${activeAccent}, ${aura.dot})`,
+                    background: `conic-gradient(from 0deg, ${aura.dot}, rgba(226,232,240,0.9), transparent 55%, ${activeAccent}, ${aura.dot})`,
                   }}
                 />
-                <div className="relative flex h-[38px] w-[38px] items-center justify-center rounded-full overflow-hidden bg-[#0C0F17] text-[14px] font-extrabold text-white shadow-inner">
+                <div className="relative flex h-[38px] w-[38px] items-center justify-center rounded-full overflow-hidden bg-[#09090B] text-[14px] font-extrabold text-white shadow-inner">
                   {hasAvatar ? (
                     <img
                       src={user.avatar_url}
@@ -341,9 +338,9 @@ export function LiquidGlassProfileDock({
                 {isAuthenticated && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-400"
+                    className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#34D399]"
                     style={{
-                      boxShadow: "0 0 0 2px #0C0F17, 0 0 10px rgba(52,211,153,0.85)",
+                      boxShadow: "0 0 0 2px #09090B, 0 0 10px rgba(52,211,153,0.7)",
                     }}
                   />
                 )}
@@ -359,9 +356,9 @@ export function LiquidGlassProfileDock({
                     </span>
                     {isPaidPlan && (
                       <span
-                        className="relative overflow-hidden shrink-0 rounded-full px-1.5 py-[1px] text-[8.5px] font-extrabold tracking-[0.14em] text-[#080A0F] uppercase"
+                        className="relative overflow-hidden shrink-0 rounded-full px-1.5 py-[1px] text-[8.5px] font-extrabold tracking-[0.14em] text-[#020617] uppercase"
                         style={{
-                          background: `linear-gradient(110deg, #FFFFFF 0%, ${activeAccent} 50%, #FFFFFF 100%)`,
+                          background: `linear-gradient(110deg, #F8FAFC 0%, ${activeAccent} 50%, #E2E8F0 100%)`,
                         }}
                       >
                         <span className="relative z-10">{planId}</span>
@@ -376,7 +373,7 @@ export function LiquidGlassProfileDock({
                       </span>
                     )}
                   </div>
-                  <div className="text-[10.5px] text-white/55 truncate">
+                  <div className="text-[10.5px] text-slate-400/70 truncate">
                     {isAuthenticated ? `@${user.handle}` : "Local Vault Session"}
                   </div>
                 </>
@@ -385,7 +382,7 @@ export function LiquidGlassProfileDock({
                   <div className="text-[14px] font-bold tracking-tight text-white capitalize">
                     {subView === "profile" ? "Personal Profile" : subView}
                   </div>
-                  <div className="text-[10px] text-white/50 truncate">
+                  <div className="text-[10px] text-slate-400/70 truncate">
                     {subView === "profile"
                       ? "Identity, bio & signature glass backdrop"
                       : subView === "settings"
@@ -401,13 +398,13 @@ export function LiquidGlassProfileDock({
             type="button"
             onClick={onClose}
             aria-label="Close Account Menu"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/50 hover:bg-white/[0.10] hover:text-white transition-colors cursor-pointer"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400/60 hover:bg-blue-400/[0.12] hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        {/* Shared Chromatic Light Filament */}
+        {/* Shared Sapphire / Ice-Blue Light Filament */}
         <div className="relative z-10 mt-3 mb-3.5">
           <LightFilament mode="idle" accent={activeAccent} typing={hoveredStackIdx !== null} />
         </div>
@@ -417,10 +414,10 @@ export function LiquidGlassProfileDock({
           <div className="relative z-10 space-y-3">
             {/* Cinema Identity Strip: 3-Poster Stack + Live Counts + Taste Spectrum */}
             <div
-              className="rounded-[20px] p-3"
+              className="rounded-[20px] p-3 transition-all duration-300"
               style={{
-                background: "rgba(255, 255, 255, 0.06)",
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.10)",
+                background: "rgba(255, 255, 255, 0.032)",
+                boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.055)",
               }}
             >
               <div className="flex items-center justify-between gap-3">
@@ -449,8 +446,8 @@ export function LiquidGlassProfileDock({
                           zIndex: isActive ? 30 : 10 + idx,
                           background: `linear-gradient(155deg, ${glow.p1}, ${glow.p0})`,
                           boxShadow: isActive
-                            ? `0 12px 24px -6px rgba(0,0,0,0.92), 0 0 16px -4px ${glow.glow}`
-                            : "0 8px 16px -6px rgba(0,0,0,0.85)",
+                            ? "0 12px 24px -6px rgba(0,0,0,0.95), 0 0 16px -4px rgba(59,130,246,0.5)"
+                            : "0 8px 16px -6px rgba(0,0,0,0.88)",
                         }}
                       >
                         {poster && (
@@ -461,7 +458,7 @@ export function LiquidGlassProfileDock({
                   })}
                 </div>
 
-                {/* Live Archive Stat Triad */}
+                {/* Live Archive Stat Triad on Pure Dark Pills */}
                 <div className="grid grid-cols-3 gap-1.5 flex-1 text-center">
                   {[
                     { label: "Seen", value: seenCount, dot: "#34D399" },
@@ -471,12 +468,12 @@ export function LiquidGlassProfileDock({
                     <div
                       key={st.label}
                       className="rounded-2xl py-2 px-1"
-                      style={{ background: "rgba(10, 12, 20, 0.48)" }}
+                      style={{ background: "rgba(0, 0, 0, 0.58)" }}
                     >
                       <div className="text-[14px] font-extrabold leading-none text-white tabular-nums">
                         {st.value}
                       </div>
-                      <div className="mt-1 flex items-center justify-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-white/50">
+                      <div className="mt-1 flex items-center justify-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-slate-400/75">
                         <span className="h-1 w-1 rounded-full" style={{ background: st.dot }} />
                         <span>{st.label}</span>
                       </div>
@@ -487,7 +484,7 @@ export function LiquidGlassProfileDock({
 
               {/* Hover Whisper / Bio */}
               <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px]">
-                <span className="truncate font-medium text-white/75">
+                <span className="truncate font-medium text-slate-200/75">
                   {hoveredStackIdx !== null && focusedItem
                     ? `${focusedItem.title} · ${formatYear(focusedItem.release_date || focusedItem.first_air_date) || "TBA"}`
                     : hoveredGenre
@@ -495,7 +492,7 @@ export function LiquidGlassProfileDock({
                       : user.bio || "Personal film & TV archive"}
                 </span>
                 {tasteSpectrum.length > 0 && (
-                  <span className="shrink-0 font-semibold uppercase tracking-wider text-white/45">
+                  <span className="shrink-0 font-semibold uppercase tracking-wider text-slate-400/55">
                     DNA
                   </span>
                 )}
@@ -517,7 +514,7 @@ export function LiquidGlassProfileDock({
                       style={{
                         width: `${Math.max(seg.pct, 12)}%`,
                         background: seg.color,
-                        opacity: hoveredGenre && hoveredGenre.name !== seg.name ? 0.3 : 0.92,
+                        opacity: hoveredGenre && hoveredGenre.name !== seg.name ? 0.3 : 0.9,
                         boxShadow: hoveredGenre?.name === seg.name ? `0 0 12px ${seg.color}` : "none",
                       }}
                     />
@@ -531,16 +528,16 @@ export function LiquidGlassProfileDock({
               <button
                 type="button"
                 onClick={() => setSubView("profile")}
-                className="group flex w-full items-center justify-between rounded-[18px] p-2.5 pr-3.5 text-left transition-all duration-200 hover:-translate-y-[1px] cursor-pointer"
+                className="group flex w-full items-center justify-between rounded-[18px] p-2.5 pr-3.5 text-left transition-all duration-200 hover:-translate-y-[1px] hover:bg-white/[0.06] cursor-pointer"
                 style={{
-                  background: "rgba(255, 255, 255, 0.08)",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.12)",
+                  background: "rgba(255, 255, 255, 0.032)",
+                  boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.055)",
                 }}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-all duration-200 group-hover:bg-white group-hover:text-[#080A0F]"
-                    style={{ background: "rgba(255, 255, 255, 0.12)" }}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-100 transition-all duration-200 group-hover:bg-white group-hover:text-[#020617]"
+                    style={{ background: "rgba(255, 255, 255, 0.06)" }}
                   >
                     <UserRound className="h-4 w-4" />
                   </div>
@@ -548,34 +545,34 @@ export function LiquidGlassProfileDock({
                     <div className="text-[12.5px] font-bold text-white leading-tight truncate">
                       Personal Profile
                     </div>
-                    <div className="mt-0.5 text-[10px] text-white/50 truncate">
+                    <div className="mt-0.5 text-[10px] text-slate-400/70 truncate">
                       Identity, bio &amp; glass backdrop
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-white/45 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-white" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400/60 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-white" />
               </button>
 
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setSubView("settings")}
-                  className="group flex flex-col justify-between rounded-[18px] p-3 text-left transition-all duration-200 hover:-translate-y-[1px] hover:bg-white/[0.12] cursor-pointer"
+                  className="group flex flex-col justify-between rounded-[18px] p-3 text-left transition-all duration-200 hover:-translate-y-[1px] hover:bg-white/[0.06] cursor-pointer"
                   style={{
-                    background: "rgba(255, 255, 255, 0.06)",
-                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.09)",
+                    background: "rgba(255, 255, 255, 0.032)",
+                    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.055)",
                   }}
                 >
                   <div className="flex items-center justify-between w-full">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.10] text-white/85 group-hover:bg-white group-hover:text-[#080A0F] transition-colors">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-slate-200 group-hover:bg-white group-hover:text-[#020617] transition-colors">
                       <Settings className="h-3.5 w-3.5" />
                     </div>
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
                   </div>
                   <div className="mt-2.5">
                     <div className="text-[12px] font-bold text-white leading-tight">Settings</div>
-                    <div className="mt-0.5 text-[9.5px] text-white/50 truncate">
-                      {isDarkMode ? "Dark" : "Light"} · {tiltEnabled ? "3D Tilt" : "Flat"}
+                    <div className="mt-0.5 text-[9.5px] text-slate-400/65 truncate">
+                      {isDarkMode ? "Obsidian" : "Daylight"} · {tiltEnabled ? "3D Tilt" : "Flat"}
                     </div>
                   </div>
                 </button>
@@ -583,26 +580,26 @@ export function LiquidGlassProfileDock({
                 <button
                   type="button"
                   onClick={() => setSubView("billing")}
-                  className="group flex flex-col justify-between rounded-[18px] p-3 text-left transition-all duration-200 hover:-translate-y-[1px] hover:bg-white/[0.12] cursor-pointer"
+                  className="group flex flex-col justify-between rounded-[18px] p-3 text-left transition-all duration-200 hover:-translate-y-[1px] hover:bg-white/[0.06] cursor-pointer"
                   style={{
-                    background: "rgba(255, 255, 255, 0.06)",
-                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.09)",
+                    background: "rgba(255, 255, 255, 0.032)",
+                    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.055)",
                   }}
                 >
                   <div className="flex items-center justify-between w-full">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.10] text-white/85 group-hover:bg-white group-hover:text-[#080A0F] transition-colors">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-slate-200 group-hover:bg-white group-hover:text-[#020617] transition-colors">
                       <CreditCard className="h-3.5 w-3.5" />
                     </div>
                     <span
                       className="text-[9px] font-extrabold tracking-wider uppercase"
-                      style={{ color: isPaidPlan ? activeAccent : "rgba(255,255,255,0.55)" }}
+                      style={{ color: isPaidPlan ? activeAccent : "rgba(148,163,184,0.75)" }}
                     >
                       {planDef.name}
                     </span>
                   </div>
                   <div className="mt-2.5">
                     <div className="text-[12px] font-bold text-white leading-tight">Billing</div>
-                    <div className="mt-0.5 text-[9.5px] text-white/50 truncate">
+                    <div className="mt-0.5 text-[9.5px] text-slate-400/65 truncate">
                       {isPaidPlan ? `₹${planDef.price}/mo` : "Manage plan"}
                     </div>
                   </div>
@@ -613,7 +610,7 @@ export function LiquidGlassProfileDock({
                 <Link
                   href="/admin"
                   onClick={onClose}
-                  className="flex w-full items-center justify-between rounded-[16px] bg-white/[0.06] px-3 py-2 text-[11.5px] font-semibold text-emerald-300 hover:bg-white/[0.12] transition-colors"
+                  className="flex w-full items-center justify-between rounded-[16px] bg-white/[0.032] px-3 py-2 text-[11.5px] font-semibold text-emerald-300 hover:bg-white/[0.06] transition-colors"
                 >
                   <span className="inline-flex items-center gap-2">
                     <ShieldCheck className="h-3.5 w-3.5" />
@@ -628,34 +625,34 @@ export function LiquidGlassProfileDock({
 
         {/* SUB-VIEW: PERSONAL PROFILE */}
         {subView === "profile" && (
-          <div className="relative z-10 space-y-3">
-            <div className="space-y-1.5">
-              <label className="block text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50 px-1">
+          <div className="relative z-10 space-y-3.5">
+            <div className="space-y-2">
+              <label className="block text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-400/70 px-1">
                 Display Name
               </label>
               <input
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full rounded-2xl bg-white/[0.08] px-3.5 py-2 text-[12.5px] font-semibold text-white placeholder-white/35 focus:outline-none focus:bg-white/[0.12] transition-colors"
+                className="w-full rounded-2xl bg-blue-400/[0.08] px-3.5 py-2 text-[12.5px] font-semibold text-white placeholder-slate-400/45 focus:outline-none focus:bg-blue-400/[0.14] transition-colors"
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="block text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50 px-1">
+            <div className="space-y-2">
+              <label className="block text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-400/70 px-1">
                 Bio Line
               </label>
               <input
                 type="text"
                 value={bioLine}
                 onChange={(e) => setBioLine(e.target.value)}
-                className="w-full rounded-2xl bg-white/[0.08] px-3.5 py-2 text-[12px] text-white/90 placeholder-white/35 focus:outline-none focus:bg-white/[0.12] transition-colors"
+                className="w-full rounded-2xl bg-blue-400/[0.08] px-3.5 py-2 text-[12px] text-slate-100 placeholder-slate-400/45 focus:outline-none focus:bg-blue-400/[0.14] transition-colors"
               />
             </div>
 
             {backdropChoices.length > 0 && (
-              <div className="space-y-1.5">
-                <div className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/50 px-1">
+              <div className="space-y-2">
+                <div className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-400/70 px-1">
                   Signature Glass Backdrop
                 </div>
                 <div className="grid grid-cols-5 gap-2">
@@ -675,14 +672,14 @@ export function LiquidGlassProfileDock({
                           background: `linear-gradient(155deg, ${glow.p1}, ${glow.p0})`,
                           transform: picked ? "scale(1.06)" : "scale(0.96)",
                           opacity: picked ? 1 : 0.55,
-                          boxShadow: picked ? `0 10px 22px -6px ${glow.glow}` : "none",
+                          boxShadow: picked ? "0 10px 22px -6px rgba(59,130,246,0.5)" : "none",
                         }}
                       >
                         {poster && (
                           <img src={poster} alt={item.title} className="h-full w-full object-cover" />
                         )}
                         {picked && (
-                          <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#080A0F]">
+                          <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#020617]">
                             <Check className="h-2.5 w-2.5" />
                           </span>
                         )}
@@ -697,14 +694,14 @@ export function LiquidGlassProfileDock({
               <button
                 type="button"
                 onClick={() => void handleSaveIdentity()}
-                className="flex-1 rounded-full bg-white py-2 text-[12px] font-bold text-[#080A0F] hover:bg-neutral-200 transition-colors cursor-pointer"
+                className="flex-1 rounded-full bg-white py-2 text-[12px] font-bold text-[#020617] hover:bg-slate-200 transition-colors cursor-pointer"
               >
                 Save Identity
               </button>
               <Link
                 href="/profile"
                 onClick={onClose}
-                className="rounded-full bg-white/[0.10] px-3.5 py-2 text-[11.5px] font-semibold text-white hover:bg-white/[0.18] transition-colors"
+                className="rounded-full bg-blue-400/[0.10] px-3.5 py-2 text-[11.5px] font-semibold text-slate-100 hover:bg-blue-400/[0.18] transition-colors"
               >
                 Full Page
               </Link>
@@ -758,24 +755,24 @@ export function LiquidGlassProfileDock({
                 key={row.id}
                 type="button"
                 onClick={row.toggle}
-                className="flex w-full items-center justify-between gap-3 rounded-[18px] bg-white/[0.07] px-3.5 py-2.5 text-left hover:bg-white/[0.12] transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 rounded-[18px] bg-blue-400/[0.08] px-3.5 py-2.5 text-left hover:bg-blue-400/[0.14] transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
                   <div className="text-[12px] font-semibold text-white">{row.label}</div>
-                  <div className="text-[10px] text-white/50 truncate">{row.sub}</div>
+                  <div className="text-[10px] text-slate-400/65 truncate">{row.sub}</div>
                 </div>
                 <span
                   className="relative flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200"
                   style={{
                     background: row.enabled
-                      ? "rgba(255,255,255,0.92)"
-                      : "rgba(255,255,255,0.16)",
+                      ? "rgba(248,250,252,0.95)"
+                      : "rgba(59,130,246,0.18)",
                   }}
                 >
                   <span
                     className="h-4 w-4 rounded-full transition-transform duration-200"
                     style={{
-                      background: row.enabled ? "#080A0F" : "rgba(255,255,255,0.75)",
+                      background: row.enabled ? "#020617" : "rgba(226,232,240,0.75)",
                       transform: row.enabled ? "translateX(16px)" : "translateX(0px)",
                     }}
                   />
@@ -786,7 +783,7 @@ export function LiquidGlassProfileDock({
             <Link
               href="/settings"
               onClick={onClose}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-full bg-white/[0.10] py-2 text-[11.5px] font-semibold text-white hover:bg-white/[0.18] transition-colors"
+              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-full bg-blue-400/[0.08] py-2 text-[11.5px] font-semibold text-slate-100 hover:bg-blue-400/[0.14] transition-colors"
             >
               <span>All Settings</span>
               <ArrowRight className="h-3 w-3" />
@@ -800,15 +797,15 @@ export function LiquidGlassProfileDock({
             <div
               className="relative overflow-hidden rounded-[20px] p-4"
               style={{
-                background: `linear-gradient(135deg, ${aura.c1} 0%, rgba(16, 20, 32, 0.78) 55%, ${aura.c2} 100%)`,
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22)",
+                background: `linear-gradient(135deg, ${aura.c1} 0%, rgba(6, 6, 8, 0.94) 55%, ${aura.c2} 100%)`,
+                boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
               }}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/85">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-sky-100/85">
                   Cineaste {planDef.name}
                 </span>
-                <span className="rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-extrabold text-[#080A0F] uppercase">
+                <span className="rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-extrabold text-[#020617] uppercase">
                   {isAuthenticated ? user.subscription?.status || "ACTIVE" : "GUEST"}
                 </span>
               </div>
@@ -816,18 +813,18 @@ export function LiquidGlassProfileDock({
                 <span className="text-2xl font-extrabold tracking-tight text-white">
                   ₹{planDef.price}
                 </span>
-                <span className="text-[11px] text-white/65">/ month</span>
+                <span className="text-[11px] text-slate-300/65">/ month</span>
               </div>
-              <div className="mt-1 text-[10.5px] text-white/70">{planDef.tagline}</div>
+              <div className="mt-1 text-[10.5px] text-slate-300/70">{planDef.tagline}</div>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
               {planDef.features.slice(0, 4).map((perk) => (
                 <span
                   key={perk}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/[0.08] px-2.5 py-1 text-[10px] font-medium text-white/85"
+                  className="inline-flex items-center gap-1 rounded-full bg-blue-400/[0.10] px-2.5 py-1 text-[10px] font-medium text-slate-200/90"
                 >
-                  <Check className="h-2.5 w-2.5 text-emerald-300" />
+                  <Check className="h-2.5 w-2.5 text-sky-300" />
                   {perk}
                 </span>
               ))}
@@ -836,14 +833,14 @@ export function LiquidGlassProfileDock({
             <Link
               href="/billing"
               onClick={onClose}
-              className="flex w-full items-center justify-center rounded-full bg-white py-2 text-[12px] font-bold text-[#080A0F] hover:bg-neutral-200 transition-colors"
+              className="flex w-full items-center justify-center rounded-full bg-white py-2 text-[12px] font-bold text-[#020617] hover:bg-slate-200 transition-colors"
             >
               Open Billing
             </Link>
           </div>
         )}
 
-        {/* FOOTER RAIL: 4 CHROMATIC AURA ORBS + LOGOUT / SIGN IN */}
+        {/* FOOTER RAIL: 4 RESTRAINED AURA ORBS + LOGOUT / SIGN IN */}
         <div className="relative z-10 mt-3.5 flex items-center justify-between gap-2 pt-1">
           <div className="flex items-center gap-2" title="Glass Aura Tint">
             <div className="flex items-center gap-1.5">
@@ -866,7 +863,7 @@ export function LiquidGlassProfileDock({
                 );
               })}
             </div>
-            <span className="text-[10px] font-medium text-white/50">{aura.label}</span>
+            <span className="text-[10px] font-medium text-slate-400/70">{aura.label}</span>
           </div>
 
           {isAuthenticated ? (
@@ -876,7 +873,7 @@ export function LiquidGlassProfileDock({
                   type="button"
                   aria-label="Cancel logout"
                   onClick={() => setConfirmLogout(false)}
-                  className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-white/65 hover:text-white transition-colors cursor-pointer"
+                  className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-400/[0.10] text-slate-300/70 hover:text-white transition-colors cursor-pointer"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -895,10 +892,10 @@ export function LiquidGlassProfileDock({
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-all duration-200 cursor-pointer"
                 style={{
                   background: confirmLogout
-                    ? "rgba(244, 63, 94, 0.95)"
-                    : "rgba(244, 63, 94, 0.18)",
+                    ? "rgba(225, 29, 72, 0.92)"
+                    : "rgba(244, 63, 94, 0.14)",
                   color: confirmLogout ? "#FFFFFF" : "#FDA4AF",
-                  boxShadow: confirmLogout ? "0 0 18px rgba(244,63,94,0.55)" : "none",
+                  boxShadow: confirmLogout ? "0 0 18px rgba(244,63,94,0.45)" : "none",
                 }}
               >
                 <LogOut className="h-3 w-3" />
@@ -914,7 +911,7 @@ export function LiquidGlassProfileDock({
                   onClose();
                   openAuthModal("signin");
                 }}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#080A0F] hover:bg-neutral-200 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#020617] hover:bg-slate-200 transition-colors cursor-pointer"
               >
                 <LogIn className="h-3 w-3" />
                 <span>Log In</span>
@@ -926,7 +923,7 @@ export function LiquidGlassProfileDock({
                   onClose();
                   openAuthModal("signup");
                 }}
-                className="inline-flex items-center gap-1 rounded-full bg-white/[0.10] px-2.5 py-1 text-[10.5px] font-semibold text-white hover:bg-white/[0.18] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-blue-400/[0.10] px-2.5 py-1 text-[10.5px] font-semibold text-slate-200/85 hover:bg-blue-400/[0.18] hover:text-white transition-colors cursor-pointer"
                 aria-label="Sign Up"
                 title="Sign Up"
               >
