@@ -36,7 +36,7 @@ import { CollectionsSection } from "@/components/library/collections-section";
 import { CreateCollectionDialog } from "@/components/library/create-collection-dialog";
 import { AddToCollectionDialog } from "@/components/library/add-to-collection-dialog";
 import { CollectionDetailSheet } from "@/components/library/collection-detail-sheet";
-import { LibraryArtworkImg, LibraryOverview } from "@/components/library/library-overview";
+import { LibraryOverview } from "@/components/library/library-overview";
 import { LibraryTvHub, type TvHubSub } from "@/components/library/library-tv-hub";
 import { LibraryExportBar } from "@/components/library/library-export-bar";
 import { TimelineSection } from "@/components/activity/timeline-section";
@@ -1143,63 +1143,40 @@ function LibraryContent() {
       : mediaTypeFilter === "movie"
         ? "FILMS ONLY"
         : "SERIES ONLY";
-  const mastheadBackdropPath = React.useMemo(() => {
-    const scoped = library.movies.filter(
-      (m) => mediaTypeFilter === "all" || getMediaType(m) === mediaTypeFilter
-    );
-    const nextWatch = scoped.find((m) => isUnwatchedStatus(m.status) && m.backdrop_path);
-    const anyBackdrop = scoped.find((m) => m.backdrop_path);
-    return nextWatch?.backdrop_path || anyBackdrop?.backdrop_path || null;
-  }, [library.movies, mediaTypeFilter]);
 
   return (
     <AppShell>
-      <div className="relative min-h-[calc(100vh-4rem)] pb-14">
-        {/* Subtle Feathered Masthead Backdrop (borderless) */}
-        <section className="relative overflow-hidden -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
-          <div className="absolute inset-0 pointer-events-none">
-            {mastheadBackdropPath && (
-              <LibraryArtworkImg
-                path={mastheadBackdropPath}
-                size="w1280"
-                alt=""
-                loading="eager"
-                className="h-full w-full object-cover object-[center_22%] opacity-20 scale-105"
-              />
-            )}
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(16,18,15,0.62) 0%, rgba(16,18,15,0.9) 72%, #10120F 100%)",
-              }}
-            />
-          </div>
+      <div className="relative min-h-[calc(100vh-4rem)] pb-16">
+        {/* Soft Open Ambient Light Bloom (zero clipped backdrop rectangle) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 left-1/4 w-[min(85vw,680px)] h-64 rounded-full bg-brand/[0.06] blur-[120px]"
+        />
 
-          <div className="relative z-10 mx-auto max-w-[1380px] pt-8 sm:pt-10 pb-0">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-7">
-              <div>
-                <div className="flex items-center gap-2.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] tabular-nums">
-                  <span className="text-brand">{scopeEyebrow}</span>
-                  <span className="text-muted-foreground/60">/</span>
-                  <span className="text-muted-foreground">PERSONAL ARCHIVAL LEDGER</span>
-                </div>
-                <h1 className="mt-2 font-heading text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-none">
-                  My Library
-                </h1>
-                <p className="mt-2 text-xs sm:text-sm text-muted-foreground">
-                  Screening slate, chronological watch ledger, taste telemetry, and curated lists.
-                </p>
+        <div className="relative z-10 mx-auto max-w-[1380px] pt-8 sm:pt-10 space-y-8">
+          {/* Open Floating Masthead */}
+          <header className="space-y-6">
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] tabular-nums">
+                <span className="text-brand">{scopeEyebrow}</span>
+                <span className="text-muted-foreground/50">/</span>
+                <span className="text-muted-foreground">Personal Cinema Vault</span>
               </div>
+              <h1 className="mt-2 font-heading text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-none">
+                My Library
+              </h1>
+              <p className="mt-2 text-xs sm:text-sm text-muted-foreground">
+                Your watchlist spotlight, watch diary, taste DNA, and curated shelves.
+              </p>
             </div>
 
-            {/* Borderless Underline Media-Type Bar + Compact Right Actions */}
+            {/* Borderless Floating Capsule Controls */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div
                 role="tablist"
                 aria-label="Filter by content type"
                 data-testid="library-media-type-filter"
-                className="flex items-center gap-7 overflow-x-auto no-scrollbar"
+                className="inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-full bg-card/85 p-1 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.9)]"
               >
                 {(
                   [
@@ -1218,27 +1195,30 @@ function LibraryContent() {
                       data-testid={`library-type-${f.id}`}
                       onClick={() => setMediaTypeFilter(f.id)}
                       className={cn(
-                        "relative shrink-0 py-3.5 text-xs sm:text-[13px] font-semibold tracking-wide transition-colors cursor-pointer",
-                        active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                        "shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                        active
+                          ? "bg-foreground text-background shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <span>{f.label}</span>
-                      <sup className="ml-1 text-[10px] font-semibold text-brand tabular-nums">
+                      <span
+                        className={cn(
+                          "text-[10.5px] tabular-nums",
+                          active ? "text-background/65" : "text-brand"
+                        )}
+                      >
                         {f.count}
-                      </sup>
-                      {active && (
-                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />
-                      )}
+                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Compact Sharp Actions (Zero Borders) */}
               <div
                 role="tablist"
                 aria-label="Library Primary Sections"
-                className="flex flex-wrap items-center gap-1.5 pb-3 lg:pb-0"
+                className="flex flex-wrap items-center gap-1.5"
               >
                 <button
                   role="tab"
@@ -1247,10 +1227,10 @@ function LibraryContent() {
                   type="button"
                   onClick={() => navigateLibrary("overview")}
                   className={cn(
-                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer",
+                    "rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
                     primaryPillar === "overview"
-                      ? "bg-foreground text-background"
-                      : "bg-card text-text-secondary hover:bg-interactive hover:text-foreground"
+                      ? "bg-foreground text-background shadow-sm"
+                      : "bg-card/80 text-text-secondary hover:bg-elevated hover:text-foreground"
                   )}
                 >
                   Overview
@@ -1263,13 +1243,13 @@ function LibraryContent() {
                   type="button"
                   onClick={() => navigateLibrary("library")}
                   className={cn(
-                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    "rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer tabular-nums",
                     primaryPillar === "library"
-                      ? "bg-foreground text-background"
-                      : "bg-card text-text-secondary hover:bg-interactive hover:text-foreground"
+                      ? "bg-foreground text-background shadow-sm"
+                      : "bg-card/80 text-text-secondary hover:bg-elevated hover:text-foreground"
                   )}
                 >
-                  Archive [{library.movies.length}]
+                  Archive · {library.movies.length}
                 </button>
 
                 <button
@@ -1279,13 +1259,13 @@ function LibraryContent() {
                   type="button"
                   onClick={() => navigateLibrary("tv")}
                   className={cn(
-                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    "rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer tabular-nums",
                     primaryPillar === "tv"
-                      ? "bg-foreground text-background"
-                      : "bg-card text-text-secondary hover:bg-interactive hover:text-foreground"
+                      ? "bg-foreground text-background shadow-sm"
+                      : "bg-card/80 text-text-secondary hover:bg-elevated hover:text-foreground"
                   )}
                 >
-                  TV [{tvRecords.length}]
+                  TV · {tvRecords.length}
                 </button>
 
                 <button
@@ -1295,15 +1275,15 @@ function LibraryContent() {
                   type="button"
                   onClick={() => navigateLibrary("curated", undefined, undefined, "collections")}
                   className={cn(
-                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer tabular-nums",
+                    "rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer tabular-nums",
                     primaryPillar === "curated"
-                      ? "bg-foreground text-background"
+                      ? "bg-foreground text-background shadow-sm"
                       : isViewingCollections
                         ? "bg-brand/20 text-brand"
-                        : "bg-card text-brand hover:bg-interactive hover:text-foreground"
+                        : "bg-card/80 text-brand hover:bg-elevated hover:text-foreground"
                   )}
                 >
-                  Collections [{library.collections.length}]
+                  Collections · {library.collections.length}
                 </button>
 
                 <button
@@ -1313,24 +1293,22 @@ function LibraryContent() {
                   type="button"
                   onClick={() => navigateLibrary("import")}
                   className={cn(
-                    "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer",
+                    "rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
                     primaryPillar === "import"
-                      ? "bg-foreground text-background"
-                      : "bg-elevated text-foreground hover:bg-interactive"
+                      ? "bg-foreground text-background shadow-sm"
+                      : "bg-elevated/90 text-foreground hover:bg-interactive"
                   )}
                 >
-                  Import / Export
+                  Import &amp; Export
                 </button>
               </div>
             </div>
-          </div>
-        </section>
+          </header>
 
-        <div className="mx-auto max-w-[1380px] pt-6 sm:pt-8 space-y-7">
           {library.syncError && (
             <div
               role="alert"
-              className="bg-rose-500/10 px-4 py-3 flex items-center gap-2 text-xs text-rose-300"
+              className="rounded-2xl bg-rose-500/10 px-4 py-3 flex items-center gap-2 text-xs text-rose-300"
             >
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{library.syncError}</span>

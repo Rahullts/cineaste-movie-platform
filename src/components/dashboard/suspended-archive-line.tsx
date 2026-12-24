@@ -85,7 +85,7 @@ export function SuspendedArchiveLine({
     <section
       id="band-recently-added"
       aria-label="Recently Added Archive Line"
-      className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 mt-12 sm:mt-14 cineaste-divider"
+      className="relative mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-6 mt-8 sm:mt-10"
     >
       <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>

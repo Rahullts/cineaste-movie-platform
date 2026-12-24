@@ -449,7 +449,7 @@ export function PrivateScreeningHero({
       </div>
 
       {/* 3D WATCHLIST OPTICAL PRISM / CONTACT STRIP */}
-      <div id="watchlist-prism" className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-7 mt-5 cineaste-divider">
+      <div id="watchlist-prism" className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-4 mt-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground tabular-nums">

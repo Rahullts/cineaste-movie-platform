@@ -23,7 +23,6 @@ import {
   CheckCircle2,
   X,
   HardDrive,
-  UserCheck,
   CreditCard,
   Settings,
   Lock,
@@ -596,7 +595,7 @@ function SettingsContent() {
 
   return (
     <AppShell>
-      <div className="relative w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-8 pb-32">
+      <div className="relative w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pb-32">
         {/* Soft Ambient Backlight */}
         <div
           aria-hidden="true"
@@ -615,87 +614,130 @@ function SettingsContent() {
           </div>
         )}
 
-        {/* Airy Studio Header */}
-        <header className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-                <span
-                  className={cn(
-                    "w-2 h-2 rounded-full",
-                    isAuthenticated ? "bg-foreground" : "bg-muted-foreground"
-                  )}
-                />
-                {isAuthenticated ? "Cloud Sync Active" : "Local Guest Vault"}
-              </span>
-            </div>
-            <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-foreground">
-              Settings Studio
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-              Customize appearance, playback preferences, privacy, security, and vault backups.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              href="/profile"
-              className="h-10 px-4 rounded-full bg-secondary/80 hover:bg-secondary text-xs sm:text-sm font-medium text-foreground hover:text-primary transition inline-flex items-center gap-2"
-            >
-              <UserCheck className="w-4 h-4 text-primary" />
-              <span>My Profile</span>
-            </Link>
-            <Link
-              href="/billing"
-              className="h-10 px-4 rounded-full bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:brightness-110 transition inline-flex items-center gap-2 shadow-sm"
-            >
-              <CreditCard className="w-4 h-4" />
-              <span>Plans &amp; Billing</span>
-            </Link>
-          </div>
-        </header>
-
-        {/* Clean Borderless Single-Row Scrollable Pill Navigation Rail */}
-        <nav
-          aria-label="Settings Sections"
-          className="relative z-10 flex items-center gap-1 overflow-x-auto flex-nowrap no-scrollbar py-1"
-        >
-          {SETTINGS_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={isActive ? "page" : undefined}
-                onClick={() => handleTabSelect(tab.id)}
+        {/* Floating Account Capsule Switcher */}
+        <div className="relative z-10 flex justify-center pt-6 pb-4">
+          <nav
+            aria-label="Account Views"
+            className="inline-flex items-center rounded-full bg-card/90 p-1 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.85)]"
+          >
+            {[
+              { href: "/profile", label: "My Profile", active: false },
+              { href: "/settings", label: "Settings", active: true },
+              { href: "/billing", label: "Plans & Billing", active: false },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
                 className={cn(
-                  "min-h-[44px] sm:min-h-0 px-3 lg:px-2.5 xl:px-3 py-2 rounded-full text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 border-0 transition-all cursor-pointer shrink-0",
-                  isActive
-                    ? tab.id === "danger"
-                      ? "bg-rose-600 text-white shadow-sm font-semibold"
-                      : "bg-primary text-primary-foreground shadow-sm font-semibold"
-                    : tab.id === "danger"
-                      ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300"
-                      : "bg-secondary/65 hover:bg-secondary text-muted-foreground hover:text-foreground"
+                  "rounded-full px-4 sm:px-5 py-1.5 text-xs font-semibold transition-all",
+                  item.active
+                    ? "bg-foreground text-background shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Active Workspace Section Header */}
-        <div className="relative z-10 space-y-1">
-          <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
-            {currentTabConfig.label}
-          </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            {currentTabConfig.description}
-          </p>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </div>
+
+        {/* Projection Booth Header */}
+        <header className="relative z-10 pt-4 pb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
+              <span
+                className={cn(
+                  "w-2 h-2 rounded-full",
+                  isAuthenticated ? "bg-primary" : "bg-muted-foreground"
+                )}
+              />
+              {isAuthenticated ? "Projection Booth · Cloud Sync Active" : "Projection Booth · Local Guest Vault"}
+            </span>
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-foreground leading-[1.08]">
+              Settings Studio
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+              Calibrate appearance, playback preferences, privacy, security, and encrypted vault backups.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card/80 text-[11px] font-medium text-muted-foreground self-start sm:self-auto shadow-sm">
+            <Settings className="w-3.5 h-3.5 text-primary" />
+            <span>{activeAccentDef.name}</span>
+          </span>
+        </header>
+
+        {/* Two-Column Projection Booth: Sticky Left Numbered Index + Open Right Stage */}
+        <div className="relative z-10 flex flex-col lg:flex-row items-start gap-8 lg:gap-12">
+          <aside className="w-full lg:w-60 shrink-0 lg:sticky lg:top-24">
+            <nav
+              aria-label="Settings Sections"
+              className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible flex-nowrap no-scrollbar pb-2 lg:pb-0"
+            >
+              {SETTINGS_TABS.map((tab, idx) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                const indexNum = String(idx + 1).padStart(2, "0");
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => handleTabSelect(tab.id)}
+                    className={cn(
+                      "relative min-h-[44px] px-3.5 py-2.5 rounded-2xl text-xs font-medium whitespace-nowrap inline-flex items-center gap-2.5 border-0 transition-all cursor-pointer shrink-0 lg:w-full text-left overflow-hidden",
+                      isActive
+                        ? tab.id === "danger"
+                          ? "bg-rose-500/15 text-rose-300 font-semibold shadow-[0_10px_28px_-16px_rgba(0,0,0,0.8)]"
+                          : "bg-card text-foreground font-semibold shadow-[0_10px_28px_-16px_rgba(0,0,0,0.8)]"
+                        : tab.id === "danger"
+                          ? "bg-transparent hover:bg-rose-500/10 text-rose-400/85 hover:text-rose-300"
+                          : "bg-transparent hover:bg-card/60 text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "hidden lg:block absolute left-0 top-2 bottom-2 w-[3px] rounded-full",
+                          tab.id === "danger" ? "bg-rose-500" : "bg-primary"
+                        )}
+                      />
+                    )}
+                    <span
+                      className={cn(
+                        "text-[10px] font-mono tabular-nums shrink-0",
+                        isActive
+                          ? tab.id === "danger"
+                            ? "text-rose-400"
+                            : "text-primary"
+                          : "text-muted-foreground/65"
+                      )}
+                    >
+                      {indexNum}
+                    </span>
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+
+          {/* Right Open Stage */}
+          <div className="flex-1 min-w-0 w-full space-y-6">
+            {/* Active Workspace Section Header */}
+            <div className="space-y-1 pb-1">
+              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary">
+                {String(SETTINGS_TABS.findIndex((t) => t.id === activeTab) + 1).padStart(2, "0")} &middot;{" "}
+                {currentTabConfig.label}
+              </p>
+              <h2 className="font-heading text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-foreground">
+                {currentTabConfig.label}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                {currentTabConfig.description}
+              </p>
+            </div>
 
         {/* ============================================================= */}
         {/* TAB 1: APPEARANCE (3 Themes + 17 Solids/Pink/Brown/Gradients) */}
@@ -772,7 +814,7 @@ function SettingsContent() {
             </div>
 
             {/* Curated Real-Cinema Accent Palette */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-5">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] border-0 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-foreground">
@@ -819,7 +861,7 @@ function SettingsContent() {
             </div>
 
             {/* Layout Density */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft border-0 space-y-3.5">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] border-0 space-y-3.5">
               <div className="space-y-0.5">
                 <h3 className="text-base font-bold text-foreground">Interface Layout Density</h3>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -872,7 +914,7 @@ function SettingsContent() {
         {/* ============================================================= */}
         {activeTab === "preferences" && (
           <section className="space-y-5 relative z-10">
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Autoplay Movie Trailers</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -886,11 +928,11 @@ function SettingsContent() {
               />
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-4">
               <div>
                 <p className="text-base font-semibold text-foreground">Preferred Rating Scale</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Live-applied inside Your Film Journal on every movie page while preserving underlying archive scores.
+                  Preferred rating scale for your library ratings and personal notes.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -921,7 +963,7 @@ function SettingsContent() {
               </div>
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <label htmlFor="pref-streaming-region" className="text-base font-semibold text-foreground block">
                   Primary Streaming Region
@@ -951,7 +993,7 @@ function SettingsContent() {
         {/* ============================================================= */}
         {activeTab === "notifications" && (
           <section className="space-y-5 relative z-10">
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Email Cinema Digest</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -965,7 +1007,7 @@ function SettingsContent() {
               />
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Watchlist Screening Alerts</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -979,7 +1021,7 @@ function SettingsContent() {
               />
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Browser Notification Permission</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -1003,7 +1045,7 @@ function SettingsContent() {
         {/* ============================================================= */}
         {activeTab === "privacy" && (
           <section className="space-y-5 relative z-10">
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-4">
               <div>
                 <p className="text-base font-semibold text-foreground">Profile Visibility</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -1038,7 +1080,7 @@ function SettingsContent() {
               </div>
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Public Activity Feed</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -1052,7 +1094,7 @@ function SettingsContent() {
               />
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Shareable Watchlist</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -1075,7 +1117,7 @@ function SettingsContent() {
           <section className="space-y-6 relative z-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* Account Identity & Providers */}
-              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-3">
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-foreground flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-primary" />
@@ -1099,7 +1141,7 @@ function SettingsContent() {
               </div>
 
               {/* Membership & Billing Card */}
-              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-3 flex flex-col justify-between">
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-3 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -1126,7 +1168,7 @@ function SettingsContent() {
 
             {/* Real Password Update + Reset Email (Authenticated accounts only) */}
             {!isAuthenticated ? (
-              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 max-w-xl">
                   <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                     <Lock className="w-4 h-4 text-primary" />
@@ -1148,7 +1190,7 @@ function SettingsContent() {
             <>
             <form
               onSubmit={handlePasswordChangeSubmit}
-              className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4"
+              className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -1237,7 +1279,7 @@ function SettingsContent() {
             </form>
 
             {/* Session Controls */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <p className="text-base font-semibold text-foreground">Active Auth Session &amp; Devices</p>
@@ -1302,7 +1344,7 @@ function SettingsContent() {
         {/* ============================================================= */}
         {activeTab === "language" && (
           <section className="space-y-5 relative z-10">
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <label htmlFor="pref-interface-lang" className="text-base font-semibold text-foreground block">
                   Interface Language
@@ -1325,7 +1367,7 @@ function SettingsContent() {
               </select>
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">Reduce Motion</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -1339,7 +1381,7 @@ function SettingsContent() {
               />
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-base font-semibold text-foreground">High Contrast Text</p>
                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -1360,7 +1402,7 @@ function SettingsContent() {
         {/* ============================================================= */}
         {activeTab === "accounts" && (
           <section className="grid grid-cols-1 md:grid-cols-3 gap-5 relative z-10">
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-base font-bold text-foreground">Google OAuth</p>
@@ -1381,7 +1423,7 @@ function SettingsContent() {
               </button>
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-base font-bold text-foreground">TMDB API Gateway</p>
@@ -1404,7 +1446,7 @@ function SettingsContent() {
               </button>
             </div>
 
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-base font-bold text-foreground">Letterboxd &amp; IMDb</p>
@@ -1433,7 +1475,7 @@ function SettingsContent() {
         {activeTab === "data" && (
           <section className="space-y-6 relative z-10">
             {/* Real WebCrypto AES-256-GCM Encrypted Backup Studio */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft space-y-5">
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-1">
                   <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
@@ -1510,7 +1552,7 @@ function SettingsContent() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col justify-between gap-4">
                 <div className="space-y-1.5">
                   <p className="text-base font-bold text-foreground flex items-center gap-2">
                     <Download className="w-4 h-4 text-primary" />
@@ -1529,7 +1571,7 @@ function SettingsContent() {
                 </button>
               </div>
 
-              <div className="p-5 sm:p-6 rounded-3xl bg-card/85 cinema-surface-soft flex flex-col justify-between gap-4">
+              <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col justify-between gap-4">
                 <div className="space-y-1.5">
                   <p className="text-base font-bold text-foreground flex items-center gap-2">
                     <Trash2 className="w-4 h-4 text-foreground" />
@@ -1560,7 +1602,7 @@ function SettingsContent() {
               </div>
             </div>
 
-            <div className="p-5 rounded-3xl bg-card/65 cinema-surface-soft flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
+            <div className="p-5 rounded-3xl bg-card/65 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
               <div className="flex items-center gap-2.5">
                 <HardDrive className="w-4 h-4 text-primary" />
                 <span className="font-medium text-foreground tabular-nums">
@@ -1634,6 +1676,8 @@ function SettingsContent() {
             </div>
           </section>
         )}
+          </div>
+        </div>
 
         {/* NATIVE <dialog>: Reset Vault Confirmation */}
         <dialog

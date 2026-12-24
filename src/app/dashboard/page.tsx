@@ -357,7 +357,7 @@ function DashboardContent() {
         )}
 
         {/* BAND 04 — UPDATED MOVIES (2025–26), NEW SERIES & HIGH REPEAT VALUE */}
-        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 mt-12 sm:mt-14 cineaste-divider">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 pt-6 mt-8 sm:mt-10">
           <UpdatedRewatchShowcase
             pools={pools}
             isLoading={isLoadingPools}
