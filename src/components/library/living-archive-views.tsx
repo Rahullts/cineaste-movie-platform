@@ -334,7 +334,7 @@ export function DarkroomLightTable({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
-      className="relative w-full h-[500px] sm:h-[540px] rounded-[28px] overflow-hidden bg-[#0A0B0F] select-none cursor-grab active:cursor-grabbing"
+      className="relative w-full h-[520px] sm:h-[560px] rounded-[28px] overflow-hidden bg-[#0A0B0F] select-none cursor-grab active:cursor-grabbing"
       style={{ boxShadow: "0 28px 80px rgba(0,0,0,0.85)" }}
     >
       <div
@@ -346,14 +346,14 @@ export function DarkroomLightTable({
       />
 
       <div
-        className="absolute inset-0 flex items-center justify-center transition-transform duration-150 ease-out"
+        className="absolute inset-0 flex items-start justify-center pt-10 sm:pt-12 transition-transform duration-150 ease-out"
         style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0)` }}
       >
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-6 sm:gap-8 p-10">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-5 sm:gap-7 px-6 sm:px-10 pb-14">
           {items.slice(0, 15).map((item, idx) => {
             const key = getCompositeKey(item);
             const active = idx === activeIndex;
-            const staggerY = idx % 2 === 1 ? 26 : -10;
+            const staggerY = idx % 2 === 1 ? 18 : 0;
             const rot = ((idx % 5) - 2) * 1.4;
             const watched = isWatchedStatus(item.status);
 
@@ -365,7 +365,7 @@ export function DarkroomLightTable({
                   if (active) onInspect(item);
                   else onSelectIndex(idx);
                 }}
-                className="group relative w-[112px] sm:w-[148px] cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:scale-[1.05]"
+                className="group relative w-[108px] sm:w-[132px] cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:scale-[1.05]"
                 style={{
                   transform: `translateY(${staggerY}px) rotate(${active ? 0 : rot}deg)`,
                   zIndex: active ? 20 : 10,
