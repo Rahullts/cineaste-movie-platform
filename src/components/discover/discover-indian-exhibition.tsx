@@ -54,12 +54,11 @@ function getPosterUrl(movie: Movie): string | null {
 }
 
 /**
- * Redesigned Indian Cinema Retrospective Gallery.
- * Preserves the exact "Indian Cinema" + native script heading & typography while
- * replacing the boxed 6-pill dock and lopsided 5+3 grid with:
- * 1. Full-width hairline 6-industry underline tabs (All Indian, Tamil, Malayalam, Telugu, Hindi, Kannada)
- * 2. A full-width widescreen panoramic feature banner
- * 3. A balanced, borderless 4-column Criterion-style exhibition poster gallery
+ * Clean, Borderless Indian Cinema Retrospective.
+ * - Zero horizontal divider lines, zero borders, zero top accent bars.
+ * - Full-width borderless 6-language selector preserving exact heading & native script fonts.
+ * - Rich movie details visible directly on every poster card AND on hover overlay
+ *   (genres, verified IMDb rating, year, runtime, and short description).
  */
 export function DiscoverIndianExhibition({
   movies,
@@ -105,8 +104,7 @@ export function DiscoverIndianExhibition({
   const galleryItems = React.useMemo(() => {
     if (!lead) return [];
     const lk = getCompositeKey(lead);
-    const rest = pageItems.filter((m) => getCompositeKey(m) !== lk);
-    return rest.slice(0, 4);
+    return pageItems.filter((m) => getCompositeKey(m) !== lk).slice(0, 4);
   }, [pageItems, lead]);
 
   const leadKey = lead ? getCompositeKey(lead) : "";
@@ -114,6 +112,8 @@ export function DiscoverIndianExhibition({
   const leadImdb = lead ? getVerifiedExternalRatings(lead).imdb : null;
   const leadInWl = Boolean(leadKey && watchlistMap[leadKey]);
   const leadInFav = Boolean(leadKey && libraryMap[leadKey]?.is_favorite);
+  const leadGenres = lead ? getGenres(lead, 3) : [];
+  const leadYear = lead ? formatYear(lead.release_date) : "";
 
   const markFailed = (k: string) => {
     setFailedImages((prev) => (prev[k] ? prev : { ...prev, [k]: true }));
@@ -122,7 +122,7 @@ export function DiscoverIndianExhibition({
   return (
     <section aria-label="Indian Cinema" data-testid="indian-cinema-exhibition" className="w-full">
       {/* ── Preserved Heading & Native Script Typography ── */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
         <div>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7]">
@@ -153,7 +153,7 @@ export function DiscoverIndianExhibition({
                 setFeaturedOverrideKey(null);
                 setPageOffset((prev) => (prev - 5 + total * 5) % total);
               }}
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-[#CBD2D9] hover:bg-[#F4F5F7] hover:text-[#0A0B0F] transition-colors cursor-pointer"
+              className="grid h-8 w-8 place-items-center rounded-full bg-white/[0.06] text-[#CBD2D9] hover:bg-[#F4F5F7] hover:text-[#0A0B0F] transition-colors cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -164,7 +164,7 @@ export function DiscoverIndianExhibition({
                 setFeaturedOverrideKey(null);
                 setPageOffset((prev) => (prev + 5) % total);
               }}
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-[#CBD2D9] hover:bg-[#F4F5F7] hover:text-[#0A0B0F] transition-colors cursor-pointer"
+              className="grid h-8 w-8 place-items-center rounded-full bg-white/[0.06] text-[#CBD2D9] hover:bg-[#F4F5F7] hover:text-[#0A0B0F] transition-colors cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -172,11 +172,11 @@ export function DiscoverIndianExhibition({
         )}
       </div>
 
-      {/* ── Full-Width Borderless Hairline 6-Industry Selector (Zero Box Container) ── */}
+      {/* ── Full-Width Borderless 6-Language Selector (Zero Lines, Zero Boxes) ── */}
       <nav
         aria-label="Indian Cinema Languages"
         data-testid="indian-cinema-tabs"
-        className="w-full flex overflow-x-auto no-scrollbar lg:grid lg:grid-cols-6 border-b border-white/[0.08] mb-6"
+        className="w-full flex overflow-x-auto no-scrollbar lg:grid lg:grid-cols-6 gap-2 mb-5"
       >
         {INDIAN_TABS.map((tab) => {
           const active = indianLang === tab.code;
@@ -188,18 +188,17 @@ export function DiscoverIndianExhibition({
               data-testid={`indian-tab-${tab.code}`}
               onClick={() => onSelectIndianLang(tab.code)}
               className={cn(
-                "group relative flex-none lg:flex-1 flex items-center justify-center lg:justify-between gap-2.5 px-4 py-3 text-left whitespace-nowrap border-b-2 -mb-[1px] transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
-                active ? "text-[#F4F5F7]" : "text-[#8D969E] hover:text-[#E5E7EB]"
+                "flex-none lg:flex-1 flex items-center justify-center lg:justify-between gap-2.5 rounded-full px-4 py-2.5 text-left whitespace-nowrap transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
+                active
+                  ? "bg-white/[0.12] text-[#F4F5F7]"
+                  : "bg-white/[0.03] text-[#8D969E] hover:bg-white/[0.07] hover:text-[#E5E7EB]"
               )}
-              style={{
-                borderBottomColor: active ? tab.accent : "transparent",
-              }}
             >
               <div className="min-w-0">
-                <div className="text-[13px] font-bold leading-tight truncate">
+                <div className="text-[12.5px] font-bold leading-tight truncate">
                   {tab.label}
                 </div>
-                <div className="hidden sm:block text-[10px] text-[#6E7780] mt-0.5 truncate">
+                <div className="hidden sm:block text-[10px] text-[#7D8690] leading-tight truncate">
                   {tab.tag}
                 </div>
               </div>
@@ -207,7 +206,7 @@ export function DiscoverIndianExhibition({
                 className="text-sm font-bold shrink-0 transition-opacity"
                 style={{
                   color: tab.accent,
-                  opacity: active ? 1 : 0.45,
+                  opacity: active ? 1 : 0.5,
                 }}
               >
                 {tab.script}
@@ -219,17 +218,21 @@ export function DiscoverIndianExhibition({
 
       {/* ── Loading Skeleton ── */}
       {isLoading && !lead ? (
-        <div className="space-y-6 animate-pulse">
-          <div className="h-[340px] w-full rounded-[26px] bg-[#121716]" />
+        <div className="space-y-5 animate-pulse">
+          <div className="h-[310px] w-full rounded-2xl bg-[#121716]" />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-2xl bg-[#111514]" />
+              <div key={i} className="space-y-2.5">
+                <div className="aspect-[2/3] rounded-2xl bg-[#111514]" />
+                <div className="h-4 w-3/4 rounded bg-[#141918]" />
+                <div className="h-3 w-full rounded bg-[#111514]" />
+              </div>
             ))}
           </div>
         </div>
       ) : lead ? (
-        <div className={cn("space-y-7 transition-opacity duration-200", isLoading && "opacity-75")}>
-          {/* 1. Full-Width Panoramic Feature Banner */}
+        <div className={cn("space-y-6 transition-opacity duration-200", isLoading && "opacity-75")}>
+          {/* 1. Compact, Borderless Feature Banner */}
           <article
             data-testid="indian-feature-banner"
             role="button"
@@ -245,9 +248,8 @@ export function DiscoverIndianExhibition({
                 onOpenDetail(lead);
               }
             }}
-            className="group relative w-full min-h-[320px] sm:min-h-[370px] rounded-[26px] overflow-hidden bg-[#0D1110] cursor-pointer shadow-[0_28px_80px_-34px_rgba(0,0,0,0.92)]"
+            className="group relative w-full min-h-[290px] sm:min-h-[330px] rounded-2xl overflow-hidden bg-[#0D1110] cursor-pointer"
           >
-            {/* Full-Bleed Widescreen Right-Weighted Artwork */}
             <div className="absolute inset-0">
               {leadHero && !failedImages[`ind-h:${leadKey}`] ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -258,7 +260,7 @@ export function DiscoverIndianExhibition({
                   loading="eager"
                   decoding="async"
                   onError={() => markFailed(`ind-h:${leadKey}`)}
-                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                  className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
                 />
               ) : (
                 <div className="h-full w-full grid place-items-center bg-[#141918] text-[#6E7780]">
@@ -270,62 +272,64 @@ export function DiscoverIndianExhibition({
                 className="pointer-events-none absolute inset-0"
                 style={{
                   background:
-                    "linear-gradient(90deg, rgba(10,12,11,0.96) 0%, rgba(10,12,11,0.84) 36%, rgba(10,12,11,0.28) 68%, rgba(10,12,11,0.12) 100%), linear-gradient(180deg, rgba(10,12,11,0.18) 0%, rgba(10,12,11,0.08) 50%, rgba(10,12,11,0.82) 100%)",
+                    "linear-gradient(90deg, rgba(10,12,11,0.94) 0%, rgba(10,12,11,0.78) 40%, rgba(10,12,11,0.22) 72%, rgba(10,12,11,0.12) 100%), linear-gradient(180deg, rgba(10,12,11,0.15) 0%, rgba(10,12,11,0.08) 50%, rgba(10,12,11,0.82) 100%)",
                 }}
               />
             </div>
 
-            {/* Subtle top accent bar matching selected Indian language */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-              style={{
-                background: `linear-gradient(90deg, ${activeTab.accent} 0%, transparent 55%)`,
-              }}
-            />
-
-            <div className="relative z-10 flex h-full min-h-[320px] sm:min-h-[370px] flex-col justify-between p-6 sm:p-9 lg:p-11 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2.5 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#E6ECE9]/90">
+            <div className="relative z-10 flex h-full min-h-[290px] sm:min-h-[330px] flex-col justify-between p-6 sm:p-8 lg:p-10 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#E6ECE9]/90">
                 <span style={{ color: activeTab.accent }}>{getLangLabel(lead)}</span>
-                {getGenres(lead, 2).length > 0 && (
+                {leadGenres.length > 0 && (
                   <>
                     <span className="opacity-35">·</span>
-                    <span className="text-[#CBD2D9]">{getGenres(lead, 2).join("  ·  ")}</span>
+                    <span className="text-[#CBD2D9]">{leadGenres.join(" · ")}</span>
                   </>
                 )}
               </div>
 
-              <div className="space-y-3 pt-10">
-                <h3 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.025em] text-[#F4F5F7] leading-[1.04] line-clamp-2">
+              <div className="space-y-2.5 pt-8">
+                <h3 className="font-heading text-2xl sm:text-3xl lg:text-[40px] font-extrabold tracking-[-0.02em] text-[#F4F5F7] leading-[1.06] line-clamp-2">
                   {lead.title}
                 </h3>
 
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] text-[#CBD2D9] tabular-nums">
-                  <span>{formatYear(lead.release_date) || "Cinema"}</span>
+                  <span>{leadYear || "Cinema"}</span>
                   <span className="opacity-35">·</span>
                   <span>{formatRuntimeMeta(lead)}</span>
-                  {leadImdb && (
-                    <>
-                      <span className="opacity-35">·</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#F4F5F7]">
-                        <Star className="h-3.5 w-3.5 text-[#F5B942]" fill="currentColor" />
-                        <span>IMDb {leadImdb.scoreText}</span>
-                      </span>
-                    </>
+                  <span className="opacity-35">·</span>
+                  {leadImdb ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#F4F5F7]">
+                      <Star className="h-3.5 w-3.5 text-[#F5B942]" fill="currentColor" />
+                      <span>IMDb {leadImdb.scoreText}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#9BA4AD]">
+                      {lead.release_date && lead.release_date > new Date().toISOString().slice(0, 10)
+                        ? "Upcoming"
+                        : "IMDb Pending"}
+                    </span>
                   )}
                 </div>
 
-                {lead.overview && (
-                  <p className="font-serif italic text-[17px] sm:text-[19px] text-[#E6ECE9]/90 leading-[1.45] line-clamp-2">
-                    &ldquo;{lead.overview}&rdquo;
+                {lead.overview ? (
+                  <p className="text-xs sm:text-sm text-[#E6ECE9]/88 leading-relaxed line-clamp-3">
+                    {lead.overview}
+                  </p>
+                ) : (
+                  <p className="text-xs sm:text-sm text-[#9BA4AD] leading-relaxed">
+                    {getLangLabel(lead)} {leadGenres[0] ? `${leadGenres[0].toLowerCase()} ` : ""}feature from {activeTab.tag}.
                   </p>
                 )}
 
-                <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                <div className="pt-2 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onOpenDetail(lead)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-5 py-2.5 text-xs font-extrabold text-[#0A0B0F] hover:bg-white transition-colors cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDetail(lead);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-4 py-2 text-xs font-extrabold text-[#0A0B0F] hover:bg-white transition-colors cursor-pointer"
                   >
                     <span>Explore Film</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -334,9 +338,12 @@ export function DiscoverIndianExhibition({
                     type="button"
                     aria-pressed={leadInWl}
                     aria-label={leadInWl ? `Remove ${lead.title} from Watchlist` : `Add ${lead.title} to Watchlist`}
-                    onClick={() => onToggleWatchlist(lead)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleWatchlist(lead);
+                    }}
                     className={cn(
-                      "grid h-10 w-10 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
+                      "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
                       leadInWl
                         ? "bg-[#00C878]/20 text-[#00C878]"
                         : "bg-white/[0.08] text-[#F4F5F7] hover:bg-white/[0.16]"
@@ -348,9 +355,12 @@ export function DiscoverIndianExhibition({
                     type="button"
                     aria-pressed={leadInFav}
                     aria-label={leadInFav ? `Remove ${lead.title} from Favorites` : `Add ${lead.title} to Favorites`}
-                    onClick={() => onToggleFavorite(lead)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFavorite(lead);
+                    }}
                     className={cn(
-                      "grid h-10 w-10 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
+                      "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
                       leadInFav
                         ? "bg-[#00C878]/20 text-[#00C878]"
                         : "bg-white/[0.08] text-[#F4F5F7] hover:bg-white/[0.16]"
@@ -363,11 +373,11 @@ export function DiscoverIndianExhibition({
             </div>
           </article>
 
-          {/* 2. Balanced 4-Column Criterion-Style Exhibition Poster Wall */}
+          {/* 2. Borderless 4-Column Gallery with Full Movie Details (Resting + Hover Overlay) */}
           {galleryItems.length > 0 && (
             <div
               data-testid="indian-exhibition-grid"
-              className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
             >
               {galleryItems.map((item, idx) => {
                 const ck = getCompositeKey(item);
@@ -375,8 +385,14 @@ export function DiscoverIndianExhibition({
                 const imdb = getVerifiedExternalRatings(item).imdb;
                 const inWl = Boolean(watchlistMap[ck]);
                 const inFav = Boolean(libraryMap[ck]?.is_favorite);
-                const num = String(idx + 2).padStart(2, "0");
-                const genres = getGenres(item, 1);
+                const genres = getGenres(item, 2);
+                const yr = formatYear(item.release_date);
+                const isUpcoming =
+                  Boolean(item.release_date) &&
+                  String(item.release_date) > new Date().toISOString().slice(0, 10);
+                const desc =
+                  (item.overview || "").trim() ||
+                  `${getLangLabel(item)} ${genres.length > 0 ? genres.join(" / ").toLowerCase() : "feature"} from Indian cinema.`;
 
                 return (
                   <article
@@ -395,10 +411,10 @@ export function DiscoverIndianExhibition({
                         onOpenDetail(item);
                       }
                     }}
-                    className="group flex flex-col gap-3 cursor-pointer"
+                    className="group flex flex-col gap-2.5 cursor-pointer"
                   >
-                    {/* Crisp 2:3 Borderless Poster */}
-                    <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-[#121615] shadow-[0_20px_48px_-22px_rgba(0,0,0,0.9)]">
+                    {/* Crisp 2:3 Poster + Hover Detail Sheet (Genre, Rating & Description) */}
+                    <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-[#121615]">
                       {pUrl && !failedImages[`ind-p:${ck}`] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -408,7 +424,7 @@ export function DiscoverIndianExhibition({
                           loading="eager"
                           decoding="async"
                           onError={() => markFailed(`ind-p:${ck}`)}
-                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+                          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
                         />
                       ) : (
                         <div className="h-full w-full grid place-items-center text-[#6E7780]">
@@ -416,7 +432,58 @@ export function DiscoverIndianExhibition({
                         </div>
                       )}
 
-                      {/* Borderless hover/touch Watchlist & Heart actions */}
+                      {/* Hover Overlay: Genres, Rating & Short Synopsis */}
+                      <div
+                        className="pointer-events-none absolute inset-0 hidden sm:flex flex-col justify-end p-4 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200"
+                        style={{
+                          background:
+                            "linear-gradient(180deg, rgba(10,12,11,0.18) 0%, rgba(10,12,11,0.72) 48%, rgba(10,12,11,0.96) 100%)",
+                        }}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E6ECE9]/90">
+                            <span style={{ color: activeTab.accent }}>{getLangLabel(item)}</span>
+                            {genres.length > 0 && (
+                              <>
+                                <span className="opacity-35">·</span>
+                                <span>{genres.join(" / ")}</span>
+                              </>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-[#CBD2D9] tabular-nums">
+                            {yr && <span>{yr}</span>}
+                            {yr && <span className="opacity-35">·</span>}
+                            {imdb ? (
+                              <span className="inline-flex items-center gap-1 font-bold text-[#F4F5F7]">
+                                <Star className="h-3 w-3 text-[#F5B942]" fill="currentColor" />
+                                <span>IMDb {imdb.scoreText}</span>
+                              </span>
+                            ) : (
+                              <span>{isUpcoming ? "Upcoming" : "IMDb Pending"}</span>
+                            )}
+                          </div>
+                          <p className="text-[11.5px] leading-relaxed text-[#E6ECE9]/88 line-clamp-4">
+                            {desc}
+                          </p>
+                          <div className="pointer-events-auto pt-1 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFeaturedOverrideKey(ck);
+                              }}
+                              className="rounded-full bg-white/[0.14] px-2.5 py-1 text-[10px] font-semibold text-[#F4F5F7] hover:bg-white/[0.24] transition-colors cursor-pointer"
+                            >
+                              Spotlight
+                            </button>
+                            <span className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[#CBD2D9]">
+                              Details <ArrowUpRight className="h-3 w-3" />
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Borderless Watchlist & Favorite icons */}
                       <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
                         <button
                           type="button"
@@ -449,46 +516,31 @@ export function DiscoverIndianExhibition({
                           <Heart className="h-3.5 w-3.5" fill={inFav ? "currentColor" : "none"} />
                         </button>
                       </div>
-
-                      {/* Subtle preview-in-banner trigger on desktop hover */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setFeaturedOverrideKey(ck);
-                        }}
-                        className="hidden sm:inline-flex items-center gap-1 absolute bottom-2.5 left-2.5 rounded-full bg-black/65 backdrop-blur-md px-2.5 py-1 text-[10px] font-semibold text-[#F4F5F7] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      >
-                        <span>Spotlight</span>
-                      </button>
                     </div>
 
-                    {/* Editorial Index + Metadata Below Poster */}
-                    <div className="flex items-start gap-3 px-0.5">
-                      <span
-                        className="font-serif italic text-xl leading-none tabular-nums shrink-0 pt-0.5"
-                        style={{ color: activeTab.accent, opacity: 0.78 }}
-                      >
-                        {num}
-                      </span>
-                      <div className="min-w-0 flex-1">
+                    {/* Resting Details Always Visible Below Poster (Title, Genre, Rating & Description) */}
+                    <div className="space-y-1 px-0.5">
+                      <div className="flex items-start justify-between gap-2">
                         <h4 className="font-heading text-sm sm:text-[15px] font-bold text-[#F4F5F7] leading-snug truncate group-hover:text-white">
                           {item.title}
                         </h4>
-                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#8D969E] tabular-nums">
-                          <span className="truncate">
-                            {[getLangLabel(item), formatYear(item.release_date), genres[0]]
-                              .filter(Boolean)
-                              .join(" · ")}
+                        {imdb ? (
+                          <span className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#F4F5F7] tabular-nums pt-0.5">
+                            <Star className="h-3 w-3 text-[#F5B942]" fill="currentColor" />
+                            <span>{imdb.scoreText}</span>
                           </span>
-                          {imdb && (
-                            <span className="shrink-0 inline-flex items-center gap-0.5 font-semibold text-[#F4F5F7]">
-                              <Star className="h-3 w-3 text-[#F5B942]" fill="currentColor" />
-                              <span>{imdb.scoreText}</span>
-                            </span>
-                          )}
-                        </div>
+                        ) : (
+                          <span className="shrink-0 text-[10px] font-medium text-[#6E7780] pt-0.5">
+                            {isUpcoming ? "Soon" : "—"}
+                          </span>
+                        )}
                       </div>
+                      <p className="text-[11px] text-[#8D969E] truncate tabular-nums">
+                        {[getLangLabel(item), yr, genres.join(", ")].filter(Boolean).join(" · ")}
+                      </p>
+                      <p className="text-[11.5px] leading-snug text-[#9BA4AD]/90 line-clamp-2">
+                        {desc}
+                      </p>
                     </div>
                   </article>
                 );
