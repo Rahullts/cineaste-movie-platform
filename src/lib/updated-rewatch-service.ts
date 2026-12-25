@@ -187,6 +187,8 @@ export interface LoomGene {
 export interface LoomRecommendation {
   key: string;
   item: Movie;
+  primarySeedKey: string;
+  primaryGeneId: string;
   geneIds: string[];
   sharedGenes: string[];
   seedKeys: string[];
@@ -205,6 +207,9 @@ export interface TasteLoomData {
   dominantLanguage: string;
   crossLanguageLabel: string | null;
 }
+
+const INDIAN_LANG_LIST = ["ta", "te", "kn", "ml", "hi"] as const;
+const INDIAN_LANG_SET = new Set<string>(INDIAN_LANG_LIST);
 
 function normalizeTitleKey(title?: string | null): string {
   return String(title || "")
@@ -234,14 +239,64 @@ function resolveGenreNames(m: Movie): string[] {
     .filter(Boolean);
 }
 
-const CROSS_LANG_ROTATION = ["ko", "ja", "ta", "ml", "hi", "fr", "es"];
+function getLangCode(m: Movie): string {
+  return String(m.original_language || "").toLowerCase().trim();
+}
 
 /**
- * Generates genuinely fresh, unowned Movie & TV recommendations connected via
- * Resonance Genes to the user's real library seeds.
- * - Strictly separates Watched seeds from Watchlist seeds (never mislabeled).
- * - Zero fabricated match percentages or fake similarity explanations.
- * - Supports cross-language discovery and rotating Refresh / Discover offsets.
+ * Hydrates missing genres and original_language on active seeds via /api/tmdb
+ * so NO seed node (e.g. TV series or regional Indian films saved without metadata)
+ * is ever left orphaned with zero genre connections.
+ */
+async function hydrateSeedMetadata(seeds: Movie[]): Promise<Movie[]> {
+  const hydrated = await Promise.all(
+    seeds.map(async (seed) => {
+      const hasGenres = resolveGenreIds(seed).length > 0;
+      const hasLang = Boolean(getLangCode(seed));
+      if (hasGenres && hasLang) return seed;
+
+      const id = Number(seed.tmdb_id || seed.id);
+      if (!id) return seed;
+      try {
+        const res = await fetch("/api/tmdb", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: isTvSeries(seed) ? "tv_details" : "details",
+            id,
+          }),
+        });
+        if (!res.ok) return seed;
+        const data = await res.json();
+        const detailGenres: number[] = Array.isArray(data?.genres)
+          ? data.genres
+              .map((g: { id?: number } | number) => (typeof g === "number" ? g : g?.id))
+              .filter((gid: unknown): gid is number => typeof gid === "number" && GENRE_ID_TO_NAME.has(gid))
+          : Array.isArray(data?.genre_ids)
+            ? data.genre_ids.filter((gid: unknown): gid is number => typeof gid === "number")
+            : [];
+        return {
+          ...seed,
+          genre_ids: resolveGenreIds(seed).length > 0 ? seed.genre_ids : detailGenres,
+          genres: seed.genres || data?.genres,
+          original_language: getLangCode(seed) || String(data?.original_language || "").toLowerCase().trim() || undefined,
+          release_date: seed.release_date || data?.release_date || data?.first_air_date,
+          first_air_date: seed.first_air_date || data?.first_air_date,
+        };
+      } catch {
+        return seed;
+      }
+    })
+  );
+  return hydrated;
+}
+
+/**
+ * Generates an organized, symmetrical 1-to-1 Taste Graph (up to 4 seeds -> up to 4
+ * centered Resonance Genes -> strictly 1 matched unowned recommendation per seed).
+ * - Hydrates missing genre/language metadata for every active seed.
+ * - Full first-class support for Tamil, Telugu, Kannada, Malayalam & Hindi cinema.
+ * - Zero fabricated match percentages and zero loose cross-language attributions.
  */
 export async function fetchTasteLoomRecommendations(
   libraryMovies: Movie[],
@@ -271,133 +326,91 @@ export async function fetchTasteLoomRecommendations(
       return tB - tA;
     });
 
-  let activeSeedEntries: LoomSeed[] = [];
+  let rawSeedEntries: Array<{ item: Movie; source: LoomSeedSource }> = [];
   let seedMode: "watched" | "watchlist" | "mixed" = "watched";
 
   if (watchedSorted.length >= 2) {
     seedMode = "watched";
-    activeSeedEntries = watchedSorted.slice(0, 4).map((item) => ({
-      key: getCompositeKey(item),
-      item,
-      source: "watched",
-      genres: resolveGenreNames(item).slice(0, 2),
-    }));
+    rawSeedEntries = watchedSorted.slice(0, 4).map((item) => ({ item, source: "watched" }));
   } else if (watchedSorted.length === 1) {
     const extras = watchlistSorted.slice(0, 3);
     seedMode = extras.length > 0 ? "mixed" : "watched";
-    activeSeedEntries = [
-      {
-        key: getCompositeKey(watchedSorted[0]),
-        item: watchedSorted[0],
-        source: "watched",
-        genres: resolveGenreNames(watchedSorted[0]).slice(0, 2),
-      },
-      ...extras.map((item) => ({
-        key: getCompositeKey(item),
-        item,
-        source: "watchlist" as const,
-        genres: resolveGenreNames(item).slice(0, 2),
-      })),
+    rawSeedEntries = [
+      { item: watchedSorted[0], source: "watched" },
+      ...extras.map((item) => ({ item, source: "watchlist" as const })),
     ];
   } else if (watchlistSorted.length > 0) {
     seedMode = "watchlist";
-    activeSeedEntries = watchlistSorted.slice(0, 4).map((item) => ({
-      key: getCompositeKey(item),
-      item,
-      source: "watchlist",
-      genres: resolveGenreNames(item).slice(0, 2),
-    }));
+    rawSeedEntries = watchlistSorted.slice(0, 4).map((item) => ({ item, source: "watchlist" }));
   } else {
     seedMode = "watchlist";
-    activeSeedEntries = [...libraryMovies].slice(0, 4).map((item) => ({
-      key: getCompositeKey(item),
-      item,
-      source: "library",
-      genres: resolveGenreNames(item).slice(0, 2),
-    }));
+    rawSeedEntries = [...libraryMovies].slice(0, 4).map((item) => ({ item, source: "library" }));
   }
 
-  const activeSeeds = activeSeedEntries.map((s) => s.item);
-  const movieSeeds = activeSeeds.filter((m) => !isTvSeries(m));
-  const tvSeeds = activeSeeds.filter((m) => isTvSeries(m));
-  const primaryMovieSeed = movieSeeds.length
-    ? movieSeeds[refreshOffset % movieSeeds.length]
-    : null;
-  const primaryTvSeed = tvSeeds.length
-    ? tvSeeds[refreshOffset % tvSeeds.length]
-    : null;
+  // Hydrate ALL active seeds so TV series & regional Indian films always have genres & language
+  const hydratedItems = await hydrateSeedMetadata(rawSeedEntries.map((s) => s.item));
+  const activeSeedEntries: LoomSeed[] = rawSeedEntries.map((entry, idx) => {
+    const item = hydratedItems[idx];
+    return {
+      key: getCompositeKey(item),
+      item,
+      source: entry.source,
+      genres: resolveGenreNames(item).slice(0, 2),
+    };
+  });
 
-  // Determine dominant seed language to power real cross-language discovery
+  // Determine dominant seed language
   const langCounts = new Map<string, number>();
-  for (const s of activeSeeds) {
-    const code = String(s.original_language || "").toLowerCase().trim();
+  for (const s of activeSeedEntries) {
+    const code = getLangCode(s.item);
     if (!code) continue;
     langCounts.set(code, (langCounts.get(code) || 0) + 1);
   }
   const dominantLanguage =
     Array.from(langCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || "en";
 
-  const userAltLangs = taste.topLanguages
-    .map((l) => l.code.toLowerCase())
-    .filter((code) => code && code !== dominantLanguage);
-  const crossLangCandidates = Array.from(
-    new Set([...userAltLangs, ...CROSS_LANG_ROTATION.filter((c) => c !== dominantLanguage)])
-  );
-  const crossLangCode =
-    crossLangCandidates[refreshOffset % Math.max(1, crossLangCandidates.length)] || "";
-  const crossLanguageLabel = crossLangCode
-    ? getMovieLanguageLabel(crossLangCode) || crossLangCode.toUpperCase()
-    : null;
-
-  // Build real Resonance Genes from active seeds (no fabricated %!)
-  const geneMap = new Map<
+  // Pick 1 primary distinctive Resonance Gene per seed (max 4 clean centered genes!)
+  const usedPrimaryGenreIds = new Set<number>();
+  const seedPrimaryGenreId = new Map<string, number>();
+  const geneRegistry = new Map<
     number,
-    { label: string; weight: number; seedKeys: Set<string>; seedTitles: Set<string> }
+    { label: string; seedKeys: Set<string>; seedTitles: Set<string> }
   >();
+
   for (const seedEntry of activeSeedEntries) {
-    const s = seedEntry.item;
-    const sk = seedEntry.key;
-    const baseWeight = seedEntry.source === "watched" ? 2.5 : 1.5;
-    const w = s.is_favorite ? baseWeight + 1 : baseWeight;
-    for (const gid of resolveGenreIds(s)) {
-      const prev = geneMap.get(gid) || {
-        label: GENRE_GENE_LABEL[gid] || GENRE_ID_TO_NAME.get(gid) || "Cinema",
-        weight: 0,
-        seedKeys: new Set<string>(),
-        seedTitles: new Set<string>(),
-      };
-      prev.weight += w;
-      prev.seedKeys.add(sk);
-      if (s.title) prev.seedTitles.add(s.title);
-      geneMap.set(gid, prev);
-    }
+    const gIds = resolveGenreIds(seedEntry.item);
+    // Prefer an unclaimed genre so 4 seeds branch across up to 4 clean distinct genes
+    const chosenGid =
+      gIds.find((id) => !usedPrimaryGenreIds.has(id)) ??
+      gIds[0] ??
+      taste.topGenres[0]?.id ??
+      18;
+    usedPrimaryGenreIds.add(chosenGid);
+    seedPrimaryGenreId.set(seedEntry.key, chosenGid);
+
+    const prev = geneRegistry.get(chosenGid) || {
+      label: GENRE_GENE_LABEL[chosenGid] || GENRE_ID_TO_NAME.get(chosenGid) || "Cinema",
+      seedKeys: new Set<string>(),
+      seedTitles: new Set<string>(),
+    };
+    prev.seedKeys.add(seedEntry.key);
+    if (seedEntry.item.title) prev.seedTitles.add(seedEntry.item.title);
+    geneRegistry.set(chosenGid, prev);
   }
 
-  // Fallback genes from taste profile if seeds lacked genre IDs
-  if (geneMap.size === 0) {
-    for (const tg of taste.topGenres.slice(0, 4)) {
-      geneMap.set(tg.id, {
-        label: GENRE_GENE_LABEL[tg.id] || tg.name,
-        weight: tg.weight,
-        seedKeys: new Set(activeSeedEntries.slice(0, 1).map((s) => s.key)),
-        seedTitles: new Set(
-          activeSeedEntries
-            .slice(0, 1)
-            .map((s) => s.item.title)
-            .filter(Boolean)
-        ),
-      });
-    }
-  }
-
-  const genes: LoomGene[] = Array.from(geneMap.entries())
-    .sort((a, b) => {
-      if (b[1].seedKeys.size !== a[1].seedKeys.size) {
-        return b[1].seedKeys.size - a[1].seedKeys.size;
+  // Also link a seed into any existing registered gene it shares (for accurate gene filter counts)
+  for (const seedEntry of activeSeedEntries) {
+    for (const gid of resolveGenreIds(seedEntry.item)) {
+      const reg = geneRegistry.get(gid);
+      if (reg) {
+        reg.seedKeys.add(seedEntry.key);
+        if (seedEntry.item.title) reg.seedTitles.add(seedEntry.item.title);
       }
-      return b[1].weight - a[1].weight;
-    })
-    .slice(0, 5)
+    }
+  }
+
+  const genes: LoomGene[] = Array.from(geneRegistry.entries())
+    .slice(0, 4)
     .map(([genreId, g]) => ({
       id: `g-${genreId}`,
       genreId,
@@ -409,304 +422,306 @@ export async function fetchTasteLoomRecommendations(
       recCount: 0,
     }));
 
-  const topGenreIds =
-    genes.length > 0
-      ? genes.slice(0, 3).map((g) => g.genreId)
-      : taste.topGenres.slice(0, 2).map((g) => g.id);
-
-  const page = 1 + (refreshOffset % 3);
-  const recentFloor = `${new Date().getFullYear() - 4}-01-01`;
+  const currentYr = new Date().getFullYear();
   const now = todayIso();
+  const page = 1 + (refreshOffset % 2);
 
-  // Parallel live TMDB queries tagged with provenance so explanations stay 100% factual
-  type QueryTag = {
-    res: { results?: Movie[] };
-    isTv?: boolean;
-    sourceSeedTitle?: string;
-    sourceSeedKey?: string;
-    tag: string;
-  };
-  const jobs: Promise<QueryTag>[] = [];
+  // Check if any seed is already an Indian language (ta, te, kn, ml, hi)
+  const hasIndianSeed = activeSeedEntries.some((s) => INDIAN_LANG_SET.has(getLangCode(s.item)));
+  // Preferred Indian spotlight language when all seeds are Hollywood
+  const userIndianLang = taste.topLanguages
+    .map((l) => l.code.toLowerCase())
+    .find((c) => INDIAN_LANG_SET.has(c));
+  const spotlightIndianLang =
+    userIndianLang || INDIAN_LANG_LIST[refreshOffset % INDIAN_LANG_LIST.length];
 
-  if (primaryMovieSeed) {
-    jobs.push(
-      tmdbFetch({
-        action: "recommendations",
-        id: Number(primaryMovieSeed.tmdb_id || primaryMovieSeed.id),
-      }).then((res) => ({
-        res,
-        isTv: false,
-        sourceSeedTitle: primaryMovieSeed.title,
-        sourceSeedKey: getCompositeKey(primaryMovieSeed),
-        tag: "seed-rec-movie",
-      }))
-    );
-  }
-  if (primaryTvSeed) {
-    jobs.push(
-      tmdbFetch({
-        action: "tv_recommendations",
-        id: Number(primaryTvSeed.tmdb_id || primaryTvSeed.id),
-      }).then((res) => ({
-        res,
-        isTv: true,
-        sourceSeedTitle: primaryTvSeed.title,
-        sourceSeedKey: getCompositeKey(primaryTvSeed),
-        tag: "seed-rec-tv",
-      }))
-    );
-  }
-  if (topGenreIds.length > 0) {
-    jobs.push(
-      tmdbFetch({
-        action: "discover",
-        with_genres: topGenreIds.slice(0, 2).join("|"),
-        "primary_release_date.gte": recentFloor,
-        "primary_release_date.lte": now,
-        sort_by: "popularity.desc",
-        min_votes: 60,
-        page,
-      }).then((res) => ({ res, isTv: false, tag: "genre-movie" }))
-    );
-    jobs.push(
-      tmdbFetch({
-        action: "tv_discover",
-        with_genres: topGenreIds[0],
-        first_air_date_gte: recentFloor,
-        sort_by: "popularity.desc",
-        min_votes: 30,
-        without_genres: "10767|10763",
-        page,
-      }).then((res) => ({ res, isTv: true, tag: "genre-tv" }))
-    );
-  }
-  if (crossLangCode) {
-    jobs.push(
-      tmdbFetch({
-        action: "discover",
-        language: crossLangCode,
-        ...(topGenreIds[0] ? { with_genres: String(topGenreIds[0]) } : {}),
-        "primary_release_date.gte": `${new Date().getFullYear() - 8}-01-01`,
-        "primary_release_date.lte": now,
-        sort_by: "vote_count.desc",
-        min_votes: 30,
-        page: 1 + (refreshOffset % 2),
-      }).then((res) => ({ res, isTv: false, tag: "cross-lang-genre" }))
-    );
-    jobs.push(
-      tmdbFetch({
-        action: "discover",
-        language: crossLangCode,
-        "primary_release_date.gte": `${new Date().getFullYear() - 6}-01-01`,
-        "primary_release_date.lte": now,
-        sort_by: "popularity.desc",
-        min_votes: 30,
-        page: 1,
-      }).then((res) => ({ res, isTv: false, tag: "cross-lang-pop" }))
-    );
-  }
-  jobs.push(
-    tmdbFetch({ action: "trending", window: "week", page }).then((res) => ({
-      res,
-      isTv: false,
-      tag: "trending-movie",
-    }))
+  // Fetch dedicated candidate pools FOR EVERY SINGLE ACTIVE SEED (never top-2 only!)
+  const seedPools = await Promise.all(
+    activeSeedEntries.map(async (seedEntry, seedIdx) => {
+      const seed = seedEntry.item;
+      const seedId = Number(seed.tmdb_id || seed.id);
+      const seedIsTv = isTvSeries(seed);
+      const seedLang = getLangCode(seed) || "en";
+      const seedIsIndian = INDIAN_LANG_SET.has(seedLang);
+      const primaryGid = seedPrimaryGenreId.get(seedEntry.key) || 18;
+      const seedYear = getYear(seed);
+      const floorYear = seedIsIndian
+        ? Math.max(2005, currentYr - 12)
+        : Math.max(1998, currentYr - 8);
+      const useIndianSpotlightForThisSlot =
+        !hasIndianSeed &&
+        activeSeedEntries.length >= 2 &&
+        seedIdx === activeSeedEntries.length - 1;
+      const targetLang = useIndianSpotlightForThisSlot ? spotlightIndianLang : seedLang;
+      const targetIsIndian = INDIAN_LANG_SET.has(targetLang);
+
+      type TagRes = { res: { results?: Movie[] }; isTv: boolean; isDirect: boolean; isLangDiscover: boolean };
+      const jobs: Promise<TagRes>[] = [];
+
+      // 1. Direct TMDB recommendation for this seed
+      if (seedId && !useIndianSpotlightForThisSlot) {
+        jobs.push(
+          tmdbFetch({
+            action: seedIsTv ? "tv_recommendations" : "recommendations",
+            id: seedId,
+          }).then((res) => ({ res, isTv: seedIsTv, isDirect: true, isLangDiscover: false }))
+        );
+      }
+
+      // 2. Language + Genre targeted discovery (essential for Tamil, Telugu, Kannada, Malayalam, Hindi!)
+      if (seedIsTv && !useIndianSpotlightForThisSlot) {
+        jobs.push(
+          tmdbFetch({
+            action: "tv_discover",
+            with_genres: primaryGid,
+            ...(targetLang ? { language: targetLang } : {}),
+            first_air_date_gte: `${Math.max(2006, currentYr - 12)}-01-01`,
+            sort_by: "popularity.desc",
+            min_votes: targetIsIndian ? 8 : 40,
+            without_genres: "10767|10763",
+            page,
+          }).then((res) => ({ res, isTv: true, isDirect: false, isLangDiscover: true }))
+        );
+      } else {
+        jobs.push(
+          tmdbFetch({
+            action: "discover",
+            language: targetLang,
+            with_genres: String(primaryGid),
+            "primary_release_date.gte": `${floorYear}-01-01`,
+            "primary_release_date.lte": now,
+            sort_by: "popularity.desc",
+            min_votes: targetIsIndian ? 10 : 60,
+            page,
+          }).then((res) => ({ res, isTv: false, isDirect: false, isLangDiscover: true }))
+        );
+
+        // Extra high-rated regional fallback for Indian languages (often lower vote_count on TMDB)
+        if (targetIsIndian) {
+          jobs.push(
+            tmdbFetch({
+              action: "discover",
+              language: targetLang,
+              "primary_release_date.gte": `${Math.max(2008, currentYr - 12)}-01-01`,
+              "primary_release_date.lte": now,
+              sort_by: "vote_average.desc",
+              min_votes: 10,
+              page: 1,
+            }).then((res) => ({ res, isTv: false, isDirect: false, isLangDiscover: true }))
+          );
+          jobs.push(
+            tmdbFetch({
+              action: "discover",
+              language: targetLang,
+              "primary_release_date.gte": `${Math.max(2015, currentYr - 8)}-01-01`,
+              "primary_release_date.lte": now,
+              sort_by: "popularity.desc",
+              min_votes: 5,
+              page: 1,
+            }).then((res) => ({ res, isTv: false, isDirect: false, isLangDiscover: true }))
+          );
+        }
+      }
+
+      const settled = await Promise.allSettled(jobs);
+      const pool: Array<{ item: Movie; isDirect: boolean; isLangDiscover: boolean }> = [];
+      for (const s of settled) {
+        if (s.status !== "fulfilled") continue;
+        const raw = Array.isArray(s.value.res?.results) ? s.value.res.results : [];
+        const safeList = filterSafePublicMovies(raw as Movie[]) as Movie[];
+        for (const item of safeList) {
+          const normalized: Movie = s.value.isTv
+            ? { ...item, media_type: "tv" }
+            : { ...item, media_type: item.media_type === "tv" ? "tv" : "movie" };
+          pool.push({
+            item: normalized,
+            isDirect: s.value.isDirect,
+            isLangDiscover: s.value.isLangDiscover,
+          });
+        }
+      }
+
+      // Append updatedFallback only if seed pool was completely empty
+      if (pool.length === 0) {
+        for (const m of updatedFallback) {
+          pool.push({ item: m, isDirect: false, isLangDiscover: false });
+        }
+      }
+
+      return {
+        seedEntry,
+        seedLang,
+        seedIsIndian,
+        seedYear,
+        targetLang,
+        targetIsIndian,
+        primaryGid,
+        useIndianSpotlightForThisSlot,
+        pool,
+      };
+    })
   );
-  jobs.push(
-    tmdbFetch({ action: "tv_trending", time_window: "week", page }).then((res) => ({
-      res,
-      isTv: true,
-      tag: "trending-tv",
-    }))
-  );
 
-  const settled = await Promise.allSettled(jobs);
-  const candidates: Array<{
-    item: Movie;
-    directSeedTitle?: string;
-    directSeedKey?: string;
-    isCrossLangQuery: boolean;
-  }> = [];
-  const seenCand = new Set<string>();
-  const seenTitles = new Set<string>();
+  // Pick strictly 1 UNIQUE, BEST, QUALITY-GATED recommendation per seed in exact 1-to-1 order!
+  const chosenKeys = new Set<string>();
+  const chosenTitles = new Set<string>();
+  const recs: LoomRecommendation[] = [];
 
-  for (const s of settled) {
-    if (s.status !== "fulfilled") continue;
-    const raw = Array.isArray(s.value.res?.results) ? s.value.res.results : [];
-    const safeList = filterSafePublicMovies(raw as Movie[]) as Movie[];
-    for (const item of safeList) {
-      const m: Movie = s.value.isTv
-        ? { ...item, media_type: "tv" }
-        : { ...item, media_type: item.media_type === "tv" ? "tv" : "movie" };
+  for (const ctx of seedPools) {
+    const seed = ctx.seedEntry.item;
+    const primaryGeneId = `g-${ctx.primaryGid}`;
+    const primaryGeneLabel =
+      GENRE_GENE_LABEL[ctx.primaryGid] || GENRE_ID_TO_NAME.get(ctx.primaryGid) || "Cinema";
+    const seedGenres = new Set(resolveGenreIds(seed));
+
+    // Score strictly for THIS seed slot (preserving Indian languages faithfully!)
+    const candidateMap = new Map<
+      string,
+      { item: Movie; score: number; isDirect: boolean; matchingGenreIds: number[] }
+    >();
+
+    for (const rawEntry of ctx.pool) {
+      const m = rawEntry.item;
       const id = Number(m.tmdb_id || m.id);
       const ck = getCompositeKey(m);
       const tKey = normalizeTitleKey(m.title);
       const rd = String(m.release_date || m.first_air_date || "").slice(0, 10);
       if (!id || !m.poster_path) continue;
-      if (seenCand.has(ck) || (tKey && seenTitles.has(tKey))) continue;
       if (ownedKeys.has(ck) || (tKey && ownedTitles.has(tKey))) continue;
+      if (chosenKeys.has(ck) || (tKey && chosenTitles.has(tKey))) continue;
       if (rd && rd > now) continue;
-      seenCand.add(ck);
-      if (tKey) seenTitles.add(tKey);
-      candidates.push({
-        item: m,
-        directSeedTitle: s.value.sourceSeedTitle,
-        directSeedKey: s.value.sourceSeedKey,
-        isCrossLangQuery: s.value.tag.startsWith("cross-lang"),
-      });
-    }
-  }
 
-  for (const m of updatedFallback) {
+      const yr = getYear(m);
+      // Avoid ancient obscure films (like 1954 classics) unless the seed itself is classic
+      if (yr > 0 && yr < 1995 && (!ctx.seedYear || ctx.seedYear >= 1995)) continue;
+
+      const candLang = getLangCode(m);
+      const candGenres = resolveGenreIds(m);
+      const matchingGenreIds = candGenres.filter((gid) => seedGenres.has(gid));
+      const hasPrimaryGenre = candGenres.includes(ctx.primaryGid);
+      const voteAvg = Number(m.vote_average) || 0;
+      const voteCount = Number(m.vote_count) || 0;
+
+      let score = 0;
+      // 1. Language Fidelity (critical for Tamil, Telugu, Kannada, Malayalam, Hindi!)
+      if (ctx.seedIsIndian) {
+        if (candLang === ctx.seedLang) score += 95;
+        else if (INDIAN_LANG_SET.has(candLang)) score += 50;
+        else score -= 35;
+      } else if (ctx.useIndianSpotlightForThisSlot) {
+        if (candLang === ctx.targetLang) score += 95;
+        else if (INDIAN_LANG_SET.has(candLang)) score += 60;
+        else score -= 30;
+      } else {
+        if (candLang === ctx.seedLang) score += 45;
+      }
+
+      // 2. Genre & Direct TMDB relevance
+      if (hasPrimaryGenre) score += 32;
+      score += Math.min(28, matchingGenreIds.length * 14);
+      if (rawEntry.isDirect && (!ctx.seedIsIndian || candLang === ctx.seedLang)) {
+        score += 30;
+      }
+
+      // 3. Media type fidelity (TV seed -> TV rec preferred, Movie seed -> Movie rec preferred)
+      if (isTvSeries(m) === isTvSeries(seed)) score += 16;
+
+      // 4. Quality & Modernity (prevent 5.4/10 fillers from crowding out great picks!)
+      if (voteAvg >= 7.2) score += 26;
+      else if (voteAvg >= 6.4) score += 16;
+      else if (voteAvg >= 5.8) score += 4;
+      else if (voteAvg > 0) score -= 24;
+
+      score += Math.min(14, Math.log10(Math.max(5, voteCount)) * 4.5);
+      if (yr >= currentYr - 2) score += 14;
+      else if (yr >= currentYr - 5) score += 8;
+      else if (yr >= 2010) score += 4;
+
+      const prev = candidateMap.get(ck);
+      if (!prev || score > prev.score) {
+        candidateMap.set(ck, {
+          item: m,
+          score,
+          isDirect: rawEntry.isDirect,
+          matchingGenreIds,
+        });
+      }
+    }
+
+    const ranked = Array.from(candidateMap.values()).sort((a, b) => b.score - a.score);
+    const pickIdx = ranked.length > 1 ? refreshOffset % Math.min(3, ranked.length) : 0;
+    const picked = ranked[pickIdx] || ranked[0];
+    if (!picked) continue;
+
+    const m = picked.item;
     const ck = getCompositeKey(m);
     const tKey = normalizeTitleKey(m.title);
-    if (seenCand.has(ck) || (tKey && seenTitles.has(tKey))) continue;
-    if (ownedKeys.has(ck) || (tKey && ownedTitles.has(tKey))) continue;
-    seenCand.add(ck);
-    if (tKey) seenTitles.add(tKey);
-    candidates.push({ item: m, isCrossLangQuery: false });
-  }
+    chosenKeys.add(ck);
+    if (tKey) chosenTitles.add(tKey);
 
-  const currentYr = new Date().getFullYear();
-  const scored = candidates.map((entry) => {
-    const cand = entry.item;
-    const cGenres = resolveGenreIds(cand);
-    const matchingGenes = genes.filter((g) => cGenres.includes(g.genreId));
-    const yr = getYear(cand);
-    const candLang = String(cand.original_language || "").toLowerCase().trim();
-    const isCrossLanguage = Boolean(candLang && candLang !== dominantLanguage);
+    const candLang = getLangCode(m);
     const langLabel = candLang ? getMovieLanguageLabel(candLang) || candLang.toUpperCase() : "";
-
-    const freshnessBoost =
-      yr >= currentYr ? 24 : yr >= currentYr - 1 ? 18 : yr >= currentYr - 2 ? 12 : yr >= 2020 ? 6 : 0;
-    const voteScore = Math.min(18, Math.log10(Math.max(10, Number(cand.vote_count) || 10)) * 5);
-    const ratingWeight = (Number(cand.vote_average) || 6.0) * 3;
-    const geneBoost = matchingGenes.length * 26;
-    const directBoost = entry.directSeedKey ? 28 : 0;
-    const crossBoost = isCrossLanguage && matchingGenes.length > 0 ? 16 : entry.isCrossLangQuery ? 8 : 0;
-    const total = freshnessBoost + voteScore + ratingWeight + geneBoost + directBoost + crossBoost;
-
-    const connectedSeeds = new Set<string>();
-    if (entry.directSeedKey) connectedSeeds.add(entry.directSeedKey);
-    for (const g of matchingGenes) {
-      g.seedKeys.forEach((sk) => connectedSeeds.add(sk));
-    }
-
-    const seedTitles = activeSeedEntries
-      .filter((s) => connectedSeeds.has(s.key))
-      .map((s) => s.item.title)
-      .filter(Boolean)
-      .slice(0, 2);
-
-    const geneIds = matchingGenes.map((g) => g.id);
-    const sharedGenes = matchingGenes.map((g) => g.label);
-
-    // Pair displayed genes strictly with seeds that actually contain ALL displayed genes
-    const topGeneObjs = matchingGenes.slice(0, 2);
-    const exactSeedMatches = activeSeedEntries
-      .filter(
-        (s) =>
-          topGeneObjs.length > 0 &&
-          topGeneObjs.every((g) => g.seedKeys.includes(s.key))
-      )
-      .map((s) => s.item.title)
-      .filter(Boolean)
-      .slice(0, 2);
-    const fallbackGene = matchingGenes[0];
-    const primaryGeneSeeds = fallbackGene
-      ? activeSeedEntries
-          .filter((s) => fallbackGene.seedKeys.includes(s.key))
-          .map((s) => s.item.title)
-          .filter(Boolean)
-          .slice(0, 2)
-      : [];
+    const isCrossLanguage = Boolean(candLang && candLang !== dominantLanguage);
+    const matchedGeneObjs = genes.filter(
+      (g) => g.id === primaryGeneId || picked.matchingGenreIds.includes(g.genreId)
+    );
+    const sharedGenes = matchedGeneObjs.map((g) => g.label);
+    const yr = getYear(m);
 
     let reason = "";
-    if (entry.directSeedTitle && sharedGenes.length > 0) {
-      reason = isCrossLanguage && langLabel
-        ? `${langLabel} pick related to ${entry.directSeedTitle} · ${sharedGenes.slice(0, 2).join(" + ")}`
-        : `Related to ${entry.directSeedTitle} · shares ${sharedGenes.slice(0, 2).join(" + ")}`;
-    } else if (entry.directSeedTitle) {
-      reason = `TMDB recommendation based on ${entry.directSeedTitle}`;
-    } else if (exactSeedMatches.length > 0 && topGeneObjs.length > 0) {
-      reason = isCrossLanguage && langLabel
-        ? `Cross-language ${langLabel} · shares ${topGeneObjs.map((g) => g.label).join(" + ")} with ${exactSeedMatches.join(" & ")}`
-        : `Shares ${topGeneObjs.map((g) => g.label).join(" + ")} with ${exactSeedMatches.join(" & ")}`;
-    } else if (fallbackGene && primaryGeneSeeds.length > 0) {
-      reason = isCrossLanguage && langLabel
-        ? `Cross-language ${langLabel} · shares ${fallbackGene.label} with ${primaryGeneSeeds.join(" & ")}`
-        : `Shares ${fallbackGene.label} with ${primaryGeneSeeds.join(" & ")}`;
+    if (ctx.seedIsIndian && candLang === ctx.seedLang && langLabel) {
+      reason = `${langLabel} match for ${seed.title} · ${primaryGeneLabel}`;
+    } else if (ctx.useIndianSpotlightForThisSlot && INDIAN_LANG_SET.has(candLang) && langLabel) {
+      reason = `${langLabel} cinema pick matching ${seed.title} · ${primaryGeneLabel}`;
+    } else if (picked.isDirect) {
+      reason = `Recommended from ${seed.title} · ${primaryGeneLabel}`;
     } else if (isCrossLanguage && langLabel) {
-      reason = `Cross-language ${langLabel} trending pick (${yr || "recent"})`;
+      reason = `${langLabel} pick sharing ${primaryGeneLabel} with ${seed.title}`;
     } else {
-      reason = yr >= currentYr - 1 ? `Currently trending ${yr} release` : "Currently trending on TMDB";
+      reason = `Matches ${seed.title} · ${primaryGeneLabel}`;
     }
 
-    return {
-      key: getCompositeKey(cand),
-      item: cand,
-      total,
-      geneIds,
-      sharedGenes,
-      seedKeys: Array.from(connectedSeeds),
-      seedTitles,
+    recs.push({
+      key: ck,
+      item: m,
+      primarySeedKey: ctx.seedEntry.key,
+      primaryGeneId,
+      geneIds: Array.from(new Set([primaryGeneId, ...matchedGeneObjs.map((g) => g.id)])),
+      sharedGenes: sharedGenes.length > 0 ? sharedGenes : [primaryGeneLabel],
+      seedKeys: [ctx.seedEntry.key],
+      seedTitles: [seed.title],
       reason,
       isFresh: yr >= currentYr - 1,
       isCrossLanguage,
       languageCode: candLang,
-    };
-  });
-
-  scored.sort((a, b) => b.total - a.total);
-
-  // Rotate tie window slightly on Refresh so users get distinct picks
-  const windowSkip = refreshOffset > 0 ? (refreshOffset * 2) % Math.max(1, Math.min(8, scored.length)) : 0;
-  const rotatedPool = [...scored.slice(windowSkip), ...scored.slice(0, windowSkip)];
-
-  const chosen: typeof scored = [];
-  const chosenKeys = new Set<string>();
-  const chosenTitleKeys = new Set<string>();
-  const TARGET_RECS = 6;
-
-  const addPick = (pick?: (typeof scored)[number]) => {
-    if (!pick || chosen.length >= TARGET_RECS) return;
-    const tKey = normalizeTitleKey(pick.item.title);
-    if (chosenKeys.has(pick.key) || (tKey && chosenTitleKeys.has(tKey))) return;
-    chosenKeys.add(pick.key);
-    if (tKey) chosenTitleKeys.add(tKey);
-    chosen.push(pick);
-  };
-
-  // Guarantee diversity: 1 TV pick, 1 cross-language pick, then gene coverage across top genes
-  addPick(rotatedPool.find((s) => s.geneIds.length > 0 && !isTvSeries(s.item)));
-  addPick(rotatedPool.find((s) => isTvSeries(s.item) && s.geneIds.length > 0) || rotatedPool.find((s) => isTvSeries(s.item)));
-  addPick(rotatedPool.find((s) => s.isCrossLanguage && s.geneIds.length > 0) || rotatedPool.find((s) => s.isCrossLanguage));
-  for (const g of genes) {
-    if (chosen.some((c) => c.geneIds.includes(g.id))) continue;
-    addPick(rotatedPool.find((s) => s.geneIds.includes(g.id)));
+    });
   }
-  for (const s of rotatedPool) addPick(s);
 
-  // Populate accurate reverse links & counts (only counting actual chosen recs!)
+  // Populate accurate reverse links & counts from actual chosen recs
   for (const g of genes) {
     g.recKeys = [];
     g.recCount = 0;
   }
-  for (const rec of chosen) {
-    for (const gid of rec.geneIds) {
-      const g = genes.find((x) => x.id === gid);
-      if (g && !g.recKeys.includes(rec.key)) {
-        g.recKeys.push(rec.key);
-        g.recCount = g.recKeys.length;
-      }
+  for (const rec of recs) {
+    const g = genes.find((x) => x.id === rec.primaryGeneId);
+    if (g && !g.recKeys.includes(rec.key)) {
+      g.recKeys.push(rec.key);
+      g.recCount = g.recKeys.length;
     }
   }
+
+  // Set crossLanguageLabel strictly from ACTUAL rendered cross-language picks (never misleading!)
+  const actualCrossRec = recs.find((r) => r.isCrossLanguage && r.languageCode);
+  const crossLanguageLabel = actualCrossRec
+    ? getMovieLanguageLabel(actualCrossRec.languageCode) ||
+      actualCrossRec.languageCode.toUpperCase()
+    : null;
 
   return {
     seedMode,
     seeds: activeSeedEntries,
     genes,
-    recs: chosen.map(({ total: _t, ...rest }) => rest),
+    recs,
     dominantLanguage,
     crossLanguageLabel,
   };

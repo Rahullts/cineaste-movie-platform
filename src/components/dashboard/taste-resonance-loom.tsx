@@ -12,10 +12,15 @@ import {
 } from "lucide-react";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
-import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
+import { isTvSeries } from "@/lib/media-identity";
 import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import { cn, formatYear } from "@/lib/utils";
-import type { LoomGene, LoomRecommendation, LoomSeed, TasteLoomData } from "@/lib/updated-rewatch-service";
+import type {
+  LoomGene,
+  LoomRecommendation,
+  LoomSeed,
+  TasteLoomData,
+} from "@/lib/updated-rewatch-service";
 import type { Movie } from "@/types";
 
 function getPoster(m: Movie, w = 342): string | null {
@@ -38,11 +43,13 @@ export interface TasteResonanceLoomProps {
 }
 
 /**
- * BAND 03 — "BECAUSE YOU WATCHED" (Interactive Seed Signals → Resonance Genes → Recommendations)
- * - Keeps the 3-column desktop visual graph with subtle animated SVG Bezier threads.
- * - Clean vertical stacked layout on mobile (horizontal seed strip → wrapping gene filters → full cards).
- * - Zero fabricated match percentages; zero Letterboxd or personal rating clutter.
- * - Strictly distinguishes Watched vs Watchlist seeds and supports cross-language discovery.
+ * BAND 03 — "BECAUSE YOU WATCHED" (Symmetrical 1-to-1 Taste Graph)
+ * - Strictly 1 matched unowned recommendation per active seed (e.g., 4 seeds → 4 recs).
+ * - Equal-height cards across both columns; Resonance Genes vertically centered.
+ * - Minimal clean SVG routes: strictly 1 curve per Seed→Gene and 1 curve per Gene→Rec
+ *   (no tangled multi-line spaghetti).
+ * - Full support for Hollywood AND Tamil, Telugu, Kannada, Malayalam & Hindi cinema.
+ * - Clean vertical stacked layout on mobile (< lg).
  */
 export function TasteResonanceLoom({
   loom,
@@ -65,7 +72,6 @@ export function TasteResonanceLoom({
   const stageRef = React.useRef<HTMLDivElement | null>(null);
   const svgRef = React.useRef<SVGSVGElement | null>(null);
 
-  // Reset stale filter/lock when the loom refreshes with new genes/seeds
   const loomSignature = React.useMemo(() => {
     if (!loom) return "";
     return `${loom.seeds.map((s) => s.key).join(",")}|${loom.recs.map((r) => r.key).join(",")}`;
@@ -88,16 +94,12 @@ export function TasteResonanceLoom({
   const visibleRecs = React.useMemo<LoomRecommendation[]>(() => {
     if (!loom) return [];
     if (activeGeneId) {
-      return loom.recs.filter((r) => r.geneIds.includes(activeGeneId));
+      return loom.recs.filter(
+        (r) => r.primaryGeneId === activeGeneId || r.geneIds.includes(activeGeneId)
+      );
     }
     if (lockedSeedKey) {
-      const linkedGenes = new Set(
-        loom.genes.filter((g) => g.seedKeys.includes(lockedSeedKey)).map((g) => g.id)
-      );
-      const filtered = loom.recs.filter(
-        (r) => r.seedKeys.includes(lockedSeedKey) || r.geneIds.some((gid) => linkedGenes.has(gid))
-      );
-      return filtered.length > 0 ? filtered : loom.recs;
+      return loom.recs.filter((r) => r.primarySeedKey === lockedSeedKey);
     }
     return loom.recs;
   }, [loom, activeGeneId, lockedSeedKey]);
@@ -117,36 +119,37 @@ export function TasteResonanceLoom({
 
     if (activeFocus.type === "seed") {
       litSeeds.add(activeFocus.id);
-      for (const g of loom.genes) {
-        if (g.seedKeys.includes(activeFocus.id)) {
-          litGenes.add(g.id);
-          g.recKeys.forEach((rk) => litRecs.add(rk));
+      for (const r of loom.recs) {
+        if (r.primarySeedKey === activeFocus.id) {
+          litRecs.add(r.key);
+          litGenes.add(r.primaryGeneId);
         }
       }
-      for (const r of loom.recs) {
-        if (r.seedKeys.includes(activeFocus.id)) {
-          litRecs.add(r.key);
-          r.geneIds.forEach((gid) => litGenes.add(gid));
+      if (litGenes.size === 0) {
+        for (const g of loom.genes) {
+          if (g.seedKeys.includes(activeFocus.id)) litGenes.add(g.id);
         }
       }
     } else if (activeFocus.type === "gene") {
       litGenes.add(activeFocus.id);
-      const g = loom.genes.find((x) => x.id === activeFocus.id);
-      if (g) {
-        g.seedKeys.forEach((sk) => litSeeds.add(sk));
-        g.recKeys.forEach((rk) => litRecs.add(rk));
+      for (const r of loom.recs) {
+        if (r.primaryGeneId === activeFocus.id || r.geneIds.includes(activeFocus.id)) {
+          litRecs.add(r.key);
+          litSeeds.add(r.primarySeedKey);
+        }
       }
     } else if (activeFocus.type === "rec") {
       litRecs.add(activeFocus.id);
       const r = loom.recs.find((x) => x.key === activeFocus.id);
       if (r) {
-        r.geneIds.forEach((gid) => litGenes.add(gid));
-        r.seedKeys.forEach((sk) => litSeeds.add(sk));
+        litGenes.add(r.primaryGeneId);
+        litSeeds.add(r.primarySeedKey);
       }
     }
     return { litSeeds, litGenes, litRecs };
   }, [loom, activeFocus]);
 
+  // Draw MINIMAL, SYMMETRICAL 1-to-1 Bezier routes: Seed[i] → primaryGene → Rec[i]
   const drawThreads = React.useCallback(() => {
     const svg = svgRef.current;
     const stage = stageRef.current;
@@ -158,67 +161,63 @@ export function TasteResonanceLoom({
     if (!sr.width || !sr.height) return;
 
     const { litSeeds, litGenes, litRecs } = litSets;
+    const drawnLeft = new Set<string>();
     let html =
       '<defs><filter id="ps-photon-glow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 
-    // Seed → Gene Bezier paths
-    loom.genes.forEach((g, gi) => {
-      const gDot = stage.querySelector(
-        `[data-loom-desktop] [data-loom-type="gene"][data-loom-id="${g.id}"] .dot-l`
+    visibleRecs.forEach((rec, idx) => {
+      const sDot = stage.querySelector(
+        `[data-loom-desktop] [data-loom-type="seed"][data-loom-id="${rec.primarySeedKey}"] .dot-r`
       );
-      if (!gDot) return;
-      const gr = gDot.getBoundingClientRect();
-      const x2 = gr.left + gr.width / 2 - sr.left;
-      const y2 = gr.top + gr.height / 2 - sr.top;
-
-      g.seedKeys.forEach((sk, si) => {
-        const sDot = stage.querySelector(
-          `[data-loom-desktop] [data-loom-type="seed"][data-loom-id="${sk}"] .dot-r`
-        );
-        if (!sDot) return;
-        const rec = sDot.getBoundingClientRect();
-        const x1 = rec.left + rec.width / 2 - sr.left;
-        const y1 = rec.top + rec.height / 2 - sr.top;
-        const cx = x1 + (x2 - x1) * 0.52;
-        const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx.toFixed(1)} ${y1.toFixed(1)}, ${cx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-        const isLit = Boolean(activeFocus && litSeeds.has(sk) && litGenes.has(g.id));
-        const isDim = Boolean(activeFocus && !isLit);
-        const pid = `ps-sg-${gi}-${si}`;
-        html += `<path id="${pid}" d="${d}" fill="none" stroke="${isLit ? "#D8BE94" : "#F4F0E8"}" stroke-opacity="${isLit ? 0.9 : isDim ? 0.06 : 0.22}" stroke-width="${isLit ? 1.9 : 1}"/>`;
-        if (isLit || (!activeFocus && si === 0)) {
-          html += `<circle r="${isLit ? 2.6 : 1.9}" fill="#D8BE94" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.9s" : "3.6s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
-        }
-      });
-    });
-
-    // Gene → Visible Recommendation Bezier paths
-    visibleRecs.forEach((r, ri) => {
+      const gDotL = stage.querySelector(
+        `[data-loom-desktop] [data-loom-type="gene"][data-loom-id="${rec.primaryGeneId}"] .dot-l`
+      );
+      const gDotR = stage.querySelector(
+        `[data-loom-desktop] [data-loom-type="gene"][data-loom-id="${rec.primaryGeneId}"] .dot-r`
+      );
       const rDot = stage.querySelector(
-        `[data-loom-desktop] [data-loom-type="rec"][data-loom-id="${r.key}"] .dot-l`
+        `[data-loom-desktop] [data-loom-type="rec"][data-loom-id="${rec.key}"] .dot-l`
       );
-      if (!rDot) return;
-      const rr = rDot.getBoundingClientRect();
-      const x2 = rr.left + rr.width / 2 - sr.left;
-      const y2 = rr.top + rr.height / 2 - sr.top;
 
-      r.geneIds.forEach((gid, gi) => {
-        const gDot = stage.querySelector(
-          `[data-loom-desktop] [data-loom-type="gene"][data-loom-id="${gid}"] .dot-r`
-        );
-        if (!gDot) return;
-        const gr = gDot.getBoundingClientRect();
-        const x1 = gr.left + gr.width / 2 - sr.left;
-        const y1 = gr.top + gr.height / 2 - sr.top;
-        const cx = x1 + (x2 - x1) * 0.48;
+      // Left branch: Seed → primaryGene (strictly 1 clean curve per seed!)
+      const leftKey = `${rec.primarySeedKey}->${rec.primaryGeneId}`;
+      if (sDot && gDotL && !drawnLeft.has(leftKey)) {
+        drawnLeft.add(leftKey);
+        const sRect = sDot.getBoundingClientRect();
+        const gRect = gDotL.getBoundingClientRect();
+        const x1 = sRect.left + sRect.width / 2 - sr.left;
+        const y1 = sRect.top + sRect.height / 2 - sr.top;
+        const x2 = gRect.left + gRect.width / 2 - sr.left;
+        const y2 = gRect.top + gRect.height / 2 - sr.top;
+        const cx = x1 + (x2 - x1) * 0.5;
         const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx.toFixed(1)} ${y1.toFixed(1)}, ${cx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-        const isLit = Boolean(activeFocus && litGenes.has(gid) && litRecs.has(r.key));
+        const isLit = Boolean(activeFocus && litSeeds.has(rec.primarySeedKey) && litGenes.has(rec.primaryGeneId));
         const isDim = Boolean(activeFocus && !isLit);
-        const pid = `ps-gr-${ri}-${gi}`;
-        html += `<path id="${pid}" d="${d}" fill="none" stroke="#34D399" stroke-opacity="${isLit ? 0.92 : isDim ? 0.06 : 0.28}" stroke-width="${isLit ? 2.1 : 1.15}"/>`;
-        if (isLit || (!activeFocus && gi === 0)) {
-          html += `<circle r="${isLit ? 2.8 : 2}" fill="#34D399" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.8s" : "3.2s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
+        const pid = `ps-sg-${idx}`;
+        html += `<path id="${pid}" d="${d}" fill="none" stroke="${isLit ? "#D8BE94" : "#F4F0E8"}" stroke-opacity="${isLit ? 0.92 : isDim ? 0.08 : 0.28}" stroke-width="${isLit ? 2 : 1.25}"/>`;
+        if (isLit || !activeFocus) {
+          html += `<circle r="${isLit ? 2.6 : 2}" fill="#D8BE94" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.9s" : "3.6s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
         }
-      });
+      }
+
+      // Right branch: primaryGene → Rec (strictly 1 clean curve per rec!)
+      if (gDotR && rDot) {
+        const gRect = gDotR.getBoundingClientRect();
+        const rRect = rDot.getBoundingClientRect();
+        const x1 = gRect.left + gRect.width / 2 - sr.left;
+        const y1 = gRect.top + gRect.height / 2 - sr.top;
+        const x2 = rRect.left + rRect.width / 2 - sr.left;
+        const y2 = rRect.top + rRect.height / 2 - sr.top;
+        const cx = x1 + (x2 - x1) * 0.5;
+        const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx.toFixed(1)} ${y1.toFixed(1)}, ${cx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        const isLit = Boolean(activeFocus && litGenes.has(rec.primaryGeneId) && litRecs.has(rec.key));
+        const isDim = Boolean(activeFocus && !isLit);
+        const pid = `ps-gr-${idx}`;
+        html += `<path id="${pid}" d="${d}" fill="none" stroke="#34D399" stroke-opacity="${isLit ? 0.95 : isDim ? 0.08 : 0.34}" stroke-width="${isLit ? 2.1 : 1.35}"/>`;
+        if (isLit || !activeFocus) {
+          html += `<circle r="${isLit ? 2.8 : 2}" fill="#34D399" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.8s" : "3.4s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
+        }
+      }
     });
 
     svg.innerHTML = html;
@@ -226,7 +225,7 @@ export function TasteResonanceLoom({
 
   React.useEffect(() => {
     const raf = window.requestAnimationFrame(drawThreads);
-    const t = window.setTimeout(drawThreads, 120);
+    const t = window.setTimeout(drawThreads, 140);
     window.addEventListener("resize", drawThreads);
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && stageRef.current) {
@@ -269,34 +268,33 @@ export function TasteResonanceLoom({
 
   const seedColumnLabel =
     loom?.seedMode === "watchlist"
-      ? "Seed Signals · Watchlist"
+      ? `Seed Signals · Watchlist (${loom?.seeds.length || 0})`
       : loom?.seedMode === "mixed"
-        ? "Seed Signals · Watched & Saved"
-        : "Seed Signals · Watched";
+        ? `Seed Signals · Mixed (${loom?.seeds.length || 0})`
+        : `Seed Signals · Watched (${loom?.seeds.length || 0})`;
 
   const explanationText = (() => {
     if (!loom) return "";
     if (activeFocus?.type === "gene") {
       const g = loom.genes.find((x) => x.id === activeFocus.id);
       if (g) {
-        return `${g.label} links ${g.seedTitles.slice(0, 3).join(", ")} to ${g.recCount} unowned ${g.recCount === 1 ? "pick" : "picks"}.`;
+        return `${g.label} links ${g.seedTitles.slice(0, 3).join(", ")} to ${g.recCount} matched ${g.recCount === 1 ? "pick" : "picks"}.`;
       }
     }
     if (activeFocus?.type === "seed") {
+      const r = loom.recs.find((x) => x.primarySeedKey === activeFocus.id);
+      if (r) return r.reason;
       const s = loom.seeds.find((x) => x.key === activeFocus.id);
-      if (s) {
-        const label = s.source === "watched" ? "Watched" : "Watchlist";
-        return `${s.item.title} (${label}) contributes ${s.genres.length ? s.genres.join(" · ") : "its signal"} across ${visibleRecs.length} connected ${visibleRecs.length === 1 ? "pick" : "picks"}.`;
-      }
+      if (s) return `${s.item.title} · ${s.genres.join(" · ") || "Library seed"}.`;
     }
     if (activeFocus?.type === "rec") {
       const r = loom.recs.find((x) => x.key === activeFocus.id);
       if (r) return r.reason;
     }
     const crossTxt = loom.crossLanguageLabel
-      ? ` · Cross-language spotlight: ${loom.crossLanguageLabel}`
+      ? ` · Cross-language pick: ${loom.crossLanguageLabel}`
       : "";
-    return `Hover a gene to inspect why titles match, click a gene to filter picks, or click a seed to trace its connections${crossTxt}.`;
+    return `1-to-1 matched picks for every seed across Hollywood & Indian cinema (Tamil, Telugu, Kannada, Malayalam, Hindi)${crossTxt}.`;
   })();
 
   const hasFilter = Boolean(activeGeneId || lockedSeedKey);
@@ -305,6 +303,10 @@ export function TasteResonanceLoom({
     const enriched = enrichMovie(seed.item);
     const ext = getVerifiedExternalRatings(enriched);
     const yr = formatYear(enriched.release_date || enriched.first_air_date);
+    const lang = enriched.original_language
+      ? getMovieLanguageLabel(enriched.original_language) ||
+        enriched.original_language.toUpperCase()
+      : "";
     const isLocked = lockedSeedKey === seed.key;
     const isSourceWatched = seed.source === "watched";
 
@@ -321,8 +323,8 @@ export function TasteResonanceLoom({
           handleSeedClick(seed.key);
         }}
         className={cn(
-          "ps-loom-node group relative flex items-center gap-3 rounded-2xl p-3 cursor-pointer transition-all",
-          compactMobile ? "w-[238px] shrink-0 snap-start" : "w-full",
+          "ps-loom-node group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 h-[106px] cursor-pointer transition-all",
+          compactMobile ? "w-[248px] shrink-0 snap-start" : "w-full",
           isDimmed("seed", seed.key) && !compactMobile && "ps-loom-dim",
           isLocked ? "bg-[#1C202E]" : "bg-[#0E1016] hover:bg-[#151822]"
         )}
@@ -332,7 +334,7 @@ export function TasteResonanceLoom({
             : "0 12px 30px -10px rgba(0,0,0,0.72)",
         }}
       >
-        <div className="w-11 h-[64px] shrink-0 overflow-hidden rounded-lg bg-[#151822]">
+        <div className="w-[54px] h-[80px] shrink-0 overflow-hidden rounded-lg bg-[#151822]">
           {getPoster(enriched, 154) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -342,11 +344,11 @@ export function TasteResonanceLoom({
             />
           )}
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 mb-0.5">
+        <div className="min-w-0 flex-1 flex flex-col justify-between h-[80px] py-0.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={cn(
-                "rounded-full px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em]",
+                "rounded-full px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em] shrink-0",
                 isSourceWatched
                   ? "bg-[#34D399]/15 text-[#34D399]"
                   : "bg-[#D8BE94]/15 text-[#D8BE94]"
@@ -354,16 +356,17 @@ export function TasteResonanceLoom({
             >
               {isSourceWatched ? "Watched" : "Watchlist"}
             </span>
-            <span className="font-mono text-[9px] text-[#6E6A63] tabular-nums">
+            <span className="font-mono text-[9px] text-[#6E6A63] truncate tabular-nums">
               {isTvSeries(enriched) ? "TV" : "Film"}
               {yr ? ` · ${yr}` : ""}
+              {lang && lang !== "English" ? ` · ${lang}` : ""}
             </span>
           </div>
-          <p className="font-heading text-[13px] font-semibold text-[#F4F0E8] truncate">
+          <p className="font-heading text-[13.5px] font-semibold text-[#F4F0E8] truncate leading-tight">
             {enriched.title}
           </p>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="font-mono text-[9px] text-[#A8A39A] truncate tabular-nums">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[9.5px] text-[#A8A39A] truncate tabular-nums">
               {ext.imdb
                 ? `IMDb ${ext.imdb.formatted}`
                 : seed.genres[0] || "Library title"}
@@ -409,7 +412,7 @@ export function TasteResonanceLoom({
         onMouseLeave={() => isDesktop && setHoverFocus(null)}
         onClick={() => handleGeneClick(g.id)}
         className={cn(
-          "ps-loom-node relative rounded-full px-3.5 py-2 flex items-center justify-between gap-2.5 font-mono text-[10px] cursor-pointer tabular-nums transition-all",
+          "ps-loom-node relative rounded-full px-4 h-[42px] flex items-center justify-between gap-2.5 font-mono text-[10px] cursor-pointer tabular-nums transition-all",
           isDesktop ? "w-full" : "shrink-0",
           isActive
             ? "bg-[#34D399]/18 text-[#F4F0E8]"
@@ -441,7 +444,7 @@ export function TasteResonanceLoom({
             background: isActive ? "rgba(52,211,153,0.22)" : "rgba(244,240,232,0.08)",
             color: isActive ? "#34D399" : "#A8A39A",
           }}
-          title={`${g.recCount} matching ${g.recCount === 1 ? "pick" : "picks"}`}
+          title={`${g.recCount} matched ${g.recCount === 1 ? "pick" : "picks"}`}
         >
           {g.recCount}
         </span>
@@ -475,7 +478,7 @@ export function TasteResonanceLoom({
         onMouseEnter={() => isDesktop && setHoverFocus({ type: "rec", id: rec.key })}
         onMouseLeave={() => isDesktop && setHoverFocus(null)}
         className={cn(
-          "ps-loom-node relative flex gap-3.5 sm:gap-4 rounded-2xl p-3.5 sm:p-4 bg-[#151822] hover:bg-[#191D29] transition-all",
+          "ps-loom-node relative flex items-center gap-3.5 sm:gap-4 rounded-2xl px-3.5 sm:px-4 py-3 h-[126px] bg-[#151822] hover:bg-[#191D29] transition-all",
           isDimmed("rec", rec.key) && isDesktop && "ps-loom-dim"
         )}
         style={{
@@ -495,7 +498,7 @@ export function TasteResonanceLoom({
         <button
           type="button"
           onClick={() => onOpenDetail(enriched)}
-          className="w-[74px] sm:w-[82px] aspect-[2/3] shrink-0 overflow-hidden rounded-xl bg-[#0E1016] cursor-pointer"
+          className="w-[66px] h-[98px] shrink-0 overflow-hidden rounded-xl bg-[#0E1016] cursor-pointer"
           aria-label={`Open details for ${enriched.title}`}
         >
           {getPoster(enriched, 342) && (
@@ -508,20 +511,20 @@ export function TasteResonanceLoom({
           )}
         </button>
 
-        <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <div className="flex min-w-0 flex-1 flex-col justify-between h-[98px]">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9.5px] text-[#A8A39A] tabular-nums">
-              <span>{isTvSeries(enriched) ? "TV Series" : "Film"}</span>
-              <span>· {yr}</span>
-              <span>· {lang}</span>
+            <div className="flex items-center gap-2 font-mono text-[9.5px] text-[#A8A39A] tabular-nums whitespace-nowrap overflow-hidden">
+              <span className="shrink-0">{isTvSeries(enriched) ? "TV" : "Film"}</span>
+              <span className="shrink-0">· {yr}</span>
+              <span className="shrink-0">{`· ${lang}`}</span>
               {rec.isCrossLanguage && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#D8BE94]/14 px-2 py-0.5 text-[8.5px] text-[#D8BE94]">
-                  <Globe2 className="w-2.5 h-2.5" />
-                  Cross-language
-                </span>
+                <Globe2
+                  className="w-3 h-3 text-[#D8BE94] shrink-0"
+                  aria-label="Cross-language pick"
+                />
               )}
               {ext.imdb && (
-                <span className="text-[#D8BE94] font-medium">
+                <span className="text-[#D8BE94] font-medium shrink-0">
                   IMDb {ext.imdb.formatted}
                 </span>
               )}
@@ -529,36 +532,23 @@ export function TasteResonanceLoom({
 
             <h3
               onClick={() => onOpenDetail(enriched)}
-              className="font-heading text-base sm:text-lg font-bold tracking-tight text-[#F4F0E8] truncate mt-1 cursor-pointer hover:text-[#D8BE94] transition-colors"
+              className="font-heading text-[16px] sm:text-[17px] font-bold tracking-tight text-[#F4F0E8] truncate mt-0.5 cursor-pointer hover:text-[#D8BE94] transition-colors leading-snug"
             >
               {enriched.title}
             </h3>
 
-            <p className="font-sans text-[11.5px] mt-1 leading-snug text-[#34D399] line-clamp-2">
+            <p className="font-sans text-[11px] leading-snug text-[#34D399] truncate mt-0.5">
               {rec.reason}
             </p>
-
-            {rec.sharedGenes.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {rec.sharedGenes.slice(0, 3).map((gName) => (
-                  <span
-                    key={gName}
-                    className="rounded-full bg-[#0E1016] px-2 py-0.5 font-mono text-[9px] text-[#A8A39A]"
-                  >
-                    {gName}
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onSaveToWatchlist(enriched)}
               data-testid="loom-save-btn"
               className={cn(
-                "inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full px-3.5 font-sans text-[11px] font-semibold cursor-pointer transition-colors",
+                "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 font-sans text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap",
                 isSaved
                   ? "bg-[#34D399]/20 text-[#34D399] hover:bg-[#34D399]/28"
                   : "bg-[#F4F0E8] text-[#060709] hover:bg-white"
@@ -579,7 +569,7 @@ export function TasteResonanceLoom({
               }
               aria-pressed={isFav}
               className={cn(
-                "inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full cursor-pointer transition-colors",
+                "inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer transition-colors shrink-0",
                 isFav
                   ? "bg-[#F43F5E]/20 text-[#F43F5E]"
                   : "bg-[#1C202E] text-[#A8A39A] hover:text-[#F4F0E8] hover:bg-[#24293A]"
@@ -591,7 +581,7 @@ export function TasteResonanceLoom({
             <button
               type="button"
               onClick={() => onOpenDetail(enriched)}
-              className="h-8 sm:h-9 rounded-full px-3 font-sans text-[11px] text-[#A8A39A] hover:text-[#F4F0E8] bg-[#1C202E] hover:bg-[#24293A] cursor-pointer transition-colors"
+              className="h-8 rounded-full px-3 font-sans text-[11px] text-[#A8A39A] hover:text-[#F4F0E8] bg-[#1C202E] hover:bg-[#24293A] cursor-pointer transition-colors whitespace-nowrap"
             >
               Details
             </button>
@@ -617,7 +607,7 @@ export function TasteResonanceLoom({
             {headingText}
           </h2>
           <p className="mt-2 font-sans text-xs sm:text-sm text-[#A8A39A]">
-            Interactive Seed Signals &rarr; Resonance Genes &rarr; Unowned Picks
+            Symmetrical 1-to-1 Seed &rarr; Resonance Gene &rarr; Recommendation graph
           </p>
         </div>
 
@@ -653,22 +643,22 @@ export function TasteResonanceLoom({
 
       {isLoading && !loom ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
-          <div className="h-64 rounded-2xl bg-[#0E1016]" />
-          <div className="h-64 rounded-2xl bg-[#0E1016]" />
-          <div className="h-64 rounded-2xl bg-[#0E1016]" />
+          <div className="h-80 rounded-2xl bg-[#0E1016]" />
+          <div className="h-44 lg:self-center rounded-2xl bg-[#0E1016]" />
+          <div className="h-80 rounded-2xl bg-[#0E1016]" />
         </div>
       ) : loom ? (
         <>
-          {/* Live Explanation Strip (Updates dynamically on Hover / Click) */}
+          {/* Live Explanation Strip */}
           <div
             data-testid="loom-explanation"
-            className="mb-6 flex items-start sm:items-center gap-2.5 rounded-2xl bg-[#0E1016] px-4 py-3 text-xs text-[#D5D0C6]"
+            className="mb-7 flex items-start sm:items-center gap-2.5 rounded-2xl bg-[#0E1016] px-4 py-3 text-xs text-[#D5D0C6]"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#34D399] shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-relaxed">{explanationText}</span>
           </div>
 
-          {/* DESKTOP (>= lg): 3-Column Interactive Graph with Animated SVG Connections */}
+          {/* DESKTOP (>= lg): Symmetrical Equal-Height 4 → Centered Genes → 4 */}
           <div ref={stageRef} className="hidden lg:block relative" data-loom-desktop="true">
             <svg
               ref={svgRef}
@@ -678,17 +668,17 @@ export function TasteResonanceLoom({
             />
 
             <div className="ps-loom-grid relative" style={{ zIndex: 2 }}>
-              {/* LEFT: SEED SIGNALS */}
-              <div className="space-y-3">
-                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] mb-3 text-[#D8BE94]">
+              {/* LEFT: EQUAL-HEIGHT SEED SIGNALS */}
+              <div className="flex flex-col gap-3.5">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#D8BE94] mb-1">
                   {seedColumnLabel}
                 </p>
                 {loom.seeds.map((s) => renderSeedCard(s, false))}
               </div>
 
-              {/* CENTER: RESONANCE GENES */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between mb-3">
+              {/* CENTER: VERTICALLY CENTERED RESONANCE GENES */}
+              <div className="flex flex-col justify-center gap-3 py-6">
+                <div className="flex items-center justify-between mb-1">
                   <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#34D399]">
                     Resonance Genes
                   </p>
@@ -702,40 +692,41 @@ export function TasteResonanceLoom({
                     </button>
                   )}
                 </div>
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-3">
                   {loom.genes.map((g) => renderGeneChip(g, true))}
                 </div>
               </div>
 
-              {/* RIGHT: FILTERABLE UNOWNED RECOMMENDATIONS */}
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-between mb-3">
-                  <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#F4F0E8]">
-                    {activeGeneId
-                      ? `Filtered Picks (${visibleRecs.length})`
-                      : `Recommended Titles (${visibleRecs.length})`}
-                  </p>
-                </div>
+              {/* RIGHT: EQUAL-HEIGHT 1-TO-1 MATCHED RECOMMENDATIONS */}
+              <div className="flex flex-col gap-3.5">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#F4F0E8] mb-1">
+                  {activeGeneId || lockedSeedKey
+                    ? `Filtered Picks (${visibleRecs.length})`
+                    : `Matched Picks (${visibleRecs.length})`}
+                </p>
                 {visibleRecs.length > 0 ? (
                   visibleRecs.map((rec) => renderRecCard(rec, true))
                 ) : (
                   <div className="rounded-2xl bg-[#0E1016] p-6 text-xs text-[#A8A39A]">
-                    No titles matched this gene filter. Click{" "}
+                    No titles matched this filter. Click{" "}
                     <button
                       type="button"
-                      onClick={() => setActiveGeneId(null)}
+                      onClick={() => {
+                        setActiveGeneId(null);
+                        setLockedSeedKey(null);
+                      }}
                       className="text-[#34D399] underline cursor-pointer"
                     >
-                      All Genes
+                      All Picks
                     </button>{" "}
-                    to view all picks.
+                    to restore all matches.
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* MOBILE / TABLET (< lg): Clean Vertical Experience (No Overlapping SVG Lines) */}
+          {/* MOBILE / TABLET (< lg): Clean Vertical Experience */}
           <div className="lg:hidden space-y-6" data-loom-mobile="true">
             <div className="space-y-2.5">
               <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#D8BE94]">
@@ -759,7 +750,7 @@ export function TasteResonanceLoom({
                     setLockedSeedKey(null);
                   }}
                   className={cn(
-                    "rounded-full px-3.5 py-2 font-mono text-[10px] cursor-pointer transition-colors",
+                    "rounded-full px-3.5 h-[38px] font-mono text-[10px] cursor-pointer transition-colors",
                     !activeGeneId
                       ? "bg-[#F4F0E8] text-[#060709] font-semibold"
                       : "bg-[#151822] text-[#A8A39A]"
@@ -773,7 +764,7 @@ export function TasteResonanceLoom({
 
             <div className="space-y-3">
               <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#F4F0E8]">
-                Recommended Titles ({visibleRecs.length})
+                Matched Picks ({visibleRecs.length})
               </p>
               {visibleRecs.map((rec) => renderRecCard(rec, false))}
             </div>
