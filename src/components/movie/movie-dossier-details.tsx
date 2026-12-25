@@ -754,6 +754,10 @@ export function MovieDossierDetails({
   const activeSimilarPoster = activeSimilar?.poster_path
     ? getTmdbImageUrl(activeSimilar.poster_path, "w500")
     : null;
+  const [spotlightImgFailed, setSpotlightImgFailed] = React.useState(false);
+  React.useEffect(() => {
+    setSpotlightImgFailed(false);
+  }, [activeSimilarPoster]);
 
   const renderRatingControls = (compact = false) => {
     if (ratingSystem === "thumbs") {
@@ -1445,17 +1449,21 @@ export function MovieDossierDetails({
                 onClick={() => onOpenMovie(activeSimilar)}
                 className="sm:col-span-5 relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-elevated group cursor-pointer text-left shadow-[0_20px_50px_rgba(0,0,0,0.55)]"
               >
-                <ProxiedImage
-                  src={activeSimilarPoster}
-                  alt={activeSimilar.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  fallback={
-                    <div className="w-full h-full grid place-items-center text-muted-foreground">
-                      <Film className="w-8 h-8 opacity-40" />
-                    </div>
-                  }
-                />
+                {activeSimilarPoster && !spotlightImgFailed ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={activeSimilarPoster}
+                    alt={activeSimilar.title}
+                    loading="eager"
+                    decoding="async"
+                    onError={() => setSpotlightImgFailed(true)}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="w-full h-full grid place-items-center text-muted-foreground">
+                    <Film className="w-8 h-8 opacity-40" />
+                  </div>
+                )}
               </button>
 
               <div className="sm:col-span-7 space-y-4">

@@ -59,7 +59,7 @@ export function DiscoverRecommendationBand({
   onToggleWatchlist,
   onToggleFavorite,
 }: DiscoverRecommendationBandProps) {
-  const { user } = useUser();
+  const { user, isAuthenticated } = useUser();
   const [activeTab, setActiveTab] = React.useState<RecTabId>("personalized");
   const [bundle, setBundle] = React.useState<DiscoverRecommendationsResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -91,6 +91,9 @@ export function DiscoverRecommendationBand({
       if (lc) languageAffinities[lc] = (languageAffinities[lc] || 0) + w;
     }
 
+    const hasCustomLangs =
+      isAuthenticated ||
+      (user?.favorite_languages || []).some((l) => l.toLowerCase() !== "en" && l.toLowerCase() !== "english");
     fetch("/api/recommendations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -98,8 +101,8 @@ export function DiscoverRecommendationBand({
         mode: "discover",
         excludeOwnedKeys: ownedKeys,
         userSignals: {
-          preferredLanguages: user?.favorite_languages || [],
-          preferredGenres: user?.favorite_genres || [],
+          preferredLanguages: hasCustomLangs ? user?.favorite_languages || [] : [],
+          preferredGenres: isAuthenticated ? user?.favorite_genres || [] : [],
           dismissedKeys: stored.dismissed,
           detailVisitCounts: stored.visits,
           genreAffinities,

@@ -45,6 +45,14 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   no: "Norwegian",
   nl: "Dutch",
   pl: "Polish",
+  sr: "Serbian",
+  fi: "Finnish",
+  hu: "Hungarian",
+  cs: "Czech",
+  ro: "Romanian",
+  el: "Greek",
+  he: "Hebrew",
+  uk: "Ukrainian",
 };
 
 export const INDIAN_LANGUAGE_CODES = [
@@ -727,7 +735,14 @@ export function scoreCandidate(
     activeWeight += w;
   }
 
-  const finalScore = activeWeight > 0 ? Math.min(1, Math.max(0, weightedSum / activeWeight)) : 0;
+  // Penalize established low-rated fillers (vote_count >= 25 && vote_average < 6.0) without hurting sparse/new titles
+  const rawVa = Number(cand.vote_average) || 0;
+  const rawVc = Number(cand.vote_count) || 0;
+  const fillerPenalty = rawVc >= 25 && rawVa > 0 && rawVa < 6.0 ? 0.14 : 0;
+  const finalScore =
+    activeWeight > 0
+      ? Math.min(1, Math.max(0, weightedSum / activeWeight - fillerPenalty))
+      : 0;
   const candLangLabel = getLangDisplayLabel(candLang);
   const srcLangLabel = getLangDisplayLabel(srcLang);
   const isCrossLanguage = Boolean(source && srcLang && candLang && srcLang !== candLang);

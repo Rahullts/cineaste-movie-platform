@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Bookmark, BookmarkCheck, Film, Globe2, Heart, X } from "lucide-react";
-import { ProxiedImage } from "@/components/ui/proxied-image";
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
@@ -59,6 +58,7 @@ export function RecommendationShelves({
   }, [nonEmpty]);
 
   const { enrichMovie } = useExternalRatingsMap(allMovies);
+  const [failedPosters, setFailedPosters] = React.useState<Record<string, boolean>>({});
 
   if (nonEmpty.length === 0) return null;
 
@@ -114,17 +114,23 @@ export function RecommendationShelves({
                       className="block w-full h-full cursor-pointer"
                       aria-label={`Open ${enriched.title}`}
                     >
-                      <ProxiedImage
-                        src={poster}
-                        alt={enriched.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        fallback={
-                          <div className="w-full h-full grid place-items-center text-muted-foreground/40">
-                            <Film className="w-7 h-7" />
-                          </div>
-                        }
-                      />
+                      {poster && !failedPosters[rec.key] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={poster}
+                          alt={enriched.title}
+                          loading="eager"
+                          decoding="async"
+                          onError={() =>
+                            setFailedPosters((prev) => ({ ...prev, [rec.key]: true }))
+                          }
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full grid place-items-center text-muted-foreground/40">
+                          <Film className="w-7 h-7" />
+                        </div>
+                      )}
                     </button>
 
                     {/* Top corner subtle language + dismiss */}

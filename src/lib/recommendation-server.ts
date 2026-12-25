@@ -575,19 +575,34 @@ export async function getMovieRecommendations(
     maxPerDirector: 2,
   });
 
-  // Bucket 5: Explore Other Languages (cross-language thematic & genre matches)
-  const otherLangCandidates = scoredAll.filter(
-    (r) =>
-      r.isCrossLanguage &&
-      r.score >= 0.32 &&
-      (r.sharedGenres.length > 0 || r.sharedSubgenres.length > 0 || r.sharedKeywords.length > 0)
-  );
-  const exploreOtherLanguages = diversifyRecommendations(otherLangCandidates, {
-    limit: 6,
-    excludeKeys: baseExcludeKeys,
-    excludeTitles: baseExcludeTitles,
-    maxPerDirector: 2,
+  // Bucket 5: Explore Other Languages (balanced across distinct languages, quality-filtered!)
+  const otherLangCandidates = scoredAll.filter((r) => {
+    if (!r.isCrossLanguage || r.score < 0.34) return false;
+    const hasMatch =
+      r.sharedGenres.length > 0 || r.sharedSubgenres.length > 0 || r.sharedKeywords.length > 0;
+    if (!hasMatch) return false;
+    const vc = Number(r.item.vote_count) || 0;
+    const va = Number(r.item.vote_average) || 0;
+    if (vc >= 20 && va > 0 && va < 6.2) return false;
+    return true;
   });
+  const peerLangOrder = Array.from(
+    new Set([
+      ...(INDIAN_LANGUAGE_SET.has(source.original_language || "")
+        ? ["ml", "te", "hi", "ta", "kn", "ko", "ja", "es", "fr", "en"]
+        : ["ta", "ml", "hi", "te", "kn", "ko", "ja", "es", "fr", "de"]),
+      ...otherLangCandidates.map((r) => r.languageCode).filter(Boolean),
+    ])
+  ).filter((l) => l !== (source.original_language || ""));
+  const exploreOtherLanguages = diversifyRecommendations(
+    pickLanguageBalanced(otherLangCandidates, peerLangOrder, 6),
+    {
+      limit: 6,
+      excludeKeys: baseExcludeKeys,
+      excludeTitles: baseExcludeTitles,
+      maxPerDirector: 2,
+    }
+  );
 
   const personalized = Boolean(
     userSignals &&
@@ -667,20 +682,31 @@ export async function getDiscoverRecommendations(
     );
 
     const jobs: Promise<void>[] = [
-      // Personalized / Genre-anchored global hits
+      // Personalized / Genre-anchored global hits (strictly released, high-consensus films)
       fetchDiscoverSafe({
         with_genres: genreParam,
         "primary_release_date.lte": nowIso,
         sort_by: "vote_average.desc",
-        "vote_count.gte": 180,
+        "vote_count.gte": 800,
+        "vote_average.gte": 7.2,
         page: 1,
       }).then((list) => list.forEach((m: any) => mergeCandidate(map, m, "movie", "genre_global"))),
+      // Modern crowd-loved cinema matching top genres
+      fetchDiscoverSafe({
+        with_genres: genreParam,
+        "primary_release_date.gte": `${new Date().getFullYear() - 12}-01-01`,
+        "primary_release_date.lte": nowIso,
+        sort_by: "popularity.desc",
+        "vote_count.gte": 350,
+        "vote_average.gte": 6.8,
+        page: 1,
+      }).then((list) => list.forEach((m: any) => mergeCandidate(map, m, "movie", "modern_global"))),
       // Hidden Gems (high quality, lower mainstream vote counts)
       fetchDiscoverSafe({
         with_genres: genreParam,
         "primary_release_date.lte": nowIso,
         "vote_average.gte": 7.2,
-        "vote_count.gte": 25,
+        "vote_count.gte": 35,
         "vote_count.lte": 950,
         sort_by: "vote_average.desc",
         page: 1,
@@ -714,15 +740,24 @@ export async function getDiscoverRecommendations(
   ]);
   const excludeTitles = new Set<string>();
   const scoredAll = pool
-    .filter((c) => !excludeKeys.has(getCompositeKey(c)))
+    .filter((c) => {
+      if (excludeKeys.has(getCompositeKey(c))) return false;
+      const vc = Number(c.vote_count) || 0;
+      const va = Number(c.vote_average) || 0;
+      if (vc >= 20 && va > 0 && va < 6.4) return false;
+      return true;
+    })
     .map((c) => scoreCandidate(null, c, userSignals));
 
-  const personalizedPicks = diversifyRecommendations(scoredAll, {
-    limit: 8,
-    excludeKeys,
-    excludeTitles,
-    maxPerDirector: 2,
-  });
+  const personalizedPicks = diversifyRecommendations(
+    pickLanguageBalanced(scoredAll, ["en", "ta", "ml", "ko", "hi", "te", "ja", "es"], 8),
+    {
+      limit: 8,
+      excludeKeys,
+      excludeTitles,
+      maxPerDirector: 2,
+    }
+  );
   personalizedPicks.forEach((r) => {
     excludeKeys.add(r.key);
     excludeTitles.add(normalizeTitleKey(r.item.title));
