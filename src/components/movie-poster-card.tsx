@@ -158,11 +158,8 @@ export function MoviePosterCard({
     }
   }, [posterUrl]);
 
-  const { primary: verifiedExternalRating } = getVerifiedExternalRatings(movie);
-  const imdbScore =
-    verifiedExternalRating?.source === "IMDb" ? verifiedExternalRating.formatted : null;
-  const letterboxdScore =
-    verifiedExternalRating?.source === "Letterboxd" ? verifiedExternalRating.formatted : null;
+  const { imdb } = getVerifiedExternalRatings(movie);
+  const imdbScore = imdb !== null ? imdb.formatted : null;
 
   const releaseYear = formatYear(movie.release_date);
 
@@ -321,7 +318,7 @@ export function MoviePosterCard({
             )}
           />
 
-          {/* Verified External Rating Badge (IMDb / Letterboxd on 10-point scale only; never TMDB) */}
+          {/* Verified External Rating Badge (IMDb on 10-point scale only; never TMDB) */}
           <div className="absolute z-10 top-2 left-2 flex items-center gap-1.5 pointer-events-none">
             {imdbScore ? (
               <span
@@ -330,14 +327,6 @@ export function MoviePosterCard({
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#10120F]/90 dark:text-[#F2F0E8] backdrop-blur-md shadow-sm"
               >
                 <span>IMDb {imdbScore}</span>
-              </span>
-            ) : letterboxdScore ? (
-              <span
-                data-testid="card-rating-badge"
-                title="Verified Letterboxd Rating (10-point scale)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums bg-white/95 text-[#111316] dark:bg-[#10120F]/90 dark:text-[#F2F0E8] backdrop-blur-md shadow-sm"
-              >
-                <span>Letterboxd {letterboxdScore}</span>
               </span>
             ) : null}
 

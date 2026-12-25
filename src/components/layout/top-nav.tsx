@@ -177,15 +177,15 @@ export function TopNav({}: TopNavProps) {
 
   const iconButtonClass = (active: boolean) =>
     cn(
-      "relative inline-flex items-center justify-center w-9 h-9 rounded-full border-0 transition-all duration-150 cursor-pointer shrink-0",
+      "relative inline-flex items-center justify-center w-9 h-9 rounded-full border-0 outline-none ring-0 transition-all duration-150 cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-white/50",
       heroReadabilityClass,
       active
         ? isLightMode
           ? "bg-foreground text-background"
-          : "bg-white text-[#020617] shadow-[0_0_20px_rgba(147,197,253,0.35)]"
+          : "bg-white text-[#07090E]"
         : isLightMode
           ? "text-foreground/85 hover:bg-foreground/[0.08] hover:text-foreground"
-          : "text-slate-200/85 hover:bg-blue-500/15 hover:text-white"
+          : "text-slate-200/90 hover:bg-white/[0.1] hover:text-white"
     );
 
   const showAvatarImg = Boolean(isAuthenticated && user.avatar_url && !avatarError);
@@ -194,18 +194,16 @@ export function TopNav({}: TopNavProps) {
     <>
       <header
         className={cn(
-          "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none border-0 transition-all duration-200",
+          "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none border-0 outline-none shadow-none transition-colors duration-200",
           scrolled
             ? isLightMode
-              ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(20,24,28,0.08),0_8px_24px_-12px_rgba(20,24,28,0.12)]"
-              : "pointer-events-auto bg-[#10120F]/90 backdrop-blur-2xl shadow-[0_1px_0_rgba(48,55,47,0.85),0_10px_28px_-14px_rgba(0,0,0,0.85)]"
+              ? "pointer-events-auto bg-gradient-to-b from-[#F7F7F4]/92 via-[#F7F7F4]/58 to-transparent backdrop-blur-md"
+              : "pointer-events-auto bg-gradient-to-b from-[#07090E]/82 via-[#07090E]/42 to-transparent backdrop-blur-md"
             : isFullBleed
               ? isLightMode
-                ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/35 to-transparent"
-                : "pointer-events-none bg-gradient-to-b from-[#10120F]/85 via-[#10120F]/40 to-transparent"
-              : isLightMode
-                ? "pointer-events-auto bg-[#F7F7F4]/95 backdrop-blur-md"
-                : "pointer-events-auto bg-[#10120F]/85 backdrop-blur-2xl"
+                ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/72 via-[#F7F7F4]/28 to-transparent"
+                : "pointer-events-none bg-gradient-to-b from-[#07090E]/75 via-[#07090E]/28 to-transparent"
+              : "pointer-events-auto bg-transparent"
         )}
       >
         {/* Left Cluster: Logo + Discover & My Library */}
@@ -323,12 +321,9 @@ export function TopNav({}: TopNavProps) {
               showAvatarImg && "p-0 overflow-hidden"
             )}
             style={
-              showAvatarImg
+              showAvatarImg && activePopover === "profile"
                 ? {
-                    boxShadow:
-                      activePopover === "profile"
-                        ? `0 0 0 2px ${aura.dot}, 0 0 14px ${aura.c1}`
-                        : "0 0 0 1.5px rgba(255,255,255,0.22)",
+                    boxShadow: `0 0 0 2px ${aura.dot}, 0 0 14px ${aura.c1}`,
                   }
                 : undefined
             }
@@ -338,7 +333,7 @@ export function TopNav({}: TopNavProps) {
                 src={user.avatar_url}
                 alt={user.display_name}
                 onError={() => setAvatarError(true)}
-                className="w-7 h-7 rounded-full object-cover"
+                className="w-8 h-8 rounded-full object-cover border-0"
               />
             ) : (
               <UserRound className="w-[17px] h-[17px]" strokeWidth={1.85} aria-hidden="true" />

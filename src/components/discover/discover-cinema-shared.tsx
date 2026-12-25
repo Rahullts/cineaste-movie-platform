@@ -233,14 +233,14 @@ export async function fetchTitleById(mediaType: "movie" | "tv", tmdbId: number):
 // ============================================================================
 
 export const MOODS = [
-  { id: "Thrilling", genres: "28|53|80", note: "Relentless pacing and high-stakes tension across continents." },
-  { id: "Mysterious", genres: "9648|53", note: "Labyrinths, clues, and slow-burn intrigue." },
-  { id: "Mind-Bending", genres: "878|9648|53", note: "Fractured realities and speculative brilliance." },
-  { id: "Romantic", genres: "10749|18", note: "Intimate longing and timeless connection." },
-  { id: "Inspiring", genres: "18|36|12", note: "Resilience, craft, and stories of human triumph." },
-  { id: "Dark & Gritty", genres: "80|53|27", note: "Noir shadows, underworld sagas, and moral tension." },
-  { id: "Epic & Grand", genres: "12|14|878", note: "Sweeping worlds, myth, and widescreen spectacle." },
-  { id: "Warm & Human", genres: "35|10751|16", note: "Warmth, wit, and uplifting stories from around the world." },
+  { id: "Thrilling", genres: "28|53|80", accent: "#F5B942", note: "Relentless pacing and high-stakes tension" },
+  { id: "Mysterious", genres: "9648|53", accent: "#818CF8", note: "Labyrinths, clues, and slow-burn intrigue" },
+  { id: "Mind-Bending", genres: "878|9648|53", accent: "#38BDF8", note: "Fractured realities and speculative brilliance" },
+  { id: "Romantic", genres: "10749|18", accent: "#FB7185", note: "Intimate longing and timeless connection" },
+  { id: "Inspiring", genres: "18|36|12", accent: "#FBBF24", note: "Resilience, craft, and triumph of spirit" },
+  { id: "Gritty Crime", genres: "80|53|27", accent: "#F87171", note: "Underworld sagas, heists, and moral tension" },
+  { id: "Epic & Grand", genres: "12|14|878", accent: "#F97316", note: "Sweeping worlds, myth, and widescreen spectacle" },
+  { id: "Cult & Surreal", genres: "35|10751|16|9648", accent: "#C084FC", note: "Unconventional, genre-defying cinema" },
 ];
 
 export const GENRE_OPTIONS = [
@@ -270,30 +270,24 @@ export const TV_GENRE_OPTIONS = [
 ];
 
 export const CINEMA_REGIONS = [
-  { id: "all_global", label: "All Global", lang: "" },
   { id: "ta", label: "Tamil", lang: "ta" },
   { id: "ml", label: "Malayalam", lang: "ml" },
   { id: "te", label: "Telugu", lang: "te" },
   { id: "hi", label: "Hindi", lang: "hi" },
   { id: "kn", label: "Kannada", lang: "kn" },
-  { id: "bn", label: "Bengali", lang: "bn" },
   { id: "en", label: "Hollywood", lang: "en" },
   { id: "ko", label: "Korean", lang: "ko" },
   { id: "ja", label: "Japanese", lang: "ja" },
-  { id: "fr", label: "French", lang: "fr" },
-  { id: "es", label: "Spanish", lang: "es" },
-  { id: "intl", label: "World Cinema", lang: "ko|ja|fr|es|de|it|fa|pt" },
+  { id: "intl", label: "European & Global", lang: "fr|es|de|it|fa|pt" },
 ];
 
 export const INDIAN_TABS = [
-  { code: "all", label: "All Indian", note: "Acclaimed contemporary and classic titles across India." },
-  { code: "ta", label: "Tamil", note: "Kollywood storytelling — from rooted realism to nocturnal craft." },
-  { code: "ml", label: "Malayalam", note: "Intimate character studies and celebrated new-wave narratives." },
-  { code: "te", label: "Telugu", note: "Ambitious spectacle and emotionally resonant drama." },
-  { code: "hi", label: "Hindi", note: "Enduring dramas, thrillers, and contemporary auteurs." },
-  { code: "kn", label: "Kannada", note: "Coastal folklore, neo-noir, and bold regional voices." },
-  { code: "bn", label: "Bengali", note: "Poetic realism and humanist landmarks." },
-  { code: "mr", label: "Marathi", note: "Sharp, grounded storytelling from western India." },
+  { code: "all", label: "All Indian", script: "भारत", tag: "Pan-Indian Curated", accent: "#F5B942", note: "Acclaimed contemporary and classic cinema across India." },
+  { code: "ta", label: "Tamil", script: "தமிழ்", tag: "Kollywood", accent: "#F97316", note: "Rooted realism, nocturnal thrillers, and bold Tamil auteurs." },
+  { code: "ml", label: "Malayalam", script: "മലയാളം", tag: "Mollywood", accent: "#34D399", note: "Intimate character craft, monochrome folklore, and new-wave brilliance." },
+  { code: "te", label: "Telugu", script: "తెలుగు", tag: "Tollywood", accent: "#FBBF24", note: "Mythic widescreen spectacle and deeply humane coastal dramas." },
+  { code: "hi", label: "Hindi", script: "हिन्दी", tag: "Cinema & OTT", accent: "#FB7185", note: "Gothic folklore, noir comedies, and landmark serialized storytelling." },
+  { code: "kn", label: "Kannada", script: "ಕನ್ನಡ", tag: "Sandalwood", accent: "#2DD4BF", note: "Coastal myth, neo-noir puzzles, and fearless independent voices." },
 ];
 
 export const BEST_TABS = [
@@ -318,11 +312,11 @@ export const WORLD_TABS = [
 ];
 
 export const EXPLORE_COLLECTIONS = [
-  { id: "global_mix", label: "Global & World Picks", note: "Essential voices spanning Hollywood, Europe, East Asia, and India." },
-  { id: "under_120", label: "Under 120 Minutes & Mini-Series", note: "Tightly paced, complete experiences you can finish cleanly." },
-  { id: "scifi", label: "Sci-Fi & Speculative", note: "Vast horizons, dystopian epics, and mind-bending concepts." },
-  { id: "weekend", label: "One-Hit Weekend Watches", note: "Gripping, crowd-pleasing tension ideal for an evening watch." },
-  { id: "decades", label: "Classic Decades", note: "Travel through enduring cinema and television milestones." },
+  { id: "director", label: "Director & Creator Collections", note: "Auteur-driven works with unmistakable visual signatures." },
+  { id: "under_120", label: "Under 120m & Mini-Series", note: "Tightly paced, complete experiences you can finish cleanly." },
+  { id: "cult", label: "Cult Classics", note: "Unconventional, influential works with devoted followings." },
+  { id: "weekend", label: "Weekend Watches", note: "Engaging, crowd-pleasing picks ideal for an evening watch." },
+  { id: "decades", label: "Decade Collections", note: "Travel through cinema and television history across defining eras." },
   { id: "intl", label: "International Discoveries", note: "Essential global voices beyond Hollywood." },
 ];
 

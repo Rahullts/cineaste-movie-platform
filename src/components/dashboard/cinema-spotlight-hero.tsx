@@ -226,19 +226,12 @@ export function CinemaSpotlightHero({
     ? `${Math.floor(runtimeMin / 60)}h ${runtimeMin % 60 > 0 ? `${runtimeMin % 60}m` : ""}`.trim()
     : null;
 
-  // Strict rating source accuracy: IMDb & Letterboxd on unified 10-point scale only.
+  // Strict rating source accuracy: verified IMDb on 10-point scale only.
   // Never display TMDB vote_average as IMDb or fabricate external scores.
   const rawImdb = details?.imdb_rating ?? (activeMovie as any)?.imdb_rating;
   const imdbRating =
     typeof rawImdb === "number" && Number.isFinite(rawImdb) && rawImdb > 0
       ? `${rawImdb.toFixed(1)}/10`
-      : null;
-
-  const rawLetterboxd = details?.letterboxd_rating ?? (activeMovie as any)?.letterboxd_rating;
-  const lbScale = details?.letterboxd_scale ?? (activeMovie as any)?.letterboxd_scale;
-  const letterboxdRating =
-    typeof rawLetterboxd === "number" && Number.isFinite(rawLetterboxd) && rawLetterboxd > 0
-      ? `${(lbScale === 10 || rawLetterboxd > 5 ? rawLetterboxd : rawLetterboxd * 2).toFixed(1)}/10`
       : null;
 
   const resolvedUserRating =
@@ -354,7 +347,7 @@ export function CinemaSpotlightHero({
             </p>
           )}
 
-          {/* Compact Metadata Strip (IMDb & Letterboxd on 10-point scale only) */}
+          {/* Compact Metadata Strip (Verified IMDb on 10-point scale only) */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] sm:text-sm text-muted-foreground">
             {imdbRating && (
               <span
@@ -362,15 +355,6 @@ export function CinemaSpotlightHero({
                 className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card/90 shadow-sm text-foreground font-semibold tabular-nums backdrop-blur-md"
               >
                 <span>IMDb {imdbRating}</span>
-              </span>
-            )}
-
-            {letterboxdRating && (
-              <span
-                title="Verified Letterboxd Rating (10-point scale)"
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card/90 shadow-sm text-foreground font-semibold tabular-nums backdrop-blur-md"
-              >
-                <span>Letterboxd {letterboxdRating}</span>
               </span>
             )}
 

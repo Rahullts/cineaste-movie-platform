@@ -66,7 +66,7 @@ export interface UpdatedRewatchShowcaseProps {
 /**
  * Shared borderless editorial showcase mounted on BOTH Dashboard and Discover.
  * Displays fresh 2025–2026 Movies/Series and High Repeat-Value Rewatchables with
- * dual verified IMDb + Letterboxd rating slots (10-point scale; zero TMDB vote_average).
+ * verified IMDb ratings (10-point scale; zero TMDB vote_average or Letterboxd).
  * Supports Dashboard Top 10 mode (`limit={10} gridCols="5" showRankBadge`).
  */
 export function UpdatedRewatchShowcase({
@@ -98,19 +98,13 @@ export function UpdatedRewatchShowcase({
   const ratedItems = React.useMemo(() => {
     const enriched = activeItems.map(enrichMovie);
     if (showRankBadge) {
-      // Rank verified IMDb / Letterboxd scores first (10-pt scale; never TMDB vote_average)
+      // Rank verified IMDb scores first (10-pt scale; never TMDB vote_average)
       enriched.sort((a, b) => {
         const ra = getVerifiedExternalRatings(a);
         const rb = getVerifiedExternalRatings(b);
-        const scoresA = [ra.imdb?.normalizedScore, ra.letterboxd?.normalizedScore].filter(
-          (v): v is number => typeof v === "number"
-        );
-        const scoresB = [rb.imdb?.normalizedScore, rb.letterboxd?.normalizedScore].filter(
-          (v): v is number => typeof v === "number"
-        );
-        const avgA = scoresA.length > 0 ? scoresA.reduce((x, y) => x + y, 0) / scoresA.length : -1;
-        const avgB = scoresB.length > 0 ? scoresB.reduce((x, y) => x + y, 0) / scoresB.length : -1;
-        if (avgB !== avgA) return avgB - avgA;
+        const scoreA = typeof ra.imdb?.normalizedScore === "number" ? ra.imdb.normalizedScore : -1;
+        const scoreB = typeof rb.imdb?.normalizedScore === "number" ? rb.imdb.normalizedScore : -1;
+        if (scoreB !== scoreA) return scoreB - scoreA;
         return 0;
       });
     }
@@ -146,8 +140,8 @@ export function UpdatedRewatchShowcase({
               </>
             ) : null}
             {showRankBadge
-              ? "Top 10 · IMDb & Letterboxd (10-pt Scale)"
-              : "Updated Cinema · IMDb & Letterboxd (10-pt Scale)"}
+              ? "Top 10 · IMDb (10-pt Scale)"
+              : "Updated Cinema · IMDb (10-pt Scale)"}
           </p>
           <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1">
             {showRankBadge
@@ -342,14 +336,6 @@ export function UpdatedRewatchShowcase({
                         {ratings.imdb ? ratings.imdb.formatted : "—"}
                       </span>
                     </span>
-                    {ratings.letterboxd && (
-                      <span className="inline-flex items-center gap-1 min-w-0" title="Letterboxd rating converted to 10-point scale">
-                        <span className="uppercase tracking-[0.04em] text-muted-foreground">LB</span>
-                        <span className="font-semibold text-foreground">
-                          {ratings.letterboxd.formatted}
-                        </span>
-                      </span>
-                    )}
                   </div>
                 </div>
               </article>

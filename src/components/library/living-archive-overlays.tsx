@@ -154,7 +154,6 @@ export function TitleDossierDrawer({
               {isTV ? "TV SERIES" : "FEATURE FILM"} · {getItemYear(item)} ·{" "}
               {getItemLanguage(item)}
               {ext.imdb ? ` · IMDB ${ext.imdb.formatted}` : ""}
-              {ext.letterboxd ? ` · LB ${ext.letterboxd.formatted}` : ""}
             </div>
             <h2 className="font-heading mt-2 text-3xl font-bold text-[#F4F0E8] tracking-tight">
               {item.title}

@@ -474,7 +474,7 @@ function DiscoverContent() {
     setIndianLang(lang);
     setIsLoadingIndian(true);
     try {
-      const langParam = lang === "all" ? "hi|ta|ml|te|kn|bn|mr" : lang;
+      const langParam = lang === "all" ? "hi|ta|ml|te|kn" : lang;
       const res = await tmdbFetch({
         action: "discover",
         language: langParam,

@@ -68,9 +68,8 @@ function PinterestPinCard({
   const tmdbId = movie.tmdb_id || movie.id;
   const year = formatYear(movie.release_date);
   const genres = resolvePinGenres(movie, 2);
-  const { imdb, letterboxd } = getVerifiedExternalRatings(movie);
+  const { imdb } = getVerifiedExternalRatings(movie);
   const imdbScore = imdb !== null ? imdb.scoreText : null;
-  const letterboxdScore = letterboxd !== null ? letterboxd.scoreText : null;
 
   const posterUrl = movie.poster_path
     ? movie.poster_path.startsWith("http")
@@ -153,25 +152,16 @@ function PinterestPinCard({
           )}
         />
 
-        {/* Top-Left Verified Rating Pill (ONLY genuine IMDb/Letterboxd — clean poster art otherwise) */}
-        {(imdbScore || letterboxdScore) && (
+        {/* Top-Left Verified IMDb Rating Pill (clean poster art otherwise) */}
+        {imdbScore && (
           <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
-            {imdbScore ? (
-              <span
-                data-testid="card-rating-badge"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-black/75 backdrop-blur-md text-white"
-              >
-                <Star className="w-2.5 h-2.5 fill-current stroke-none" />
-                <span>IMDb {imdbScore}</span>
-              </span>
-            ) : letterboxdScore ? (
-              <span
-                data-testid="card-rating-badge"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-black/70 backdrop-blur-md text-white"
-              >
-                <span>LB {letterboxdScore}</span>
-              </span>
-            ) : null}
+            <span
+              data-testid="card-rating-badge"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-black/75 backdrop-blur-md text-white"
+            >
+              <Star className="w-2.5 h-2.5 fill-current stroke-none" />
+              <span>IMDb {imdbScore}</span>
+            </span>
           </div>
         )}
 

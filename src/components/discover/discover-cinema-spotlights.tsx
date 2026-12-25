@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Award, Shuffle, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Award, Shuffle, Star } from "lucide-react";
 import {
   CURATED_ACTRESSES,
   DOUBLE_FEATURES,
@@ -11,6 +11,7 @@ import {
   DiscoverPosterCard,
   fetchPersonByName,
   fetchTitleById,
+  getGenres,
   getLangLabel,
   type HydratedPerson,
 } from "@/components/discover/discover-cinema-shared";
@@ -286,104 +287,118 @@ export function DoubleFeatureSection({
   if (!leftItem || !rightItem) return null;
 
   return (
-    <section aria-label="Curator's Double Bill" className="mx-auto max-w-[1380px] py-10 sm:py-14 cineaste-divider">
-      <div className="rounded-2xl bg-card p-6 sm:p-8 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)]">
+    <section aria-label="Curator's Double Bill" className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 py-12">
+      <div className="rounded-2xl bg-[#0B0F17] p-6 sm:p-8 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.92)]">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-          <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Curator&rsquo;s Double Bill · Thematic Pairing
+          <div>
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#F5B942]">
+              Curator&rsquo;s Double Bill
             </p>
-            <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7]">
               {current.theme}
             </h2>
-            <p className="text-sm text-text-secondary max-w-2xl">{current.note}</p>
+            <p className="mt-1 font-serif italic text-base text-[#CBD2E0]">
+              {current.note}
+            </p>
           </div>
           <button
             type="button"
             data-testid="next-pairing-btn"
             onClick={() => setPairIdx((i) => (i + 1) % availablePairs.length)}
-            className="self-start sm:self-auto inline-flex items-center gap-2 rounded-full bg-elevated hover:bg-primary hover:text-primary-foreground px-4 py-2 text-xs font-semibold text-foreground transition-colors cursor-pointer shrink-0"
+            className="self-start sm:self-auto inline-flex items-center gap-2 rounded-lg bg-[#141A29] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-[#F4F5F7] hover:text-[#07090E] transition-colors duration-200 cursor-pointer shrink-0"
           >
             <Shuffle className="h-3.5 w-3.5" />
             <span>Next Pairing</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-stretch">
           {[leftItem, rightItem].map((item, slot) => {
             const ck = getCompositeKey(item);
             const yr = formatYear(item.release_date);
-            const { imdb, letterboxd } = getVerifiedExternalRatings(item);
+            const { imdb } = getVerifiedExternalRatings(item);
+            const genres = getGenres(item, 3);
             return (
-              <article
-                key={`${current.id}-${slot}-${ck}`}
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  if ((e.target as HTMLElement)?.closest("button, a")) return;
-                  onOpenDetail(item);
-                }}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
+              <React.Fragment key={`${current.id}-${slot}-${ck}`}>
+                <article
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement)?.closest("button, a")) return;
                     onOpenDetail(item);
-                  }
-                }}
-                className="group relative flex flex-col sm:flex-row gap-4 rounded-2xl bg-elevated/70 hover:bg-elevated p-4 transition-colors cursor-pointer"
-              >
-                <div className="relative w-full sm:w-28 md:w-32 shrink-0 rounded-xl overflow-hidden bg-background">
-                  <DiscoverArtwork movie={item} aspect="poster" showOverlay={false} />
-                  <DiscoverActionIcons
-                    movie={item}
-                    inWatchlist={Boolean(watchlistMap[ck])}
-                    inFavorite={Boolean(libraryMap[ck]?.is_favorite)}
-                    onToggleWatchlist={onToggleWatchlist}
-                    onToggleFavorite={onToggleFavorite}
-                    className="absolute top-1.5 right-1.5 z-20"
-                  />
-                </div>
-                <div className="flex flex-col justify-between min-w-0 flex-1">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">
-                      Feature 0{slot + 1} · {isTvSeries(item) ? "TV Series" : "Film"}
-                    </span>
-                    <h3 className="mt-1 font-heading text-xl font-bold text-foreground truncate">
-                      {item.title}
-                    </h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-                      <span>{yr && yr !== "--" ? yr : "Cinema"}</span>
-                      <span>·</span>
-                      <span>{getLangLabel(item)}</span>
-                      {imdb && (
-                        <>
-                          <span>·</span>
-                          <span className="text-foreground font-semibold">
-                            IMDb {imdb.formatted}
-                          </span>
-                        </>
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onOpenDetail(item);
+                    }
+                  }}
+                  className="group relative flex flex-col sm:flex-row gap-4 rounded-xl bg-[#111623] p-4 hover:bg-[#171E2F] transition-colors duration-200 cursor-pointer"
+                >
+                  <div className="relative w-full sm:w-28 shrink-0 rounded-lg overflow-hidden bg-[#0E121B]">
+                    <DiscoverArtwork movie={item} aspect="poster" showOverlay={false} />
+                    <DiscoverActionIcons
+                      movie={item}
+                      inWatchlist={Boolean(watchlistMap[ck])}
+                      inFavorite={Boolean(libraryMap[ck]?.is_favorite)}
+                      onToggleWatchlist={onToggleWatchlist}
+                      onToggleFavorite={onToggleFavorite}
+                      className="absolute top-1.5 right-1.5 z-20"
+                    />
+                  </div>
+                  <div className="flex flex-col justify-between min-w-0 flex-1">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8B94A8]">
+                        {isTvSeries(item) ? "TV Series" : "Feature Film"}
+                      </span>
+                      <h3 className="mt-1 font-heading text-xl font-extrabold text-[#F4F5F7] truncate">
+                        {item.title}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#8B94A8] tabular-nums">
+                        <span>{yr && yr !== "--" ? yr : "Cinema"}</span>
+                        <span>·</span>
+                        <span>{getLangLabel(item)}</span>
+                        {imdb && (
+                          <>
+                            <span>·</span>
+                            <span className="inline-flex items-center gap-0.5 font-bold text-[#F4F5F7]">
+                              <Star className="h-2.5 w-2.5 text-[#F5B942]" fill="currentColor" />
+                              IMDb {imdb.formatted}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      {genres.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {genres.map((g) => (
+                            <span
+                              key={g}
+                              className="rounded-md bg-white/[0.07] px-2 py-0.5 text-[10px] font-semibold text-[#CBD2E0]"
+                            >
+                              {g}
+                            </span>
+                          ))}
+                        </div>
                       )}
-                      {letterboxd && (
-                        <>
-                          <span>·</span>
-                          <span className="text-foreground font-semibold">
-                            Letterboxd {letterboxd.formatted}
-                          </span>
-                        </>
+                      {item.overview && (
+                        <p className="mt-2.5 text-xs text-[#9CA3AF] leading-relaxed line-clamp-3">
+                          {item.overview}
+                        </p>
                       )}
                     </div>
-                    {item.overview && (
-                      <p className="mt-2.5 text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                        {item.overview}
-                      </p>
-                    )}
+                    <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#F4F5F7]">
+                      <span>Open Details</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </div>
                   </div>
-                  <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-foreground">
-                    <span>Open Details</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                </article>
+                {slot === 0 && (
+                  <div className="hidden md:flex items-center justify-center px-1 text-[#5A6378]" aria-hidden="true">
+                    <ArrowRight className="h-4 w-4" />
                   </div>
-                </div>
-              </article>
+                )}
+              </React.Fragment>
             );
           })}
         </div>

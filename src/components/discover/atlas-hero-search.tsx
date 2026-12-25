@@ -74,16 +74,16 @@ export function AtlasHeroSearch({
   };
 
   return (
-    <section aria-label="Discover Cinema" className="relative z-20 pt-2 space-y-5">
-      {/* Minimalist Architectural Header + Filter & Share Controls Only */}
-      <div className="relative z-30 w-full flex items-center justify-between gap-4">
-        <div className="space-y-0.5 min-w-0">
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-foreground leading-none">
-            Discover
+    <section aria-label="Discover Cinema" className="relative z-20 pt-3 sm:pt-5 space-y-5">
+      {/* Minimalist Architectural Header + Frosted Filters & Share Pills */}
+      <div className="relative z-30 w-full flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="flex flex-wrap items-baseline gap-x-2.5 font-heading text-[34px] sm:text-[42px] font-extrabold tracking-tight text-foreground leading-none">
+            <span>Discover</span>
+            <span className="font-serif italic font-normal text-[40px] sm:text-[50px] text-foreground/90 tracking-normal">
+              Cinema
+            </span>
           </h1>
-          <p className="text-xs text-muted-foreground">
-            Curated index of global, classic &amp; Indian cinema
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -99,22 +99,23 @@ export function AtlasHeroSearch({
             onClick={handleShareDiscover}
             aria-label={shareCopied ? "Link copied" : "Share Discover page"}
             title={shareCopied ? "Link copied" : "Share Discover"}
-            className="h-10 w-10 rounded-full bg-card hover:bg-elevated text-muted-foreground hover:text-foreground grid place-items-center transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-foreground/90 hover:text-foreground px-4 h-10 text-xs font-semibold backdrop-blur-md transition-colors cursor-pointer shrink-0"
           >
             {shareCopied ? (
-              <Check className="w-4 h-4 text-primary" />
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
             ) : (
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-3.5 h-3.5" />
             )}
+            <span>{shareCopied ? "Copied" : "Share"}</span>
           </button>
         </div>
       </div>
 
-      {/* Clean Editorial Underline Index Bar (wraps cleanly on narrower laptops, scrolls only on small phones) */}
-      <div
+      {/* Seamless Borderless Pill Index Strip */}
+      <nav
         role="group"
         aria-label="Discover Categories"
-        className="relative z-10 flex flex-nowrap md:flex-wrap items-center justify-start gap-x-4 lg:gap-x-5 xl:gap-x-6 gap-y-2 overflow-x-auto md:overflow-visible no-scrollbar w-full pb-1"
+        className="relative z-10 flex items-center gap-2 overflow-x-auto no-scrollbar w-full py-1"
       >
         {categories.map((cat) => {
           const active = selectedCategory === cat.id;
@@ -125,23 +126,17 @@ export function AtlasHeroSearch({
               aria-pressed={active}
               onClick={() => onSelectCategory(cat.id)}
               className={cn(
-                "relative shrink-0 pb-2 text-xs whitespace-nowrap transition-colors cursor-pointer",
+                "shrink-0 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer",
                 active
-                  ? "text-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground font-medium"
+                  ? "bg-foreground text-background"
+                  : "bg-[#0F1420] text-[#9BA4B8] hover:bg-[#171E2E] hover:text-foreground"
               )}
             >
               {cat.label}
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-primary rounded-full"
-                />
-              )}
             </button>
           );
         })}
-      </div>
+      </nav>
     </section>
   );
 }

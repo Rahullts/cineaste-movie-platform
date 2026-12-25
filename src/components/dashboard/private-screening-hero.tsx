@@ -405,12 +405,6 @@ export function PrivateScreeningHero({
                   <span className="text-[#D8BE94]">IMDB {heroRatings.imdb.formatted}</span>
                 </>
               )}
-              {heroRatings.letterboxd && (
-                <>
-                  <span className="opacity-40">&middot;</span>
-                  <span className="text-[#D8BE94]">LB {heroRatings.letterboxd.formatted}</span>
-                </>
-              )}
             </p>
 
             <h1

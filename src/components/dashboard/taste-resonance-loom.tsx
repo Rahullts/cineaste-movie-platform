@@ -451,15 +451,6 @@ export function TasteResonanceLoom({
                                   </span>
                                 </>
                               )}
-                              {ext.letterboxd && (
-                                <>
-                                  {" "}
-                                  &middot;{" "}
-                                  <span className="text-[#D8BE94]">
-                                    LB {ext.letterboxd.formatted}
-                                  </span>
-                                </>
-                              )}
                             </p>
                             <span
                               className="font-mono text-[9px] font-medium shrink-0 tabular-nums"
