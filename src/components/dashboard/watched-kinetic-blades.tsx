@@ -142,7 +142,7 @@ export function WatchedKineticBlades({
             Your Watched Reel
           </h2>
           <p className="mt-2 font-sans text-xs sm:text-sm text-[#A8A39A]">
-            Your completed screenings &amp; personal scores
+            Your completed screenings &amp; recent saves
           </p>
         </div>
 
@@ -199,10 +199,6 @@ export function WatchedKineticBlades({
               const stampDate = isW
                 ? item.watched_date || item.updated_date || item.created_date
                 : item.created_date || item.updated_date;
-              const scoreText =
-                typeof item.rating === "number" && item.rating > 0
-                  ? `${item.rating}/10`
-                  : "—/10";
 
               return (
                 <article
@@ -253,7 +249,7 @@ export function WatchedKineticBlades({
                         className="font-mono text-[9.5px] tabular-nums"
                         style={{ color: isW ? "#D8BE94" : "#A8A39A" }}
                       >
-                        {isW ? scoreText : fmtShortDate(stampDate)}
+                        {fmtShortDate(stampDate)}
                       </span>
                     </div>
                   </div>
@@ -273,7 +269,7 @@ export function WatchedKineticBlades({
                           className="h-1.5 w-1.5 rounded-full"
                           style={{ background: dotColor }}
                         />
-                        <span>{isW ? `Watched · ${scoreText}` : "Watchlist"}</span>
+                        <span>{isW ? "Watched" : "Watchlist"}</span>
                       </span>
 
                       <span
@@ -383,10 +379,6 @@ export function WatchedKineticBlades({
               const stampDate = isW
                 ? item.watched_date || item.updated_date || item.created_date
                 : item.created_date || item.updated_date;
-              const scoreText =
-                typeof item.rating === "number" && item.rating > 0
-                  ? `${item.rating}/10`
-                  : "—/10";
 
               return (
                 <article
@@ -424,7 +416,7 @@ export function WatchedKineticBlades({
                           className="h-1.5 w-1.5 rounded-full inline-block"
                           style={{ background: dotColor }}
                         />
-                        <span>{isW ? `Watched · ${scoreText}` : "Watchlist"}</span>
+                        <span>{isW ? "Watched" : "Watchlist"}</span>
                         <span>&middot;</span>
                         <span>{fmtShortDate(stampDate)}</span>
                         {isTvSeries(item) && (

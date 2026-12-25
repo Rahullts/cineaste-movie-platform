@@ -546,15 +546,6 @@ export function MovieEditorialHero({
                   <span className="text-brand font-medium">{statusLabel}</span>
                 </>
               )}
-              {personalRating > 0 && (
-                <>
-                  <span aria-hidden="true" className="opacity-40">·</span>
-                  <span className="inline-flex items-center gap-1 text-brand font-semibold tabular-nums">
-                    <Star className="w-3 h-3 fill-current" />
-                    Your Score {personalRating}/10
-                  </span>
-                </>
-              )}
             </div>
 
             {/* Minimal Action Row: Play Trailer + 4 Borderless Icon-Only Media Actions */}

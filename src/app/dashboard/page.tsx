@@ -372,8 +372,8 @@ function DashboardContent() {
         if (res.ok) setToastMessage(`Moved "${movie.title}" back to Unwatched`);
         return;
       }
-      setRatingModalMovie(existing ? { ...movie, ...existing } : movie);
-      setIsRatingModalOpen(true);
+      const res = await library.markWatched(existing ? { ...movie, ...existing } : movie, undefined);
+      if (res.ok) setToastMessage(`Marked "${movie.title}" as Watched`);
     },
     [library]
   );
