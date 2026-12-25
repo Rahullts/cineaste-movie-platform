@@ -20,7 +20,7 @@ import { tmdbAiSearch, tmdbMultiSearch } from "@/lib/tmdb-service";
 import { filterSafePublicMovies } from "@/lib/content-safety";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
-import { useVoiceSearch } from "@/lib/use-voice-search";
+import { useVoiceSearch, VOICE_LANGUAGE_OPTIONS } from "@/lib/use-voice-search";
 import { useLibrary } from "@/lib/library-store";
 import { isWatchedStatus } from "@/lib/status-utils";
 import { getCompositeKey, getMediaDetailPath, isSameMedia, isTvSeries } from "@/lib/media-identity";
@@ -434,28 +434,67 @@ export function MagneticQuickAddDeck({
           />
         </div>
 
-        {(errorMsg || voice.voiceError || voice.voiceStatusText) && (
-          <div
-            role="status"
-            className={`relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[11px] ${
-              voice.voiceError || errorMsg
-                ? "bg-rose-500/20 text-rose-200"
-                : "bg-sky-400/[0.16] text-sky-100"
-            }`}
-          >
-            <span className="flex items-center gap-1.5 min-w-0">
-              {(voice.voiceError || errorMsg) && <AlertCircle className="h-3 w-3 shrink-0" />}
-              <span className="truncate">{voice.voiceError || errorMsg || voice.voiceStatusText}</span>
-            </span>
-            {voice.voiceStatusText && !voice.voiceError && !errorMsg && (
-              <button
-                type="button"
-                onClick={voice.clearVoiceFeedback}
-                aria-label="Dismiss voice notice"
-                className="opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+        {(errorMsg || voice.isListening || voice.voiceError || voice.voiceStatusText) && (
+          <div className="relative z-10 mt-2.5 space-y-2">
+            {(errorMsg || voice.voiceError || voice.voiceStatusText) && (
+              <div
+                role="status"
+                className={`flex items-start justify-between gap-2 rounded-2xl px-3.5 py-2 text-[11px] leading-snug ${
+                  voice.voiceError || errorMsg
+                    ? "bg-rose-500/20 text-rose-100"
+                    : "bg-sky-400/[0.16] text-sky-100"
+                }`}
               >
-                <X className="h-3 w-3" />
-              </button>
+                <span className="flex items-start gap-1.5 min-w-0">
+                  {(voice.voiceError || errorMsg) && (
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  )}
+                  <span>{voice.voiceError || errorMsg || voice.voiceStatusText}</span>
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {voice.needsMicPermission && !errorMsg && (
+                    <button
+                      type="button"
+                      onClick={voice.requestMicPermission}
+                      className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#050608] hover:bg-white cursor-pointer"
+                    >
+                      Allow Mic
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      voice.clearVoiceFeedback();
+                      setErrorMsg(null);
+                    }}
+                    aria-label="Dismiss notice"
+                    className="opacity-75 hover:opacity-100 cursor-pointer shrink-0 mt-0.5"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            )}
+            {(voice.isListening || voice.voiceError || voice.voiceStatusText) && (
+              <div className="flex flex-wrap items-center gap-1 px-1">
+                <span className="text-[9.5px] uppercase tracking-wider text-slate-400/60 mr-1">
+                  Mic Lang
+                </span>
+                {VOICE_LANGUAGE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => voice.setVoiceLang(opt.code)}
+                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold transition-colors cursor-pointer ${
+                      voice.voiceLang === opt.code
+                        ? "bg-sky-400 text-[#020617]"
+                        : "bg-blue-400/[0.10] text-slate-200/75 hover:bg-blue-400/[0.18] hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         )}

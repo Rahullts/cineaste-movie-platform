@@ -386,24 +386,35 @@ export function BorderlessSearchVeil({
             {(voice.voiceError || voice.voiceStatusText) && (
               <div
                 role="status"
-                className={`flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[11px] ${
+                className={`flex items-start justify-between gap-2 rounded-2xl px-3.5 py-2 text-[11px] leading-snug ${
                   voice.voiceError
-                    ? "bg-rose-500/20 text-rose-200"
+                    ? "bg-rose-500/20 text-rose-100"
                     : "bg-sky-400/[0.16] text-sky-100"
                 }`}
               >
-                <span className="truncate flex items-center gap-1.5">
-                  {voice.voiceError && <AlertCircle className="h-3 w-3 shrink-0" />}
-                  {voice.voiceError || voice.voiceStatusText}
+                <span className="flex items-start gap-1.5 min-w-0">
+                  {voice.voiceError && <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />}
+                  <span>{voice.voiceError || voice.voiceStatusText}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={voice.clearVoiceFeedback}
-                  aria-label="Dismiss voice notice"
-                  className="opacity-75 hover:opacity-100 cursor-pointer"
-                >
-                  <X className="h-3 w-3" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {voice.needsMicPermission && (
+                    <button
+                      type="button"
+                      onClick={voice.requestMicPermission}
+                      className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#050608] hover:bg-white cursor-pointer"
+                    >
+                      Allow Mic
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={voice.clearVoiceFeedback}
+                    aria-label="Dismiss voice notice"
+                    className="opacity-75 hover:opacity-100 cursor-pointer mt-0.5"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
             )}
             <div className="flex flex-wrap items-center gap-1 px-1">

@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Mic, Play, Search, X } from "lucide-react";
+import { AlertCircle, ArrowUpRight, Mic, Play, Search, X } from "lucide-react";
+import { useVoiceSearch, VOICE_LANGUAGE_OPTIONS } from "@/lib/use-voice-search";
 import {
   fallbackPlateSvg,
   formatFilmMeta,
@@ -35,14 +36,20 @@ export function CommandSearchModal({
 }: CommandSearchModalProps) {
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<FlagshipFilm[]>([]);
-  const [listening, setListening] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const voice = useVoiceSearch({
+    onTranscript: (spoken) => setQuery(spoken),
+    onFinalTranscript: (spoken) => setQuery(spoken),
+  });
 
   React.useEffect(() => {
     if (open) {
       window.setTimeout(() => inputRef.current?.focus(), 60);
+    } else {
+      voice.stopVoice();
     }
-  }, [open]);
+  }, [open, voice.stopVoice]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -103,36 +110,6 @@ export function CommandSearchModal({
     return () => window.clearTimeout(timer);
   }, [open, query, isOnline, catalog, onRegisterFilm]);
 
-  const handleVoice = () => {
-    const SR =
-      typeof window !== "undefined"
-        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-        : null;
-    if (!SR) {
-      setListening(true);
-      window.setTimeout(() => {
-        setListening(false);
-        setQuery("Interstellar");
-        onToast('Voice matched: "Interstellar"');
-      }, 900);
-      return;
-    }
-    try {
-      const rec = new SR();
-      rec.lang = "en-US";
-      setListening(true);
-      rec.onresult = (ev: any) => {
-        const text = ev?.results?.[0]?.[0]?.transcript || "";
-        if (text) setQuery(text);
-      };
-      rec.onend = () => setListening(false);
-      rec.onerror = () => setListening(false);
-      rec.start();
-    } catch {
-      setListening(false);
-    }
-  };
-
   if (!open) return null;
 
   return (
@@ -161,8 +138,13 @@ export function CommandSearchModal({
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search any movie or series..."
+            onChange={(e) => {
+              setQuery(e.target.value);
+              voice.clearVoiceFeedback();
+            }}
+            placeholder={
+              voice.isListening ? "Listening..." : "Search any movie or series..."
+            }
             style={{
               flex: 1,
               fontSize: 14.5,
@@ -171,16 +153,21 @@ export function CommandSearchModal({
               outline: "none",
             }}
           />
-          {listening && (
-            <span className="fl-mono" style={{ fontSize: 10, color: "#E5484D" }}>
-              Listening...
-            </span>
-          )}
           <button
             type="button"
-            onClick={handleVoice}
-            aria-label="Voice Search"
+            onClick={voice.toggleVoice}
+            aria-label={voice.isListening ? "Stop voice search" : "Voice Search"}
+            aria-pressed={voice.isListening}
             className="fl-icon-btn"
+            style={
+              voice.isListening
+                ? {
+                    background: "#E5484D",
+                    color: "#FFFFFF",
+                    borderRadius: 999,
+                  }
+                : undefined
+            }
           >
             <Mic style={{ width: 14, height: 14 }} />
           </button>
@@ -193,6 +180,90 @@ export function CommandSearchModal({
             <X style={{ width: 15, height: 15 }} />
           </button>
         </div>
+
+        {(voice.isListening || voice.voiceError || voice.voiceStatusText) && (
+          <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+            {(voice.voiceError || voice.voiceStatusText) && (
+              <div
+                role="status"
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  padding: "9px 12px",
+                  borderRadius: 8,
+                  fontSize: 11.5,
+                  lineHeight: 1.45,
+                  background: voice.voiceError
+                    ? "rgba(229, 72, 77, 0.16)"
+                    : "rgba(245, 245, 247, 0.08)",
+                  color: voice.voiceError ? "#FFB4B7" : "#F5F5F7",
+                }}
+              >
+                <span style={{ display: "flex", alignItems: "flex-start", gap: 6, minWidth: 0 }}>
+                  {voice.voiceError && (
+                    <AlertCircle style={{ width: 14, height: 14, flexShrink: 0, marginTop: 2 }} />
+                  )}
+                  <span>{voice.voiceError || voice.voiceStatusText}</span>
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                  {voice.needsMicPermission && (
+                    <button
+                      type="button"
+                      onClick={voice.requestMicPermission}
+                      style={{
+                        padding: "3px 10px",
+                        borderRadius: 999,
+                        background: "#F5F5F7",
+                        color: "#050608",
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Allow Mic
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={voice.clearVoiceFeedback}
+                    aria-label="Dismiss voice notice"
+                    style={{ opacity: 0.75, cursor: "pointer", background: "transparent", color: "inherit" }}
+                  >
+                    <X style={{ width: 13, height: 13 }} />
+                  </button>
+                </div>
+              </div>
+            )}
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+              <span
+                className="fl-mono"
+                style={{ fontSize: 9.5, letterSpacing: "0.1em", color: "#7F8696", textTransform: "uppercase" }}
+              >
+                Mic Lang
+              </span>
+              {VOICE_LANGUAGE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => voice.setVoiceLang(opt.code)}
+                  style={{
+                    padding: "3px 9px",
+                    borderRadius: 999,
+                    fontSize: 10,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    background: voice.voiceLang === opt.code ? "#F5F5F7" : "#151923",
+                    color: voice.voiceLang === opt.code ? "#050608" : "#C8CDD8",
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div
           className="fl-no-scrollbar"

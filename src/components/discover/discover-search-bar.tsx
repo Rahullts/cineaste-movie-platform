@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Search, X, Mic, SlidersHorizontal, Clock, TrendingUp } from "lucide-react";
+import { Search, X, Mic, SlidersHorizontal, Clock, TrendingUp, AlertCircle } from "lucide-react";
+import { useVoiceSearch } from "@/lib/use-voice-search";
 
 const RECENT_SEARCHES_KEY = "cineaste_recent_searches";
 
@@ -44,9 +45,21 @@ export function DiscoverSearchBar({
   trending = [],
 }: DiscoverSearchBarProps) {
   const [isFocused, setIsFocused] = React.useState(false);
-  const [isListening, setIsListening] = React.useState(false);
   const [recentSearches, setRecentSearches] = React.useState<string[]>([]);
-  const recognitionRef = React.useRef<any>(null);
+
+  const voice = useVoiceSearch({
+    onTranscript: (spoken) => onChange(spoken),
+    onFinalTranscript: (spoken) => {
+      const clean = spoken.trim();
+      if (!clean) return;
+      onChange(clean);
+      onSubmit(clean);
+      saveRecentSearch(clean);
+      setRecentSearches(getRecentSearches());
+      setIsFocused(false);
+    },
+  });
+  const isListening = voice.isListening;
 
   React.useEffect(() => {
     setRecentSearches(getRecentSearches());
@@ -76,55 +89,8 @@ export function DiscoverSearchBar({
     setRecentSearches([]);
   };
 
-  const handleVoiceSearch = () => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      alert("Voice search is not supported in this browser.");
-      return;
-    }
-
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-      return;
-    }
-
-    try {
-      const recognition = new SpeechRecognition();
-      recognition.lang = "en-US";
-      recognition.interimResults = true;
-      recognition.continuous = false;
-
-      recognition.onresult = (event: any) => {
-        const transcript = Array.from(event.results)
-          .map((res: any) => res[0].transcript)
-          .join("")
-          .trim();
-        if (transcript) {
-          onChange(transcript);
-        }
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-        if (value.trim()) {
-          onSubmit(value.trim());
-          saveRecentSearch(value.trim());
-          setRecentSearches(getRecentSearches());
-        }
-      };
-
-      recognition.onerror = () => setIsListening(false);
-
-      recognitionRef.current = recognition;
-      setIsListening(true);
-      recognition.start();
-    } catch {
-      setIsListening(false);
-    }
+  const handleVoiceSearch = (e: React.MouseEvent) => {
+    voice.toggleVoice(e);
   };
 
   const showDropdown = isFocused && !value.trim();
@@ -208,6 +174,39 @@ export function DiscoverSearchBar({
           </button>
         </div>
       </form>
+
+      {(voice.voiceError || voice.voiceStatusText) && (
+        <div
+          role="status"
+          className={`mt-2 flex items-start justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs leading-snug ${
+            voice.voiceError ? "bg-rose-500/20 text-rose-100" : "bg-card text-foreground"
+          }`}
+        >
+          <span className="flex items-start gap-1.5 min-w-0">
+            {voice.voiceError && <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />}
+            <span>{voice.voiceError || voice.voiceStatusText}</span>
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {voice.needsMicPermission && (
+              <button
+                type="button"
+                onClick={voice.requestMicPermission}
+                className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#050608] cursor-pointer"
+              >
+                Allow Mic
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={voice.clearVoiceFeedback}
+              aria-label="Dismiss voice notice"
+              className="opacity-75 hover:opacity-100 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Suggestion Dropdown (when focused and empty) */}
       {showDropdown && (
