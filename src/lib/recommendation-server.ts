@@ -5,6 +5,7 @@ import {
   diversifyRecommendations,
   extractYear,
   getLangDisplayLabel,
+  isCompilationTitle,
   normalizeLangCode,
   normalizeTitleKey,
   resolveGenreIds,
@@ -68,7 +69,41 @@ export interface DiscoverRecommendationsResponse {
   };
 }
 
-const ENGINE_VERSION = "cineaste-hybrid-v1";
+const ENGINE_VERSION = "cineaste-hybrid-v2";
+
+function isReleasedItem(m: { release_date?: string | null; first_air_date?: string | null }, todayIso: string): boolean {
+  const rd = String(m.release_date || m.first_air_date || "").slice(0, 10);
+  return Boolean(rd) && rd <= todayIso;
+}
+
+const GENERIC_STEMS = new Set([
+  "love", "dark", "life", "dead", "lost", "last", "first", "good", "evil",
+  "night", "time", "world", "house", "home", "city", "road", "king", "queen",
+  "star", "fire", "cold", "heat", "blue", "black", "white", "gold", "blood",
+  "man", "men", "woman", "girl", "boy", "war", "one", "two", "day", "days",
+]);
+
+function extractFranchiseStem(title?: string | null): string {
+  const clean = String(title || "")
+    .replace(/\s*[:\-–—].*$/, "")
+    .replace(/\s+(part|chapter|vol\.?|volume|episode)\s+[\divx]+$/i, "")
+    .replace(/\s+(ii|iii|iv|v|vi|\d+)$/i, "")
+    .replace(/^(the|a|an)\s+/i, "")
+    .trim();
+  if (clean.length < 4) return "";
+  if (GENERIC_STEMS.has(clean.toLowerCase())) return "";
+  return clean;
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function titleMatchesStem(title: string, stem: string): boolean {
+  if (!stem || stem.length < 4) return false;
+  const re = new RegExp(`\\b${escapeRegExp(stem)}\\b`, "i");
+  return re.test(title);
+}
 
 function isDocumentaryOrSelf(credit: any): boolean {
   const ch = String(credit?.character || "").trim().toLowerCase();
@@ -94,6 +129,7 @@ function mergeCandidate(
   extra?: {
     isDirectRec?: boolean;
     isSimilar?: boolean;
+    isFranchise?: boolean;
     directorMatch?: PersonRef;
     castMatch?: PersonRef;
   }
@@ -103,6 +139,7 @@ function mergeCandidate(
   const title = String(raw.title || raw.name || "").trim();
   if (!Number.isInteger(id) || id <= 0 || !title || !raw.poster_path) return;
   if (raw.adult) return;
+  if (isCompilationTitle(title)) return;
 
   const key = `${mediaType}:${id}`;
   const prev = map.get(key);
@@ -118,6 +155,7 @@ function mergeCandidate(
     }
     if (extra?.isDirectRec) prev._isDirectRec = true;
     if (extra?.isSimilar) prev._isSimilar = true;
+    if (extra?.isFranchise) prev._isFranchise = true;
     if (extra?.directorMatch) {
       prev._directorMatch = extra.directorMatch;
       prev.director_ids = Array.from(new Set([...(prev.director_ids || []), extra.directorMatch.id]));
@@ -167,6 +205,7 @@ function mergeCandidate(
     _sources: [sourceTag],
     _isDirectRec: Boolean(extra?.isDirectRec),
     _isSimilar: Boolean(extra?.isSimilar),
+    _isFranchise: Boolean(extra?.isFranchise),
     _directorMatch: extra?.directorMatch,
     _castMatches: extra?.castMatch ? [extra.castMatch] : [],
     director_ids: extra?.directorMatch ? [extra.directorMatch.id] : [],
@@ -200,6 +239,35 @@ async function fetchDiscoverSafe(params: Record<string, string | number | undefi
   return b44.ok && Array.isArray(b44.data?.results) ? b44.data.results : [];
 }
 
+async function fetchSearchMoviesSafe(query: string) {
+  if (hasDirectTmdbCredentials()) {
+    const res = await fetchOfficialTmdb<any>("/search/movie", {
+      query,
+      include_adult: "false",
+      language: "en-US",
+      page: 1,
+    });
+    return res.ok && Array.isArray(res.data?.results) ? res.data.results : [];
+  }
+  const b44 = await fetchBase44Proxy<any>({
+    action: "search",
+    query,
+    include_adult: false,
+  });
+  return b44.ok && Array.isArray(b44.data?.results) ? b44.data.results : [];
+}
+
+async function fetchCollectionPartsSafe(collectionId: number) {
+  if (!Number.isInteger(collectionId) || collectionId <= 0) return [];
+  if (hasDirectTmdbCredentials()) {
+    const res = await fetchOfficialTmdb<any>(`/collection/${collectionId}`, {
+      language: "en-US",
+    });
+    return res.ok && Array.isArray(res.data?.parts) ? res.data.parts : [];
+  }
+  return [];
+}
+
 /**
  * Generates and caches (15 min LRU) a rich, deduplicated candidate pool for any
  * movie or TV series across up to 9 orthogonal metadata sources.
@@ -208,7 +276,7 @@ async function buildCandidatePool(
   id: number,
   mediaType: "movie" | "tv"
 ): Promise<RawMovieCandidatePool | null> {
-  const poolCacheKey = `rec_pool:v1:${mediaType}:${id}`;
+  const poolCacheKey = `rec_pool:v2:${mediaType}:${id}`;
   const cached = getTmdbCache<RawMovieCandidatePool>(poolCacheKey);
   if (cached) return cached;
 
@@ -255,6 +323,10 @@ async function buildCandidatePool(
     genres: Array.isArray(d.genres) ? d.genres : undefined,
     keywords: Array.isArray(d.keywords) ? d.keywords : [],
     keyword_objects: keywordObjects,
+    belongs_to_collection:
+      d.belongs_to_collection && Number(d.belongs_to_collection.id) > 0
+        ? { id: Number(d.belongs_to_collection.id), name: String(d.belongs_to_collection.name || "") }
+        : null,
     production_countries: Array.isArray(d.production_countries) ? d.production_countries : [],
     origin_country: Array.isArray(d.origin_country) ? d.origin_country : [],
     vote_average: Number(d.vote_average) || 0,
@@ -272,10 +344,19 @@ async function buildCandidatePool(
   const srcLang = source.original_language || "en";
   const srcIsIndian = INDIAN_LANGUAGE_SET.has(srcLang);
   const srcGenres = resolveGenreIds(source);
+  const srcGenreSet = new Set(srcGenres);
+  const srcIsAnimated = srcGenreSet.has(16);
   const topGenre = srcGenres[0];
   const genreCombo = srcGenres.slice(0, 2).join(",");
   const genreOr = srcGenres.slice(0, 2).join("|");
-  const topKeywordIds = keywordObjects.slice(0, 3).map((k) => k.id).filter((n) => n > 0);
+  const franchiseStem = mediaType === "movie" ? extractFranchiseStem(source.title) : "";
+  const stemLower = franchiseStem.toLowerCase();
+  const prioritizedKeywords = [...keywordObjects].sort((a, b) => {
+    const aHit = stemLower && a.name.toLowerCase().includes(stemLower) ? 1 : 0;
+    const bHit = stemLower && b.name.toLowerCase().includes(stemLower) ? 1 : 0;
+    return bHit - aHit;
+  });
+  const topKeywordIds = prioritizedKeywords.slice(0, 4).map((k) => k.id).filter((n) => n > 0);
   const nowIso = new Date().toISOString().slice(0, 10);
 
   // Source 1 & 2: Direct TMDB recommendations + similar
@@ -380,11 +461,26 @@ async function buildCandidatePool(
       );
     }
 
-    // Source 4: Real TMDB Keyword / Thematic story discovery across ALL languages!
+    // Source 4: Real TMDB Keyword / Thematic story discovery (same-language + global)
     if (topKeywordIds.length > 0) {
       jobs.push(
         fetchDiscoverSafe({
+          with_original_language: srcLang,
           with_keywords: topKeywordIds.join("|"),
+          "primary_release_date.lte": nowIso,
+          sort_by: "vote_count.desc",
+          "vote_count.gte": srcIsIndian ? 10 : 120,
+          page: 1,
+        }).then((list) => {
+          if (list.length > 0) {
+            sourcesUsed.add("keyword_themes_lang");
+            list.forEach((m: any) => mergeCandidate(candMap, m, "movie", "keyword"));
+          }
+        })
+      );
+      jobs.push(
+        fetchDiscoverSafe({
+          with_keywords: topKeywordIds.slice(0, 3).join("|"),
           "primary_release_date.lte": nowIso,
           sort_by: "vote_count.desc",
           "vote_count.gte": 15,
@@ -393,6 +489,70 @@ async function buildCandidatePool(
           if (list.length > 0) {
             sourcesUsed.add("keyword_themes");
             list.forEach((m: any) => mergeCandidate(candMap, m, "movie", "keyword"));
+          }
+        })
+      );
+    }
+
+    // Source 8: Collection & Franchise Continuity (e.g. Batman / Godfather / Drishyam / Dune)
+    if (source.belongs_to_collection?.id) {
+      jobs.push(
+        fetchCollectionPartsSafe(source.belongs_to_collection.id).then((parts) => {
+          const valid = parts.filter((m: any) => Number(m.id) !== id && isReleasedItem(m, nowIso));
+          if (valid.length > 0) {
+            sourcesUsed.add("collection_franchise");
+            valid.forEach((m: any) =>
+              mergeCandidate(candMap, m, "movie", "franchise", { isFranchise: true })
+            );
+          }
+        })
+      );
+    }
+    if (franchiseStem) {
+      jobs.push(
+        fetchSearchMoviesSafe(franchiseStem).then((results) => {
+          const matches = results.filter((m: any) => {
+            if (!m || Number(m.id) === id || m.adult) return false;
+            if (!isReleasedItem(m, nowIso)) return false;
+            const t = String(m.title || "");
+            if (!titleMatchesStem(t, franchiseStem) || isCompilationTitle(t)) return false;
+            const candLang = normalizeLangCode(m.original_language);
+            if (candLang !== srcLang) return false;
+            const candGenres: number[] = Array.isArray(m.genre_ids) ? m.genre_ids : [];
+            const candAnimated = candGenres.includes(16);
+            if (!srcIsAnimated && candAnimated) return false;
+            const sharesGenre = candGenres.some((g) => srcGenreSet.has(g));
+            if (!sharesGenre) return false;
+            const vc = Number(m.vote_count) || 0;
+            return vc >= (srcIsIndian ? 15 : 500);
+          });
+          if (matches.length > 0) {
+            sourcesUsed.add("title_stem_franchise");
+            matches.slice(0, 8).forEach((m: any) =>
+              mergeCandidate(candMap, m, "movie", "franchise", { isFranchise: true })
+            );
+          }
+        })
+      );
+    }
+
+    // Source 9: High-Consensus Acclaimed Pillars & Classics (same language & primary genre)
+    // Surfaces timeless landmarks (e.g. Dark Knight trilogy, Godfather, Goodfellas, Taxi Driver,
+    // Casino, Raging Bull, Vikram, Kaithi, Ratsasan, Vada Chennai) naturally with zero hardcoding.
+    if (topGenre) {
+      jobs.push(
+        fetchDiscoverSafe({
+          with_original_language: srcLang,
+          with_genres: String(topGenre),
+          "primary_release_date.lte": nowIso,
+          sort_by: "vote_count.desc",
+          "vote_count.gte": srcIsIndian ? 25 : 2800,
+          "vote_average.gte": srcIsIndian ? 6.8 : 7.5,
+          page: 1,
+        }).then((list) => {
+          if (list.length > 0) {
+            sourcesUsed.add("acclaimed_pillars");
+            list.forEach((m: any) => mergeCandidate(candMap, m, "movie", "pillar"));
           }
         })
       );
@@ -526,17 +686,39 @@ export async function getMovieRecommendations(
   const dismissed = new Set(userSignals?.dismissedKeys || []);
   const srcKey = `${mediaType}:${id}`;
   const srcTitle = normalizeTitleKey(source.title);
+  const srcLang = source.original_language || "";
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const srcIsReleased = isReleasedItem(source, todayIso);
 
   // Score every candidate once using the shared 8-factor relevance model
   const scoredAll = candidates
-    .filter((c) => !dismissed.has(getCompositeKey(c)))
+    .filter((c) => !dismissed.has(getCompositeKey(c)) && !isCompilationTitle(c.title))
     .map((c) => scoreCandidate(source, c, userSignals));
+
+  const eligibleReleased = (r: ScoredRecommendation) =>
+    !srcIsReleased || isReleasedItem(r.item, todayIso);
+
+  // Strict same-language partition: primary recommendations ALWAYS match the source film's
+  // language (English -> English, Tamil -> Tamil, etc.). Cross-language films live strictly
+  // in Explore Other Languages at the bottom.
+  const sameLangAll = scoredAll.filter(
+    (r) => (!srcLang || r.languageCode === srcLang) && eligibleReleased(r)
+  );
+  const primaryPool =
+    sameLangAll.length >= 6
+      ? sameLangAll
+      : [
+          ...sameLangAll,
+          ...scoredAll.filter(
+            (r) => srcLang && r.languageCode !== srcLang && eligibleReleased(r)
+          ),
+        ];
 
   const baseExcludeKeys = new Set<string>([srcKey, ...Array.from(dismissed)]);
   const baseExcludeTitles = new Set<string>(srcTitle ? [srcTitle] : []);
 
-  // Bucket 1: More Like This (best balanced hybrid matches across all signals)
-  const moreLikeThis = diversifyRecommendations(scoredAll, {
+  // Bucket 1: More Like This (strictly same language when >= 6 matches exist)
+  const moreLikeThis = diversifyRecommendations(primaryPool, {
     limit: 8,
     excludeKeys: baseExcludeKeys,
     excludeTitles: baseExcludeTitles,
@@ -549,13 +731,14 @@ export async function getMovieRecommendations(
     ...moreLikeThis.map((r) => normalizeTitleKey(r.item.title)).filter(Boolean),
   ]);
 
-  // Bucket 2: Similar Storytelling (keywords + subgenre/theme matches)
-  const storyCandidates = scoredAll.filter(
-    (r) =>
-      r.sharedKeywords.length > 0 ||
-      r.sharedSubgenres.length > 0 ||
-      r.breakdown.storyThemes >= 0.35
-  );
+  // Bucket 2: Similar Storytelling (keywords + subgenre/theme matches, strictly same language first)
+  const isStoryMatch = (r: ScoredRecommendation) =>
+    r.sharedKeywords.length > 0 ||
+    r.sharedSubgenres.length > 0 ||
+    r.breakdown.storyThemes >= 0.35;
+  const sameLangStory = sameLangAll.filter(isStoryMatch);
+  const storyCandidates =
+    sameLangStory.length >= 4 ? sameLangStory : scoredAll.filter((r) => isStoryMatch(r) && eligibleReleased(r));
   const similarStorytelling = diversifyRecommendations(storyCandidates, {
     limit: 6,
     excludeKeys: usedKeys,
@@ -563,8 +746,8 @@ export async function getMovieRecommendations(
     maxPerDirector: 2,
   });
 
-  // Bucket 3: From the Same Director (exact TMDB director ID)
-  const dirCandidates = scoredAll.filter((r) => Boolean(r.matchedDirector));
+  // Bucket 3: From the Same Director (exact TMDB director ID — allows multilingual auteurs)
+  const dirCandidates = scoredAll.filter((r) => Boolean(r.matchedDirector) && eligibleReleased(r));
   const sameDirector = diversifyRecommendations(dirCandidates, {
     limit: 6,
     excludeKeys: baseExcludeKeys,
@@ -572,12 +755,16 @@ export async function getMovieRecommendations(
     maxPerDirector: 6,
   });
 
-  // Bucket 4: More From This Cast (exact TMDB lead actor IDs, excluding same-director duplicates)
+  // Bucket 4: More From This Cast (exact TMDB lead actor IDs; prefer same-language first)
   const castExclude = new Set<string>([
     ...Array.from(baseExcludeKeys),
     ...sameDirector.map((r) => r.key),
   ]);
-  const castCandidates = scoredAll.filter((r) => r.matchedCast.length > 0);
+  const sameLangCast = sameLangAll.filter((r) => r.matchedCast.length > 0);
+  const castCandidates =
+    sameLangCast.length >= 4
+      ? sameLangCast
+      : scoredAll.filter((r) => r.matchedCast.length > 0 && eligibleReleased(r));
   const moreFromCast = diversifyRecommendations(castCandidates, {
     limit: 6,
     excludeKeys: castExclude,
@@ -586,11 +773,9 @@ export async function getMovieRecommendations(
   });
 
   // Bucket 5: Explore Other Languages (balanced across distinct languages, quality-filtered & released!)
-  const todayIso = new Date().toISOString().slice(0, 10);
   const otherLangCandidates = scoredAll.filter((r) => {
     if (!r.isCrossLanguage || r.score < 0.34) return false;
-    const rd = String(r.item.release_date || r.item.first_air_date || "").slice(0, 10);
-    if (!rd || rd > todayIso) return false;
+    if (!isReleasedItem(r.item, todayIso)) return false;
     const hasMatch =
       r.sharedGenres.length > 0 || r.sharedSubgenres.length > 0 || r.sharedKeywords.length > 0;
     if (!hasMatch) return false;
@@ -672,7 +857,7 @@ export async function getDiscoverRecommendations(
   }
   const genreParam = topGenreIds.length > 0 ? topGenreIds.join("|") : "53|80|9648|18";
 
-  const cacheKey = `disc_rec:v1:${genreParam}:${prefLangs.slice(0, 3).join(",")}`;
+  const cacheKey = `disc_rec:v2:${genreParam}:${prefLangs.slice(0, 3).join(",")}`;
   const cachedBase = getTmdbCache<{ pool: RecommendationCandidate[] }>(cacheKey);
 
   let pool: RecommendationCandidate[] = cachedBase?.pool || [];

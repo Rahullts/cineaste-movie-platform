@@ -105,13 +105,13 @@ export const GENE_LABELS: Record<number, string> = {
  */
 export const DEFAULT_SCORE_WEIGHTS = {
   genreSubgenre: 0.2,
-  storyThemes: 0.2,
-  filmmaker: 0.15,
+  storyThemes: 0.19,
+  filmmaker: 0.14,
   cast: 0.1,
-  languageIndustry: 0.1,
-  userTaste: 0.15,
-  quality: 0.05,
-  era: 0.05,
+  languageIndustry: 0.06,
+  userTaste: 0.12,
+  quality: 0.15,
+  era: 0.04,
 } as const;
 
 export interface KeywordObject {
@@ -126,10 +126,16 @@ export interface PersonRef {
   order?: number;
 }
 
+export interface CollectionRef {
+  id: number;
+  name: string;
+}
+
 export interface RecommendationCandidate extends Omit<Movie, "production_countries"> {
   tagline?: string;
   popularity?: number;
   adult?: boolean;
+  belongs_to_collection?: CollectionRef | null;
   keyword_objects?: KeywordObject[];
   keywords?: string[];
   director_ids?: number[];
@@ -141,6 +147,7 @@ export interface RecommendationCandidate extends Omit<Movie, "production_countri
   _sources?: string[];
   _isDirectRec?: boolean;
   _isSimilar?: boolean;
+  _isFranchise?: boolean;
   _directorMatch?: PersonRef;
   _castMatches?: PersonRef[];
 }
@@ -416,35 +423,71 @@ function jaccard<T>(a: Set<T>, b: Set<T>): number {
 }
 
 /**
+ * Filters box-set/anthology compilations (e.g. "The Godfather Trilogy: 1901-1980")
+ * that clutter single-film recommendations.
+ */
+export function isCompilationTitle(title?: string | null): boolean {
+  const t = String(title || "").trim();
+  if (!t) return false;
+  return /\b(trilogy|quadrilogy|anthology|box ?set|complete series|double feature|triple feature|film collection|collector'?s edition|19\d{2}\s*[-–]\s*(19|20)\d{2})\b/i.test(
+    t
+  );
+}
+
+/**
  * Industry-calibrated Bayesian rating reliability (prevents low-vote regional
  * Indian films or new releases from being crushed by Hollywood vote totals).
  */
 export function computeBayesianQuality(voteAvg: number, voteCount: number, isRegional: boolean): number {
   if (!voteAvg || voteAvg <= 0) return 0.5; // Missing rating -> neutral
-  const prior = isRegional ? 18 : 110;
+  const prior = isRegional ? 18 : 180;
   const meanC = 6.6;
   const shrunk = (voteCount / (voteCount + prior)) * voteAvg + (prior / (voteCount + prior)) * meanC;
   return Math.max(0, Math.min(1, (shrunk - 4.0) / 5.0));
 }
 
-function computeEraScore(sourceYear: number, candYear: number, preferModern = false): number {
+/**
+ * Log-scaled audience consensus score calibrated per industry so widely watched
+ * classics (e.g. The Dark Knight, Goodfellas, Taxi Driver, The Godfather) and
+ * beloved Indian cinema (e.g. Vikram, Kaithi, Ratsasan) compete fairly.
+ */
+export function computeConsensusScore(voteCount: number, isRegional: boolean): number {
+  const vc = Math.max(0, Number(voteCount) || 0);
+  const ceiling = isRegional ? 450 : 12000;
+  return Math.max(0, Math.min(1, Math.log10(vc + 1) / Math.log10(ceiling + 1)));
+}
+
+function isAcclaimedClassic(cand: RecommendationCandidate, isRegional: boolean): boolean {
+  const va = Number(cand.vote_average) || 0;
+  const vc = Number(cand.vote_count) || 0;
+  return isRegional ? vc >= 60 && va >= 7.5 : vc >= 3200 && va >= 7.7;
+}
+
+function computeEraScore(
+  sourceYear: number,
+  candYear: number,
+  preferModern = false,
+  isClassic = false
+): number {
   if (!candYear) return 0.5;
+  let score = 0.65;
   if (sourceYear > 0) {
     const diff = Math.abs(sourceYear - candYear);
-    if (diff <= 5) return 1.0;
-    if (diff <= 12) return 0.8;
-    if (diff <= 22) return 0.58;
-    if (diff <= 35) return 0.4;
-    return 0.25;
-  }
-  if (preferModern) {
+    if (diff <= 5) score = 1.0;
+    else if (diff <= 12) score = 0.82;
+    else if (diff <= 22) score = 0.6;
+    else if (diff <= 35) score = 0.44;
+    else score = 0.28;
+  } else if (preferModern) {
     const age = Math.max(0, new Date().getFullYear() - candYear);
-    if (age <= 2) return 1.0;
-    if (age <= 6) return 0.85;
-    if (age <= 14) return 0.65;
-    return 0.45;
+    if (age <= 2) score = 1.0;
+    else if (age <= 6) score = 0.85;
+    else if (age <= 14) score = 0.65;
+    else score = 0.45;
   }
-  return 0.65;
+  // Protect timeless 1970s/80s/90s masterpieces (e.g. Scorsese, Godfather, classic noir)
+  // from being buried purely because of release-year distance.
+  return isClassic ? Math.max(score, 0.82) : score;
 }
 
 function computeUserTasteScore(
@@ -705,15 +748,16 @@ export function scoreCandidate(
   // 6. Optional user taste profile & behavior (null when guest/no history -> re-normalized cleanly!)
   const userEval = computeUserTasteScore(cand, signals);
 
-  // 7. Quality & vote reliability (Bayesian prior calibrated for regional cinema)
-  const quality = computeBayesianQuality(
-    Number(cand.vote_average) || 0,
-    Number(cand.vote_count) || 0,
-    candIsIndian
-  );
+  // 7. Quality & audience consensus (calibrated separately for regional vs global cinema)
+  const rawVa = Number(cand.vote_average) || 0;
+  const rawVc = Number(cand.vote_count) || 0;
+  const bayesQuality = computeBayesianQuality(rawVa, rawVc, candIsIndian);
+  const consensus = computeConsensusScore(rawVc, candIsIndian);
+  const quality = bayesQuality * 0.52 + consensus * 0.48;
 
-  // 8. Release-period preference
-  const era = computeEraScore(extractYear(source), extractYear(cand), !source);
+  // 8. Release-period preference (timeless high-consensus classics never over-penalized)
+  const classicFlag = isAcclaimedClassic(cand, candIsIndian);
+  const era = computeEraScore(extractYear(source), extractYear(cand), !source, classicFlag);
 
   // Missing-metadata-neutral weighted sum
   const factors: Array<[number | null, number]> = [
@@ -735,13 +779,56 @@ export function scoreCandidate(
     activeWeight += w;
   }
 
-  // Penalize established low-rated fillers (vote_count >= 25 && vote_average < 6.0) without hurting sparse/new titles
-  const rawVa = Number(cand.vote_average) || 0;
-  const rawVc = Number(cand.vote_count) || 0;
-  const fillerPenalty = rawVc >= 25 && rawVa > 0 && rawVa < 6.0 ? 0.14 : 0;
+  // Penalize established low-rated fillers (vote_count >= 25 && vote_average < 6.0)
+  const fillerPenalty = rawVc >= 25 && rawVa > 0 && rawVa < 6.0 ? 0.16 : 0;
+
+  // Format parity: when source is live-action (no Animation genre 16), softly demote
+  // animated direct-to-video entries so live-action peers (e.g. Dark Knight trilogy) lead.
+  const sourceIsAnimated = srcGenres.has(16);
+  const candIsAnimated = candGenres.has(16);
+  const formatPenalty = source && !sourceIsAnimated && candIsAnimated ? 0.22 : 0;
+
+  // Obscure filler penalty: when source is a widely watched film, prevent low-vote
+  // obscure/archival titles from outranking acclaimed peers sharing the same genre/themes.
+  const srcVc = Number(source?.vote_count) || 0;
+  const srcIsMainstream = Boolean(source) && srcVc >= (srcIsIndian ? 80 : 2500);
+  const hasSameDirectorOrFranchise = Boolean(matchedDirector || cand._isFranchise);
+  let obscurityPenalty = 0;
+  if (srcIsMainstream && !hasSameDirectorOrFranchise) {
+    if (!candIsIndian && rawVc < 250) obscurityPenalty = 0.22;
+    else if (!candIsIndian && rawVc < 700) obscurityPenalty = 0.12;
+    else if (candIsIndian && rawVc < 20) obscurityPenalty = 0.12;
+  }
+
+  // Franchise / collection / character continuity bonus (only for live-action matched peers
+  // or when source itself is animated — avoids lifting weak animated tie-ins above Nolan).
+  const franchiseBoost =
+    cand._isFranchise && (!source || sourceIsAnimated || !candIsAnimated) ? 0.16 : 0;
+
+  // Extra prestige alignment boost for timeless masterpieces sharing genre/theme DNA
+  // (e.g. The Godfather, Goodfellas, Taxi Driver, Casino, Raging Bull, The Dark Knight)
+  const classicPeerBoost =
+    source &&
+    classicFlag &&
+    !candIsAnimated &&
+    ((genreSubgenre ?? 0) >= 0.32 || (storyThemes ?? 0) >= 0.3)
+      ? 0.06
+      : 0;
+
   const finalScore =
     activeWeight > 0
-      ? Math.min(1, Math.max(0, weightedSum / activeWeight - fillerPenalty))
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            weightedSum / activeWeight +
+              franchiseBoost +
+              classicPeerBoost -
+              fillerPenalty -
+              formatPenalty -
+              obscurityPenalty
+          )
+        )
       : 0;
   const candLangLabel = getLangDisplayLabel(candLang);
   const srcLangLabel = getLangDisplayLabel(srcLang);
@@ -749,6 +836,7 @@ export function scoreCandidate(
 
   // Truthful explanation built STRICTLY from verified matching evidence
   const signalTags: string[] = [];
+  if (cand._isFranchise) signalTags.push("Franchise");
   if (matchedDirector) signalTags.push("Director");
   if (matchedCast.length > 0) signalTags.push("Cast");
   if (sharedKeywords.length > 0 || sharedSubgenres.length > 0) signalTags.push("Themes");
@@ -756,7 +844,11 @@ export function scoreCandidate(
   if (isCrossLanguage) signalTags.push(candLangLabel);
 
   let reason = "";
-  if (matchedDirector && source) {
+  if (cand._isFranchise && matchedDirector && source) {
+    reason = `Same franchise & directed by ${matchedDirector}`;
+  } else if (cand._isFranchise && source) {
+    reason = `From the same film universe as ${source.title}`;
+  } else if (matchedDirector && source) {
     reason = `Also directed by ${matchedDirector}`;
   } else if (sharedKeywords.length >= 2) {
     reason = `Shares themes: ${sharedKeywords.slice(0, 2).join(" & ")}`;
@@ -787,8 +879,10 @@ export function scoreCandidate(
     _sources: _s,
     _isDirectRec: _dr,
     _isSimilar: _sm,
+    _isFranchise: _fr,
     _directorMatch: _dm,
     _castMatches: _cm,
+    belongs_to_collection: _btc,
     keyword_objects: _ko,
     director_ids: _di,
     writer_ids: _wi,
@@ -869,8 +963,10 @@ export function diversifyRecommendations(
     const tKey = normalizeTitleKey(rec.item.title);
     if (seenKeys.has(rec.key) || (tKey && seenTitles.has(tKey))) continue;
     if (rec.matchedDirector) {
+      const isFranchisePick = rec.signalTags.includes("Franchise") || rec.sourceBucket.includes("franchise");
+      const cap = isFranchisePick ? Math.max(maxPerDirector, 3) : maxPerDirector;
       const c = dirCount.get(rec.matchedDirector) || 0;
-      if (c >= maxPerDirector) continue;
+      if (c >= cap) continue;
       dirCount.set(rec.matchedDirector, c + 1);
     }
     seenKeys.add(rec.key);

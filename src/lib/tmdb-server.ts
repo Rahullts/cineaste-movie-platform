@@ -626,6 +626,7 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         revenue: m.revenue || 0,
         production_companies: Array.isArray(m.production_companies) ? m.production_companies : [],
         production_countries: productionCountries,
+        belongs_to_collection: m.belongs_to_collection || null,
         keywords,
         keyword_objects: keywordObjects,
         original_language: m.original_language || "",
