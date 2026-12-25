@@ -404,12 +404,16 @@ async function buildCandidatePool(
       jobs.push(
         fetchPersonCreditsOnly(primaryDir.id, "movie_credits").then((res) => {
           if (!res.ok || !res.data) return;
-          const dirCredits = (res.data.crew || []).filter(
-            (c: any) =>
+          const dirCredits = (res.data.crew || []).filter((c: any) => {
+            const rd = String(c.release_date || "").slice(0, 10);
+            return (
               Number(c.tmdb_id || c.id) !== id &&
               /^director$/i.test(String(c.job || "").trim()) &&
-              !isDocumentaryOrSelf(c)
-          );
+              !isDocumentaryOrSelf(c) &&
+              Boolean(rd) &&
+              rd <= nowIso
+            );
+          });
           if (dirCredits.length > 0) {
             sourcesUsed.add("director_filmography");
             dirCredits
@@ -428,9 +432,15 @@ async function buildCandidatePool(
       jobs.push(
         fetchPersonCreditsOnly(lead.id, "movie_credits").then((res) => {
           if (!res.ok || !res.data) return;
-          const actCredits = (res.data.cast || []).filter(
-            (c: any) => Number(c.tmdb_id || c.id) !== id && !isDocumentaryOrSelf(c)
-          );
+          const actCredits = (res.data.cast || []).filter((c: any) => {
+            const rd = String(c.release_date || "").slice(0, 10);
+            return (
+              Number(c.tmdb_id || c.id) !== id &&
+              !isDocumentaryOrSelf(c) &&
+              Boolean(rd) &&
+              rd <= nowIso
+            );
+          });
           if (actCredits.length > 0) {
             sourcesUsed.add("cast_filmography");
             actCredits
@@ -575,9 +585,12 @@ export async function getMovieRecommendations(
     maxPerDirector: 2,
   });
 
-  // Bucket 5: Explore Other Languages (balanced across distinct languages, quality-filtered!)
+  // Bucket 5: Explore Other Languages (balanced across distinct languages, quality-filtered & released!)
+  const todayIso = new Date().toISOString().slice(0, 10);
   const otherLangCandidates = scoredAll.filter((r) => {
     if (!r.isCrossLanguage || r.score < 0.34) return false;
+    const rd = String(r.item.release_date || r.item.first_air_date || "").slice(0, 10);
+    if (!rd || rd > todayIso) return false;
     const hasMatch =
       r.sharedGenres.length > 0 || r.sharedSubgenres.length > 0 || r.sharedKeywords.length > 0;
     if (!hasMatch) return false;

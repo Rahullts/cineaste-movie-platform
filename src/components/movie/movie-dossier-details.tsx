@@ -228,7 +228,7 @@ export function MovieDossierDetails({
   onLightboxChange,
   externalOpenLightboxNonce = 0,
 }: MovieDossierDetailsProps) {
-  const { user } = useUser();
+  const { user, isAuthenticated } = useUser();
   const ratingSystem = user?.settings?.rating_system || "stars5";
 
   const activeMovieId = Number(movie?.tmdb_id || movie?.id || 0);
@@ -623,6 +623,12 @@ export function MovieDossierDetails({
     const stored = loadRecommendationSignals(user?.id);
     setHybridRecs(null);
 
+    const hasCustomLangs =
+      isAuthenticated ||
+      (user?.favorite_languages || []).some(
+        (l) => l.toLowerCase() !== "en" && l.toLowerCase() !== "english"
+      );
+
     fetch("/api/recommendations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -631,8 +637,8 @@ export function MovieDossierDetails({
         id: activeMovieId,
         media_type: isTv ? "tv" : "movie",
         userSignals: {
-          preferredLanguages: user?.favorite_languages || [],
-          preferredGenres: user?.favorite_genres || [],
+          preferredLanguages: hasCustomLangs ? user?.favorite_languages || [] : [],
+          preferredGenres: isAuthenticated ? user?.favorite_genres || [] : [],
           dismissedKeys: stored.dismissed,
           detailVisitCounts: stored.visits,
         },
@@ -649,7 +655,7 @@ export function MovieDossierDetails({
     return () => {
       cancelled = true;
     };
-  }, [activeMovieId, movie?.title, isTv, user?.id, user?.favorite_languages, user?.favorite_genres]);
+  }, [activeMovieId, movie?.title, isTv, isAuthenticated, user?.id, user?.favorite_languages, user?.favorite_genres]);
 
   const handleDismissRec = React.useCallback(
     (compositeKey: string, title: string) => {
