@@ -10,8 +10,8 @@ import {
   Plus,
   Moon,
   Sun,
-  UserRound,
 } from "lucide-react";
+import { GuestProfileGlyph, MonogramCrest } from "@/components/ui/profile-crest";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme-context";
 import { useUser } from "@/lib/user-context";
@@ -308,7 +308,7 @@ export function TopNav({}: TopNavProps) {
             )}
           </button>
 
-          {/* 4. Profile Picture / Liquid-Glass Account Studio */}
+          {/* 4. Morphing Architectural Profile Trigger */}
           <button
             type="button"
             data-testid="topnav-profile-btn"
@@ -317,26 +317,34 @@ export function TopNav({}: TopNavProps) {
             aria-expanded={activePopover === "profile"}
             title={isAuthenticated ? user.display_name : "Profile"}
             className={cn(
-              iconButtonClass(activePopover === "profile"),
-              showAvatarImg && "p-0 overflow-hidden"
+              "relative inline-flex items-center justify-center w-[34px] h-[34px] border-0 outline-none ring-0 shrink-0 cursor-pointer overflow-hidden transition-[border-radius,transform,background-color,color,box-shadow] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#F4F2EC]/45",
+              isAuthenticated ? "rounded-[10px]" : "rounded-full",
+              activePopover === "profile"
+                ? "bg-[#F4F2EC] text-[#040507] shadow-[0_0_0_4px_rgba(244,242,236,0.09),0_12px_28px_-6px_rgba(0,0,0,0.95)]"
+                : isLightMode
+                  ? "bg-gradient-to-br from-[#EFECE6] to-[#E0DDD6] text-[#111319] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.22)]"
+                  : "bg-gradient-to-br from-[#171A22] to-[#0B0C10] text-[#F4F2EC] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_20px_-6px_rgba(0,0,0,0.92)]",
+              showAvatarImg && "p-0"
             )}
-            style={
-              showAvatarImg && activePopover === "profile"
-                ? {
-                    boxShadow: `0 0 0 2px ${aura.dot}, 0 0 14px ${aura.c1}`,
-                  }
-                : undefined
-            }
           >
             {showAvatarImg ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.avatar_url}
                 alt={user.display_name}
                 onError={() => setAvatarError(true)}
-                className="w-8 h-8 rounded-full object-cover border-0"
+                className={cn(
+                  "w-full h-full object-cover border-0",
+                  isAuthenticated ? "rounded-[10px]" : "rounded-full"
+                )}
+              />
+            ) : isAuthenticated ? (
+              <MonogramCrest
+                initial={user.display_name || user.email || "C"}
+                size={16}
               />
             ) : (
-              <UserRound className="w-[17px] h-[17px]" strokeWidth={1.85} aria-hidden="true" />
+              <GuestProfileGlyph size={15} />
             )}
           </button>
         </div>

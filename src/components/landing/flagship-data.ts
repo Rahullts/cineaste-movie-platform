@@ -22,18 +22,18 @@ export interface FlagshipFilm {
   letterboxd_rating?: number | null;
 }
 
-export type FinishId = "emerald" | "chrome" | "sapphire";
+export type FinishId = "crimson" | "chrome" | "noir";
 export type RealmId = "blockbusters" | "indian" | "scifi" | "auteurs" | "series";
 export type GalleryMode = "carousel" | "corridor" | "matrix";
-export type StudioTab = "queue" | "dna" | "vaults";
 
-export const LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v3";
+export const LANDING_CACHE_KEY = "cineaste:landing:catalog_cache:v4";
 const LEGACY_LANDING_CACHE_KEYS = [
   "cineaste:landing:catalog_cache:v1",
   "cineaste:landing:catalog_cache:v2",
+  "cineaste:landing:catalog_cache:v3",
 ];
-export const PASS_PREFS_KEY = "cineaste:landing:pass_prefs:v2";
-export const LANDING_RATINGS_KEY = "cineaste:landing:star_ratings:v1";
+export const PASS_PREFS_KEY = "cineaste:landing:pass_prefs:v3";
+export const BRAIN_PREFS_KEY = "cineaste:landing:brain_prefs:v1";
 
 export const IMG_W500 = "https://image.tmdb.org/t/p/w500";
 export const IMG_W1280 = "https://image.tmdb.org/t/p/w1280";
@@ -66,142 +66,144 @@ export const GALLERY_KEYS = [
   "tv:70523",
 ];
 
+export const BRAIN_KEYS = [
+  "movie:693134",
+  "movie:335984",
+  "movie:157336",
+  "movie:410331",
+  "tv:95396",
+];
+
+// Exactly 6 Featured Titles: 4 IMAX Sci-Fi & Mass Movies + 2 Best TV Series
 export const SWATCH_KEYS = [
   "movie:693134",
-  "movie:157336",
   "movie:335984",
-  "movie:410331",
-  "movie:496243",
+  "movie:157336",
   "movie:743563",
   "tv:95396",
-  "tv:126308",
+  "tv:1396",
 ];
 
-export const DESK_KEYS = [
-  "movie:693134",
-  "movie:410331",
-  "tv:95396",
-  "movie:496243",
-];
-
-export const DNA_CHIP_KEYS = [
-  "movie:693134",
-  "movie:410331",
-  "movie:496243",
-  "tv:95396",
-  "movie:157336",
-  "movie:1166133",
-];
-
-export const DNA_AXES = [
-  "Sci-Fi",
-  "Noir & Crime",
-  "Indian Craft",
-  "World Auteurs",
-  "Thrillers",
-  "Drama",
-] as const;
-
-export const DNA_ARCHETYPES = [
-  "Cosmic Architect",
-  "Nocturnal Detective",
-  "Regional Purist",
-  "Festival Auteurist",
-  "Tension Chaser",
-  "Humanist Curator",
-] as const;
-
-export const VAULT_DEFS = [
-  {
-    id: "v1",
-    name: "Midnight Neo-Noir",
-    tag: "SCI-FI & SHADOW",
-    keys: ["movie:335984", "movie:146233", "movie:77"],
-  },
-  {
-    id: "v2",
-    name: "Indian Mass & Craft",
-    tag: "TAMIL · MALAYALAM",
-    keys: ["movie:410331", "movie:743563", "movie:575351"],
-  },
-  {
-    id: "v3",
-    name: "Modern Masterworks",
-    tag: "WORLD AUTEURS",
-    keys: ["movie:496243", "movie:157336", "tv:126308"],
-  },
-] as const;
-
-export interface JourneyStep {
-  num: string;
-  label: string;
-  chip: string;
-  title: string;
-  sub: string;
-  filmKey: string;
-  action: "search" | "queue" | "vaults" | "dossier" | "vault";
-  cta: string;
+export interface MembershipPlan {
+  id: "free" | "pro" | "premium";
+  badge: string;
+  passTitle: string;
+  name: string;
+  price: string;
+  period: string;
+  desc: string;
+  perks: string[];
 }
 
-export const JOURNEY_STEPS: JourneyStep[] = [
+export const MEMBERSHIP_PLANS: MembershipPlan[] = [
+  {
+    id: "free",
+    badge: "FREE",
+    passTitle: "CINÉASTE STANDARD",
+    name: "Free",
+    price: "₹0",
+    period: "/ forever",
+    desc: "Everything you need to start your personal cinema watchlist.",
+    perks: [
+      "Unlimited Watchlist & Favorites",
+      "Up to 3 Custom Collections",
+      "Smart Watch Reminders & Diary",
+    ],
+  },
+  {
+    id: "pro",
+    badge: "MOST POPULAR",
+    passTitle: "CINÉASTE PRO",
+    name: "Pro",
+    price: "₹299",
+    period: "/ month",
+    desc: "For dedicated cinephiles tracking global and regional cinema.",
+    perks: [
+      "Unlimited Collections & Smart Lists",
+      "AI Mood & Voice Discovery",
+      "Streaming Release Alerts & Full Stats",
+    ],
+  },
+  {
+    id: "premium",
+    badge: "ALL-ACCESS",
+    passTitle: "CINÉASTE PREMIUM",
+    name: "Premium",
+    price: "₹599",
+    period: "/ month",
+    desc: "The complete private vault experience with collector tools.",
+    perks: [
+      "Everything in Pro Included",
+      "Shared Family Vaults (up to 3 seats)",
+      "4K Custom Posters, Priority Exports & Early Access",
+    ],
+  },
+];
+
+export interface RitualStep {
+  num: string;
+  label: string;
+  title: string;
+  desc: string;
+  filmKey: string;
+  cta: string;
+  action: "search" | "queue" | "brain" | "dossier" | "vault";
+}
+
+export const RITUAL_STEPS: RitualStep[] = [
   {
     num: "01",
     label: "Discover",
-    chip: "⌘K · LIVE TMDB",
-    title: "Find any film in milliseconds.",
-    sub: "Search 1M+ films & series across Indian and global cinema with live cast & HD trailers.",
+    title: "Find any film without noise.",
+    desc: "Search global blockbusters, regional Indian masterpieces, and world auteurs with live cast and official trailers.",
     filmKey: "movie:157336",
+    cta: "Try Search",
     action: "search",
-    cta: "Try ⌘K Search",
   },
   {
     num: "02",
     label: "Queue",
-    chip: "+ ONE-TAP WATCHLIST",
-    title: "Never lose a recommendation.",
-    sub: "Capture any title into your personal queue with zero clutter and instant sync.",
+    title: "Save it to your watchlist.",
+    desc: "Capture a movie the second someone recommends it. Your second brain holds runtime, language, and context cleanly.",
     filmKey: "movie:693134",
+    cta: "Save Film",
     action: "queue",
-    cta: "Queue Film",
   },
   {
     num: "03",
-    label: "Curate",
-    chip: "3D CUSTOM VAULTS",
-    title: "Group cinema by mood & craft.",
-    sub: "Build personal shelves for weekend thrillers, directors, or regional discoveries.",
+    label: "Notify",
+    title: "Get nudged at the right moment.",
+    desc: "Set streaming release alerts or weekend watch reminders so great movies never sit forgotten in a list.",
     filmKey: "movie:410331",
-    action: "vaults",
-    cta: "Open 3D Vaults",
+    cta: "Configure Alerts",
+    action: "brain",
   },
   {
     num: "04",
     label: "Rate & Log",
-    chip: "★ 9.4 · SCREENING DIARY",
-    title: "Record how every film moved you.",
-    sub: "Score screenings on a 10-point scale and preserve personal notes chronologically.",
+    title: "Record how it moved you.",
+    desc: "Flip films from queued to watched, log your score, and preserve a quick note right after the credits roll.",
     filmKey: "movie:496243",
-    action: "dossier",
     cta: "Inspect Dossier",
+    action: "dossier",
   },
   {
     num: "05",
-    label: "Own It",
-    chip: "OPEN JSON · CSV",
-    title: "Your archive stays yours forever.",
-    sub: "Export your complete watch history anytime — zero lock-in, zero ads.",
+    label: "Remember",
+    title: "Keep your archive forever.",
+    desc: "Revisit every film, note, and favorite year after year — your complete cinema memory, always yours.",
     filmKey: "movie:335984",
+    cta: "Open Watchlist",
     action: "vault",
-    cta: "Open My Vault",
   },
 ];
 
 export const REALM_TABS: { id: RealmId; label: string }[] = [
   { id: "blockbusters", label: "Blockbusters" },
-  { id: "indian", label: "Indian Craft" },
+  { id: "indian", label: "Indian Cinema" },
   { id: "scifi", label: "Sci-Fi & Noir" },
   { id: "auteurs", label: "World Auteurs" },
-  { id: "series", label: "Prestige Series" },
+  { id: "series", label: "TV Series" },
 ];
 
 export const GALLERY_MODE_TABS: { id: GalleryMode; label: string }[] = [
@@ -211,26 +213,26 @@ export const GALLERY_MODE_TABS: { id: GalleryMode; label: string }[] = [
 ];
 
 export const FINISHES = {
-  emerald: {
-    label: "Emerald Glass",
-    bg: "linear-gradient(108deg, rgba(6, 10, 14, 0.90) 0%, rgba(8, 22, 20, 0.58) 46%, rgba(10, 26, 22, 0.16) 100%)",
-    accent: "#34D399",
-    c1: "#0A221C",
-    c2: "#10352A",
+  crimson: {
+    label: "Obsidian Crimson",
+    bg: "linear-gradient(108deg, rgba(6, 7, 10, 0.90) 0%, rgba(28, 12, 16, 0.56) 48%, rgba(28, 12, 16, 0.14) 100%)",
+    accent: "#E5484D",
+    c1: "#180B0E",
+    c2: "#2B1116",
   },
   chrome: {
     label: "Liquid Silver",
-    bg: "linear-gradient(108deg, rgba(10, 12, 18, 0.88) 0%, rgba(18, 22, 32, 0.56) 46%, rgba(24, 30, 44, 0.14) 100%)",
-    accent: "#F6F8FC",
-    c1: "#181E2B",
-    c2: "#283246",
+    bg: "linear-gradient(108deg, rgba(9, 11, 16, 0.88) 0%, rgba(20, 24, 34, 0.54) 48%, rgba(24, 30, 44, 0.12) 100%)",
+    accent: "#F5F5F7",
+    c1: "#161A24",
+    c2: "#262C3B",
   },
-  sapphire: {
-    label: "Midnight Sapphire",
-    bg: "linear-gradient(108deg, rgba(7, 11, 20, 0.90) 0%, rgba(12, 24, 44, 0.58) 46%, rgba(18, 38, 68, 0.16) 100%)",
-    accent: "#38BDF8",
-    c1: "#0C182C",
-    c2: "#142A4A",
+  noir: {
+    label: "Pure Noir",
+    bg: "linear-gradient(108deg, rgba(5, 6, 8, 0.92) 0%, rgba(12, 14, 19, 0.58) 48%, rgba(12, 14, 19, 0.14) 100%)",
+    accent: "#C8CDD8",
+    c1: "#0A0B0F",
+    c2: "#151822",
   },
 } as const;
 
@@ -811,15 +813,15 @@ export function fallbackPlateSvg(
   const w = kind === "backdrop" ? 960 : 320;
   const h = kind === "backdrop" ? 540 : 480;
   const backdropText = showText
-    ? `<text x="56" y="476" fill="#34D399" font-family="monospace" font-size="16" letter-spacing="3">${year || "ARCHIVE"}</text><text x="56" y="444" fill="#F6F8FC" font-family="sans-serif" font-weight="700" font-size="38">${safe}</text>`
+    ? `<text x="56" y="476" fill="#E5484D" font-family="monospace" font-size="16" letter-spacing="3">${year || "ARCHIVE"}</text><text x="56" y="444" fill="#F5F5F7" font-family="sans-serif" font-weight="700" font-size="38">${safe}</text>`
     : "";
   const posterText = showText
-    ? `<text x="24" y="42" fill="#34D399" font-family="monospace" font-size="14" letter-spacing="2">${year || "ARCHIVE"}</text><text x="24" y="434" fill="#F6F8FC" font-family="sans-serif" font-weight="700" font-size="22">${safe}</text>`
+    ? `<text x="24" y="42" fill="#E5484D" font-family="monospace" font-size="14" letter-spacing="2">${year || "ARCHIVE"}</text><text x="24" y="434" fill="#F5F5F7" font-family="sans-serif" font-weight="700" font-size="22">${safe}</text>`
     : "";
   const svg =
     kind === "backdrop"
-      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="g" cx="72%" cy="32%" r="78%"><stop offset="0%" stop-color="#11222A"/><stop offset="55%" stop-color="#0A0F18"/><stop offset="100%" stop-color="#050608"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="720" cy="170" r="240" fill="#34D399" fill-opacity="0.08"/><circle cx="240" cy="390" r="200" fill="#38BDF8" fill-opacity="0.06"/>${backdropText}</svg>`
-      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141C2B"/><stop offset="100%" stop-color="#050608"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="240" cy="108" r="96" fill="#34D399" fill-opacity="0.10"/><circle cx="80" cy="360" r="110" fill="#38BDF8" fill-opacity="0.06"/>${posterText}</svg>`;
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="g" cx="72%" cy="32%" r="78%"><stop offset="0%" stop-color="#1D1216"/><stop offset="55%" stop-color="#090B10"/><stop offset="100%" stop-color="#050608"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="720" cy="170" r="240" fill="#E5484D" fill-opacity="0.09"/><circle cx="240" cy="390" r="200" fill="#C8CDD8" fill-opacity="0.04"/>${backdropText}</svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#19161F"/><stop offset="100%" stop-color="#050608"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="240" cy="108" r="96" fill="#E5484D" fill-opacity="0.11"/><circle cx="80" cy="360" r="110" fill="#C8CDD8" fill-opacity="0.05"/>${posterText}</svg>`;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
