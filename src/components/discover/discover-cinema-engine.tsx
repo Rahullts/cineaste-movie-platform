@@ -39,7 +39,7 @@ import {
 } from "@/components/discover/discover-cinema-shared";
 import { DoubleFeatureSection } from "@/components/discover/discover-cinema-spotlights";
 import { DiscoverCinemaStage } from "@/components/discover/discover-cinema-stage";
-import { DiscoverRecommendationBand } from "@/components/discover/discover-recommendation-band";
+import { DiscoverIndianExhibition } from "@/components/discover/discover-indian-exhibition";
 import { UpdatedRewatchShowcase } from "@/components/shared/updated-rewatch-showcase";
 import {
   fetchUpdatedAndRewatchPools,
@@ -712,19 +712,19 @@ export function DiscoverCinemaEngine({
     () => [
       ...stageItems,
       ...trendingItems,
-      ...indianWindow,
+      ...indianPool.slice(0, 10),
       ...rankedFilms,
       ...freshItems,
       ...worldItems,
       ...activeExploreItems,
     ],
-    [stageItems, trendingItems, indianWindow, rankedFilms, freshItems, worldItems, activeExploreItems]
+    [stageItems, trendingItems, indianPool, rankedFilms, freshItems, worldItems, activeExploreItems]
   );
   const { enrichMovie: enrichRating } = useExternalRatingsMap(visibleForRatings);
 
   const ratedStage = React.useMemo(() => stageItems.map(enrichRating), [stageItems, enrichRating]);
   const ratedTrending = React.useMemo(() => trendingItems.map(enrichRating), [trendingItems, enrichRating]);
-  const ratedIndian = React.useMemo(() => indianWindow.map(enrichRating), [indianWindow, enrichRating]);
+  const ratedIndianPool = React.useMemo(() => indianPool.map(enrichRating), [indianPool, enrichRating]);
   const ratedRanked = React.useMemo(() => rankedFilms.map(enrichRating), [rankedFilms, enrichRating]);
   const ratedFresh = React.useMemo(() => freshItems.map(enrichRating), [freshItems, enrichRating]);
   const ratedWorld = React.useMemo(() => worldItems.map(enrichRating), [worldItems, enrichRating]);
@@ -780,15 +780,10 @@ export function DiscoverCinemaEngine({
   const safeTrendingIdx = deckItems.length > 0 ? trendingIdx % deckItems.length : 0;
   const spotlightItem = deckItems[safeTrendingIdx] || null;
 
-  const activeIndianTab = INDIAN_TABS.find((t) => t.code === indianLang) || INDIAN_TABS[0];
-  const indianLead = ratedIndian[0] || null;
-  const indianCompanions = ratedIndian.slice(1);
-  const canStepIndian = indianPool.length > 4;
-
   return (
     <div className="mx-auto max-w-[1400px] space-y-12 pb-16">
       {/* ================================================================= */}
-      {/* 1. DISCOVERY CENTER STAGE — KINETIC 5-SLICE CINEMA APERTURE       */}
+      {/* 1. DISCOVERY CENTER STAGE — FULL-WIDTH SCREENING & POSTER FAN     */}
       {/* ================================================================= */}
       <DiscoverCinemaStage
         items={ratedStage}
@@ -1153,326 +1148,20 @@ export function DiscoverCinemaEngine({
           )}
 
           {/* ================================================================= */}
-          {/* 3. INDIAN CINEMA — 5 LANGUAGES ONLY + ADAPTIVE EXHIBITION WALL    */}
+          {/* 3. INDIAN CINEMA — PANORAMIC FEATURE + 4-COLUMN GALLERY           */}
           {/* ================================================================= */}
           {!isTvMode && (
-            <section aria-label="Indian Cinema">
-              <div className="flex flex-col gap-4 mb-6">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <h2 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7]">
-                        Indian Cinema
-                      </h2>
-                      <span
-                        className="text-base sm:text-lg font-bold transition-colors"
-                        style={{ color: activeIndianTab.accent }}
-                      >
-                        {activeIndianTab.script}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs sm:text-[13px] text-[#8B94A8]">
-                      {activeIndianTab.note}
-                    </p>
-                  </div>
-
-                  {canStepIndian && (
-                    <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        aria-label={`Previous ${activeIndianTab.label} selection`}
-                        onClick={() =>
-                          setIndianOffset((prev) => (prev - 4 + indianPool.length * 4) % indianPool.length)
-                        }
-                        className="h-9 w-9 rounded-full bg-[#0F1420] text-[#CBD2E0] hover:bg-[#F4F5F7] hover:text-[#07090E] flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Next ${activeIndianTab.label} selection`}
-                        onClick={() => setIndianOffset((prev) => (prev + 4) % indianPool.length)}
-                        className="h-9 w-9 rounded-full bg-[#0F1420] text-[#CBD2E0] hover:bg-[#F4F5F7] hover:text-[#07090E] flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* 6-Button Seamless Pill Dock (All Indian + 5 Languages, Zero Borders) */}
-                <nav
-                  aria-label="Indian Cinema Languages"
-                  className="rounded-2xl bg-[#0C1019] p-1.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5"
-                >
-                  {INDIAN_TABS.map((tab) => {
-                    const active = indianLang === tab.code;
-                    return (
-                      <button
-                        key={tab.code}
-                        type="button"
-                        onClick={() => onSelectIndianLang(tab.code)}
-                        className={cn(
-                          "flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-left transition-colors cursor-pointer",
-                          active
-                            ? "bg-[#F4F5F7] text-[#07090E]"
-                            : "bg-transparent text-[#9BA4B8] hover:bg-[#141A29] hover:text-[#F4F5F7]"
-                        )}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold truncate">{tab.label}</div>
-                          <div
-                            className={cn(
-                              "text-[10.5px] truncate mt-0.5",
-                              active ? "text-[#07090E]/70 font-semibold" : "text-[#6C7589]"
-                            )}
-                          >
-                            {tab.tag}
-                          </div>
-                        </div>
-                        <span
-                          className="text-sm font-bold shrink-0"
-                          style={{ color: active ? "#07090E" : tab.accent, opacity: active ? 0.85 : 0.78 }}
-                        >
-                          {tab.script}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </nav>
-              </div>
-
-              {isLoadingIndian && !indianLead ? (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pulse">
-                  <div className="lg:col-span-5 min-h-[360px] rounded-2xl bg-[#0C1019]" />
-                  <div className="lg:col-span-7 grid grid-cols-3 gap-3.5">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="aspect-[2/3] rounded-xl bg-[#0C1019]" />
-                    ))}
-                  </div>
-                </div>
-              ) : indianLead ? (
-                indianCompanions.length === 0 ? (
-                  <article
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onOpenDetail(indianLead)}
-                    className="group relative rounded-2xl overflow-hidden bg-[#0B0F17] lg:h-[360px] cursor-pointer shadow-[0_24px_64px_-24px_rgba(0,0,0,0.95)]"
-                  >
-                    <div className="pointer-events-none absolute inset-y-0 right-0 w-full lg:w-[65%] overflow-hidden">
-                      <DiscoverArtwork movie={indianLead} aspect="still" imageSize="w780" showOverlay={false} className="h-full w-full aspect-auto opacity-45 lg:opacity-90" />
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 hidden lg:block"
-                        style={{
-                          background:
-                            "linear-gradient(90deg, #0B0F17 0%, rgba(11,15,23,0.9) 24%, rgba(11,15,23,0.35) 60%, rgba(11,15,23,0.16) 100%)",
-                        }}
-                      />
-                    </div>
-                    <DiscoverActionIcons
-                      movie={indianLead}
-                      inWatchlist={Boolean(watchlistMap[getCompositeKey(indianLead)])}
-                      inFavorite={Boolean(libraryMap[getCompositeKey(indianLead)]?.is_favorite)}
-                      onToggleWatchlist={onToggleWatchlist}
-                      onToggleFavorite={onToggleFavorite}
-                      className="absolute top-4 right-4 z-20"
-                    />
-                    <div className="relative z-10 flex h-full items-center gap-6 p-6 sm:p-8 max-w-3xl">
-                      <div className="hidden sm:block w-[184px] aspect-[2/3] shrink-0 rounded-xl overflow-hidden bg-[#0E121B] shadow-2xl">
-                        <DiscoverArtwork movie={indianLead} aspect="poster" showOverlay={false} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                          <span className="rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#07090E]" style={{ backgroundColor: activeIndianTab.accent }}>
-                            {getLangLabel(indianLead)}
-                          </span>
-                          {getGenres(indianLead, 3).map((g) => (
-                            <span key={g} className="rounded-md bg-white/[0.1] px-2 py-0.5 text-[10px] font-semibold text-[#F4F5F7]">
-                              {g}
-                            </span>
-                          ))}
-                        </div>
-                        <h3 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#F4F5F7]">
-                          {indianLead.title}
-                        </h3>
-                        <p className="mt-1.5 text-xs text-[#CBD2E0]">
-                          {formatYear(indianLead.release_date) || "Cinema"} · {formatDurationMeta(indianLead)}
-                          {getVerifiedExternalRatings(indianLead).imdb ? ` · IMDb ${getVerifiedExternalRatings(indianLead).imdb!.formatted}` : ""}
-                        </p>
-                        {indianLead.overview && (
-                          <p className="mt-3 font-serif italic text-xl text-[#E5E7EB] leading-snug line-clamp-2">
-                            &ldquo;{indianLead.overview}&rdquo;
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                    <article
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => {
-                        if ((e.target as HTMLElement)?.closest("button, a")) return;
-                        onOpenDetail(indianLead);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.target !== e.currentTarget) return;
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onOpenDetail(indianLead);
-                        }
-                      }}
-                      className="group relative lg:col-span-5 min-h-[360px] lg:min-h-0 rounded-2xl overflow-hidden bg-[#0B0F17] cursor-pointer shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)]"
-                    >
-                      <div className="absolute inset-0">
-                        <DiscoverArtwork movie={indianLead} aspect="still" imageSize="w780" showOverlay={false} className="h-full w-full aspect-auto" />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0"
-                          style={{
-                            background:
-                              "linear-gradient(180deg, rgba(7,9,14,0.18) 0%, rgba(7,9,14,0.42) 40%, rgba(7,9,14,0.96) 100%)",
-                          }}
-                        />
-                      </div>
-
-                      <DiscoverActionIcons
-                        movie={indianLead}
-                        inWatchlist={Boolean(watchlistMap[getCompositeKey(indianLead)])}
-                        inFavorite={Boolean(libraryMap[getCompositeKey(indianLead)]?.is_favorite)}
-                        onToggleWatchlist={onToggleWatchlist}
-                        onToggleFavorite={onToggleFavorite}
-                        className="absolute top-3.5 right-3.5 z-20"
-                      />
-
-                      <div className="relative z-10 flex h-full flex-col justify-between p-6">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className="rounded-md px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#07090E]"
-                            style={{ backgroundColor: activeIndianTab.accent }}
-                          >
-                            {getLangLabel(indianLead)}
-                          </span>
-                          {getGenres(indianLead, 2).map((g) => (
-                            <span
-                              key={g}
-                              className="rounded-md bg-[#07090E]/75 backdrop-blur-md px-2 py-1 text-[10px] font-semibold text-[#F4F5F7]"
-                            >
-                              {g}
-                            </span>
-                          ))}
-                        </div>
-
-                        <div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#CBD2E0]">
-                            <span>{formatYear(indianLead.release_date) || "Cinema"}</span>
-                            <span className="opacity-40">·</span>
-                            <span>{formatDurationMeta(indianLead)}</span>
-                            {getVerifiedExternalRatings(indianLead).imdb && (
-                              <>
-                                <span className="opacity-40">·</span>
-                                {renderImdbInline(indianLead)}
-                              </>
-                            )}
-                          </div>
-                          <h3 className="mt-2 font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7] leading-tight line-clamp-2">
-                            {indianLead.title}
-                          </h3>
-                          {indianLead.overview && (
-                            <p className="mt-3 font-serif italic text-[19px] text-[#E5E7EB] leading-snug line-clamp-2">
-                              &ldquo;{indianLead.overview}&rdquo;
-                            </p>
-                          )}
-                          <div className="mt-5 flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onOpenDetail(indianLead)}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-4 py-2 text-xs font-extrabold text-[#07090E] hover:bg-white transition-colors cursor-pointer"
-                            >
-                              <span>Explore Film</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onToggleWatchlist(indianLead)}
-                              className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition-colors cursor-pointer",
-                                watchlistMap[getCompositeKey(indianLead)]
-                                  ? "bg-[#F4F5F7] text-[#07090E]"
-                                  : "bg-white/[0.1] text-[#F4F5F7] hover:bg-white/[0.18]"
-                              )}
-                            >
-                              <Bookmark
-                                className="h-3.5 w-3.5"
-                                fill={watchlistMap[getCompositeKey(indianLead)] ? "currentColor" : "none"}
-                              />
-                              <span>{watchlistMap[getCompositeKey(indianLead)] ? "Saved" : "Watchlist"}</span>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-
-                    {/* Right 7 Cols: 3-Poster Natural 2:3 Trio */}
-                    <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3.5 items-start">
-                      {indianCompanions.slice(0, 3).map((item, idx) => {
-                        const ck = getCompositeKey(item);
-                        const genres = getGenres(item, 2);
-                        return (
-                          <article
-                            key={ck}
-                            role="button"
-                            tabIndex={0}
-                            onClick={(e) => {
-                              if ((e.target as HTMLElement)?.closest("button, a")) return;
-                              onOpenDetail(item);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.target !== e.currentTarget) return;
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                onOpenDetail(item);
-                              }
-                            }}
-                            className={cn("group flex flex-col cursor-pointer", idx === 2 && "col-span-2 sm:col-span-1")}
-                          >
-                            <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#0E121B] shadow-[0_20px_44px_-16px_rgba(0,0,0,0.92)]">
-                              <DiscoverArtwork movie={item} aspect="poster" showOverlay={false} />
-                              {isTvSeries(item) && (
-                                <span className="absolute top-2.5 left-2.5 z-10 rounded-md bg-[#07090E]/80 backdrop-blur-md px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[#F4F5F7]">
-                                  TV
-                                </span>
-                              )}
-                              <DiscoverActionIcons
-                                movie={item}
-                                inWatchlist={Boolean(watchlistMap[ck])}
-                                inFavorite={Boolean(libraryMap[ck]?.is_favorite)}
-                                onToggleWatchlist={onToggleWatchlist}
-                                onToggleFavorite={onToggleFavorite}
-                                className="absolute top-2 right-2 z-20"
-                              />
-                            </div>
-                            <div className="mt-2.5 px-0.5">
-                              <h4 className="text-[13.5px] font-bold text-[#F4F5F7] leading-snug truncate group-hover:text-white">
-                                {item.title}
-                              </h4>
-                              <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#8B94A8]">
-                                <span className="truncate">
-                                  {[getLangLabel(item), genres.join(", ")].filter(Boolean).join(" · ")}
-                                </span>
-                                {renderImdbInline(item, "text-[11px]")}
-                              </div>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )
-              ) : null}
-            </section>
+            <DiscoverIndianExhibition
+              movies={ratedIndianPool}
+              indianLang={indianLang}
+              onSelectIndianLang={onSelectIndianLang}
+              isLoading={isLoadingIndian}
+              watchlistMap={watchlistMap}
+              libraryMap={libraryMap}
+              onOpenDetail={onOpenDetail}
+              onToggleWatchlist={onToggleWatchlist}
+              onToggleFavorite={onToggleFavorite}
+            />
           )}
 
           {/* ================================================================= */}
@@ -1730,20 +1419,7 @@ export function DiscoverCinemaEngine({
           </section>
 
           {/* ================================================================= */}
-          {/* 5A. CINEASTE HYBRID MULTILINGUAL RECOMMENDATIONS (SHARED ENGINE)  */}
-          {/* ================================================================= */}
-          {!isTvMode && (
-            <DiscoverRecommendationBand
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-              onOpenDetail={onOpenDetail}
-              onToggleWatchlist={onToggleWatchlist}
-              onToggleFavorite={onToggleFavorite}
-            />
-          )}
-
-          {/* ================================================================= */}
-          {/* 5B. UPDATED 2025–26 & HIGH REPEAT VALUE TOP 10 (IMDb ONLY)        */}
+          {/* 5. UPDATED 2025–26 & HIGH REPEAT VALUE TOP 10 (IMDb ONLY)         */}
           {/* ================================================================= */}
           <UpdatedRewatchShowcase
             pools={showcasePools}

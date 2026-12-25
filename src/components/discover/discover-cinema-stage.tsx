@@ -86,7 +86,7 @@ function getHeroBackdrop(movie: Movie): string | null {
   );
 }
 
-function getCurtainPoster(movie: Movie): string | null {
+function getPoster(movie: Movie): string | null {
   return (
     (movie.poster_path ? getTmdbImageUrl(movie.poster_path, "w500") : null) ||
     (movie.backdrop_path ? getTmdbImageUrl(movie.backdrop_path, "w780") : null)
@@ -94,9 +94,11 @@ function getCurtainPoster(movie: Movie): string | null {
 }
 
 /**
- * Kinetic Cinema Aperture — replaces the boxy 5-mode pill dock and 1+2x2 bento grid
- * with a borderless editorial mode strip and a 5-slice expanding screening room deck.
- * Hovering or selecting any film curtain glides the widescreen aperture open to that title.
+ * Full-Width Screening Room + Interactive Perspective Poster Deck.
+ * - All 5 mode tabs (Mood, Surprise, Genre, Cinema, Quick Pick) span 100% width evenly.
+ * - All Mood / Genre / Cinema / Quick Pick sub-controls span 100% width evenly.
+ * - Below: A single panoramic w1280 backdrop canvas with a sculpted, interactive 5-poster
+ *   perspective carousel embedded cleanly on the right (distinct from Trending & World Cinema).
  */
 export function DiscoverCinemaStage({
   items,
@@ -141,7 +143,6 @@ export function DiscoverCinemaStage({
   React.useEffect(() => {
     setActiveIdx(0);
     if (typeof window === "undefined") return;
-    // Preload all 5 widescreen backdrops and poster curtains so expanding any slice is instantaneous.
     for (const item of deck) {
       const h = getHeroBackdrop(item);
       if (h) {
@@ -149,7 +150,7 @@ export function DiscoverCinemaStage({
         img.decoding = "async";
         img.src = h;
       }
-      const p = getCurtainPoster(item);
+      const p = getPoster(item);
       if (p) {
         const img = new window.Image();
         img.decoding = "async";
@@ -165,6 +166,7 @@ export function DiscoverCinemaStage({
   const activeInWatchlist = Boolean(activeKey && watchlistMap[activeKey]);
   const activeInFavorite = Boolean(activeKey && libraryMap[activeKey]?.is_favorite);
   const activeImdb = activeItem ? getVerifiedExternalRatings(activeItem).imdb : null;
+  const activeHeroSrc = activeItem ? getHeroBackdrop(activeItem) : null;
 
   const stepDeck = React.useCallback(
     (delta: number) => {
@@ -196,11 +198,21 @@ export function DiscoverCinemaStage({
     setFailedImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   };
 
+  // Circular offset so active poster sits in slot 0 (center-front) of the 3D fan
+  const getRelativeOffset = (idx: number) => {
+    const n = deck.length;
+    if (n <= 1) return 0;
+    let diff = idx - safeIdx;
+    if (diff > n / 2) diff -= n;
+    if (diff < -n / 2) diff += n;
+    return diff;
+  };
+
   return (
     <section
       aria-label="Your Next Movie Starts Here"
       data-testid="discover-cinema-stage"
-      className="pt-1 sm:pt-2"
+      className="pt-1 sm:pt-2 w-full"
     >
       {/* ── Editorial Title & Content Type Underline Switch ── */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5">
@@ -223,7 +235,7 @@ export function DiscoverCinemaStage({
               Starts Here
             </span>
           </h2>
-          <p className="mt-1.5 text-xs sm:text-[13px] text-[#8D969E] max-w-xl">
+          <p className="mt-1.5 text-xs sm:text-[13px] text-[#8D969E] max-w-2xl">
             {contextNote}
           </p>
         </div>
@@ -290,12 +302,13 @@ export function DiscoverCinemaStage({
         </div>
       ) : (
         <>
-          {/* ── Borderless Single-Row Hairline Mode Strip ── */}
-          <div className="mb-5 space-y-3.5">
+          {/* ── Full-Width Balanced 5-Mode Bar (spans entire screen edge-to-edge) ── */}
+          <div className="mb-5 w-full space-y-3.5">
             <div
               role="tablist"
               aria-label="Discovery curation mode"
-              className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar pb-1"
+              data-testid="stage-mode-bar"
+              className="w-full flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 border-b border-white/[0.08]"
             >
               {modes.map((m) => {
                 const Icon = m.icon;
@@ -309,7 +322,7 @@ export function DiscoverCinemaStage({
                     data-testid={`stage-mode-${m.id}`}
                     onClick={() => onChangeMode(m.id)}
                     className={cn(
-                      "relative flex-none inline-flex items-center gap-2 pb-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00C878]",
+                      "relative flex-none sm:flex-1 inline-flex items-center justify-center gap-2 px-4 sm:px-3 py-3 text-[13px] font-semibold whitespace-nowrap border-b-2 -mb-[1px] transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00C878]",
                       active
                         ? "text-[#F4F5F7] border-[#00C878]"
                         : "text-[#8D969E] border-transparent hover:text-[#E5E7EB]"
@@ -317,7 +330,7 @@ export function DiscoverCinemaStage({
                   >
                     <Icon
                       className={cn(
-                        "h-3.5 w-3.5 transition-colors",
+                        "h-3.5 w-3.5 shrink-0 transition-colors",
                         active ? "text-[#00C878]" : "text-[#6E7780]"
                       )}
                     />
@@ -327,10 +340,10 @@ export function DiscoverCinemaStage({
               })}
             </div>
 
-            {/* Active Mode Inline Sub-Rail (No boxy container, pure typographic flow) */}
-            <div className="min-h-[36px] flex items-center">
+            {/* Full-Width Balanced Sub-Rail (evenly distributed across 100% width) */}
+            <div className="min-h-[38px] w-full flex items-center" data-testid="stage-sub-bar">
               {mode === "mood" && (
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 w-full">
+                <div className="w-full flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-4 lg:grid-cols-8 gap-2 pb-0.5">
                   {MOODS.map((mood) => {
                     const active = selectedMood.id === mood.id;
                     return (
@@ -341,7 +354,7 @@ export function DiscoverCinemaStage({
                         data-testid={`stage-mood-${mood.id.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                         onClick={() => onSelectMood(mood)}
                         className={cn(
-                          "flex-none rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
+                          "flex-none sm:w-full rounded-full px-4 sm:px-3 py-2 text-xs font-semibold text-center whitespace-nowrap transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
                           active
                             ? "bg-[#F4F5F7] text-[#0A0B0F]"
                             : "bg-white/[0.04] text-[#9BA4AD] hover:bg-white/[0.09] hover:text-[#F4F5F7]"
@@ -355,7 +368,7 @@ export function DiscoverCinemaStage({
               )}
 
               {mode === "genre" && (
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 w-full">
+                <div className="w-full flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 lg:grid-cols-10 gap-2 pb-0.5">
                   {activeGenreOptions.map((g) => {
                     const active = activeGenre.id === g.id;
                     return (
@@ -365,7 +378,7 @@ export function DiscoverCinemaStage({
                         aria-pressed={active}
                         onClick={() => onSelectGenre(g)}
                         className={cn(
-                          "flex-none rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
+                          "flex-none sm:w-full rounded-full px-4 sm:px-2.5 py-2 text-xs font-semibold text-center whitespace-nowrap transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
                           active
                             ? "bg-[#F4F5F7] text-[#0A0B0F]"
                             : "bg-white/[0.04] text-[#9BA4AD] hover:bg-white/[0.09] hover:text-[#F4F5F7]"
@@ -379,7 +392,7 @@ export function DiscoverCinemaStage({
               )}
 
               {mode === "cinema" && (
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 w-full">
+                <div className="w-full flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-3 lg:grid-cols-9 gap-2 pb-0.5">
                   {CINEMA_REGIONS.map((region) => {
                     const active = selectedCinema.id === region.id;
                     return (
@@ -389,7 +402,7 @@ export function DiscoverCinemaStage({
                         aria-pressed={active}
                         onClick={() => onSelectCinema(region)}
                         className={cn(
-                          "flex-none rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
+                          "flex-none sm:w-full rounded-full px-4 sm:px-2 py-2 text-xs font-semibold text-center whitespace-nowrap truncate transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
                           active
                             ? "bg-[#F4F5F7] text-[#0A0B0F]"
                             : "bg-white/[0.04] text-[#9BA4AD] hover:bg-white/[0.09] hover:text-[#F4F5F7]"
@@ -403,13 +416,13 @@ export function DiscoverCinemaStage({
               )}
 
               {mode === "quick" && (
-                <div className="flex flex-wrap items-center gap-2.5 w-full">
+                <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {[
-                    { id: "unexpected" as const, label: "Something Unexpected", hint: "Surreal & off-path" },
+                    { id: "unexpected" as const, label: "Something Unexpected", hint: "Surreal & genre-bending" },
                     {
                       id: "under_2h" as const,
                       label: isTvMode ? "Gripping Mini-Series" : "Under 2 Hours",
-                      hint: "Tightly paced",
+                      hint: "Tightly paced & complete",
                     },
                     { id: "hidden_gem" as const, label: "Hidden Gem", hint: "Overlooked acclaim" },
                   ].map((q) => {
@@ -421,14 +434,14 @@ export function DiscoverCinemaStage({
                         aria-pressed={active}
                         onClick={() => onSelectQuickPrompt(q.id)}
                         className={cn(
-                          "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
+                          "w-full flex items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
                           active
                             ? "bg-[#F4F5F7] text-[#0A0B0F]"
                             : "bg-white/[0.04] text-[#9BA4AD] hover:bg-white/[0.09] hover:text-[#F4F5F7]"
                         )}
                       >
                         <span>{q.label}</span>
-                        <span className={cn("hidden sm:inline text-[11px]", active ? "text-[#0A0B0F]/65" : "text-[#6E7780]")}>
+                        <span className={cn("hidden md:inline text-[11px]", active ? "text-[#0A0B0F]/65" : "text-[#6E7780]")}>
                           · {q.hint}
                         </span>
                       </button>
@@ -438,50 +451,47 @@ export function DiscoverCinemaStage({
               )}
 
               {mode === "surprise" && (
-                <div className="flex flex-wrap items-center justify-between gap-3 w-full">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label="Surprise Genre"
-                      value={surpriseGenre}
-                      onChange={(e) => onChangeSurpriseGenre(e.target.value)}
-                      className="rounded-full bg-white/[0.06] px-4 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:bg-white/[0.1] outline-none cursor-pointer"
-                    >
-                      <option value="" className="bg-[#111514]">Any Genre</option>
-                      {activeGenreOptions.map((g) => (
-                        <option key={g.id} value={g.id} className="bg-[#111514]">{g.label}</option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label="Surprise Language"
-                      value={surpriseLang}
-                      onChange={(e) => onChangeSurpriseLang(e.target.value)}
-                      className="rounded-full bg-white/[0.06] px-4 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:bg-white/[0.1] outline-none cursor-pointer"
-                    >
-                      <option value="" className="bg-[#111514]">Any Language</option>
-                      {CINEMA_REGIONS.filter((c) => c.id !== "intl").map((c) => (
-                        <option key={c.id} value={c.lang} className="bg-[#111514]">{c.label}</option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label="Surprise Min Rating"
-                      value={surpriseMinRating}
-                      onChange={(e) => onChangeSurpriseMinRating(Number(e.target.value))}
-                      className="rounded-full bg-white/[0.06] px-4 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:bg-white/[0.1] outline-none cursor-pointer"
-                    >
-                      <option value={6.5} className="bg-[#111514]">6.5+ Acclaimed</option>
-                      <option value={7.5} className="bg-[#111514]">7.5+ High Score</option>
-                      <option value={8.0} className="bg-[#111514]">8.0+ Masterworks</option>
-                    </select>
-                  </div>
-
+                <div className="w-full grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
+                  <select
+                    aria-label="Surprise Genre"
+                    value={surpriseGenre}
+                    onChange={(e) => onChangeSurpriseGenre(e.target.value)}
+                    className="w-full rounded-full bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-white/[0.1] outline-none cursor-pointer"
+                  >
+                    <option value="" className="bg-[#111514]">Any Genre</option>
+                    {activeGenreOptions.map((g) => (
+                      <option key={g.id} value={g.id} className="bg-[#111514]">{g.label}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Surprise Language"
+                    value={surpriseLang}
+                    onChange={(e) => onChangeSurpriseLang(e.target.value)}
+                    className="w-full rounded-full bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-white/[0.1] outline-none cursor-pointer"
+                  >
+                    <option value="" className="bg-[#111514]">Any Language</option>
+                    {CINEMA_REGIONS.filter((c) => c.id !== "intl").map((c) => (
+                      <option key={c.id} value={c.lang} className="bg-[#111514]">{c.label}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Surprise Min Rating"
+                    value={surpriseMinRating}
+                    onChange={(e) => onChangeSurpriseMinRating(Number(e.target.value))}
+                    className="w-full rounded-full bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-white/[0.1] outline-none cursor-pointer"
+                  >
+                    <option value={6.5} className="bg-[#111514]">6.5+ Acclaimed</option>
+                    <option value={7.5} className="bg-[#111514]">7.5+ High Score</option>
+                    <option value={8.0} className="bg-[#111514]">8.0+ Masterworks</option>
+                  </select>
                   <button
                     type="button"
                     onClick={onSpinSurprise}
                     disabled={surpriseLoading}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#F4F5F7] px-5 py-1.5 text-xs font-bold text-[#0A0B0F] hover:bg-white transition-colors cursor-pointer disabled:opacity-60"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#F4F5F7] px-5 py-2 text-xs font-bold text-[#0A0B0F] hover:bg-white transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <Shuffle className={cn("h-3.5 w-3.5", surpriseLoading && "animate-spin")} />
-                    <span>{surpriseLoading ? "Picking..." : "Shuffle Pick"}</span>
+                    <span>{surpriseLoading ? "Picking..." : "Shuffle New Pick"}</span>
                   </button>
                 </div>
               )}
@@ -490,287 +500,281 @@ export function DiscoverCinemaStage({
 
           {/* ── Loading Skeleton ── */}
           {!activeItem && isLoading ? (
-            <div className="space-y-4 animate-pulse">
-              <div className="hidden lg:flex gap-2.5 h-[520px]">
-                <div className="flex-[5.4] rounded-[24px] bg-[#141918]" />
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="flex-[1] rounded-[20px] bg-[#111615]" />
-                ))}
-              </div>
-              <div className="lg:hidden h-[400px] rounded-[22px] bg-[#141918]" />
-            </div>
+            <div className="h-[430px] lg:h-[520px] w-full rounded-[28px] bg-[#111615] animate-pulse" />
           ) : activeItem ? (
             <div
+              onKeyDown={handleStageKeyDown}
               className={cn(
-                "space-y-3.5 transition-opacity duration-200 motion-reduce:transition-none",
+                "space-y-4 transition-opacity duration-200 motion-reduce:transition-none",
                 isLoading && "opacity-75"
               )}
-              onKeyDown={handleStageKeyDown}
             >
-              {/* ── DESKTOP (lg+): Kinetic 5-Slice Expanding Cinema Aperture ── */}
+              {/* ── PANORAMIC THEATER CANVAS + SCULPTED 3D PERSPECTIVE POSTER FAN ── */}
               <div
-                className="hidden lg:flex items-stretch gap-2.5 h-[530px] w-full"
-                role="region"
-                aria-label="Interactive 5-film screening aperture"
+                data-testid="panoramic-stage"
+                className="relative w-full overflow-hidden rounded-[26px] sm:rounded-[30px] bg-[#0C100F] shadow-[0_32px_90px_-34px_rgba(0,0,0,0.95)]"
               >
-                {deck.map((item, idx) => {
-                  const ck = getCompositeKey(item);
-                  const isActive = idx === safeIdx;
-                  const heroSrc = getHeroBackdrop(item);
-                  const curtainSrc = getCurtainPoster(item);
-                  const imgKey = `${isActive ? "h" : "c"}:${ck}`;
-                  const genres = getGenres(item, 3);
-                  const inWl = Boolean(watchlistMap[ck]);
-                  const inFav = Boolean(libraryMap[ck]?.is_favorite);
-                  const imdb = getVerifiedExternalRatings(item).imdb;
-                  const numLabel = String(idx + 1).padStart(2, "0");
+                {/* Full-Bleed Widescreen Backdrop */}
+                <div className="absolute inset-0">
+                  {activeHeroSrc && !failedImages[`bg:${activeKey}`] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={`bg:${activeKey}`}
+                      src={activeHeroSrc}
+                      alt=""
+                      aria-hidden="true"
+                      loading="eager"
+                      decoding="async"
+                      onError={() => markImgFailed(`bg:${activeKey}`)}
+                      className="h-full w-full object-cover object-center scale-[1.03] transition-transform duration-700 motion-reduce:transition-none"
+                    />
+                  ) : (
+                    <div className="h-full w-full bg-[#121716]" />
+                  )}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, rgba(8,10,9,0.95) 0%, rgba(8,10,9,0.82) 38%, rgba(8,10,9,0.34) 68%, rgba(8,10,9,0.58) 100%), linear-gradient(180deg, rgba(8,10,9,0.28) 0%, rgba(8,10,9,0.12) 40%, rgba(8,10,9,0.88) 100%)",
+                    }}
+                  />
+                  {/* Subtle top emerald hairline */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#00C878] via-[#00C878]/35 to-transparent"
+                  />
+                </div>
 
-                  return (
-                    <article
-                      key={ck}
-                      data-testid={`aperture-slice-${idx}`}
-                      data-active={isActive ? "true" : "false"}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={isActive ? `Open ${item.title}` : `Focus ${item.title}`}
-                      onMouseEnter={() => {
-                        if (!isActive) setActiveIdx(idx);
-                      }}
-                      onFocus={() => {
-                        if (!isActive) setActiveIdx(idx);
-                      }}
-                      onClick={(e) => {
-                        if ((e.target as HTMLElement)?.closest("button, a")) return;
-                        if (isActive) {
-                          onOpenDetail(item);
-                        } else {
-                          setActiveIdx(idx);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.target !== e.currentTarget) return;
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          if (isActive) onOpenDetail(item);
-                          else setActiveIdx(idx);
-                        }
-                      }}
-                      className={cn(
-                        "group relative overflow-hidden bg-[#0E1211] cursor-pointer select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]",
-                        "transition-[flex-grow,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                        isActive
-                          ? "flex-[5.6] rounded-[24px] shadow-[0_28px_70px_-28px_rgba(0,0,0,0.92)]"
-                          : "flex-[0.95] hover:flex-[1.12] rounded-[20px]"
-                      )}
-                    >
-                      {/* Artwork Layer — w1280 backdrop when open, crisp vivid w500 poster when closed */}
-                      <div className="absolute inset-0">
-                        {(isActive ? heroSrc : curtainSrc) && !failedImages[imgKey] ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            key={imgKey}
-                            src={(isActive ? heroSrc : curtainSrc)!}
-                            alt={item.title}
-                            loading="eager"
-                            decoding="async"
-                            onError={() => markImgFailed(imgKey)}
-                            className={cn(
-                              "h-full w-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none",
-                              isActive
-                                ? "object-center scale-[1.01] group-hover:scale-[1.035]"
-                                : "object-top brightness-[0.86] saturate-[1.05] group-hover:brightness-100 group-hover:scale-[1.04]"
-                            )}
-                          />
-                        ) : (
-                          <div className="h-full w-full grid place-items-center bg-[#141918] text-[#6E7780]">
-                            <Film className="h-8 w-8 opacity-40" />
-                          </div>
-                        )}
-
-                        {/* Clean directional matte vignette — preserves top/right image vibrancy */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0"
-                          style={{
-                            background: isActive
-                              ? "linear-gradient(180deg, rgba(10,12,11,0.28) 0%, rgba(10,12,11,0.06) 36%, rgba(10,12,11,0.58) 68%, rgba(10,12,11,0.94) 100%), linear-gradient(90deg, rgba(10,12,11,0.72) 0%, rgba(10,12,11,0.22) 48%, rgba(10,12,11,0) 78%)"
-                              : "linear-gradient(180deg, rgba(10,12,11,0.26) 0%, rgba(10,12,11,0.04) 40%, rgba(10,12,11,0.88) 100%)",
-                          }}
-                        />
+                {/* Inner Asymmetric Layout: Editorial Dossier (Left) + Floating Poster Fan (Right) */}
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-6 px-6 py-8 sm:px-10 sm:py-10 lg:px-12 lg:min-h-[520px]">
+                  {/* Left 5 cols: Pure Editorial Feature Spotlight */}
+                  <div className="lg:col-span-5 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E6ECE9]/85 tabular-nums">
+                        <span className="text-[#00C878] font-bold">
+                          {String(safeIdx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="opacity-35">/</span>
+                        <span>{isTvSeries(activeItem) ? "Series" : "Feature Film"}</span>
+                        <span className="opacity-35">·</span>
+                        <span>{getLangLabel(activeItem)}</span>
                       </div>
 
-                      {/* Subtle top emerald hairline on active screening frame */}
-                      {isActive && (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#00C878] via-[#00C878]/50 to-transparent"
-                        />
-                      )}
+                      {/* Mobile borderless quick actions */}
+                      <div className="flex lg:hidden items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-pressed={activeInWatchlist}
+                          aria-label={activeInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+                          onClick={() => onToggleWatchlist(activeItem)}
+                          className={cn(
+                            "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md cursor-pointer",
+                            activeInWatchlist ? "bg-[#00C878]/20 text-[#00C878]" : "bg-black/45 text-[#F4F5F7]"
+                          )}
+                        >
+                          <Bookmark className="h-4 w-4" fill={activeInWatchlist ? "currentColor" : "none"} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={activeInFavorite}
+                          aria-label={activeInFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                          onClick={() => onToggleFavorite(activeItem)}
+                          className={cn(
+                            "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md cursor-pointer",
+                            activeInFavorite ? "bg-[#00C878]/20 text-[#00C878]" : "bg-black/45 text-[#F4F5F7]"
+                          )}
+                        >
+                          <Heart className="h-4 w-4" fill={activeInFavorite ? "currentColor" : "none"} />
+                        </button>
+                      </div>
+                    </div>
 
-                      {isActive ? (
-                        /* Expanded Screening Room Overlay */
-                        <div className="relative z-10 flex h-full flex-col justify-between p-7 xl:p-8">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E6ECE9]/90">
-                              <span className="tabular-nums text-[#00C878]">{numLabel}</span>
-                              <span className="opacity-40">/</span>
-                              <span>{isTvSeries(item) ? "Series" : "Feature Film"}</span>
-                              <span className="opacity-40">·</span>
-                              <span className="text-[#CBD2D9]">{getLangLabel(item)}</span>
-                            </div>
+                    {getGenres(activeItem, 3).length > 0 && (
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#CBD2D9]/80">
+                        {getGenres(activeItem, 3).join("  ·  ")}
+                      </p>
+                    )}
 
-                            {/* Borderless Icon-Only Actions */}
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                aria-pressed={inWl}
-                                aria-label={inWl ? `Remove ${item.title} from Watchlist` : `Add ${item.title} to Watchlist`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onToggleWatchlist(item);
-                                }}
-                                className={cn(
-                                  "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
-                                  inWl
-                                    ? "bg-[#00C878]/20 text-[#00C878]"
-                                    : "bg-black/40 text-[#F4F5F7] hover:bg-black/60"
-                                )}
-                              >
-                                <Bookmark className="h-4 w-4" fill={inWl ? "currentColor" : "none"} />
-                              </button>
-                              <button
-                                type="button"
-                                aria-pressed={inFav}
-                                aria-label={inFav ? `Remove ${item.title} from Favorites` : `Add ${item.title} to Favorites`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onToggleFavorite(item);
-                                }}
-                                className={cn(
-                                  "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
-                                  inFav
-                                    ? "bg-[#00C878]/20 text-[#00C878]"
-                                    : "bg-black/40 text-[#F4F5F7] hover:bg-black/60"
-                                )}
-                              >
-                                <Heart className="h-4 w-4" fill={inFav ? "currentColor" : "none"} />
-                              </button>
-                            </div>
-                          </div>
+                    <h3
+                      data-testid="stage-active-title"
+                      className="font-heading text-3xl sm:text-4xl xl:text-[50px] font-extrabold tracking-[-0.03em] text-[#F4F5F7] leading-[1.03] line-clamp-2"
+                    >
+                      {activeItem.title}
+                    </h3>
 
-                          <div className="max-w-[540px] space-y-3">
-                            {genres.length > 0 && (
-                              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#CBD2D9]/85">
-                                {genres.join("  ·  ")}
-                              </p>
-                            )}
-
-                            <h3 className="font-heading text-3xl xl:text-[44px] font-extrabold tracking-[-0.025em] text-[#F4F5F7] leading-[1.04] line-clamp-2">
-                              {item.title}
-                            </h3>
-
-                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] text-[#CBD2D9] tabular-nums">
-                              <span>{formatYear(item.release_date || item.first_air_date) || "Cinema"}</span>
-                              <span className="opacity-40">·</span>
-                              <span>{formatDuration(item)}</span>
-                              {imdb && (
-                                <>
-                                  <span className="opacity-40">·</span>
-                                  <span className="inline-flex items-center gap-1 font-semibold text-[#F4F5F7]">
-                                    <Star className="h-3.5 w-3.5 text-[#F5B942]" fill="currentColor" />
-                                    <span>IMDb {imdb.scoreText}</span>
-                                  </span>
-                                </>
-                              )}
-                            </div>
-
-                            {item.overview && (
-                              <p className="font-serif italic text-[17px] xl:text-[18px] text-[#E6ECE9]/90 leading-[1.45] line-clamp-2 pt-0.5">
-                                &ldquo;{item.overview}&rdquo;
-                              </p>
-                            )}
-
-                            <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                              <div className="flex items-center gap-2.5">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onOpenDetail(item);
-                                  }}
-                                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-5 py-2.5 text-xs font-extrabold text-[#0A0B0F] hover:bg-white transition-colors cursor-pointer"
-                                >
-                                  <span>Explore {isTvSeries(item) ? "Series" : "Film"}</span>
-                                  <ArrowUpRight className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onToggleWatchlist(item);
-                                  }}
-                                  className={cn(
-                                    "inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold backdrop-blur-md transition-colors cursor-pointer",
-                                    inWl
-                                      ? "bg-[#00C878]/20 text-[#00C878]"
-                                      : "bg-white/[0.1] text-[#F4F5F7] hover:bg-white/[0.18]"
-                                  )}
-                                >
-                                  <Bookmark className="h-3.5 w-3.5" fill={inWl ? "currentColor" : "none"} />
-                                  <span>{inWl ? "Saved" : "Watchlist"}</span>
-                                </button>
-                              </div>
-
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  aria-label="Previous film"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    stepDeck(-1);
-                                  }}
-                                  className="grid h-9 w-9 place-items-center rounded-full bg-black/40 backdrop-blur-md text-[#F4F5F7] hover:bg-black/65 transition-colors cursor-pointer"
-                                >
-                                  <ChevronLeft className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label="Next film"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    stepDeck(1);
-                                  }}
-                                  className="grid h-9 w-9 place-items-center rounded-full bg-black/40 backdrop-blur-md text-[#F4F5F7] hover:bg-black/65 transition-colors cursor-pointer"
-                                >
-                                  <ChevronRight className="h-4 w-4" />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        /* Vertical Film-Strip Curtain Overlay */
-                        <div className="relative z-10 flex h-full flex-col justify-between p-4">
-                          <span className="text-[11px] font-bold tabular-nums text-[#F4F5F7]/85 drop-shadow">
-                            {numLabel}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] text-[#CBD2D9] tabular-nums">
+                      <span>{formatYear(activeItem.release_date || activeItem.first_air_date) || "Cinema"}</span>
+                      <span className="opacity-35">·</span>
+                      <span>{formatDuration(activeItem)}</span>
+                      {activeImdb && (
+                        <>
+                          <span className="opacity-35">·</span>
+                          <span className="inline-flex items-center gap-1 font-semibold text-[#F4F5F7]">
+                            <Star className="h-3.5 w-3.5 text-[#F5B942]" fill="currentColor" />
+                            <span>IMDb {activeImdb.scoreText}</span>
                           </span>
-                          <div className="space-y-1">
-                            <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#CBD2D9]/80 truncate">
-                              {getLangLabel(item)}
-                            </p>
-                            <h4 className="font-heading text-[13px] font-bold text-[#F4F5F7] leading-tight line-clamp-2 drop-shadow">
-                              {item.title}
-                            </h4>
-                          </div>
-                        </div>
+                        </>
                       )}
-                    </article>
-                  );
-                })}
+                    </div>
+
+                    {activeItem.overview && (
+                      <p className="font-serif italic text-[17px] sm:text-[18px] text-[#E6ECE9]/90 leading-[1.48] line-clamp-3 max-w-[46ch]">
+                        &ldquo;{activeItem.overview}&rdquo;
+                      </p>
+                    )}
+
+                    <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenDetail(activeItem)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-5 py-2.5 text-xs font-extrabold text-[#0A0B0F] hover:bg-white transition-colors cursor-pointer"
+                      >
+                        <span>Explore {isTvSeries(activeItem) ? "Series" : "Film"}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </button>
+
+                      {/* Borderless icon-only actions on desktop */}
+                      <button
+                        type="button"
+                        aria-pressed={activeInWatchlist}
+                        aria-label={activeInWatchlist ? `Remove ${activeItem.title} from Watchlist` : `Add ${activeItem.title} to Watchlist`}
+                        onClick={() => onToggleWatchlist(activeItem)}
+                        className={cn(
+                          "hidden lg:grid h-10 w-10 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
+                          activeInWatchlist
+                            ? "bg-[#00C878]/20 text-[#00C878]"
+                            : "bg-white/[0.08] text-[#F4F5F7] hover:bg-white/[0.16]"
+                        )}
+                      >
+                        <Bookmark className="h-4 w-4" fill={activeInWatchlist ? "currentColor" : "none"} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={activeInFavorite}
+                        aria-label={activeInFavorite ? `Remove ${activeItem.title} from Favorites` : `Add ${activeItem.title} to Favorites`}
+                        onClick={() => onToggleFavorite(activeItem)}
+                        className={cn(
+                          "hidden lg:grid h-10 w-10 place-items-center rounded-full backdrop-blur-md transition-colors cursor-pointer",
+                          activeInFavorite
+                            ? "bg-[#00C878]/20 text-[#00C878]"
+                            : "bg-white/[0.08] text-[#F4F5F7] hover:bg-white/[0.16]"
+                        )}
+                      >
+                        <Heart className="h-4 w-4" fill={activeInFavorite ? "currentColor" : "none"} />
+                      </button>
+
+                      <div className="flex items-center gap-1.5 ml-auto lg:ml-2">
+                        <button
+                          type="button"
+                          aria-label="Previous film"
+                          onClick={() => stepDeck(-1)}
+                          className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] backdrop-blur-md text-[#F4F5F7] hover:bg-white/[0.18] transition-colors cursor-pointer"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Next film"
+                          onClick={() => stepDeck(1)}
+                          className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] backdrop-blur-md text-[#F4F5F7] hover:bg-white/[0.18] transition-colors cursor-pointer"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 cols: Desktop Sculpted 3D Perspective Poster Fan */}
+                  <div
+                    className="hidden lg:flex lg:col-span-7 relative h-[410px] items-center justify-center"
+                    style={{ perspective: "1200px" }}
+                    aria-label="Interactive 5-poster showcase fan"
+                  >
+                    {deck.map((item, idx) => {
+                      const ck = getCompositeKey(item);
+                      const offset = getRelativeOffset(idx); // -2, -1, 0, 1, 2
+                      const isCenter = offset === 0;
+                      const pSrc = getPoster(item);
+                      const absOff = Math.abs(offset);
+
+                      const translateX = offset * 124;
+                      const translateZ = isCenter ? 60 : absOff === 1 ? -40 : -140;
+                      const rotateY = offset * -14;
+                      const scale = isCenter ? 1 : absOff === 1 ? 0.84 : 0.72;
+                      const opacity = isCenter ? 1 : absOff === 1 ? 0.82 : 0.48;
+                      const zIndex = isCenter ? 30 : absOff === 1 ? 20 : 10;
+
+                      return (
+                        <button
+                          key={`fan-${ck}`}
+                          type="button"
+                          data-testid={`fan-poster-${idx}`}
+                          data-active={isCenter ? "true" : "false"}
+                          aria-label={isCenter ? `Open ${item.title}` : `Spotlight ${item.title}`}
+                          onMouseEnter={() => {
+                            if (!isCenter) setActiveIdx(idx);
+                          }}
+                          onFocus={() => {
+                            if (!isCenter) setActiveIdx(idx);
+                          }}
+                          onClick={() => {
+                            if (isCenter) onOpenDetail(item);
+                            else setActiveIdx(idx);
+                          }}
+                          className="group absolute w-[240px] aspect-[2/3] rounded-[20px] overflow-hidden bg-[#141918] cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00C878]"
+                          style={{
+                            transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                            opacity,
+                            zIndex,
+                            boxShadow: isCenter
+                              ? "0 30px 70px -18px rgba(0,0,0,0.92)"
+                              : "0 18px 40px -20px rgba(0,0,0,0.8)",
+                          }}
+                        >
+                          {pSrc && !failedImages[`p:${ck}`] ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              key={`p:${ck}`}
+                              src={pSrc}
+                              alt={item.title}
+                              loading="eager"
+                              decoding="async"
+                              onError={() => markImgFailed(`p:${ck}`)}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="h-full w-full grid place-items-center text-[#6E7780]">
+                              <Film className="h-7 w-7 opacity-40" />
+                            </div>
+                          )}
+
+                          {/* Subtle index + emerald active footbar */}
+                          <span
+                            className={cn(
+                              "absolute top-2.5 left-2.5 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums backdrop-blur-md",
+                              isCenter
+                                ? "bg-black/70 text-[#00C878]"
+                                : "bg-black/55 text-[#F4F5F7]/85"
+                            )}
+                          >
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          {isCenter && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-x-0 bottom-0 h-[3px] bg-[#00C878]"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              {/* ── Desktop Film Cue Scrub Index ── */}
-              <div className="hidden lg:grid grid-cols-5 gap-2.5 pt-1" aria-label="Screening queue">
+              {/* ── Full-Width Film Cue Reel (Desktop 5-col scrub + Mobile snap poster strip) ── */}
+              <div className="hidden lg:grid grid-cols-5 gap-4 pt-1 w-full" aria-label="Screening queue">
                 {deck.map((item, idx) => {
                   const active = idx === safeIdx;
                   return (
@@ -800,7 +804,7 @@ export function DiscoverCinemaStage({
                         </span>
                         <span
                           className={cn(
-                            "text-[11.5px] truncate transition-colors",
+                            "text-xs truncate transition-colors",
                             active
                               ? "font-semibold text-[#F4F5F7]"
                               : "text-[#8D969E] group-hover:text-[#D1D5DB]"
@@ -814,194 +818,48 @@ export function DiscoverCinemaStage({
                 })}
               </div>
 
-              {/* ── MOBILE & TABLET (< lg): Full-Bleed Spotlight + 5-Poster Filmstrip ── */}
-              <div className="lg:hidden space-y-3">
-                <article
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement)?.closest("button, a")) return;
-                    onOpenDetail(activeItem);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onOpenDetail(activeItem);
-                    }
-                  }}
-                  className="relative min-h-[390px] sm:min-h-[430px] rounded-[22px] overflow-hidden bg-[#0E1211] cursor-pointer"
-                >
-                  <div className="absolute inset-0">
-                    {getHeroBackdrop(activeItem) && !failedImages[`m:${activeKey}`] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={`m:${activeKey}`}
-                        src={getHeroBackdrop(activeItem)!}
-                        alt={activeItem.title}
-                        loading="eager"
-                        decoding="async"
-                        onError={() => markImgFailed(`m:${activeKey}`)}
-                        className="h-full w-full object-cover object-center"
-                      />
-                    ) : (
-                      <div className="h-full w-full grid place-items-center bg-[#141918] text-[#6E7780]">
-                        <Film className="h-8 w-8 opacity-40" />
-                      </div>
-                    )}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(180deg, rgba(10,12,11,0.25) 0%, rgba(10,12,11,0.08) 38%, rgba(10,12,11,0.92) 100%)",
-                      }}
-                    />
-                  </div>
-
-                  <div className="relative z-10 flex h-full min-h-[390px] sm:min-h-[430px] flex-col justify-between p-5">
-                    <div className="flex items-start justify-between">
-                      <span className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#E6ECE9]/90 tabular-nums">
-                        <span className="text-[#00C878]">{String(safeIdx + 1).padStart(2, "0")}</span> / {String(deck.length).padStart(2, "0")} · {getLangLabel(activeItem)}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          aria-pressed={activeInWatchlist}
-                          aria-label={activeInWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleWatchlist(activeItem);
-                          }}
-                          className={cn(
-                            "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md cursor-pointer",
-                            activeInWatchlist ? "bg-[#00C878]/20 text-[#00C878]" : "bg-black/45 text-[#F4F5F7]"
-                          )}
-                        >
-                          <Bookmark className="h-4 w-4" fill={activeInWatchlist ? "currentColor" : "none"} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-pressed={activeInFavorite}
-                          aria-label={activeInFavorite ? "Remove from Favorites" : "Add to Favorites"}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleFavorite(activeItem);
-                          }}
-                          className={cn(
-                            "grid h-9 w-9 place-items-center rounded-full backdrop-blur-md cursor-pointer",
-                            activeInFavorite ? "bg-[#00C878]/20 text-[#00C878]" : "bg-black/45 text-[#F4F5F7]"
-                          )}
-                        >
-                          <Heart className="h-4 w-4" fill={activeInFavorite ? "currentColor" : "none"} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#CBD2D9]/85">
-                        {getGenres(activeItem, 2).join("  ·  ") || (isTvSeries(activeItem) ? "Series" : "Cinema")}
-                      </p>
-                      <h3 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7] leading-[1.08] line-clamp-2">
-                        {activeItem.title}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#CBD2D9] tabular-nums">
-                        <span>{formatYear(activeItem.release_date || activeItem.first_air_date) || "Cinema"}</span>
-                        <span className="opacity-40">·</span>
-                        <span>{formatDuration(activeItem)}</span>
-                        {activeImdb && (
-                          <>
-                            <span className="opacity-40">·</span>
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#F4F5F7]">
-                              <Star className="h-3 w-3 text-[#F5B942]" fill="currentColor" />
-                              <span>IMDb {activeImdb.scoreText}</span>
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      <div className="pt-1.5 flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenDetail(activeItem);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-4 py-2 text-xs font-extrabold text-[#0A0B0F] cursor-pointer"
-                        >
-                          <span>Explore {isTvSeries(activeItem) ? "Series" : "Film"}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </button>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            aria-label="Previous film"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              stepDeck(-1);
-                            }}
-                            className="grid h-9 w-9 place-items-center rounded-full bg-black/45 backdrop-blur-md text-[#F4F5F7] cursor-pointer"
-                          >
-                            <ChevronLeft className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Next film"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              stepDeck(1);
-                            }}
-                            className="grid h-9 w-9 place-items-center rounded-full bg-black/45 backdrop-blur-md text-[#F4F5F7] cursor-pointer"
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </button>
+              {/* Mobile 5-Poster Horizontal Reel */}
+              <div className="flex lg:hidden gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+                {deck.map((item, idx) => {
+                  const ck = getCompositeKey(item);
+                  const active = idx === safeIdx;
+                  const pUrl = getPoster(item);
+                  return (
+                    <button
+                      key={`strip-${ck}`}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setActiveIdx(idx)}
+                      className={cn(
+                        "relative w-[86px] sm:w-[104px] shrink-0 snap-start aspect-[2/3] rounded-xl overflow-hidden bg-[#141918] cursor-pointer transition-opacity motion-reduce:transition-none",
+                        active ? "opacity-100" : "opacity-60 hover:opacity-95"
+                      )}
+                    >
+                      {pUrl && !failedImages[`s:${ck}`] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          key={`s:${ck}`}
+                          src={pUrl}
+                          alt={item.title}
+                          loading="eager"
+                          decoding="async"
+                          onError={() => markImgFailed(`s:${ck}`)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-full w-full grid place-items-center text-[#6E7780]">
+                          <Film className="h-5 w-5 opacity-40" />
                         </div>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                {/* Horizontal Snap Filmstrip */}
-                <div className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
-                  {deck.map((item, idx) => {
-                    const ck = getCompositeKey(item);
-                    const active = idx === safeIdx;
-                    const pUrl = getCurtainPoster(item);
-                    return (
-                      <button
-                        key={`strip-${ck}`}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setActiveIdx(idx)}
-                        className={cn(
-                          "group relative w-[86px] sm:w-[104px] shrink-0 snap-start aspect-[2/3] rounded-xl overflow-hidden bg-[#141918] cursor-pointer transition-opacity motion-reduce:transition-none",
-                          active ? "opacity-100" : "opacity-65 hover:opacity-95"
-                        )}
-                      >
-                        {pUrl && !failedImages[`s:${ck}`] ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={pUrl}
-                            alt={item.title}
-                            loading="eager"
-                            decoding="async"
-                            onError={() => markImgFailed(`s:${ck}`)}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="h-full w-full grid place-items-center text-[#6E7780]">
-                            <Film className="h-5 w-5 opacity-40" />
-                          </div>
-                        )}
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 bottom-0 h-[3px] bg-[#00C878]"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                      )}
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0 h-[3px] bg-[#00C878]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : null}
