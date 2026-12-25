@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, BookmarkCheck, Film, Heart, Repeat, Sparkles, Tv } from "lucide-react";
+import { Bookmark, BookmarkCheck, Film, Heart, Repeat, Sparkles, Star, Tv } from "lucide-react";
+import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
@@ -9,6 +10,35 @@ import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import { cn, formatYear } from "@/lib/utils";
 import type { UpdatedAndRewatchPools } from "@/lib/updated-rewatch-service";
 import type { Movie } from "@/types";
+
+const GENRE_ID_NAME_MAP = new Map<number, string>(TMDB_GENRES.map((g) => [g.id, g.name]));
+const TV_EXTRA_GENRE_MAP: Record<number, string> = {
+  10759: "Action & Adventure",
+  10762: "Kids",
+  10763: "News",
+  10764: "Reality",
+  10765: "Sci-Fi & Fantasy",
+  10766: "Soap",
+  10767: "Talk",
+  10768: "War & Politics",
+};
+
+function getCardGenres(m: Movie, max = 2): string[] {
+  if (Array.isArray(m.genres) && m.genres.length > 0) {
+    return m.genres
+      .slice(0, max)
+      .map((g: any) => (typeof g === "string" ? g : g?.name))
+      .filter(Boolean);
+  }
+  const ids = (m as any)?.genre_ids;
+  if (Array.isArray(ids) && ids.length > 0) {
+    return ids
+      .map((id: number) => GENRE_ID_NAME_MAP.get(Number(id)) || TV_EXTRA_GENRE_MAP[Number(id)])
+      .filter((n): n is string => Boolean(n))
+      .slice(0, max);
+  }
+  return [];
+}
 
 export type ShowcaseTabId =
   | "updated_movies"
@@ -260,14 +290,52 @@ export function UpdatedRewatchShowcase({
 
                   {/* Rank Badge (Top 10 mode) or Subtle Status Badge */}
                   {showRankBadge ? (
-                    <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.04em] text-brand tabular-nums shadow-[0_4px_12px_rgba(0,0,0,0.65)]">
+                    <span className="pointer-events-none absolute top-2 left-2 z-20 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2.5 py-0.5 font-sans text-[11px] font-bold tracking-[0.04em] text-brand tabular-nums shadow-[0_4px_12px_rgba(0,0,0,0.65)]">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
                   ) : (
-                    <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-[#F2F0E8]">
+                    <span className="pointer-events-none absolute top-2 left-2 z-20 rounded-full bg-[#10120F]/90 backdrop-blur-md px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-[#F2F0E8]">
                       {isRewatchTab ? "Rewatch" : isTvSeries(m) ? "New TV" : "New"}
                     </span>
                   )}
+
+                  {/* Hover Detail Overlay: Genre, IMDb Rating & Description */}
+                  {(() => {
+                    const cardGenres = getCardGenres(m, 2);
+                    const desc =
+                      (m.overview || "").trim() ||
+                      `${langLabel} ${cardGenres.length > 0 ? cardGenres.join(" / ").toLowerCase() : isTvSeries(m) ? "series" : "feature"}.`;
+                    return (
+                      <div
+                        className="pointer-events-none absolute inset-0 z-10 hidden sm:flex flex-col justify-end p-3.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200"
+                        style={{
+                          background:
+                            "linear-gradient(180deg, rgba(10,12,11,0.22) 0%, rgba(10,12,11,0.78) 46%, rgba(10,12,11,0.96) 100%)",
+                        }}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand truncate">
+                            {[langLabel, cardGenres.join(" / ")].filter(Boolean).join(" · ")}
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-[#E6ECE9] tabular-nums">
+                            {yr && <span>{yr}</span>}
+                            {yr && <span className="opacity-40">·</span>}
+                            {ratings.imdb ? (
+                              <span className="inline-flex items-center gap-1 font-bold text-white">
+                                <Star className="h-3 w-3 text-[#F5B942]" fill="currentColor" />
+                                <span>IMDb {ratings.imdb.scoreText}</span>
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground">IMDb Pending</span>
+                            )}
+                          </div>
+                          <p className="text-[11px] leading-snug text-[#E6ECE9]/90 line-clamp-4">
+                            {desc}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Hover / Mobile Borderless Action Icons */}
                   <div

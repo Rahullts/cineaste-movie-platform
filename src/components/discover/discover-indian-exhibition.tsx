@@ -434,7 +434,7 @@ export function DiscoverIndianExhibition({
 
                       {/* Hover Overlay: Genres, Rating & Short Synopsis */}
                       <div
-                        className="pointer-events-none absolute inset-0 hidden sm:flex flex-col justify-end p-4 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200"
+                        className="pointer-events-none absolute inset-0 z-10 hidden sm:flex flex-col justify-end p-4 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200"
                         style={{
                           background:
                             "linear-gradient(180deg, rgba(10,12,11,0.18) 0%, rgba(10,12,11,0.72) 48%, rgba(10,12,11,0.96) 100%)",
@@ -484,7 +484,7 @@ export function DiscoverIndianExhibition({
                       </div>
 
                       {/* Borderless Watchlist & Favorite icons */}
-                      <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
+                      <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
                         <button
                           type="button"
                           aria-pressed={inWl}
