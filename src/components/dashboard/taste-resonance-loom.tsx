@@ -260,18 +260,22 @@ export function TasteResonanceLoom({
   };
 
   const headingText =
-    loom?.seedMode === "watchlist"
-      ? "Based on Your Watchlist"
-      : loom?.seedMode === "mixed"
-        ? "Because You Watched & Saved"
-        : "Because You Watched";
+    loom?.seedMode === "public"
+      ? "Trending & Global Cinema"
+      : loom?.seedMode === "watchlist"
+        ? "Based on Your Watchlist"
+        : loom?.seedMode === "mixed"
+          ? "Because You Watched & Saved"
+          : "Because You Watched";
 
   const seedColumnLabel =
-    loom?.seedMode === "watchlist"
-      ? `Seed Signals · Watchlist (${loom?.seeds.length || 0})`
-      : loom?.seedMode === "mixed"
-        ? `Seed Signals · Mixed (${loom?.seeds.length || 0})`
-        : `Seed Signals · Watched (${loom?.seeds.length || 0})`;
+    loom?.seedMode === "public"
+      ? `Featured Spotlights · 50/50 IN & Global (${loom?.seeds.length || 0})`
+      : loom?.seedMode === "watchlist"
+        ? `Seed Signals · Watchlist (${loom?.seeds.length || 0})`
+        : loom?.seedMode === "mixed"
+          ? `Seed Signals · Mixed (${loom?.seeds.length || 0})`
+          : `Seed Signals · Watched (${loom?.seeds.length || 0})`;
 
   const explanationText = (() => {
     if (!loom) return "";
@@ -291,10 +295,13 @@ export function TasteResonanceLoom({
       const r = loom.recs.find((x) => x.key === activeFocus.id);
       if (r) return r.reason;
     }
+    if (loom.seedMode === "public") {
+      return "Public discovery balancing Indian & international cinema — save titles to Watchlist or mark them Watched to personalize this graph.";
+    }
     const crossTxt = loom.crossLanguageLabel
       ? ` · Cross-language pick: ${loom.crossLanguageLabel}`
       : "";
-    return `1-to-1 matched picks for every seed across Hollywood & Indian cinema (Tamil, Telugu, Kannada, Malayalam, Hindi)${crossTxt}.`;
+    return `1-to-1 matched picks powered by ${loom.engineVersion || "cineaste-hybrid-v3"} across director, composer, storytelling, trending & OTT signals${crossTxt}.`;
   })();
 
   const hasFilter = Boolean(activeGeneId || lockedSeedKey);
@@ -323,7 +330,7 @@ export function TasteResonanceLoom({
           handleSeedClick(seed.key);
         }}
         className={cn(
-          "ps-loom-node group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 h-[106px] cursor-pointer transition-all",
+          "ps-loom-node group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 h-[94px] cursor-pointer transition-all",
           compactMobile ? "w-[248px] shrink-0 snap-start" : "w-full",
           isDimmed("seed", seed.key) && !compactMobile && "ps-loom-dim",
           isLocked ? "bg-[#1C202E]" : "bg-[#0E1016] hover:bg-[#151822]"
@@ -334,7 +341,7 @@ export function TasteResonanceLoom({
             : "0 12px 30px -10px rgba(0,0,0,0.72)",
         }}
       >
-        <div className="w-[54px] h-[80px] shrink-0 overflow-hidden rounded-lg bg-[#151822]">
+        <div className="w-[48px] h-[72px] shrink-0 overflow-hidden rounded-lg bg-[#151822]">
           {getPoster(enriched, 154) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -344,17 +351,19 @@ export function TasteResonanceLoom({
             />
           )}
         </div>
-        <div className="min-w-0 flex-1 flex flex-col justify-between h-[80px] py-0.5">
+        <div className="min-w-0 flex-1 flex flex-col justify-between h-[72px] py-0.5">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={cn(
                 "rounded-full px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em] shrink-0",
-                isSourceWatched
-                  ? "bg-[#34D399]/15 text-[#34D399]"
-                  : "bg-[#D8BE94]/15 text-[#D8BE94]"
+                seed.source === "public"
+                  ? "bg-[#60A5FA]/15 text-[#93C5FD]"
+                  : isSourceWatched
+                    ? "bg-[#34D399]/15 text-[#34D399]"
+                    : "bg-[#D8BE94]/15 text-[#D8BE94]"
               )}
             >
-              {isSourceWatched ? "Watched" : "Watchlist"}
+              {seed.source === "public" ? "Trending" : isSourceWatched ? "Watched" : "Watchlist"}
             </span>
             <span className="font-mono text-[9px] text-[#6E6A63] truncate tabular-nums">
               {isTvSeries(enriched) ? "TV" : "Film"}
@@ -478,7 +487,7 @@ export function TasteResonanceLoom({
         onMouseEnter={() => isDesktop && setHoverFocus({ type: "rec", id: rec.key })}
         onMouseLeave={() => isDesktop && setHoverFocus(null)}
         className={cn(
-          "ps-loom-node relative flex items-center gap-3.5 sm:gap-4 rounded-2xl px-3.5 sm:px-4 py-3 h-[126px] bg-[#151822] hover:bg-[#191D29] transition-all",
+          "ps-loom-node relative flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 h-[106px] bg-[#151822] hover:bg-[#191D29] transition-all",
           isDimmed("rec", rec.key) && isDesktop && "ps-loom-dim"
         )}
         style={{
@@ -498,7 +507,7 @@ export function TasteResonanceLoom({
         <button
           type="button"
           onClick={() => onOpenDetail(enriched)}
-          className="w-[66px] h-[98px] shrink-0 overflow-hidden rounded-xl bg-[#0E1016] cursor-pointer"
+          className="w-[56px] h-[84px] shrink-0 overflow-hidden rounded-xl bg-[#0E1016] cursor-pointer"
           aria-label={`Open details for ${enriched.title}`}
         >
           {getPoster(enriched, 342) && (
@@ -511,9 +520,9 @@ export function TasteResonanceLoom({
           )}
         </button>
 
-        <div className="flex min-w-0 flex-1 flex-col justify-between h-[98px]">
+        <div className="flex min-w-0 flex-1 flex-col justify-between h-[84px]">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 font-mono text-[9.5px] text-[#A8A39A] tabular-nums whitespace-nowrap overflow-hidden">
+            <div className="flex items-center gap-1.5 font-mono text-[9.5px] text-[#A8A39A] tabular-nums whitespace-nowrap overflow-hidden">
               <span className="shrink-0">{isTvSeries(enriched) ? "TV" : "Film"}</span>
               <span className="shrink-0">· {yr}</span>
               <span className="shrink-0">{`· ${lang}`}</span>
@@ -528,16 +537,21 @@ export function TasteResonanceLoom({
                   IMDb {ext.imdb.formatted}
                 </span>
               )}
+              {rec.marketBadges && rec.marketBadges[0] && (
+                <span className="text-[#93C5FD] truncate hidden sm:inline">
+                  · {rec.marketBadges[0]}
+                </span>
+              )}
             </div>
 
             <h3
               onClick={() => onOpenDetail(enriched)}
-              className="font-heading text-[16px] sm:text-[17px] font-bold tracking-tight text-[#F4F0E8] truncate mt-0.5 cursor-pointer hover:text-[#D8BE94] transition-colors leading-snug"
+              className="font-heading text-[15px] sm:text-[16px] font-bold tracking-tight text-[#F4F0E8] truncate mt-0.5 cursor-pointer hover:text-[#D8BE94] transition-colors leading-snug"
             >
               {enriched.title}
             </h3>
 
-            <p className="font-sans text-[11px] leading-snug text-[#34D399] truncate mt-0.5">
+            <p className="font-sans text-[11px] leading-snug text-[#34D399] truncate">
               {rec.reason}
             </p>
           </div>
@@ -548,13 +562,13 @@ export function TasteResonanceLoom({
               onClick={() => onSaveToWatchlist(enriched)}
               data-testid="loom-save-btn"
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 font-sans text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap",
+                "inline-flex h-7 items-center gap-1.5 rounded-full px-3 font-sans text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap",
                 isSaved
                   ? "bg-[#34D399]/20 text-[#34D399] hover:bg-[#34D399]/28"
                   : "bg-[#F4F0E8] text-[#060709] hover:bg-white"
               )}
             >
-              {isSaved ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+              {isSaved ? <Check className="w-3 h-3" /> : <Bookmark className="w-3 h-3" />}
               <span>{isSaved ? "In Watchlist" : "Watchlist"}</span>
             </button>
 
@@ -569,19 +583,19 @@ export function TasteResonanceLoom({
               }
               aria-pressed={isFav}
               className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer transition-colors shrink-0",
+                "inline-flex h-7 w-7 items-center justify-center rounded-full cursor-pointer transition-colors shrink-0",
                 isFav
                   ? "bg-[#F43F5E]/20 text-[#F43F5E]"
                   : "bg-[#1C202E] text-[#A8A39A] hover:text-[#F4F0E8] hover:bg-[#24293A]"
               )}
             >
-              <Heart className={cn("w-3.5 h-3.5", isFav && "fill-current")} />
+              <Heart className={cn("w-3 h-3", isFav && "fill-current")} />
             </button>
 
             <button
               type="button"
               onClick={() => onOpenDetail(enriched)}
-              className="h-8 rounded-full px-3 font-sans text-[11px] text-[#A8A39A] hover:text-[#F4F0E8] bg-[#1C202E] hover:bg-[#24293A] cursor-pointer transition-colors whitespace-nowrap"
+              className="h-7 rounded-full px-2.5 font-sans text-[11px] text-[#A8A39A] hover:text-[#F4F0E8] bg-[#1C202E] hover:bg-[#24293A] cursor-pointer transition-colors whitespace-nowrap"
             >
               Details
             </button>
@@ -595,18 +609,22 @@ export function TasteResonanceLoom({
     <section
       id="band-dna-loom"
       aria-label="Because You Watched Recommendations"
-      className="relative mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-24 sm:pt-32 pb-16"
+      className="relative mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-14 sm:pt-16 pb-12"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-8 sm:mb-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#6E6A63]">
             <span className="text-[#34D399]">03</span> &middot;{" "}
-            {loom?.seedMode === "watchlist" ? "FROM YOUR WATCHLIST" : "BECAUSE YOU WATCHED"}
+            {loom?.seedMode === "public"
+              ? "CURATED GLOBAL & INDIAN"
+              : loom?.seedMode === "watchlist"
+                ? "FROM YOUR WATCHLIST"
+                : "BECAUSE YOU WATCHED"}
           </p>
-          <h2 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight text-[#F4F0E8] leading-[1.06] mt-1.5">
+          <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F0E8] leading-[1.06] mt-1">
             {headingText}
           </h2>
-          <p className="mt-2 font-sans text-xs sm:text-sm text-[#A8A39A]">
+          <p className="mt-1.5 font-sans text-xs sm:text-sm text-[#A8A39A]">
             Symmetrical 1-to-1 Seed &rarr; Resonance Gene &rarr; Recommendation graph
           </p>
         </div>
@@ -652,7 +670,7 @@ export function TasteResonanceLoom({
           {/* Live Explanation Strip */}
           <div
             data-testid="loom-explanation"
-            className="mb-7 flex items-start sm:items-center gap-2.5 rounded-2xl bg-[#0E1016] px-4 py-3 text-xs text-[#D5D0C6]"
+            className="mb-5 flex items-start sm:items-center gap-2.5 rounded-2xl bg-[#0E1016] px-4 py-2.5 text-xs text-[#D5D0C6]"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#34D399] shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-relaxed">{explanationText}</span>
@@ -669,16 +687,16 @@ export function TasteResonanceLoom({
 
             <div className="ps-loom-grid relative" style={{ zIndex: 2 }}>
               {/* LEFT: EQUAL-HEIGHT SEED SIGNALS */}
-              <div className="flex flex-col gap-3.5">
-                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#D8BE94] mb-1">
+              <div className="flex flex-col gap-2.5">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#D8BE94] mb-0.5">
                   {seedColumnLabel}
                 </p>
                 {loom.seeds.map((s) => renderSeedCard(s, false))}
               </div>
 
               {/* CENTER: VERTICALLY CENTERED RESONANCE GENES */}
-              <div className="flex flex-col justify-center gap-3 py-6">
-                <div className="flex items-center justify-between mb-1">
+              <div className="flex flex-col justify-center gap-2.5 py-4">
+                <div className="flex items-center justify-between mb-0.5">
                   <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#34D399]">
                     Resonance Genes
                   </p>
@@ -692,14 +710,14 @@ export function TasteResonanceLoom({
                     </button>
                   )}
                 </div>
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2.5">
                   {loom.genes.map((g) => renderGeneChip(g, true))}
                 </div>
               </div>
 
               {/* RIGHT: EQUAL-HEIGHT 1-TO-1 MATCHED RECOMMENDATIONS */}
-              <div className="flex flex-col gap-3.5">
-                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#F4F0E8] mb-1">
+              <div className="flex flex-col gap-2.5">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#F4F0E8] mb-0.5">
                   {activeGeneId || lockedSeedKey
                     ? `Filtered Picks (${visibleRecs.length})`
                     : `Matched Picks (${visibleRecs.length})`}

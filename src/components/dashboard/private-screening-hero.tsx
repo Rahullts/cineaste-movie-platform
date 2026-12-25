@@ -96,7 +96,11 @@ export function PrivateScreeningHero({
   const [favSpring, setFavSpring] = React.useState(false);
   const [logoUrl, setLogoUrl] = React.useState<string | null>(null);
   const [logoFailed, setLogoFailed] = React.useState(false);
-  const logoCacheRef = React.useRef<Map<string, string | null>>(new Map());
+  const [resolvedBackdropUrl, setResolvedBackdropUrl] = React.useState<string | null>(null);
+  const [backdropFailed, setBackdropFailed] = React.useState(false);
+  const logoCacheRef = React.useRef<Map<string, { logo: string | null; backdrop: string | null }>>(
+    new Map()
+  );
 
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -138,30 +142,38 @@ export function PrivateScreeningHero({
     };
   }, [shutterNonce]);
 
-  // Reset inline trailer & resolve official TMDB title logo artwork when hero changes
+  // Reset inline trailer & resolve official TMDB title logo + backdrop artwork when hero changes
   React.useEffect(() => {
     setIsPlayingTrailer(false);
     setTrailerKey(null);
     setCanvasMode(false);
     setLogoFailed(false);
+    setBackdropFailed(false);
 
     if (!hero) {
       setLogoUrl(null);
+      setResolvedBackdropUrl(null);
       return;
     }
 
     const directLogo = (hero as any).logo_path || (hero as any).logo_url || null;
-    if (directLogo) {
+    const cached = logoCacheRef.current.get(heroKey);
+    if (directLogo && hero.backdrop_path) {
       setLogoUrl(getImgUrl(directLogo, "w500"));
+      setResolvedBackdropUrl(getImgUrl(hero.backdrop_path, "w1280"));
       return;
     }
 
-    if (logoCacheRef.current.has(heroKey)) {
-      setLogoUrl(logoCacheRef.current.get(heroKey) || null);
+    if (cached) {
+      setLogoUrl(directLogo ? getImgUrl(directLogo, "w500") : cached.logo);
+      setResolvedBackdropUrl(
+        cached.backdrop || (hero.backdrop_path ? getImgUrl(hero.backdrop_path, "w1280") : null)
+      );
       return;
     }
 
-    setLogoUrl(null);
+    setLogoUrl(directLogo ? getImgUrl(directLogo, "w500") : null);
+    setResolvedBackdropUrl(hero.backdrop_path ? getImgUrl(hero.backdrop_path, "w1280") : null);
     let cancelled = false;
     const tmdbId = Number(hero.tmdb_id || hero.id);
     if (!Number.isFinite(tmdbId) || tmdbId <= 0) return;
@@ -178,12 +190,19 @@ export function PrivateScreeningHero({
       .then((d) => {
         if (cancelled) return;
         const resolved = d?.logo_path || d?.logo_url || null;
-        const full = resolved ? getImgUrl(resolved, "w500") : null;
-        logoCacheRef.current.set(heroKey, full);
-        setLogoUrl(full);
+        const fullLogo = resolved ? getImgUrl(resolved, "w500") : null;
+        const fullBackdrop = d?.backdrop_path ? getImgUrl(d.backdrop_path, "w1280") : null;
+        logoCacheRef.current.set(heroKey, { logo: fullLogo, backdrop: fullBackdrop });
+        if (!directLogo) setLogoUrl(fullLogo);
+        if (fullBackdrop) setResolvedBackdropUrl(fullBackdrop);
       })
       .catch(() => {
-        if (!cancelled) logoCacheRef.current.set(heroKey, null);
+        if (!cancelled) {
+          logoCacheRef.current.set(heroKey, {
+            logo: directLogo ? getImgUrl(directLogo, "w500") : null,
+            backdrop: hero.backdrop_path ? getImgUrl(hero.backdrop_path, "w1280") : null,
+          });
+        }
       });
 
     return () => {
@@ -343,9 +362,13 @@ export function PrivateScreeningHero({
     );
   }
 
+  const primaryBackdrop = !backdropFailed
+    ? resolvedBackdropUrl || getImgUrl(hero.backdrop_path, "w1280")
+    : null;
   const backdropSrc =
-    getImgUrl(hero.backdrop_path || hero.poster_path, "w1280") ||
-    getImgUrl(hero.backdrop_path || hero.poster_path, "original");
+    primaryBackdrop ||
+    getImgUrl(hero.poster_path, "w1280") ||
+    getImgUrl(hero.poster_path, "w780");
   const year = formatYear(hero.release_date || hero.first_air_date) || "TBA";
   const langLabel = hero.original_language
     ? getMovieLanguageLabel(hero.original_language) || hero.original_language.toUpperCase()
@@ -393,11 +416,18 @@ export function PrivateScreeningHero({
               <canvas ref={canvasRef} className="h-full w-full block" />
             )
           ) : backdropSrc ? (
-            <div key={heroKey} className="h-full w-full ps-hero-ken-burns opacity-[0.88]">
+            <div key={`${heroKey}-${backdropFailed ? "fb" : "bd"}`} className="h-full w-full ps-hero-ken-burns opacity-[0.94]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={backdropSrc}
                 alt={hero.title}
+                loading="eager"
+                fetchPriority="high"
+                onError={() => {
+                  if (!backdropFailed && primaryBackdrop) {
+                    setBackdropFailed(true);
+                  }
+                }}
                 className="h-full w-full object-cover object-[center_20%]"
               />
             </div>
@@ -405,13 +435,13 @@ export function PrivateScreeningHero({
             <div className="h-full w-full bg-[#0E1016]" />
           )}
 
-          {/* Subtle Bottom & Far-Left Directional Scrim ONLY (Keeps Movie Scene Vividly Visible) */}
+          {/* Balanced Directional Scrim (Preserves vivid real movie artwork while keeping text legible) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(6,7,9,0.46) 0%, rgba(6,7,9,0.04) 24%, rgba(6,7,9,0.14) 56%, rgba(6,7,9,0.84) 84%, #060709 100%), linear-gradient(90deg, rgba(6,7,9,0.80) 0%, rgba(6,7,9,0.36) 36%, rgba(6,7,9,0.0) 64%)",
+                "linear-gradient(180deg, rgba(6,7,9,0.38) 0%, rgba(6,7,9,0.02) 26%, rgba(6,7,9,0.10) 58%, rgba(6,7,9,0.78) 84%, #060709 100%), linear-gradient(90deg, rgba(6,7,9,0.74) 0%, rgba(6,7,9,0.28) 36%, rgba(6,7,9,0.0) 64%)",
             }}
           />
         </div>

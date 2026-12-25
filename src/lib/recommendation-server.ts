@@ -1409,15 +1409,16 @@ export async function getDiscoverRecommendations(
     })
     .map((c) => scoreCandidate(null, c, userSignals));
 
-  const personalizedPicks = diversifyRecommendations(
-    pickLanguageBalanced(scoredAll, ["en", "ta", "ml", "ko", "hi", "te", "ja", "es"], 8),
-    {
-      limit: 8,
-      excludeKeys,
-      excludeTitles,
-      maxPerDirector: 2,
-    }
-  );
+  // General discovery balances 50% Indian cinema and 50% international cinema (4 + 4 for limit=8),
+  // prioritizing each side by authoritative cineaste-hybrid-v3 score. Dedicated regional,
+  // international, and same-language movie-to-movie shelves remain unaffected.
+  const balancedGeneralPool = pickBalancedIndianInternational(scoredAll, 8);
+  const personalizedPicks = diversifyRecommendations(balancedGeneralPool, {
+    limit: 8,
+    excludeKeys,
+    excludeTitles,
+    maxPerDirector: 2,
+  });
   personalizedPicks.forEach((r) => {
     excludeKeys.add(r.key);
     excludeTitles.add(normalizeTitleKey(r.item.title));
@@ -1447,12 +1448,12 @@ export async function getDiscoverRecommendations(
     excludeTitles.add(normalizeTitleKey(r.item.title));
   });
 
-  // Hidden Gems (high rating, moderate/low vote count, never repeating earlier shelves)
+  // Hidden Gems (high rating, moderate/low vote count, never repeating earlier shelves;
+  // zero arbitrary release-year cutoff so timeless classic gems remain eligible)
   const gemRanked = scoredAll.filter((r) => {
     const vc = Number(r.item.vote_count) || 0;
     const va = Number(r.item.vote_average) || 0;
-    const yr = extractYear(r.item);
-    return va >= 7.0 && vc >= 15 && vc <= 1200 && yr >= 1995;
+    return va >= 7.0 && vc >= 15 && vc <= 1200;
   });
   const hiddenGems = diversifyRecommendations(gemRanked, {
     limit: 8,
@@ -1506,6 +1507,50 @@ export async function getDiscoverRecommendations(
       cached: Boolean(cachedBase),
     },
   };
+}
+
+/**
+ * Targets a 50% Indian / 50% International split for general discovery surfaces,
+ * ranking each pool internally by authoritative score and cycling across distinct
+ * languages inside each half so no single industry crowds out the rest.
+ */
+function pickBalancedIndianInternational(
+  items: ScoredRecommendation[],
+  count: number
+): ScoredRecommendation[] {
+  const half = Math.ceil(count / 2);
+  const indianHalf = pickLanguageBalanced(
+    items.filter((r) => r.isIndianRegional),
+    ["ta", "ml", "hi", "te", "kn", "bn", "mr", "pa"],
+    half
+  );
+  const intlHalf = pickLanguageBalanced(
+    items.filter((r) => !r.isIndianRegional),
+    ["en", "ko", "ja", "es", "fr", "de", "zh"],
+    count - half
+  );
+  const out: ScoredRecommendation[] = [];
+  const seen = new Set<string>();
+  const maxLen = Math.max(indianHalf.length, intlHalf.length);
+  for (let i = 0; i < maxLen && out.length < count; i++) {
+    if (intlHalf[i] && !seen.has(intlHalf[i].key)) {
+      seen.add(intlHalf[i].key);
+      out.push(intlHalf[i]);
+    }
+    if (out.length < count && indianHalf[i] && !seen.has(indianHalf[i].key)) {
+      seen.add(indianHalf[i].key);
+      out.push(indianHalf[i]);
+    }
+  }
+  // Fill gracefully if one half is short
+  for (const item of [...items].sort((a, b) => b.score - a.score)) {
+    if (out.length >= count) break;
+    if (!seen.has(item.key)) {
+      seen.add(item.key);
+      out.push(item);
+    }
+  }
+  return out;
 }
 
 function pickLanguageBalanced(

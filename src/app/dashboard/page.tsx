@@ -117,15 +117,11 @@ function DashboardContent() {
     return watched ? `w:${watched}` : `u:${all.slice(0, 6).map(getCompositeKey).sort().join("|")}`;
   }, [library.movies]);
 
-  // Fetch genuinely fresh, unowned Movie & TV recommendations for Band 03 DNA Loom
+  // Fetch authoritative cineaste-hybrid-v3 recommendations for Band 03 Loom.
+  // For guests or empty accounts, automatically falls back to live 50/50 Indian &
+  // international public discovery (zero dead end, zero fabricated personalization).
   React.useEffect(() => {
     let cancelled = false;
-    if ((library.movies || []).length === 0) {
-      setLoom(null);
-      setIsLoadingLoom(false);
-      setIsRefreshingLoom(false);
-      return;
-    }
     if (loomRefreshNonce > 0) setIsRefreshingLoom(true);
     else setIsLoadingLoom(true);
     const updatedFallback = [
@@ -133,9 +129,14 @@ function DashboardContent() {
       ...(pools?.updatedSeries || []),
     ];
     const storedSignals = loadRecommendationSignals(user?.id);
+    const hasExplicitPrefs =
+      isAuthenticated ||
+      (user?.favorite_languages || []).some(
+        (l) => l.toLowerCase() !== "en" && l.toLowerCase() !== "english"
+      );
     fetchTasteLoomRecommendations(library.movies || [], taste, updatedFallback, loomRefreshNonce, {
-      preferredLanguages: user?.favorite_languages || [],
-      preferredGenres: user?.favorite_genres || [],
+      preferredLanguages: hasExplicitPrefs ? user?.favorite_languages || [] : [],
+      preferredGenres: isAuthenticated ? user?.favorite_genres || [] : [],
       dismissedKeys: storedSignals.dismissed,
       detailVisitCounts: storedSignals.visits,
       trailerKeys: storedSignals.trailers,
@@ -157,7 +158,8 @@ function DashboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [loomSeedSignature, pools?.updatedMovies?.length, pools?.updatedSeries?.length, loomRefreshNonce]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loomSeedSignature, loomRefreshNonce, isAuthenticated, user?.id]);
 
   const loomWatchlistKeys = React.useMemo(() => {
     const map: Record<string, boolean> = {};
@@ -188,18 +190,28 @@ function DashboardContent() {
   const isWatchlistQueue = savedWatchlist.length > 0;
   const heroPoolRaw = React.useMemo<Movie[]>(() => {
     if (savedWatchlist.length > 0) return savedWatchlist.slice(0, 12);
+    // For guests / empty watchlists, blend 50/50 Indian & international public seeds + live pools
+    const seedMovies = loom?.seedMode === "public" ? loom.seeds.map((s) => s.item) : [];
+    const poolMovies: Movie[] = [];
     if (pools) {
-      const mixed: Movie[] = [];
       const maxLen = Math.max(pools.updatedMovies.length, pools.updatedSeries.length);
-      for (let i = 0; i < maxLen && mixed.length < 10; i++) {
-        if (pools.updatedMovies[i]) mixed.push(pools.updatedMovies[i]);
-        if (pools.updatedSeries[i] && mixed.length < 10) mixed.push(pools.updatedSeries[i]);
+      for (let i = 0; i < maxLen && poolMovies.length < 10; i++) {
+        if (pools.updatedMovies[i]) poolMovies.push(pools.updatedMovies[i]);
+        if (pools.updatedSeries[i] && poolMovies.length < 10) poolMovies.push(pools.updatedSeries[i]);
       }
-      if (mixed.length > 0) return mixed;
-      return pools.rewatchMovies.slice(0, 10);
+      if (poolMovies.length === 0) poolMovies.push(...pools.rewatchMovies.slice(0, 10));
     }
-    return [];
-  }, [savedWatchlist, pools]);
+    const merged: Movie[] = [];
+    const seen = new Set<string>();
+    for (const m of [...seedMovies, ...poolMovies]) {
+      const ck = getCompositeKey(m);
+      if (seen.has(ck)) continue;
+      seen.add(ck);
+      merged.push(m);
+      if (merged.length >= 10) break;
+    }
+    return merged;
+  }, [savedWatchlist, pools, loom]);
 
   // Hydrate verified IMDb & Letterboxd ratings for hero & watched reel items
   const { enrichMovie } = useExternalRatingsMap([
@@ -467,8 +479,8 @@ function DashboardContent() {
             />
           )}
 
-          {/* BAND 03 — STANDALONE "BECAUSE YOU WATCHED" — 3-COL DNA LOOM */}
-          {enrichedLibrary.length > 0 && (
+          {/* BAND 03 — STANDALONE "BECAUSE YOU WATCHED" (OR LIVE PUBLIC 50/50 DISCOVERY FOR GUESTS) */}
+          {(isLoadingLoom || (loom && loom.recs.length > 0)) && (
             <TasteResonanceLoom
               loom={loom}
               isLoading={isLoadingLoom}
