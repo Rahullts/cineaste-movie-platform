@@ -26,33 +26,26 @@ export function RatingDisplay({
 
   if (variant === "panel") {
     return (
-      <div className={cn("flex flex-col", className)}>
-        <span className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-muted-foreground">
-          IMDb
-        </span>
+      <div className={cn("flex flex-wrap items-center justify-between gap-4", className)}>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-muted-foreground">
+            IMDb Rating
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            {imdb ? "Verified source · 10-point scale" : "Unavailable for this title"}
+          </span>
+        </div>
         {imdb ? (
-          <>
-            <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-              <span className="font-heading text-3xl font-bold text-foreground">
-                {imdb.scoreText}
-              </span>
-              <span className="text-xs text-muted-foreground">/10</span>
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              Verified IMDb rating · 10-point scale
+          <div className="flex items-baseline gap-1 tabular-nums">
+            <span className="font-heading text-3xl sm:text-4xl font-bold text-foreground leading-none">
+              {imdb.scoreText}
             </span>
-          </>
+            <span className="text-xs font-medium text-muted-foreground">/10</span>
+          </div>
         ) : (
-          <>
-            <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-              <span className="font-heading text-2xl font-semibold text-muted-foreground/70">
-                —
-              </span>
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              Unavailable
-            </span>
-          </>
+          <span className="font-heading text-2xl font-semibold text-muted-foreground/70">
+            —
+          </span>
         )}
       </div>
     );

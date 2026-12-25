@@ -1,13 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  Globe2,
+  Heart,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import { cn, formatYear } from "@/lib/utils";
-import type { TasteLoomData } from "@/lib/updated-rewatch-service";
+import type { LoomGene, LoomRecommendation, LoomSeed, TasteLoomData } from "@/lib/updated-rewatch-service";
 import type { Movie } from "@/types";
 
 function getPoster(m: Movie, w = 342): string | null {
@@ -20,77 +28,129 @@ function getPoster(m: Movie, w = 342): string | null {
 export interface TasteResonanceLoomProps {
   loom: TasteLoomData | null;
   isLoading: boolean;
+  isRefreshing?: boolean;
+  watchlistKeys: Record<string, boolean>;
+  favoriteKeys: Record<string, boolean>;
   onSaveToWatchlist: (movie: Movie) => void;
+  onToggleFavorite: (movie: Movie) => void;
   onOpenDetail: (movie: Movie) => void;
+  onRefresh: () => void;
 }
 
 /**
- * BAND 03 — STANDALONE "BECAUSE YOU WATCHED" (3-COLUMN DNA LOOM)
- * Matches the Private Screening HTML Band 03 obsidian-champagne-emerald styling
- * while strictly using Discover/Library fonts (Sora headings + Inter body + mono tabular)
- * and verified IMDb / Letterboxd ratings (zero TMDB vote_average).
+ * BAND 03 — "BECAUSE YOU WATCHED" (Interactive Seed Signals → Resonance Genes → Recommendations)
+ * - Keeps the 3-column desktop visual graph with subtle animated SVG Bezier threads.
+ * - Clean vertical stacked layout on mobile (horizontal seed strip → wrapping gene filters → full cards).
+ * - Zero fabricated match percentages; zero Letterboxd or personal rating clutter.
+ * - Strictly distinguishes Watched vs Watchlist seeds and supports cross-language discovery.
  */
 export function TasteResonanceLoom({
   loom,
   isLoading,
+  isRefreshing = false,
+  watchlistKeys,
+  favoriteKeys,
   onSaveToWatchlist,
+  onToggleFavorite,
   onOpenDetail,
+  onRefresh,
 }: TasteResonanceLoomProps) {
   const [hoverFocus, setHoverFocus] = React.useState<{
     type: "seed" | "gene" | "rec";
     id: string;
   } | null>(null);
-  const [lockedFocus, setLockedFocus] = React.useState<{
-    type: "seed" | "gene" | "rec";
-    id: string;
-  } | null>(null);
+  const [lockedSeedKey, setLockedSeedKey] = React.useState<string | null>(null);
+  const [activeGeneId, setActiveGeneId] = React.useState<string | null>(null);
+
   const stageRef = React.useRef<HTMLDivElement | null>(null);
   const svgRef = React.useRef<SVGSVGElement | null>(null);
 
-  const recItems = React.useMemo(
-    () => (loom ? loom.recs.map((r) => r.item) : []),
-    [loom]
-  );
-  const { enrichMovie } = useExternalRatingsMap(recItems);
+  // Reset stale filter/lock when the loom refreshes with new genes/seeds
+  const loomSignature = React.useMemo(() => {
+    if (!loom) return "";
+    return `${loom.seeds.map((s) => s.key).join(",")}|${loom.recs.map((r) => r.key).join(",")}`;
+  }, [loom]);
 
-  const focus = lockedFocus || hoverFocus;
+  React.useEffect(() => {
+    setHoverFocus(null);
+    setLockedSeedKey(null);
+    setActiveGeneId((prev) =>
+      prev && loom?.genes.some((g) => g.id === prev) ? prev : null
+    );
+  }, [loomSignature, loom?.genes]);
+
+  const allItems = React.useMemo(() => {
+    if (!loom) return [];
+    return [...loom.seeds.map((s) => s.item), ...loom.recs.map((r) => r.item)];
+  }, [loom]);
+  const { enrichMovie } = useExternalRatingsMap(allItems);
+
+  const visibleRecs = React.useMemo<LoomRecommendation[]>(() => {
+    if (!loom) return [];
+    if (activeGeneId) {
+      return loom.recs.filter((r) => r.geneIds.includes(activeGeneId));
+    }
+    if (lockedSeedKey) {
+      const linkedGenes = new Set(
+        loom.genes.filter((g) => g.seedKeys.includes(lockedSeedKey)).map((g) => g.id)
+      );
+      const filtered = loom.recs.filter(
+        (r) => r.seedKeys.includes(lockedSeedKey) || r.geneIds.some((gid) => linkedGenes.has(gid))
+      );
+      return filtered.length > 0 ? filtered : loom.recs;
+    }
+    return loom.recs;
+  }, [loom, activeGeneId, lockedSeedKey]);
+
+  const activeFocus = React.useMemo(() => {
+    if (hoverFocus) return hoverFocus;
+    if (activeGeneId) return { type: "gene" as const, id: activeGeneId };
+    if (lockedSeedKey) return { type: "seed" as const, id: lockedSeedKey };
+    return null;
+  }, [hoverFocus, activeGeneId, lockedSeedKey]);
 
   const litSets = React.useMemo(() => {
     const litSeeds = new Set<string>();
     const litGenes = new Set<string>();
     const litRecs = new Set<string>();
-    if (!loom || !focus) return { litSeeds, litGenes, litRecs };
+    if (!loom || !activeFocus) return { litSeeds, litGenes, litRecs };
 
-    if (focus.type === "seed") {
-      litSeeds.add(focus.id);
+    if (activeFocus.type === "seed") {
+      litSeeds.add(activeFocus.id);
       for (const g of loom.genes) {
-        if (g.seedKeys.includes(focus.id)) {
+        if (g.seedKeys.includes(activeFocus.id)) {
           litGenes.add(g.id);
           g.recKeys.forEach((rk) => litRecs.add(rk));
         }
       }
-    } else if (focus.type === "gene") {
-      litGenes.add(focus.id);
-      const g = loom.genes.find((x) => x.id === focus.id);
+      for (const r of loom.recs) {
+        if (r.seedKeys.includes(activeFocus.id)) {
+          litRecs.add(r.key);
+          r.geneIds.forEach((gid) => litGenes.add(gid));
+        }
+      }
+    } else if (activeFocus.type === "gene") {
+      litGenes.add(activeFocus.id);
+      const g = loom.genes.find((x) => x.id === activeFocus.id);
       if (g) {
         g.seedKeys.forEach((sk) => litSeeds.add(sk));
         g.recKeys.forEach((rk) => litRecs.add(rk));
       }
-    } else if (focus.type === "rec") {
-      litRecs.add(focus.id);
-      const r = loom.recs.find((x) => x.key === focus.id);
+    } else if (activeFocus.type === "rec") {
+      litRecs.add(activeFocus.id);
+      const r = loom.recs.find((x) => x.key === activeFocus.id);
       if (r) {
         r.geneIds.forEach((gid) => litGenes.add(gid));
         r.seedKeys.forEach((sk) => litSeeds.add(sk));
       }
     }
     return { litSeeds, litGenes, litRecs };
-  }, [loom, focus]);
+  }, [loom, activeFocus]);
 
   const drawThreads = React.useCallback(() => {
     const svg = svgRef.current;
     const stage = stageRef.current;
-    if (!svg || !stage || !loom || window.innerWidth < 960) {
+    if (!svg || !stage || !loom || typeof window === "undefined" || window.innerWidth < 1024) {
       if (svg) svg.innerHTML = "";
       return;
     }
@@ -99,11 +159,12 @@ export function TasteResonanceLoom({
 
     const { litSeeds, litGenes, litRecs } = litSets;
     let html =
-      '<defs><filter id="ps-photon-glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+      '<defs><filter id="ps-photon-glow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 
+    // Seed → Gene Bezier paths
     loom.genes.forEach((g, gi) => {
       const gDot = stage.querySelector(
-        `[data-loom-type="gene"][data-loom-id="${g.id}"] .dot-l`
+        `[data-loom-desktop] [data-loom-type="gene"][data-loom-id="${g.id}"] .dot-l`
       );
       if (!gDot) return;
       const gr = gDot.getBoundingClientRect();
@@ -112,27 +173,28 @@ export function TasteResonanceLoom({
 
       g.seedKeys.forEach((sk, si) => {
         const sDot = stage.querySelector(
-          `[data-loom-type="seed"][data-loom-id="${sk}"] .dot-r`
+          `[data-loom-desktop] [data-loom-type="seed"][data-loom-id="${sk}"] .dot-r`
         );
         if (!sDot) return;
         const rec = sDot.getBoundingClientRect();
         const x1 = rec.left + rec.width / 2 - sr.left;
         const y1 = rec.top + rec.height / 2 - sr.top;
-        const cx = x1 + (x2 - x1) * 0.5;
+        const cx = x1 + (x2 - x1) * 0.52;
         const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx.toFixed(1)} ${y1.toFixed(1)}, ${cx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-        const isLit = Boolean(focus && litSeeds.has(sk) && litGenes.has(g.id));
-        const isDim = Boolean(focus && !isLit);
+        const isLit = Boolean(activeFocus && litSeeds.has(sk) && litGenes.has(g.id));
+        const isDim = Boolean(activeFocus && !isLit);
         const pid = `ps-sg-${gi}-${si}`;
-        html += `<path id="${pid}" d="${d}" fill="none" stroke="${isLit ? "#D8BE94" : "#F4F0E8"}" stroke-opacity="${isLit ? 0.94 : isDim ? 0.05 : 0.2}" stroke-width="${isLit ? 2 : 1}"/>`;
-        if (!isDim && (isLit || si === 0)) {
-          html += `<circle r="${isLit ? 2.8 : 2}" fill="#D8BE94" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.7s" : "3.2s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
+        html += `<path id="${pid}" d="${d}" fill="none" stroke="${isLit ? "#D8BE94" : "#F4F0E8"}" stroke-opacity="${isLit ? 0.9 : isDim ? 0.06 : 0.22}" stroke-width="${isLit ? 1.9 : 1}"/>`;
+        if (isLit || (!activeFocus && si === 0)) {
+          html += `<circle r="${isLit ? 2.6 : 1.9}" fill="#D8BE94" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.9s" : "3.6s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
         }
       });
     });
 
-    loom.recs.forEach((r, ri) => {
+    // Gene → Visible Recommendation Bezier paths
+    visibleRecs.forEach((r, ri) => {
       const rDot = stage.querySelector(
-        `[data-loom-type="rec"][data-loom-id="${r.key}"] .dot-l`
+        `[data-loom-desktop] [data-loom-type="rec"][data-loom-id="${r.key}"] .dot-l`
       );
       if (!rDot) return;
       const rr = rDot.getBoundingClientRect();
@@ -141,29 +203,30 @@ export function TasteResonanceLoom({
 
       r.geneIds.forEach((gid, gi) => {
         const gDot = stage.querySelector(
-          `[data-loom-type="gene"][data-loom-id="${gid}"] .dot-r`
+          `[data-loom-desktop] [data-loom-type="gene"][data-loom-id="${gid}"] .dot-r`
         );
         if (!gDot) return;
         const gr = gDot.getBoundingClientRect();
         const x1 = gr.left + gr.width / 2 - sr.left;
         const y1 = gr.top + gr.height / 2 - sr.top;
-        const cx = x1 + (x2 - x1) * 0.5;
+        const cx = x1 + (x2 - x1) * 0.48;
         const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx.toFixed(1)} ${y1.toFixed(1)}, ${cx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-        const isLit = Boolean(focus && litGenes.has(gid) && litRecs.has(r.key));
-        const isDim = Boolean(focus && !isLit);
+        const isLit = Boolean(activeFocus && litGenes.has(gid) && litRecs.has(r.key));
+        const isDim = Boolean(activeFocus && !isLit);
         const pid = `ps-gr-${ri}-${gi}`;
-        html += `<path id="${pid}" d="${d}" fill="none" stroke="#34D399" stroke-opacity="${isLit ? 0.96 : isDim ? 0.05 : 0.3}" stroke-width="${isLit ? 2.2 : 1.2}"/>`;
-        if (!isDim && (isLit || gi === 0)) {
-          html += `<circle r="${isLit ? 3 : 2.1}" fill="#34D399" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.6s" : "2.8s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
+        html += `<path id="${pid}" d="${d}" fill="none" stroke="#34D399" stroke-opacity="${isLit ? 0.92 : isDim ? 0.06 : 0.28}" stroke-width="${isLit ? 2.1 : 1.15}"/>`;
+        if (isLit || (!activeFocus && gi === 0)) {
+          html += `<circle r="${isLit ? 2.8 : 2}" fill="#34D399" filter="url(#ps-photon-glow)"><animateMotion dur="${isLit ? "1.8s" : "3.2s"}" repeatCount="indefinite"><mpath href="#${pid}"/></animateMotion></circle>`;
         }
       });
     });
 
     svg.innerHTML = html;
-  }, [loom, focus, litSets]);
+  }, [loom, activeFocus, litSets, visibleRecs]);
 
   React.useEffect(() => {
     const raf = window.requestAnimationFrame(drawThreads);
+    const t = window.setTimeout(drawThreads, 120);
     window.addEventListener("resize", drawThreads);
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && stageRef.current) {
@@ -172,6 +235,7 @@ export function TasteResonanceLoom({
     }
     return () => {
       window.cancelAnimationFrame(raf);
+      window.clearTimeout(t);
       window.removeEventListener("resize", drawThreads);
       ro?.disconnect();
     };
@@ -180,351 +244,539 @@ export function TasteResonanceLoom({
   if (!isLoading && (!loom || loom.recs.length === 0)) return null;
 
   const isDimmed = (type: "seed" | "gene" | "rec", id: string) => {
-    if (!focus) return false;
+    if (!activeFocus) return false;
     if (type === "seed") return !litSets.litSeeds.has(id);
     if (type === "gene") return !litSets.litGenes.has(id);
     return !litSets.litRecs.has(id);
   };
 
-  const toggleLock = (type: "seed" | "gene" | "rec", id: string) => {
-    setLockedFocus((prev) =>
-      prev && prev.type === type && prev.id === id ? null : { type, id }
+  const handleSeedClick = (seedKey: string) => {
+    setActiveGeneId(null);
+    setLockedSeedKey((prev) => (prev === seedKey ? null : seedKey));
+  };
+
+  const handleGeneClick = (geneId: string) => {
+    setLockedSeedKey(null);
+    setActiveGeneId((prev) => (prev === geneId ? null : geneId));
+  };
+
+  const headingText =
+    loom?.seedMode === "watchlist"
+      ? "Based on Your Watchlist"
+      : loom?.seedMode === "mixed"
+        ? "Because You Watched & Saved"
+        : "Because You Watched";
+
+  const seedColumnLabel =
+    loom?.seedMode === "watchlist"
+      ? "Seed Signals · Watchlist"
+      : loom?.seedMode === "mixed"
+        ? "Seed Signals · Watched & Saved"
+        : "Seed Signals · Watched";
+
+  const explanationText = (() => {
+    if (!loom) return "";
+    if (activeFocus?.type === "gene") {
+      const g = loom.genes.find((x) => x.id === activeFocus.id);
+      if (g) {
+        return `${g.label} links ${g.seedTitles.slice(0, 3).join(", ")} to ${g.recCount} unowned ${g.recCount === 1 ? "pick" : "picks"}.`;
+      }
+    }
+    if (activeFocus?.type === "seed") {
+      const s = loom.seeds.find((x) => x.key === activeFocus.id);
+      if (s) {
+        const label = s.source === "watched" ? "Watched" : "Watchlist";
+        return `${s.item.title} (${label}) contributes ${s.genres.length ? s.genres.join(" · ") : "its signal"} across ${visibleRecs.length} connected ${visibleRecs.length === 1 ? "pick" : "picks"}.`;
+      }
+    }
+    if (activeFocus?.type === "rec") {
+      const r = loom.recs.find((x) => x.key === activeFocus.id);
+      if (r) return r.reason;
+    }
+    const crossTxt = loom.crossLanguageLabel
+      ? ` · Cross-language spotlight: ${loom.crossLanguageLabel}`
+      : "";
+    return `Hover a gene to inspect why titles match, click a gene to filter picks, or click a seed to trace its connections${crossTxt}.`;
+  })();
+
+  const hasFilter = Boolean(activeGeneId || lockedSeedKey);
+
+  const renderSeedCard = (seed: LoomSeed, compactMobile = false) => {
+    const enriched = enrichMovie(seed.item);
+    const ext = getVerifiedExternalRatings(enriched);
+    const yr = formatYear(enriched.release_date || enriched.first_air_date);
+    const isLocked = lockedSeedKey === seed.key;
+    const isSourceWatched = seed.source === "watched";
+
+    return (
+      <article
+        key={seed.key}
+        data-loom-type="seed"
+        data-loom-id={seed.key}
+        data-testid="loom-seed-node"
+        onMouseEnter={() => !compactMobile && setHoverFocus({ type: "seed", id: seed.key })}
+        onMouseLeave={() => !compactMobile && setHoverFocus(null)}
+        onClick={(e) => {
+          if ((e.target as HTMLElement)?.closest("button[data-seed-detail]")) return;
+          handleSeedClick(seed.key);
+        }}
+        className={cn(
+          "ps-loom-node group relative flex items-center gap-3 rounded-2xl p-3 cursor-pointer transition-all",
+          compactMobile ? "w-[238px] shrink-0 snap-start" : "w-full",
+          isDimmed("seed", seed.key) && !compactMobile && "ps-loom-dim",
+          isLocked ? "bg-[#1C202E]" : "bg-[#0E1016] hover:bg-[#151822]"
+        )}
+        style={{
+          boxShadow: isLocked
+            ? "0 0 0 1px rgba(216,190,148,0.45), 0 14px 36px -12px rgba(0,0,0,0.8)"
+            : "0 12px 30px -10px rgba(0,0,0,0.72)",
+        }}
+      >
+        <div className="w-11 h-[64px] shrink-0 overflow-hidden rounded-lg bg-[#151822]">
+          {getPoster(enriched, 154) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={getPoster(enriched, 154) || ""}
+              alt={enriched.title}
+              className="h-full w-full object-cover"
+            />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 mb-0.5">
+            <span
+              className={cn(
+                "rounded-full px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em]",
+                isSourceWatched
+                  ? "bg-[#34D399]/15 text-[#34D399]"
+                  : "bg-[#D8BE94]/15 text-[#D8BE94]"
+              )}
+            >
+              {isSourceWatched ? "Watched" : "Watchlist"}
+            </span>
+            <span className="font-mono text-[9px] text-[#6E6A63] tabular-nums">
+              {isTvSeries(enriched) ? "TV" : "Film"}
+              {yr ? ` · ${yr}` : ""}
+            </span>
+          </div>
+          <p className="font-heading text-[13px] font-semibold text-[#F4F0E8] truncate">
+            {enriched.title}
+          </p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="font-mono text-[9px] text-[#A8A39A] truncate tabular-nums">
+              {ext.imdb
+                ? `IMDb ${ext.imdb.formatted}`
+                : seed.genres[0] || "Library title"}
+            </span>
+            <button
+              type="button"
+              data-seed-detail="true"
+              aria-label={`Open details for ${enriched.title}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetail(enriched);
+              }}
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1C202E] text-[#A8A39A] hover:text-[#F4F0E8] hover:bg-[#24293A] transition-colors cursor-pointer"
+            >
+              <ArrowUpRight className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+        {!compactMobile && (
+          <span
+            className="dot-r hidden lg:block absolute -right-1.5 top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full"
+            style={{
+              background: "#D8BE94",
+              boxShadow: "0 0 10px rgba(216,190,148,0.65)",
+            }}
+          />
+        )}
+      </article>
     );
   };
 
-  const sTxt = loom
-    ? loom.seeds
-        .filter((s) => !focus || litSets.litSeeds.has(getCompositeKey(s)))
-        .slice(0, 2)
-        .map((s) =>
-          typeof s.rating === "number" && s.rating > 0
-            ? `${s.title} (${s.rating}/10)`
-            : s.title
-        )
-        .join(" + ")
-    : "";
-  const gTxt = loom
-    ? loom.genes
-        .filter((g) => !focus || litSets.litGenes.has(g.id))
-        .slice(0, 2)
-        .map((g) => g.label)
-        .join(" · ")
-    : "";
-  const rTxt = loom
-    ? loom.recs
-        .filter((r) => !focus || litSets.litRecs.has(r.key))
-        .slice(0, 1)
-        .map((r) => {
-          const ext = getVerifiedExternalRatings(enrichMovie(r.item));
-          return ext.imdb ? `${r.item.title} (${ext.imdb.formatted})` : r.item.title;
-        })
-        .join("")
-    : "";
+  const renderGeneChip = (g: LoomGene, isDesktop: boolean) => {
+    const isActive = activeGeneId === g.id;
+    return (
+      <button
+        key={g.id}
+        type="button"
+        data-loom-type="gene"
+        data-loom-id={g.id}
+        data-testid="loom-gene-chip"
+        aria-pressed={isActive}
+        onMouseEnter={() => isDesktop && setHoverFocus({ type: "gene", id: g.id })}
+        onMouseLeave={() => isDesktop && setHoverFocus(null)}
+        onClick={() => handleGeneClick(g.id)}
+        className={cn(
+          "ps-loom-node relative rounded-full px-3.5 py-2 flex items-center justify-between gap-2.5 font-mono text-[10px] cursor-pointer tabular-nums transition-all",
+          isDesktop ? "w-full" : "shrink-0",
+          isActive
+            ? "bg-[#34D399]/18 text-[#F4F0E8]"
+            : "bg-[#151822] text-[#D5D0C6] hover:bg-[#1C202E] hover:text-[#F4F0E8]",
+          isDimmed("gene", g.id) && isDesktop && "ps-loom-dim"
+        )}
+        style={{
+          boxShadow: isActive
+            ? "0 0 0 1px rgba(52,211,153,0.55), 0 10px 24px -10px rgba(0,0,0,0.72)"
+            : "0 10px 26px -10px rgba(0,0,0,0.7)",
+        }}
+      >
+        {isDesktop && (
+          <span
+            className="dot-l hidden lg:block absolute -left-1.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full"
+            style={{ background: "#34D399" }}
+          />
+        )}
+        <span className="inline-flex items-center gap-2 min-w-0">
+          <span
+            className="h-1.5 w-1.5 rounded-full shrink-0"
+            style={{ background: isActive ? "#34D399" : "#D8BE94" }}
+          />
+          <span className="truncate">{g.label}</span>
+        </span>
+        <span
+          className="rounded-full px-1.5 py-0.5 text-[9px] shrink-0"
+          style={{
+            background: isActive ? "rgba(52,211,153,0.22)" : "rgba(244,240,232,0.08)",
+            color: isActive ? "#34D399" : "#A8A39A",
+          }}
+          title={`${g.recCount} matching ${g.recCount === 1 ? "pick" : "picks"}`}
+        >
+          {g.recCount}
+        </span>
+        {isDesktop && (
+          <span
+            className="dot-r hidden lg:block absolute -right-1.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full"
+            style={{ background: "#34D399" }}
+          />
+        )}
+      </button>
+    );
+  };
+
+  const renderRecCard = (rec: LoomRecommendation, isDesktop: boolean) => {
+    const enriched = enrichMovie(rec.item);
+    const ext = getVerifiedExternalRatings(enriched);
+    const yr = formatYear(enriched.release_date || enriched.first_air_date) || "TBA";
+    const lang = enriched.original_language
+      ? getMovieLanguageLabel(enriched.original_language) ||
+        enriched.original_language.toUpperCase()
+      : "World";
+    const isSaved = Boolean(watchlistKeys[rec.key]);
+    const isFav = Boolean(favoriteKeys[rec.key]);
+
+    return (
+      <article
+        key={rec.key}
+        data-loom-type="rec"
+        data-loom-id={rec.key}
+        data-testid="loom-rec-card"
+        onMouseEnter={() => isDesktop && setHoverFocus({ type: "rec", id: rec.key })}
+        onMouseLeave={() => isDesktop && setHoverFocus(null)}
+        className={cn(
+          "ps-loom-node relative flex gap-3.5 sm:gap-4 rounded-2xl p-3.5 sm:p-4 bg-[#151822] hover:bg-[#191D29] transition-all",
+          isDimmed("rec", rec.key) && isDesktop && "ps-loom-dim"
+        )}
+        style={{
+          boxShadow: "0 18px 42px -12px rgba(0,0,0,0.82)",
+        }}
+      >
+        {isDesktop && (
+          <span
+            className="dot-l hidden lg:block absolute -left-2 top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full"
+            style={{
+              background: "#34D399",
+              boxShadow: "0 0 10px rgba(52,211,153,0.7)",
+            }}
+          />
+        )}
+
+        <button
+          type="button"
+          onClick={() => onOpenDetail(enriched)}
+          className="w-[74px] sm:w-[82px] aspect-[2/3] shrink-0 overflow-hidden rounded-xl bg-[#0E1016] cursor-pointer"
+          aria-label={`Open details for ${enriched.title}`}
+        >
+          {getPoster(enriched, 342) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={getPoster(enriched, 342) || ""}
+              alt={enriched.title}
+              className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+            />
+          )}
+        </button>
+
+        <div className="flex min-w-0 flex-1 flex-col justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9.5px] text-[#A8A39A] tabular-nums">
+              <span>{isTvSeries(enriched) ? "TV Series" : "Film"}</span>
+              <span>· {yr}</span>
+              <span>· {lang}</span>
+              {rec.isCrossLanguage && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#D8BE94]/14 px-2 py-0.5 text-[8.5px] text-[#D8BE94]">
+                  <Globe2 className="w-2.5 h-2.5" />
+                  Cross-language
+                </span>
+              )}
+              {ext.imdb && (
+                <span className="text-[#D8BE94] font-medium">
+                  IMDb {ext.imdb.formatted}
+                </span>
+              )}
+            </div>
+
+            <h3
+              onClick={() => onOpenDetail(enriched)}
+              className="font-heading text-base sm:text-lg font-bold tracking-tight text-[#F4F0E8] truncate mt-1 cursor-pointer hover:text-[#D8BE94] transition-colors"
+            >
+              {enriched.title}
+            </h3>
+
+            <p className="font-sans text-[11.5px] mt-1 leading-snug text-[#34D399] line-clamp-2">
+              {rec.reason}
+            </p>
+
+            {rec.sharedGenes.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {rec.sharedGenes.slice(0, 3).map((gName) => (
+                  <span
+                    key={gName}
+                    className="rounded-full bg-[#0E1016] px-2 py-0.5 font-mono text-[9px] text-[#A8A39A]"
+                  >
+                    {gName}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onSaveToWatchlist(enriched)}
+              data-testid="loom-save-btn"
+              className={cn(
+                "inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full px-3.5 font-sans text-[11px] font-semibold cursor-pointer transition-colors",
+                isSaved
+                  ? "bg-[#34D399]/20 text-[#34D399] hover:bg-[#34D399]/28"
+                  : "bg-[#F4F0E8] text-[#060709] hover:bg-white"
+              )}
+            >
+              {isSaved ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+              <span>{isSaved ? "In Watchlist" : "Watchlist"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(enriched)}
+              data-testid="loom-fav-btn"
+              aria-label={
+                isFav
+                  ? `Remove ${enriched.title} from Favorites`
+                  : `Add ${enriched.title} to Favorites`
+              }
+              aria-pressed={isFav}
+              className={cn(
+                "inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full cursor-pointer transition-colors",
+                isFav
+                  ? "bg-[#F43F5E]/20 text-[#F43F5E]"
+                  : "bg-[#1C202E] text-[#A8A39A] hover:text-[#F4F0E8] hover:bg-[#24293A]"
+              )}
+            >
+              <Heart className={cn("w-3.5 h-3.5", isFav && "fill-current")} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenDetail(enriched)}
+              className="h-8 sm:h-9 rounded-full px-3 font-sans text-[11px] text-[#A8A39A] hover:text-[#F4F0E8] bg-[#1C202E] hover:bg-[#24293A] cursor-pointer transition-colors"
+            >
+              Details
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <section
       id="band-dna-loom"
       aria-label="Because You Watched Recommendations"
-      className="relative mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-28 sm:pt-36 pb-16"
+      className="relative mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-24 sm:pt-32 pb-16"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8 sm:mb-10">
+        <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#6E6A63]">
-            <span className="text-[#34D399]">03</span> &middot; BECAUSE YOU WATCHED
+            <span className="text-[#34D399]">03</span> &middot;{" "}
+            {loom?.seedMode === "watchlist" ? "FROM YOUR WATCHLIST" : "BECAUSE YOU WATCHED"}
           </p>
           <h2 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight text-[#F4F0E8] leading-[1.06] mt-1.5">
-            The Taste Resonance Loom
+            {headingText}
           </h2>
           <p className="mt-2 font-sans text-xs sm:text-sm text-[#A8A39A]">
-            Interactive DNA Resonance Tree &mdash; strictly unowned recommendations
+            Interactive Seed Signals &rarr; Resonance Genes &rarr; Unowned Picks
           </p>
         </div>
 
-        {lockedFocus && (
+        <div className="flex items-center gap-2.5">
+          {hasFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveGeneId(null);
+                setLockedSeedKey(null);
+              }}
+              className="h-9 rounded-full px-4 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#F4F0E8] bg-[#1C202E] hover:bg-[#24293A] cursor-pointer transition-colors"
+            >
+              Clear Filter
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setLockedFocus(null)}
-            className="rounded-full px-4 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#F4F0E8] hover:bg-[#24293A] cursor-pointer transition-colors"
-            style={{ background: "#1C202E" }}
+            data-testid="loom-refresh-btn"
+            disabled={isLoading || isRefreshing}
+            onClick={() => {
+              setActiveGeneId(null);
+              setLockedSeedKey(null);
+              onRefresh();
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 font-sans text-xs font-medium text-[#F4F0E8] bg-[#151822] hover:bg-[#1C202E] disabled:opacity-50 cursor-pointer transition-colors"
           >
-            Clear Lock
+            <RefreshCw className={cn("w-3.5 h-3.5", (isLoading || isRefreshing) && "animate-spin")} />
+            <span>Refresh Picks</span>
           </button>
-        )}
+        </div>
       </div>
 
       {isLoading && !loom ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
-          <div className="h-64 rounded-[18px]" style={{ background: "#0E1016" }} />
-          <div className="h-64 rounded-[18px]" style={{ background: "#0E1016" }} />
-          <div className="h-64 rounded-[18px]" style={{ background: "#0E1016" }} />
+          <div className="h-64 rounded-2xl bg-[#0E1016]" />
+          <div className="h-64 rounded-2xl bg-[#0E1016]" />
+          <div className="h-64 rounded-2xl bg-[#0E1016]" />
         </div>
       ) : loom ? (
         <>
-          <div ref={stageRef} className="relative">
+          {/* Live Explanation Strip (Updates dynamically on Hover / Click) */}
+          <div
+            data-testid="loom-explanation"
+            className="mb-6 flex items-start sm:items-center gap-2.5 rounded-2xl bg-[#0E1016] px-4 py-3 text-xs text-[#D5D0C6]"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#34D399] shrink-0 mt-0.5 sm:mt-0" />
+            <span className="leading-relaxed">{explanationText}</span>
+          </div>
+
+          {/* DESKTOP (>= lg): 3-Column Interactive Graph with Animated SVG Connections */}
+          <div ref={stageRef} className="hidden lg:block relative" data-loom-desktop="true">
             <svg
               ref={svgRef}
-              className="hidden lg:block pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
               style={{ zIndex: 1 }}
               aria-hidden="true"
             />
 
             <div className="ps-loom-grid relative" style={{ zIndex: 2 }}>
-              {/* LEFT COLUMN: SEED SIGNALS */}
+              {/* LEFT: SEED SIGNALS */}
               <div className="space-y-3">
-                <p className="font-mono text-[9px] uppercase tracking-[0.2em] mb-3 text-[#D8BE94]">
-                  Seed Signals (Recently Watched)
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] mb-3 text-[#D8BE94]">
+                  {seedColumnLabel}
                 </p>
-                {loom.seeds.map((s) => {
-                  const k = getCompositeKey(s);
-                  return (
-                    <article
-                      key={k}
-                      data-loom-type="seed"
-                      data-loom-id={k}
-                      onMouseEnter={() =>
-                        !lockedFocus && setHoverFocus({ type: "seed", id: k })
-                      }
-                      onMouseLeave={() => !lockedFocus && setHoverFocus(null)}
-                      onClick={() => toggleLock("seed", k)}
-                      className={cn(
-                        "ps-loom-node relative flex items-center gap-3 rounded-[14px] p-3 cursor-pointer",
-                        isDimmed("seed", k) && "ps-loom-dim"
-                      )}
-                      style={{
-                        background: "#0E1016",
-                        boxShadow: "0 12px 30px -10px rgba(0,0,0,0.72)",
-                      }}
-                    >
-                      <div className="w-10 h-[58px] shrink-0 overflow-hidden rounded-[7px] bg-[#151822]">
-                        {getPoster(s, 154) && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={getPoster(s, 154) || ""}
-                            alt={s.title}
-                            className="h-full w-full object-cover"
-                          />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-heading text-[13px] font-semibold text-[#F4F0E8] truncate">
-                          {s.title}
-                        </p>
-                        <p className="font-mono text-[9px] mt-1 flex items-center gap-2 tabular-nums">
-                          {typeof s.rating === "number" && s.rating > 0 && (
-                            <span className="text-[#D8BE94]">{s.rating}/10</span>
-                          )}
-                          <span className="text-[#6E6A63]">
-                            {isTvSeries(s) ? "TV" : "Film"}
-                          </span>
-                        </p>
-                      </div>
-                      <span
-                        className="dot-r hidden lg:block absolute -right-1.5 top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full"
-                        style={{
-                          background: "#D8BE94",
-                          boxShadow: "0 0 10px rgba(216,190,148,0.65)",
-                        }}
-                      />
-                    </article>
-                  );
-                })}
+                {loom.seeds.map((s) => renderSeedCard(s, false))}
               </div>
 
-              {/* CENTER COLUMN: RESONANCE GENES */}
+              {/* CENTER: RESONANCE GENES */}
               <div className="space-y-2.5">
-                <p className="font-mono text-[9px] uppercase tracking-[0.2em] mb-3 text-[#34D399]">
-                  Resonance Genes
-                </p>
-                <div className="flex flex-wrap lg:flex-col gap-2.5">
-                  {loom.genes.map((g) => (
+                <div className="flex items-center justify-between mb-3">
+                  <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#34D399]">
+                    Resonance Genes
+                  </p>
+                  {activeGeneId && (
                     <button
-                      key={g.id}
                       type="button"
-                      data-loom-type="gene"
-                      data-loom-id={g.id}
-                      onMouseEnter={() =>
-                        !lockedFocus && setHoverFocus({ type: "gene", id: g.id })
-                      }
-                      onMouseLeave={() => !lockedFocus && setHoverFocus(null)}
-                      onClick={() => toggleLock("gene", g.id)}
-                      className={cn(
-                        "ps-loom-node relative rounded-full px-4 py-2.5 flex items-center justify-between gap-3 font-mono text-[10px] text-[#F4F0E8] cursor-pointer tabular-nums",
-                        isDimmed("gene", g.id) && "ps-loom-dim"
-                      )}
-                      style={{
-                        background: "#151822",
-                        boxShadow: "0 12px 30px -10px rgba(0,0,0,0.72)",
-                      }}
+                      onClick={() => setActiveGeneId(null)}
+                      className="font-mono text-[9px] text-[#A8A39A] hover:text-[#F4F0E8] cursor-pointer"
                     >
-                      <span
-                        className="dot-l hidden lg:block absolute -left-1.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full"
-                        style={{ background: "#34D399" }}
-                      />
-                      <span className="inline-flex items-center gap-2 truncate">
-                        <span
-                          className="h-1.5 w-1.5 rounded-full shrink-0"
-                          style={{ background: "#34D399" }}
-                        />
-                        <span className="truncate">{g.label}</span>
-                      </span>
-                      <span style={{ color: "#34D399" }}>{g.pct}%</span>
-                      <span
-                        className="dot-r hidden lg:block absolute -right-1.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full"
-                        style={{ background: "#34D399" }}
-                      />
+                      All
                     </button>
-                  ))}
+                  )}
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  {loom.genes.map((g) => renderGeneChip(g, true))}
                 </div>
               </div>
 
-              {/* RIGHT COLUMN: EXACTLY 3 UNOWNED PICKS */}
-              <div className="space-y-4">
-                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#F4F0E8] mb-3">
-                  3 Unowned Picks
-                </p>
-                {loom.recs.map((rec) => {
-                  const enriched = enrichMovie(rec.item);
-                  const ext = getVerifiedExternalRatings(enriched);
-                  const yr =
-                    formatYear(enriched.release_date || enriched.first_air_date) || "TBA";
-                  const lang = enriched.original_language
-                    ? getMovieLanguageLabel(enriched.original_language) ||
-                      enriched.original_language.toUpperCase()
-                    : "World";
-
-                  return (
-                    <article
-                      key={rec.key}
-                      data-loom-type="rec"
-                      data-loom-id={rec.key}
-                      onMouseEnter={() =>
-                        !lockedFocus && setHoverFocus({ type: "rec", id: rec.key })
-                      }
-                      onMouseLeave={() => !lockedFocus && setHoverFocus(null)}
-                      onClick={(e) => {
-                        if ((e.target as HTMLElement)?.closest("button")) return;
-                        toggleLock("rec", rec.key);
-                      }}
-                      className={cn(
-                        "ps-loom-node relative flex gap-4 rounded-[18px] p-4 cursor-pointer",
-                        isDimmed("rec", rec.key) && "ps-loom-dim"
-                      )}
-                      style={{
-                        background: "#151822",
-                        boxShadow: "0 20px 48px -12px rgba(0,0,0,0.84)",
-                      }}
+              {/* RIGHT: FILTERABLE UNOWNED RECOMMENDATIONS */}
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#F4F0E8]">
+                    {activeGeneId
+                      ? `Filtered Picks (${visibleRecs.length})`
+                      : `Recommended Titles (${visibleRecs.length})`}
+                  </p>
+                </div>
+                {visibleRecs.length > 0 ? (
+                  visibleRecs.map((rec) => renderRecCard(rec, true))
+                ) : (
+                  <div className="rounded-2xl bg-[#0E1016] p-6 text-xs text-[#A8A39A]">
+                    No titles matched this gene filter. Click{" "}
+                    <button
+                      type="button"
+                      onClick={() => setActiveGeneId(null)}
+                      className="text-[#34D399] underline cursor-pointer"
                     >
-                      <span
-                        className="dot-l hidden lg:block absolute -left-2 top-1/2 -translate-y-1/2 h-3 w-3 rounded-full"
-                        style={{
-                          background: "#34D399",
-                          boxShadow: "0 0 12px rgba(52,211,153,0.7)",
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => onOpenDetail(enriched)}
-                        className="w-[74px] sm:w-[82px] aspect-[2/3] shrink-0 overflow-hidden rounded-[9px] bg-[#0E1016] cursor-pointer"
-                      >
-                        {getPoster(enriched, 342) && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={getPoster(enriched, 342) || ""}
-                            alt={enriched.title}
-                            className="h-full w-full object-cover"
-                          />
-                        )}
-                      </button>
-
-                      <div className="flex min-w-0 flex-1 flex-col justify-between">
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="font-mono text-[9px] text-[#A8A39A] truncate tabular-nums">
-                              {isTvSeries(enriched) ? "TV" : "Film"} &middot; {yr} &middot;{" "}
-                              {lang}
-                              {ext.imdb && (
-                                <>
-                                  {" "}
-                                  &middot;{" "}
-                                  <span className="text-[#D8BE94]">
-                                    IMDb {ext.imdb.formatted}
-                                  </span>
-                                </>
-                              )}
-                            </p>
-                            <span
-                              className="font-mono text-[9px] font-medium shrink-0 tabular-nums"
-                              style={{ color: "#34D399" }}
-                            >
-                              {rec.matchPct}%
-                            </span>
-                          </div>
-                          <div
-                            className="mt-1.5 h-[2px] w-full rounded-full overflow-hidden"
-                            style={{ background: "rgba(244,240,232,0.08)" }}
-                          >
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${rec.matchPct}%`,
-                                background: "#34D399",
-                              }}
-                            />
-                          </div>
-                          <h3
-                            onClick={() => onOpenDetail(enriched)}
-                            className="font-heading text-lg sm:text-xl font-bold tracking-tight text-[#F4F0E8] truncate mt-1.5 cursor-pointer hover:text-[#D8BE94] transition-colors"
-                          >
-                            {enriched.title}
-                          </h3>
-                          <p
-                            className="font-sans text-[11px] mt-0.5 leading-relaxed line-clamp-1"
-                            style={{ color: "#34D399" }}
-                          >
-                            {rec.attribution}
-                          </p>
-                        </div>
-
-                        <div className="mt-3 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => onSaveToWatchlist(enriched)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 font-sans text-[11px] font-semibold text-[#060709] hover:bg-white cursor-pointer transition-colors"
-                            style={{ background: "#F4F0E8" }}
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Save to Watchlist</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenDetail(enriched)}
-                            className="h-9 rounded-full px-3 font-sans text-[11px] text-[#A8A39A] hover:text-[#F4F0E8] cursor-pointer transition-colors"
-                            style={{ background: "#1C202E" }}
-                          >
-                            Details
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+                      All Genes
+                    </button>{" "}
+                    to view all picks.
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Live Formula Strip */}
-          <div
-            className="mt-9 rounded-full px-5 py-3 font-mono text-[10px] text-[#A8A39A] overflow-x-auto no-scrollbar whitespace-nowrap"
-            style={{
-              background: "#0E1016",
-              boxShadow: "0 12px 30px -10px rgba(0,0,0,0.72)",
-            }}
-          >
-            <span className="text-[#D8BE94]">{sTxt || "Seed Signals"}</span>
-            <span className="text-[#6E6A63] mx-2">→</span>
-            <span className="text-[#34D399]">{gTxt || "Resonance Genes"}</span>
-            <span className="text-[#6E6A63] mx-2">→</span>
-            <span className="text-[#F4F0E8]">{rTxt || "Unowned Picks"}</span>
+          {/* MOBILE / TABLET (< lg): Clean Vertical Experience (No Overlapping SVG Lines) */}
+          <div className="lg:hidden space-y-6" data-loom-mobile="true">
+            <div className="space-y-2.5">
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#D8BE94]">
+                {seedColumnLabel}
+              </p>
+              <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+                {loom.seeds.map((s) => renderSeedCard(s, true))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#34D399]">
+                Filter by Resonance Gene
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={!activeGeneId}
+                  onClick={() => {
+                    setActiveGeneId(null);
+                    setLockedSeedKey(null);
+                  }}
+                  className={cn(
+                    "rounded-full px-3.5 py-2 font-mono text-[10px] cursor-pointer transition-colors",
+                    !activeGeneId
+                      ? "bg-[#F4F0E8] text-[#060709] font-semibold"
+                      : "bg-[#151822] text-[#A8A39A]"
+                  )}
+                >
+                  All ({loom.recs.length})
+                </button>
+                {loom.genes.map((g) => renderGeneChip(g, false))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#F4F0E8]">
+                Recommended Titles ({visibleRecs.length})
+              </p>
+              {visibleRecs.map((rec) => renderRecCard(rec, false))}
+            </div>
           </div>
         </>
       ) : null}

@@ -94,6 +94,9 @@ export function PrivateScreeningHero({
   const [stamp, setStamp] = React.useState("");
   const [shutterActive, setShutterActive] = React.useState(false);
   const [favSpring, setFavSpring] = React.useState(false);
+  const [logoUrl, setLogoUrl] = React.useState<string | null>(null);
+  const [logoFailed, setLogoFailed] = React.useState(false);
+  const logoCacheRef = React.useRef<Map<string, string | null>>(new Map());
 
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -135,12 +138,58 @@ export function PrivateScreeningHero({
     };
   }, [shutterNonce]);
 
-  // Reset inline trailer when hero changes
+  // Reset inline trailer & resolve official TMDB title logo artwork when hero changes
   React.useEffect(() => {
     setIsPlayingTrailer(false);
     setTrailerKey(null);
     setCanvasMode(false);
-  }, [heroKey]);
+    setLogoFailed(false);
+
+    if (!hero) {
+      setLogoUrl(null);
+      return;
+    }
+
+    const directLogo = (hero as any).logo_path || (hero as any).logo_url || null;
+    if (directLogo) {
+      setLogoUrl(getImgUrl(directLogo, "w500"));
+      return;
+    }
+
+    if (logoCacheRef.current.has(heroKey)) {
+      setLogoUrl(logoCacheRef.current.get(heroKey) || null);
+      return;
+    }
+
+    setLogoUrl(null);
+    let cancelled = false;
+    const tmdbId = Number(hero.tmdb_id || hero.id);
+    if (!Number.isFinite(tmdbId) || tmdbId <= 0) return;
+
+    fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: isTvSeries(hero) ? "tv_details" : "details",
+        id: tmdbId,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled) return;
+        const resolved = d?.logo_path || d?.logo_url || null;
+        const full = resolved ? getImgUrl(resolved, "w500") : null;
+        logoCacheRef.current.set(heroKey, full);
+        setLogoUrl(full);
+      })
+      .catch(() => {
+        if (!cancelled) logoCacheRef.current.set(heroKey, null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [heroKey, hero]);
 
   // Atmospheric 0:25 canvas fallback loop when no YouTube trailer exists
   React.useEffect(() => {
@@ -407,15 +456,31 @@ export function PrivateScreeningHero({
               )}
             </p>
 
-            <h1
-              className="font-heading font-bold text-[#F4F0E8] leading-[0.98] tracking-[-0.03em] mt-3 ps-masked-rise-d1"
-              style={{
-                fontSize: "clamp(2.5rem, 5.4vw, 4.75rem)",
-                textShadow: "0 12px 40px rgba(0,0,0,0.65)",
-              }}
-            >
-              {hero.title}
-            </h1>
+            {logoUrl && !logoFailed ? (
+              <div className="mt-3 ps-masked-rise-d1">
+                <h1 className="sr-only">{hero.title}</h1>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  data-testid="dashboard-hero-title-logo"
+                  src={logoUrl}
+                  alt={hero.title}
+                  loading="eager"
+                  fetchPriority="high"
+                  onError={() => setLogoFailed(true)}
+                  className="max-h-20 sm:max-h-28 lg:max-h-32 max-w-[min(86vw,460px)] w-auto h-auto object-contain object-left select-none drop-shadow-[0_10px_32px_rgba(0,0,0,0.92)]"
+                />
+              </div>
+            ) : (
+              <h1
+                className="font-heading font-bold text-[#F4F0E8] leading-[0.98] tracking-[-0.03em] mt-3 ps-masked-rise-d1"
+                style={{
+                  fontSize: "clamp(2.5rem, 5.4vw, 4.75rem)",
+                  textShadow: "0 12px 40px rgba(0,0,0,0.65)",
+                }}
+              >
+                {hero.title}
+              </h1>
+            )}
 
             <p className="mt-3 font-mono text-[11px] text-[#D5D0C6]/85 ps-masked-rise-d1">
               {[hero.director, langLabel, genres].filter(Boolean).join(" · ")}

@@ -399,11 +399,11 @@
   gap: 2.25rem;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .ps-loom-grid {
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 0.72fr) minmax(0, 1.24fr);
-    column-gap: clamp(56px, 5.5vw, 96px);
-    align-items: center;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.68fr) minmax(0, 1.38fr);
+    column-gap: clamp(44px, 4.5vw, 84px);
+    align-items: start;
   }
 }
 

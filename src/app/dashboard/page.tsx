@@ -68,6 +68,8 @@ function DashboardContent() {
   const [pools, setPools] = React.useState<UpdatedAndRewatchPools | null>(null);
   const [loom, setLoom] = React.useState<TasteLoomData | null>(null);
   const [isLoadingLoom, setIsLoadingLoom] = React.useState(false);
+  const [loomRefreshNonce, setLoomRefreshNonce] = React.useState(0);
+  const [isRefreshingLoom, setIsRefreshingLoom] = React.useState(false);
 
   React.useEffect(() => {
     try {
@@ -101,14 +103,18 @@ function DashboardContent() {
     [library.movies, library.collections, user]
   );
 
-  const librarySignature = React.useMemo(
-    () =>
-      (library.movies || [])
-        .map((m) => `${getCompositeKey(m)}:${m.status}:${m.rating || 0}:${m.is_favorite ? 1 : 0}`)
-        .sort()
-        .join("|"),
-    [library.movies]
-  );
+  // Recompute Loom automatically only when watched seeds change or initial library hydrates;
+  // toggling Watchlist/Favorite on a recommended card updates its button state in place without vanishing.
+  const loomSeedSignature = React.useMemo(() => {
+    const all = library.movies || [];
+    if (all.length === 0) return "empty";
+    const watched = all
+      .filter((m) => isWatchedStatus(m.status))
+      .map((m) => `${getCompositeKey(m)}:${m.is_favorite ? 1 : 0}`)
+      .sort()
+      .join("|");
+    return watched ? `w:${watched}` : `u:${all.slice(0, 6).map(getCompositeKey).sort().join("|")}`;
+  }, [library.movies]);
 
   // Fetch genuinely fresh, unowned Movie & TV recommendations for Band 03 DNA Loom
   React.useEffect(() => {
@@ -116,27 +122,48 @@ function DashboardContent() {
     if ((library.movies || []).length === 0) {
       setLoom(null);
       setIsLoadingLoom(false);
+      setIsRefreshingLoom(false);
       return;
     }
-    setIsLoadingLoom(true);
+    if (loomRefreshNonce > 0) setIsRefreshingLoom(true);
+    else setIsLoadingLoom(true);
     const updatedFallback = [
       ...(pools?.updatedMovies || []),
       ...(pools?.updatedSeries || []),
     ];
-    fetchTasteLoomRecommendations(library.movies || [], taste, updatedFallback)
+    fetchTasteLoomRecommendations(library.movies || [], taste, updatedFallback, loomRefreshNonce)
       .then((data) => {
         if (!cancelled) setLoom(data);
       })
       .catch(() => {
-        if (!cancelled) setLoom(null);
+        if (!cancelled && loomRefreshNonce === 0) setLoom(null);
       })
       .finally(() => {
-        if (!cancelled) setIsLoadingLoom(false);
+        if (!cancelled) {
+          setIsLoadingLoom(false);
+          setIsRefreshingLoom(false);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [librarySignature, pools?.updatedMovies?.length, pools?.updatedSeries?.length]);
+  }, [loomSeedSignature, pools?.updatedMovies?.length, pools?.updatedSeries?.length, loomRefreshNonce]);
+
+  const loomWatchlistKeys = React.useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const m of library.movies || []) {
+      if (isUnwatchedStatus(m.status)) map[getCompositeKey(m)] = true;
+    }
+    return map;
+  }, [library.movies]);
+
+  const loomFavoriteKeys = React.useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const m of library.movies || []) {
+      if (m.is_favorite) map[getCompositeKey(m)] = true;
+    }
+    return map;
+  }, [library.movies]);
 
   const savedWatchlist = React.useMemo(() => {
     return (library.movies || [])
@@ -435,8 +462,13 @@ function DashboardContent() {
             <TasteResonanceLoom
               loom={loom}
               isLoading={isLoadingLoom}
+              isRefreshing={isRefreshingLoom}
+              watchlistKeys={loomWatchlistKeys}
+              favoriteKeys={loomFavoriteKeys}
               onSaveToWatchlist={handleToggleWatchlist}
+              onToggleFavorite={handleToggleFavorite}
               onOpenDetail={handleOpenDetail}
+              onRefresh={() => setLoomRefreshNonce((n) => n + 1)}
             />
           )}
         </div>

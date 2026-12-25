@@ -246,7 +246,7 @@ export function MovieEditorialHero({
   return (
     <section
       aria-label="Film Overview Hero"
-      className="relative min-h-[540px] lg:h-[78svh] lg:max-h-[760px] w-full flex flex-col justify-between pt-20 sm:pt-24 pb-8 sm:pb-12 overflow-hidden bg-background"
+      className="relative min-h-[540px] lg:min-h-[76svh] w-full flex flex-col justify-between pt-20 sm:pt-24 pb-10 sm:pb-14 overflow-x-clip bg-background"
     >
       <style>{`
         @keyframes cineEqBar {

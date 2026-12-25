@@ -286,6 +286,65 @@ export async function tmdbFetchTvSeason(
   }
 }
 
+export interface TvEpisodePersonCredit {
+  id: number;
+  name: string;
+  job?: string;
+  department?: string;
+  character?: string;
+  profile_path?: string | null;
+  order?: number;
+}
+
+export interface TvEpisodeDetailsPayload {
+  id: number;
+  season_number: number;
+  episode_number: number;
+  name: string;
+  overview: string;
+  air_date: string | null;
+  runtime: number | null;
+  still_path: string | null;
+  vote_average: number;
+  vote_count: number;
+  production_code?: string;
+  crew: TvEpisodePersonCredit[];
+  guest_stars: TvEpisodePersonCredit[];
+  cast: TvEpisodePersonCredit[];
+  stills: string[];
+  videos: Array<{ key: string; name: string; type: string }>;
+}
+
+export async function tmdbFetchTvEpisode(
+  tvId: number,
+  seasonNumber: number,
+  episodeNumber: number
+): Promise<{ data: TvEpisodeDetailsPayload | null; error?: string; requiresDirectTmdb?: boolean }> {
+  try {
+    const res = await fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "tv_episode",
+        id: tvId,
+        season_number: seasonNumber,
+        episode_number: episodeNumber,
+      }),
+    });
+    const payload = await res.json();
+    if (!res.ok || payload?.error) {
+      return {
+        data: null,
+        error: payload?.error || `Failed to load S${seasonNumber}E${episodeNumber}`,
+        requiresDirectTmdb: Boolean(payload?.requiresDirectTmdb),
+      };
+    }
+    return { data: payload as TvEpisodeDetailsPayload };
+  } catch (err: any) {
+    return { data: null, error: err?.message || "Network error loading episode details" };
+  }
+}
+
 export async function tmdbMultiSearch(query: string, page = 1): Promise<TMDBResponse> {
   return tmdbFetch({ action: "multi_search", query, page });
 }

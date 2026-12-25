@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, RotateCcw, Tv } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronRight, Circle, RotateCcw, Star, Tv } from "lucide-react";
+import { useEpisodeProgress } from "@/lib/episode-progress";
 import { AddToCollectionDialog } from "@/components/library/add-to-collection-dialog";
 import { MovieEditorialHero } from "@/components/movie/movie-editorial-hero";
 import { MovieDossierDetails } from "@/components/movie/movie-dossier-details";
@@ -66,6 +67,7 @@ function formatDate(dateStr?: string | null): string | null {
 export default function TvDetailClient({ id }: { id: string }) {
   const router = useRouter();
   const library = useLibrary();
+  const episodeProgress = useEpisodeProgress();
   const tvId = Number(id);
 
   const [details, setDetails] = React.useState<TvSeriesDetailsPayload | null>(null);
@@ -180,8 +182,20 @@ export default function TvDetailClient({ id }: { id: string }) {
       }
       setDetails(res.data);
       const regularSeasons = (res.data.seasons || []).filter((s) => s.season_number >= 1);
+      let requestedSeason: number | null = null;
+      if (typeof window !== "undefined") {
+        const sp = new URLSearchParams(window.location.search).get("season");
+        if (sp !== null && sp !== "") {
+          const parsed = Number(sp);
+          if (Number.isInteger(parsed) && (res.data.seasons || []).some((s) => s.season_number === parsed)) {
+            requestedSeason = parsed;
+          }
+        }
+      }
       const firstSeason = regularSeasons[0] || res.data.seasons?.[0];
-      if (firstSeason) {
+      if (requestedSeason !== null) {
+        setSelectedSeasonNum(requestedSeason);
+      } else if (firstSeason) {
         setSelectedSeasonNum(firstSeason.season_number);
       }
       setLoading(false);
@@ -487,46 +501,77 @@ export default function TvDetailClient({ id }: { id: string }) {
       return a.season_number - b.season_number;
     });
 
-  // Only extra section on TV Series compared to Movie Details: Episode List (zero TMDB vote_average)
+  // Only extra section on TV Series compared to Movie Details: Episode List (clickable → dedicated IMDb-style page)
   const episodeGuide =
     visibleSeasons.length > 0 ? (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-              <span className="text-brand font-semibold">03</span>
-              <span>EPISODE LIST</span>
+      <div id="seasons" className="space-y-6 w-full min-w-0 overflow-x-clip">
+        <div className="flex flex-col gap-4 min-w-0">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-2.5 flex items-center gap-3 tabular-nums">
+                <span className="text-brand font-semibold">03</span>
+                <span>EPISODE LIST</span>
+              </div>
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
+                Seasons &amp; Episodes
+              </h2>
             </div>
-            <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-              Seasons &amp; Episodes
-            </h2>
+
+            {seasonDetail?.episodes?.length ? (() => {
+              const epNums = seasonDetail.episodes.map((e) => e.episode_number);
+              const done = episodeProgress.countSeasonWatched(tvId, selectedSeasonNum, epNums);
+              const pct = epNums.length > 0 ? Math.round((done / epNums.length) * 100) : 0;
+              return (
+                <div className="flex items-center gap-3 shrink-0 rounded-full bg-card px-4 py-2 text-xs tabular-nums">
+                  <span className="text-muted-foreground">Season progress</span>
+                  <div className="w-20 h-1.5 rounded-full bg-elevated overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-brand transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="font-semibold text-foreground">
+                    {done}/{epNums.length}
+                  </span>
+                </div>
+              );
+            })() : null}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            {visibleSeasons.map((s) => (
-              <button
-                key={s.season_number}
-                type="button"
-                data-testid={`tv-season-tab-${s.season_number}`}
-                aria-pressed={selectedSeasonNum === s.season_number}
-                onClick={() => setSelectedSeasonNum(s.season_number)}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                  selectedSeasonNum === s.season_number
-                    ? "bg-foreground text-background"
-                    : "bg-card text-muted-foreground hover:text-foreground hover:bg-elevated"
-                )}
-              >
-                {s.name} ({s.episode_count})
-              </button>
-            ))}
+          {/* Responsive Wrapping Season Pills (Zero Right-Edge Clipping) */}
+          <div
+            role="tablist"
+            aria-label="Select Season"
+            className="flex flex-wrap items-center gap-2 w-full min-w-0"
+          >
+            {visibleSeasons.map((s) => {
+              const active = selectedSeasonNum === s.season_number;
+              return (
+                <button
+                  key={s.season_number}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  data-testid={`tv-season-tab-${s.season_number}`}
+                  onClick={() => setSelectedSeasonNum(s.season_number)}
+                  className={cn(
+                    "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap",
+                    active
+                      ? "bg-foreground text-background"
+                      : "bg-card text-muted-foreground hover:text-foreground hover:bg-elevated"
+                  )}
+                >
+                  {s.name} ({s.episode_count})
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {seasonLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 rounded-2xl bg-card animate-pulse" />
+              <div key={i} className="h-28 rounded-2xl bg-card animate-pulse" />
             ))}
           </div>
         ) : seasonError ? (
@@ -534,47 +579,122 @@ export default function TvDetailClient({ id }: { id: string }) {
             {seasonError}
           </div>
         ) : seasonDetail?.episodes?.length ? (
-          <div className="space-y-3">
+          <div className="space-y-3 w-full min-w-0">
             {seasonDetail.episodes.map((ep) => {
-              const still = imgUrl(ep.still_path, "w300");
+              const still = imgUrl(ep.still_path, "w500");
               const epAir = formatDate(ep.air_date);
+              const watched = episodeProgress.isWatched(tvId, ep.season_number, ep.episode_number);
+              const epHref = `/tv/${tvId}/season/${ep.season_number}/episode/${ep.episode_number}`;
               return (
                 <article
                   key={ep.id}
                   data-testid="tv-episode-row"
-                  className="flex flex-col sm:flex-row gap-4 sm:gap-5 rounded-2xl bg-card hover:bg-elevated/80 transition-colors p-4 sm:p-5"
+                  className="group relative flex flex-col sm:flex-row gap-4 sm:gap-5 rounded-2xl bg-card hover:bg-elevated/90 transition-colors p-4 sm:p-5 w-full min-w-0 overflow-hidden"
                 >
-                  <div className="w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-elevated shrink-0 grid place-items-center">
+                  <Link
+                    href={epHref}
+                    className="block w-full sm:w-56 md:w-64 aspect-video rounded-xl overflow-hidden bg-elevated shrink-0"
+                    aria-label={`Open S${ep.season_number}E${ep.episode_number}: ${ep.name}`}
+                  >
                     {still ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={still}
                         alt={ep.name}
                         loading="lazy"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <Tv className="w-5 h-5 text-muted-foreground/50" />
+                      <div className="w-full h-full grid place-items-center text-muted-foreground/50">
+                        <Tv className="w-6 h-6" />
+                      </div>
                     )}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <h3 className="text-sm sm:text-[15px] font-semibold text-foreground leading-snug">
-                      <span className="text-xs font-semibold text-brand tabular-nums mr-2.5">
-                        S{ep.season_number}E{String(ep.episode_number).padStart(2, "0")}
-                      </span>
-                      {ep.name}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground tabular-nums">
-                      {epAir && <span>{epAir}</span>}
-                      {typeof ep.runtime === "number" && ep.runtime > 0 && (
-                        <span>{ep.runtime} min</span>
+                  </Link>
+
+                  <div className="min-w-0 flex-1 flex flex-col justify-between gap-2.5">
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <Link href={epHref} className="min-w-0 flex-1 group/title">
+                          <h3 className="text-sm sm:text-base font-semibold text-foreground group-hover/title:text-brand transition-colors leading-snug break-words">
+                            <span className="text-xs font-semibold text-brand tabular-nums mr-2.5">
+                              S{ep.season_number}E{String(ep.episode_number).padStart(2, "0")}
+                            </span>
+                            {ep.name}
+                          </h3>
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const next = episodeProgress.toggleEpisode(
+                              tvId,
+                              ep.season_number,
+                              ep.episode_number
+                            );
+                            showToast(
+                              next ? "Episode marked watched" : "Episode marked unwatched",
+                              `S${ep.season_number}E${String(ep.episode_number).padStart(2, "0")} · ${ep.name}`
+                            );
+                          }}
+                          aria-pressed={watched}
+                          aria-label={watched ? "Mark episode unwatched" : "Mark episode watched"}
+                          title={watched ? "Watched" : "Mark as watched"}
+                          className={cn(
+                            "shrink-0 w-8 h-8 rounded-full grid place-items-center transition-colors cursor-pointer",
+                            watched
+                              ? "text-brand bg-brand/15"
+                              : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.08]"
+                          )}
+                        >
+                          {watched ? (
+                            <CheckCircle2 className="w-4 h-4" />
+                          ) : (
+                            <Circle className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
+                        {epAir && <span>{epAir}</span>}
+                        {typeof ep.runtime === "number" && ep.runtime > 0 && (
+                          <span>{ep.runtime} min</span>
+                        )}
+                        {typeof ep.vote_average === "number" && ep.vote_average > 0 && (
+                          <span className="inline-flex items-center gap-1 text-foreground/90 font-medium">
+                            <Star className="w-3 h-3 text-[#F5B942] fill-current" />
+                            <span>{ep.vote_average.toFixed(1)}</span>
+                            <span className="text-[10px] text-muted-foreground font-normal">
+                              TMDB
+                            </span>
+                          </span>
+                        )}
+                        {watched && (
+                          <span className="text-brand font-medium">Watched</span>
+                        )}
+                      </div>
+
+                      {ep.overview ? (
+                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed break-words">
+                          {ep.overview}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground/70 italic">
+                          No synopsis published for this episode yet.
+                        </p>
                       )}
                     </div>
-                    {ep.overview && (
-                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-3">
-                        {ep.overview}
-                      </p>
-                    )}
+
+                    <div className="pt-1">
+                      <Link
+                        href={epHref}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/80 hover:text-brand transition-colors"
+                      >
+                        <span>Episode Details &amp; Credits</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </article>
               );

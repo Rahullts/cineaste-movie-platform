@@ -833,40 +833,16 @@ export function MovieDossierDetails({
               </figure>
             )}
 
-            {/* Borderless Reception Panel + Docked Synced Personal Rating */}
-            <div className="rounded-2xl bg-card overflow-hidden">
-              <RatingDisplay sourceData={movie} variant="panel" className="p-6" />
-
-              <div className="bg-elevated px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-[11px] font-medium tracking-[0.16em] uppercase text-foreground/80">
-                    Your Rating
-                  </span>
-                  {personalRating > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClearRating();
-                        onNotify("Rating cleared", movie?.title);
-                      }}
-                      title="Clear rating"
-                      aria-label="Clear rating"
-                      className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Clear</span>
-                    </button>
-                  )}
-                </div>
-                {renderRatingControls(true)}
-              </div>
+            {/* Compact IMDb-Only Reception Card (Zero Your Rating / Zero Letterboxd) */}
+            <div className="rounded-2xl bg-card px-5 py-4 sm:px-6 sm:py-5">
+              <RatingDisplay sourceData={movie} variant="panel" />
             </div>
           </div>
         </div>
       </section>
 
       {/* ==================================================================
-          02 · WHERE TO WATCH (Horizontal 3-Column Tier Bar)
+          02 · WHERE TO WATCH (Full-Width Professional Streaming Tier Grid)
          ================================================================== */}
       <section data-testid="section-where-to-watch" aria-label="Where to Watch">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-6">
@@ -874,71 +850,105 @@ export function MovieDossierDetails({
             <span className="text-brand font-semibold">02</span>
             <span>WHERE TO WATCH</span>
           </div>
-          <span className="text-[11px] text-muted-foreground">
-            Availability · {regionCode}
+          <span className="text-xs text-muted-foreground">
+            Regional Availability · {regionCode}
           </span>
         </div>
 
         {!hasProviders ? (
-          <div className="rounded-2xl bg-card px-5 py-4 flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
-            <Tv className="w-4 h-4 shrink-0 text-muted-foreground" />
+          <div className="rounded-2xl bg-card px-6 py-6 flex items-center gap-3.5 text-sm text-muted-foreground">
+            <Tv className="w-5 h-5 shrink-0 text-muted-foreground" />
             <span>
               No streaming, rental, or purchase listings are currently reported for {regionCode}.
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[
-              { label: "Stream", items: flatrate },
-              { label: "Rent", items: rent },
-              { label: "Buy", items: buy },
-            ].map((tier) => (
-              <div
-                key={tier.label}
-                className="flex items-center justify-between gap-4 py-4 px-5 rounded-2xl bg-card min-h-[64px]"
-              >
-                <span className="text-[11px] font-medium tracking-[0.2em] uppercase text-muted-foreground shrink-0">
-                  {tier.label}
-                </span>
-                <div className="flex flex-wrap gap-2 justify-end">
-                  {tier.items.length > 0 ? (
-                    tier.items.slice(0, 4).map((p: any) => {
-                      const logoUrl = p.logo_path
-                        ? getTmdbImageUrl(p.logo_path, "w92")
-                        : null;
-                      return (
-                        <button
-                          key={p.provider_id || p.provider_name}
-                          type="button"
-                          onClick={() =>
-                            onNotify(
-                              `${tier.label} on ${p.provider_name}`,
-                              `${movie?.title} · ${regionCode}`
-                            )
-                          }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-elevated hover:bg-[#16A34A]/15 hover:text-[#16A34A] dark:hover:bg-brand/15 dark:hover:text-brand text-xs font-medium text-foreground transition-colors cursor-pointer"
-                        >
-                          {logoUrl && (
-                            <span className="w-4 h-4 rounded-full overflow-hidden shrink-0">
-                              <ProxiedImage
-                                src={logoUrl}
-                                alt={p.provider_name}
-                                loading="lazy"
-                                className="w-full h-full object-cover"
-                              />
-                            </span>
-                          )}
-                          <span className="whitespace-nowrap">{p.provider_name}</span>
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <span className="text-xs text-muted-foreground/70">Unavailable</span>
-                  )}
-                </div>
+          (() => {
+            const tiers = [
+              { label: "Stream", subtitle: "Included with subscription", items: flatrate },
+              { label: "Rent", subtitle: "Digital rental", items: rent },
+              { label: "Buy", subtitle: "Digital purchase", items: buy },
+            ].filter((t) => t.items.length > 0);
+            const gridCols =
+              tiers.length === 1
+                ? "grid-cols-1"
+                : tiers.length === 2
+                  ? "grid-cols-1 md:grid-cols-2"
+                  : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
+            return (
+              <div className={cn("grid gap-5 items-stretch", gridCols)}>
+                {tiers.map((tier) => (
+                  <div
+                    key={tier.label}
+                    className="flex flex-col rounded-2xl bg-card p-5 sm:p-6 gap-4"
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div>
+                        <h3 className="font-heading text-base sm:text-lg font-semibold tracking-tight text-foreground">
+                          {tier.label}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {tier.subtitle}
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground shrink-0">
+                        {tier.items.length} {tier.items.length === 1 ? "service" : "services"}
+                      </span>
+                    </div>
+
+                    <div
+                      className={cn(
+                        "grid gap-2.5 flex-1 content-start",
+                        tiers.length === 1 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
+                      )}
+                    >
+                      {tier.items.slice(0, 6).map((p: any) => {
+                        const logoUrl = p.logo_path
+                          ? getTmdbImageUrl(p.logo_path, "w154")
+                          : null;
+                        return (
+                          <button
+                            key={p.provider_id || p.provider_name}
+                            type="button"
+                            onClick={() =>
+                              onNotify(
+                                `${tier.label} on ${p.provider_name}`,
+                                `${movie?.title} · ${regionCode}`
+                              )
+                            }
+                            className="group flex items-center gap-3.5 w-full p-3 rounded-xl bg-elevated hover:bg-foreground/[0.08] text-left transition-all duration-200 cursor-pointer"
+                          >
+                            {logoUrl ? (
+                              <span className="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-card shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
+                                <ProxiedImage
+                                  src={logoUrl}
+                                  alt={p.provider_name}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover"
+                                />
+                              </span>
+                            ) : (
+                              <span className="w-10 h-10 rounded-xl bg-card grid place-items-center shrink-0 text-muted-foreground">
+                                <Tv className="w-4 h-4" />
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm font-semibold text-foreground group-hover:text-brand transition-colors truncate">
+                                {p.provider_name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {tier.label} · {regionCode}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            );
+          })()
         )}
       </section>
 

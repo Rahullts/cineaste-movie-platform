@@ -19,6 +19,7 @@ import {
   fetchOfficialTvDetails,
   fetchOfficialTvCredits,
   fetchOfficialTvSeason,
+  fetchOfficialTvEpisode,
   fetchOfficialTvRecommendations,
 } from "@/lib/tmdb-server";
 import { filterSafePublicMovies } from "@/lib/content-safety";
@@ -465,6 +466,7 @@ export async function POST(request: Request) {
       "tv_details",
       "tv_credits",
       "tv_season",
+      "tv_episode",
       "tv_recommendations",
     ]);
 
@@ -522,6 +524,16 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: "A valid season_number is required." }, { status: 400 });
           }
           tvRes = await fetchOfficialTvSeason(tvId, seasonNum);
+        } else if (tvAction === "tv_episode") {
+          const seasonNum = Number(payload.season_number);
+          const epNum = Number(payload.episode_number);
+          if (!Number.isInteger(seasonNum) || seasonNum < 0 || !Number.isInteger(epNum) || epNum < 1) {
+            return NextResponse.json(
+              { error: "Valid season_number and episode_number are required." },
+              { status: 400 }
+            );
+          }
+          tvRes = await fetchOfficialTvEpisode(tvId, seasonNum, epNum);
         } else {
           tvRes = await fetchOfficialTvRecommendations(tvId);
         }

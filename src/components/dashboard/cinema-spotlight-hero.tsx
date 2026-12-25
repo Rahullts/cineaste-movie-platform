@@ -383,19 +383,6 @@ export function CinemaSpotlightHero({
                 <span>{genresList.slice(0, 3).join(", ")}</span>
               </span>
             )}
-
-            {resolvedUserRating !== null && (
-              <span className="inline-flex items-center gap-2">
-                <span className="hidden sm:inline text-foreground/35" aria-hidden="true">&bull;</span>
-                <span
-                  title="Your Personal Cineaste Rating"
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/15 border-0 text-primary font-semibold text-xs tabular-nums"
-                >
-                  <Star className="w-3 h-3 fill-current stroke-none" />
-                  <span>Your Rating: {resolvedUserRating.toFixed(1)}/10</span>
-                </span>
-              </span>
-            )}
           </div>
 
           {overview && (

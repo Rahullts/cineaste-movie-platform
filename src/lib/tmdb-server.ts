@@ -1,4 +1,4 @@
-import {
+﻿import {
   categorizeMovieCrew,
   normalizeMovieCast,
   normalizeMovieCrew,
@@ -1491,6 +1491,94 @@ export async function fetchOfficialTvSeason(tvId: number, seasonNumber: number):
       still_path: ep.still_path || null,
       vote_average: typeof ep.vote_average === "number" ? ep.vote_average : 0,
     })),
+  };
+
+  setTmdbCache(cacheKey, payload);
+  return { ok: true, status: 200, data: payload };
+}
+
+export async function fetchOfficialTvEpisode(
+  tvId: number,
+  seasonNumber: number,
+  episodeNumber: number
+): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: TV_CREDENTIALS_REQUIRED_ERROR };
+  }
+  const cacheKey = `v1:tv:episode:${tvId}:${seasonNumber}:${episodeNumber}`;
+  const cached = getTmdbCache<any>(cacheKey);
+  if (cached) return { ok: true, status: 200, data: cached };
+
+  const res = await fetchOfficialTmdb<any>(
+    `/tv/${tvId}/season/${seasonNumber}/episode/${episodeNumber}`,
+    {
+      language: "en-US",
+      append_to_response: "credits,images,videos",
+      include_image_language: "en,null",
+    }
+  );
+  if (!res.ok || !res.data) return res;
+
+  const ep = res.data;
+  const crewRaw: any[] = Array.isArray(ep.credits?.crew)
+    ? ep.credits.crew
+    : Array.isArray(ep.crew)
+      ? ep.crew
+      : [];
+  const guestRaw: any[] = Array.isArray(ep.credits?.guest_stars)
+    ? ep.credits.guest_stars
+    : Array.isArray(ep.guest_stars)
+      ? ep.guest_stars
+      : [];
+  const episodeCastRaw: any[] = Array.isArray(ep.credits?.cast) ? ep.credits.cast : [];
+  const stillsRaw: any[] = Array.isArray(ep.images?.stills) ? ep.images.stills : [];
+  const videosRaw: any[] = Array.isArray(ep.videos?.results) ? ep.videos.results : [];
+
+  const payload = {
+    id: Number(ep.id),
+    season_number: Number(ep.season_number ?? seasonNumber),
+    episode_number: Number(ep.episode_number ?? episodeNumber),
+    name: String(ep.name || `Episode ${episodeNumber}`),
+    overview: typeof ep.overview === "string" ? ep.overview : "",
+    air_date: ep.air_date || null,
+    runtime: typeof ep.runtime === "number" ? ep.runtime : null,
+    still_path: ep.still_path || null,
+    vote_average: typeof ep.vote_average === "number" ? ep.vote_average : 0,
+    vote_count: typeof ep.vote_count === "number" ? ep.vote_count : 0,
+    production_code: typeof ep.production_code === "string" ? ep.production_code : "",
+    crew: crewRaw.map((c: any) => ({
+      id: Number(c.id),
+      name: String(c.name || ""),
+      job: String(c.job || ""),
+      department: String(c.department || ""),
+      profile_path: c.profile_path || null,
+    })),
+    guest_stars: guestRaw.map((p: any) => ({
+      id: Number(p.id),
+      name: String(p.name || ""),
+      character: String(p.character || ""),
+      profile_path: p.profile_path || null,
+      order: typeof p.order === "number" ? p.order : 999,
+    })),
+    cast: episodeCastRaw.map((p: any) => ({
+      id: Number(p.id),
+      name: String(p.name || ""),
+      character: String(p.character || ""),
+      profile_path: p.profile_path || null,
+      order: typeof p.order === "number" ? p.order : 999,
+    })),
+    stills: stillsRaw
+      .slice(0, 8)
+      .map((img: any) => img?.file_path)
+      .filter((p: any): p is string => typeof p === "string" && p.length > 0),
+    videos: videosRaw
+      .filter((v: any) => v?.site === "YouTube" && v?.key)
+      .slice(0, 4)
+      .map((v: any) => ({
+        key: String(v.key),
+        name: String(v.name || "Clip"),
+        type: String(v.type || "Clip"),
+      })),
   };
 
   setTmdbCache(cacheKey, payload);
