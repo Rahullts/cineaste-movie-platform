@@ -210,7 +210,10 @@ export default function EpisodeDetailClient({
   const watched = ep ? episodeProgress.isWatched(tvId, ep.season_number, ep.episode_number) : false;
 
   const directors = React.useMemo(
-    () => (ep?.crew || []).filter((c) => /director/i.test(c.job || "")),
+    () =>
+      (ep?.crew || []).filter((c) =>
+        /^(director|co-director|series director)$/i.test((c.job || "").trim())
+      ),
     [ep?.crew]
   );
   const writers = React.useMemo(

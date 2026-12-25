@@ -601,6 +601,26 @@ export async function fetchTasteLoomRecommendations(
     const geneIds = matchingGenes.map((g) => g.id);
     const sharedGenes = matchingGenes.map((g) => g.label);
 
+    // Pair displayed genes strictly with seeds that actually contain ALL displayed genes
+    const topGeneObjs = matchingGenes.slice(0, 2);
+    const exactSeedMatches = activeSeedEntries
+      .filter(
+        (s) =>
+          topGeneObjs.length > 0 &&
+          topGeneObjs.every((g) => g.seedKeys.includes(s.key))
+      )
+      .map((s) => s.item.title)
+      .filter(Boolean)
+      .slice(0, 2);
+    const fallbackGene = matchingGenes[0];
+    const primaryGeneSeeds = fallbackGene
+      ? activeSeedEntries
+          .filter((s) => fallbackGene.seedKeys.includes(s.key))
+          .map((s) => s.item.title)
+          .filter(Boolean)
+          .slice(0, 2)
+      : [];
+
     let reason = "";
     if (entry.directSeedTitle && sharedGenes.length > 0) {
       reason = isCrossLanguage && langLabel
@@ -608,10 +628,14 @@ export async function fetchTasteLoomRecommendations(
         : `Related to ${entry.directSeedTitle} · shares ${sharedGenes.slice(0, 2).join(" + ")}`;
     } else if (entry.directSeedTitle) {
       reason = `TMDB recommendation based on ${entry.directSeedTitle}`;
-    } else if (sharedGenes.length > 0 && seedTitles.length > 0) {
+    } else if (exactSeedMatches.length > 0 && topGeneObjs.length > 0) {
       reason = isCrossLanguage && langLabel
-        ? `Cross-language ${langLabel} · shares ${sharedGenes.slice(0, 2).join(" + ")} with ${seedTitles.join(" & ")}`
-        : `Shares ${sharedGenes.slice(0, 2).join(" + ")} with ${seedTitles.join(" & ")}`;
+        ? `Cross-language ${langLabel} · shares ${topGeneObjs.map((g) => g.label).join(" + ")} with ${exactSeedMatches.join(" & ")}`
+        : `Shares ${topGeneObjs.map((g) => g.label).join(" + ")} with ${exactSeedMatches.join(" & ")}`;
+    } else if (fallbackGene && primaryGeneSeeds.length > 0) {
+      reason = isCrossLanguage && langLabel
+        ? `Cross-language ${langLabel} · shares ${fallbackGene.label} with ${primaryGeneSeeds.join(" & ")}`
+        : `Shares ${fallbackGene.label} with ${primaryGeneSeeds.join(" & ")}`;
     } else if (isCrossLanguage && langLabel) {
       reason = `Cross-language ${langLabel} trending pick (${yr || "recent"})`;
     } else {
