@@ -310,7 +310,10 @@ export function DiscoverCinemaEngine({
       if (isTvMode) {
         if (mode === "mood") {
           key = `tv:mood:${selectedMood.id}`;
-          if (cacheRef.current.has(key)) return setCanvasResults(cacheRef.current.get(key)!);
+          if (cacheRef.current.has(key)) {
+            setCanvasLoading(false);
+            return setCanvasResults(cacheRef.current.get(key)!);
+          }
           setCanvasLoading(true);
           res = await fetchTvQuery("tv_discover", {
             with_genres: selectedMood.genres
@@ -323,7 +326,10 @@ export function DiscoverCinemaEngine({
           });
         } else if (mode === "genre") {
           key = `tv:genre:${activeGenre.id}`;
-          if (cacheRef.current.has(key)) return setCanvasResults(cacheRef.current.get(key)!);
+          if (cacheRef.current.has(key)) {
+            setCanvasLoading(false);
+            return setCanvasResults(cacheRef.current.get(key)!);
+          }
           setCanvasLoading(true);
           res = await fetchTvQuery("tv_discover", {
             with_genres: activeGenre.id,
@@ -333,7 +339,10 @@ export function DiscoverCinemaEngine({
           });
         } else if (mode === "cinema") {
           key = `tv:cinema:${selectedCinema.id}`;
-          if (cacheRef.current.has(key)) return setCanvasResults(cacheRef.current.get(key)!);
+          if (cacheRef.current.has(key)) {
+            setCanvasLoading(false);
+            return setCanvasResults(cacheRef.current.get(key)!);
+          }
           setCanvasLoading(true);
           res = await fetchTvQuery("tv_discover", {
             language: selectedCinema.lang || undefined,
@@ -343,7 +352,10 @@ export function DiscoverCinemaEngine({
           });
         } else {
           key = `tv:quick:${quickPrompt}`;
-          if (cacheRef.current.has(key)) return setCanvasResults(cacheRef.current.get(key)!);
+          if (cacheRef.current.has(key)) {
+            setCanvasLoading(false);
+            return setCanvasResults(cacheRef.current.get(key)!);
+          }
           setCanvasLoading(true);
           res =
             quickPrompt === "hidden_gem"
@@ -368,7 +380,10 @@ export function DiscoverCinemaEngine({
             min_votes: selectedCinema.lang && selectedCinema.lang !== "en" ? 30 : 250,
           };
         } else if (quickPrompt === "hidden_gem") {
-          if (safeGems.length >= 6) return setCanvasResults(safeGems.slice(0, 6));
+          if (safeGems.length >= 6) {
+            setCanvasLoading(false);
+            return setCanvasResults(safeGems.slice(0, 6));
+          }
           key = "m:quick:hidden_gem";
           params = { sort_by: "vote_average.desc", min_votes: 80, max_votes: 900 };
         } else if (quickPrompt === "under_2h") {
@@ -378,7 +393,10 @@ export function DiscoverCinemaEngine({
           key = "m:quick:unexpected";
           params = { with_genres: "9648|878|14", sort_by: "vote_average.desc", min_votes: 150, max_votes: 2500 };
         }
-        if (cacheRef.current.has(key)) return setCanvasResults(cacheRef.current.get(key)!);
+        if (cacheRef.current.has(key)) {
+          setCanvasLoading(false);
+          return setCanvasResults(cacheRef.current.get(key)!);
+        }
         setCanvasLoading(true);
         const raw = await fetchDiscoverQuery(params);
         res =
@@ -857,7 +875,7 @@ export function DiscoverCinemaEngine({
           <>
             {/* Elevated 5-Mode Command Dock */}
             <div className="rounded-2xl bg-[#0C1019] p-2 sm:p-2.5 mb-5">
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+              <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 gap-1.5">
                 {modes.map((m) => {
                   const Icon = m.icon;
                   const active = mode === m.id;
@@ -868,9 +886,9 @@ export function DiscoverCinemaEngine({
                       aria-pressed={active}
                       onClick={() => setMode(m.id)}
                       className={cn(
-                        "flex items-center justify-center sm:justify-start gap-2.5 rounded-xl px-4 py-3 text-left transition-colors cursor-pointer",
+                        "shrink-0 sm:shrink flex items-center justify-center sm:justify-start gap-2.5 rounded-xl px-4 py-3 text-left transition-colors cursor-pointer",
                         active
-                          ? "bg-[#F4F5F7] text-[#07090E] shadow-[0_12px_28px_-12px_rgba(244,245,247,0.4)]"
+                          ? "bg-[#F4F5F7] text-[#07090E]"
                           : "bg-transparent text-[#9BA4B8] hover:bg-[#141A29] hover:text-[#F4F5F7]"
                       )}
                     >
@@ -1064,7 +1082,7 @@ export function DiscoverCinemaEngine({
             </div>
 
             {/* 12-Col Asymmetric Bento Cinema Gallery (1 tall spotlight + 2x2 visual cards) */}
-            {canvasLoading || (isLoading && !leadItem) ? (
+            {!leadItem && (canvasLoading || isLoading) ? (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-pulse">
                 <div className="lg:col-span-5 min-h-[430px] lg:h-[512px] rounded-2xl bg-[#0C1019]" />
                 <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:h-[512px]">
@@ -1074,7 +1092,7 @@ export function DiscoverCinemaEngine({
                 </div>
               </div>
             ) : leadItem ? (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <div className={cn("grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch transition-opacity duration-200", canvasLoading && "opacity-75")}>
                 {/* Left 5 Cols: Tall Featured Spotlight */}
                 <article
                   role="button"
@@ -2441,49 +2459,61 @@ export function DiscoverCinemaEngine({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-              {EXPLORE_COLLECTIONS.map((col) => {
-                const active = exploreCol.id === col.id;
-                const cover = (collectionMap[col.id] || [])[0];
-                return (
-                  <button
-                    key={col.id}
-                    type="button"
-                    onClick={() => setExploreCol(col)}
-                    className={cn(
-                      "group relative h-[108px] rounded-xl overflow-hidden text-left p-3.5 flex flex-col justify-end transition-all cursor-pointer",
-                      active
-                        ? "bg-[#141A29] scale-[1.015] shadow-[0_20px_44px_-16px_rgba(0,0,0,0.95)]"
-                        : "bg-[#0B0F17] opacity-75 hover:opacity-100 hover:-translate-y-0.5"
-                    )}
-                  >
-                    {cover && (
-                      <div className={cn("pointer-events-none absolute inset-0", active ? "opacity-70" : "opacity-40")}>
-                        <DiscoverArtwork movie={cover} aspect="still" imageSize="w500" showOverlay={false} className="h-full w-full aspect-auto" />
+              {(() => {
+                const usedCoverKeys = new Set<string>();
+                return EXPLORE_COLLECTIONS.map((col) => {
+                  const active = exploreCol.id === col.id;
+                  const candidates = [...(collectionMap[col.id] || []), ...blendedPool];
+                  const cover =
+                    candidates.find((m) => {
+                      const k = m?.backdrop_path || m?.poster_path || "";
+                      return Boolean(k) && !usedCoverKeys.has(k);
+                    }) ||
+                    candidates[0] ||
+                    null;
+                  const coverKey = cover?.backdrop_path || cover?.poster_path || "";
+                  if (coverKey) usedCoverKeys.add(coverKey);
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      onClick={() => setExploreCol(col)}
+                      className={cn(
+                        "group relative h-[108px] rounded-xl overflow-hidden text-left p-3.5 flex flex-col justify-end transition-all cursor-pointer",
+                        active
+                          ? "bg-[#141A29] scale-[1.015] shadow-[0_20px_44px_-16px_rgba(0,0,0,0.95)]"
+                          : "bg-[#0B0F17] opacity-75 hover:opacity-100 hover:-translate-y-0.5"
+                      )}
+                    >
+                      {cover && (
+                        <div className={cn("pointer-events-none absolute inset-0", active ? "opacity-70" : "opacity-40")}>
+                          <DiscoverArtwork movie={cover} aspect="still" imageSize="w500" showOverlay={false} className="h-full w-full aspect-auto" />
+                        </div>
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background: active
+                            ? "linear-gradient(180deg, rgba(7,9,14,0.15) 0%, rgba(7,9,14,0.88) 100%)"
+                            : "linear-gradient(180deg, rgba(7,9,14,0.28) 0%, rgba(7,9,14,0.92) 100%)",
+                        }}
+                      />
+                      <div className="relative z-10 flex items-end justify-between gap-2">
+                        <span
+                          className={cn(
+                            "text-xs sm:text-[13px] font-extrabold leading-snug line-clamp-2",
+                            active ? "text-[#F4F5F7]" : "text-[#CBD2E0] group-hover:text-[#F4F5F7]"
+                          )}
+                        >
+                          {col.label}
+                        </span>
+                        {active && <span className="h-2 w-2 rounded-full bg-[#F5B942] shrink-0 mb-1" />}
                       </div>
-                    )}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background: active
-                          ? "linear-gradient(180deg, rgba(7,9,14,0.15) 0%, rgba(7,9,14,0.88) 100%)"
-                          : "linear-gradient(180deg, rgba(7,9,14,0.28) 0%, rgba(7,9,14,0.92) 100%)",
-                      }}
-                    />
-                    <div className="relative z-10 flex items-end justify-between gap-2">
-                      <span
-                        className={cn(
-                          "text-xs sm:text-[13px] font-extrabold leading-snug line-clamp-2",
-                          active ? "text-[#F4F5F7]" : "text-[#CBD2E0] group-hover:text-[#F4F5F7]"
-                        )}
-                      >
-                        {col.label}
-                      </span>
-                      {active && <span className="h-2 w-2 rounded-full bg-[#F5B942] shrink-0 mb-1" />}
-                    </div>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                });
+              })()}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">

@@ -336,7 +336,7 @@ export function DoubleFeatureSection({
                   }}
                   className="group relative flex flex-col sm:flex-row gap-4 rounded-xl bg-[#111623] p-4 hover:bg-[#171E2F] transition-colors duration-200 cursor-pointer"
                 >
-                  <div className="relative w-full sm:w-28 shrink-0 rounded-lg overflow-hidden bg-[#0E121B]">
+                  <div className="relative w-full sm:w-28 aspect-[2/3] self-start shrink-0 rounded-lg overflow-hidden bg-[#0E121B]">
                     <DiscoverArtwork movie={item} aspect="poster" showOverlay={false} />
                     <DiscoverActionIcons
                       movie={item}

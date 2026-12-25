@@ -197,12 +197,12 @@ export function TopNav({}: TopNavProps) {
           "sticky top-0 z-40 h-16 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-10 select-none border-0 outline-none shadow-none transition-colors duration-200",
           scrolled
             ? isLightMode
-              ? "pointer-events-auto bg-gradient-to-b from-[#F7F7F4]/92 via-[#F7F7F4]/58 to-transparent backdrop-blur-md"
-              : "pointer-events-auto bg-gradient-to-b from-[#07090E]/82 via-[#07090E]/42 to-transparent backdrop-blur-md"
+              ? "pointer-events-auto bg-gradient-to-b from-[#F7F7F4]/95 via-[#F7F7F4]/60 to-transparent backdrop-blur-md"
+              : "pointer-events-auto bg-gradient-to-b from-[#07090E]/85 via-[#07090E]/45 to-transparent backdrop-blur-md"
             : isFullBleed
               ? isLightMode
-                ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/72 via-[#F7F7F4]/28 to-transparent"
-                : "pointer-events-none bg-gradient-to-b from-[#07090E]/75 via-[#07090E]/28 to-transparent"
+                ? "pointer-events-none bg-gradient-to-b from-[#F7F7F4]/75 via-[#F7F7F4]/30 to-transparent"
+                : "pointer-events-none bg-gradient-to-b from-[#07090E]/75 via-[#07090E]/30 to-transparent"
               : "pointer-events-auto bg-transparent"
         )}
       >
