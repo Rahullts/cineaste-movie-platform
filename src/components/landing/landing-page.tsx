@@ -14,8 +14,17 @@ import {
 } from "lucide-react";
 import { useUser } from "@/lib/user-context";
 import { useLibrary } from "@/lib/library-store";
+import { cn } from "@/lib/utils";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { GuestProfileGlyph, MonogramCrest } from "@/components/ui/profile-crest";
+import { BorderlessSearchVeil } from "@/components/layout/header-search-veil";
+import { LiquidGlassProfileDock } from "@/components/layout/header-profile-dock";
+import {
+  PROFILE_AURAS,
+  loadStoredAura,
+  saveStoredAura,
+  type ProfileAura,
+} from "@/components/layout/header-glass-shared";
 import type { LandingCatalogBundle } from "@/lib/landing-catalog";
 import {
   BRAIN_KEYS,
@@ -43,7 +52,6 @@ import {
   type RealmId,
 } from "./flagship-data";
 import {
-  CommandSearchModal,
   DossierModal,
   VaultDrawer,
 } from "./flagship-overlays";
@@ -272,13 +280,43 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
-  // Overlays
+  // Overlays — Search & Profile reuse the exact Dashboard popovers
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [vaultOpen, setVaultOpen] = React.useState(false);
+  const [profileOpen, setProfileOpen] = React.useState(false);
+  const [aura, setAura] = React.useState<ProfileAura>(PROFILE_AURAS[0]);
+  const [avatarError, setAvatarError] = React.useState(false);
   const [dossierFilm, setDossierFilm] = React.useState<FlagshipFilm | null>(null);
   const [dossierAutoPlay, setDossierAutoPlay] = React.useState(false);
   const [authOpen, setAuthOpen] = React.useState(false);
   const [authMode, setAuthMode] = React.useState<"signin" | "signup">("signup");
+
+  React.useEffect(() => {
+    setAura(loadStoredAura());
+  }, []);
+
+  React.useEffect(() => {
+    setAvatarError(false);
+  }, [user.avatar_url]);
+
+  const handleChangeAura = React.useCallback(
+    (next: ProfileAura) => {
+      setAura(next);
+      saveStoredAura(next);
+      showToast(`${next.label} aura`);
+    },
+    [showToast]
+  );
+
+  const showAvatarImg = Boolean(isAuthenticated && user.avatar_url && !avatarError);
+
+  const dashboardIconButtonClass = (active: boolean) =>
+    cn(
+      "relative inline-flex items-center justify-center w-9 h-9 rounded-full border-0 outline-none ring-0 transition-all duration-150 cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-white/50 drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]",
+      active
+        ? "bg-white text-[#07090E]"
+        : "text-slate-200/90 hover:bg-white/[0.1] hover:text-white"
+    );
 
   const toggleVaultFilm = React.useCallback(
     (film: FlagshipFilm) => {
@@ -848,11 +886,13 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
       if (e.key === "Escape") {
         setSearchOpen(false);
         setVaultOpen(false);
+        setProfileOpen(false);
         setDossierFilm(null);
         setAuthOpen(false);
       } else if (
         !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName || "") &&
         !searchOpen &&
+        !profileOpen &&
         !dossierFilm &&
         !authOpen
       ) {
@@ -875,7 +915,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("keydown", onKey);
     };
-  }, [setNormalizedHeroIdx, searchOpen, dossierFilm, authOpen]);
+  }, [setNormalizedHeroIdx, searchOpen, profileOpen, dossierFilm, authOpen]);
 
   const vaultFilms = React.useMemo(
     () => guestVaultKeys.map((k) => filmMap.get(k)).filter(Boolean) as FlagshipFilm[],
@@ -883,6 +923,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
   );
 
   return (
+    <>
     <div className="flagship-root">
       <canvas ref={ambientCanvasRef} className="fl-ambient-canvas" aria-hidden="true" />
       <div className="fl-grain" aria-hidden="true" />
@@ -912,40 +953,78 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
             ))}
           </nav>
 
-          <div className="fl-nav-actions">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 pointer-events-auto relative bg-transparent border-0">
+            {/* 1. Search Veil — EXACT Dashboard TopNav icon, sizing, hover & popover */}
             <button
               type="button"
-              className="fl-icon-btn"
-              aria-label="Search"
-              title="Search"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Search style={{ width: 17, height: 17 }} />
-            </button>
-
-            <button
-              type="button"
-              className="fl-icon-btn"
-              aria-label="Watchlist"
-              title="Watchlist"
-              onClick={() => setVaultOpen(true)}
-            >
-              <Bookmark style={{ width: 17, height: 17 }} />
-              <span className="fl-icon-badge">{guestVaultKeys.length}</span>
-            </button>
-
-            <button
-              type="button"
-              className="fl-profile-trigger"
-              aria-label="Account"
-              title="Sign In / Create Account"
+              data-testid="topnav-search-btn"
               onClick={() => {
-                setAuthMode("signin");
-                setAuthOpen(true);
+                setVaultOpen(false);
+                setProfileOpen(false);
+                setSearchOpen((prev) => !prev);
               }}
+              aria-label="Search movies and TV series"
+              aria-expanded={searchOpen}
+              title="Search"
+              className={dashboardIconButtonClass(searchOpen)}
             >
-              {isAuthenticated ? (
-                <MonogramCrest initial={user.display_name || user.email || "C"} size={15} />
+              <Search className="w-[17px] h-[17px]" strokeWidth={1.85} aria-hidden="true" />
+            </button>
+
+            {/* 2. Watchlist — EXACT Dashboard Bookmark icon, sizing & hover treatment */}
+            <button
+              type="button"
+              data-testid="topnav-watchlist-btn"
+              onClick={() => {
+                setSearchOpen(false);
+                setProfileOpen(false);
+                setVaultOpen((prev) => !prev);
+              }}
+              aria-label="Watchlist"
+              aria-expanded={vaultOpen}
+              title="Watchlist"
+              className={dashboardIconButtonClass(vaultOpen)}
+            >
+              <Bookmark className="w-[19px] h-[19px]" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            {/* 3. Morphing Architectural Profile Trigger — EXACT Dashboard TopNav trigger & popover */}
+            <button
+              type="button"
+              data-testid="topnav-profile-btn"
+              onClick={() => {
+                setSearchOpen(false);
+                setVaultOpen(false);
+                setProfileOpen((prev) => !prev);
+              }}
+              aria-label="Profile"
+              aria-expanded={profileOpen}
+              title={isAuthenticated ? user.display_name : "Profile"}
+              className={cn(
+                "relative inline-flex items-center justify-center w-[34px] h-[34px] border-0 outline-none ring-0 shrink-0 cursor-pointer overflow-hidden transition-[border-radius,transform,background-color,color,box-shadow] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#F4F2EC]/45",
+                isAuthenticated ? "rounded-[10px]" : "rounded-full",
+                profileOpen
+                  ? "bg-[#F4F2EC] text-[#040507] shadow-[0_0_0_4px_rgba(244,242,236,0.09),0_12px_28px_-6px_rgba(0,0,0,0.95)]"
+                  : "bg-gradient-to-br from-[#171A22] to-[#0B0C10] text-[#F4F2EC] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_20px_-6px_rgba(0,0,0,0.92)]",
+                showAvatarImg && "p-0"
+              )}
+            >
+              {showAvatarImg ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatar_url}
+                  alt={user.display_name}
+                  onError={() => setAvatarError(true)}
+                  className={cn(
+                    "w-full h-full object-cover border-0",
+                    isAuthenticated ? "rounded-[10px]" : "rounded-full"
+                  )}
+                />
+              ) : isAuthenticated ? (
+                <MonogramCrest
+                  initial={user.display_name || user.email || "C"}
+                  size={16}
+                />
               ) : (
                 <GuestProfileGlyph size={15} />
               )}
@@ -2400,19 +2479,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         </div>
       </footer>
 
-      {/* Overlays */}
-      <CommandSearchModal
-        open={searchOpen}
-        isOnline={isOnline}
-        catalog={catalog}
-        vaultKeys={vaultKeysSet}
-        onClose={() => setSearchOpen(false)}
-        onToggleVault={toggleVaultFilm}
-        onInspect={(f) => openDossier(f)}
-        onRegisterFilm={registerFilm}
-        onToast={showToast}
-      />
-
+      {/* Landing Overlays */}
       <DossierModal
         film={dossierFilm}
         autoPlayTrailer={dossierAutoPlay}
@@ -2446,5 +2513,21 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         {toast || ""}
       </div>
     </div>
+
+    {/* Exact Dashboard Header Popovers rendered outside .flagship-root so zero Landing CSS resets leak */}
+    <BorderlessSearchVeil
+      isOpen={searchOpen}
+      onClose={() => setSearchOpen(false)}
+      onToast={showToast}
+    />
+
+    <LiquidGlassProfileDock
+      isOpen={profileOpen}
+      onClose={() => setProfileOpen(false)}
+      aura={aura}
+      onChangeAura={handleChangeAura}
+      onToast={showToast}
+    />
+    </>
   );
 }
