@@ -27,6 +27,14 @@ import { getTmdbImageUrl } from "@/lib/image-util";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { RatingDisplay } from "@/components/ui/rating-display";
+import { RecommendationShelves, type RecommendationShelfConfig } from "@/components/movie/recommendation-shelves";
+import {
+  dismissRecommendationKey,
+  loadRecommendationSignals,
+  recordDetailVisit,
+} from "@/lib/recommendation-signals";
+import type { MovieRecommendationsResponse } from "@/lib/recommendation-server";
+import type { ScoredRecommendation } from "@/lib/recommendation-engine";
 import {
   categorizeMovieCrew,
   normalizeMovieCast,
@@ -600,20 +608,132 @@ export function MovieDossierDetails({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [lightboxIndex, filteredMedia.length]);
 
-  // Similar / Resonated Spotlight
+  // Hybrid Multilingual Recommendation Engine (shared /api/recommendations)
+  const [hybridRecs, setHybridRecs] = React.useState<MovieRecommendationsResponse | null>(null);
+  const [dismissedKeys, setDismissedKeys] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    setDismissedKeys(loadRecommendationSignals(user?.id).dismissed);
+  }, [user?.id]);
+
+  React.useEffect(() => {
+    if (!activeMovieId || !movie?.title) return;
+    recordDetailVisit(movie, user?.id);
+    let cancelled = false;
+    const stored = loadRecommendationSignals(user?.id);
+    setHybridRecs(null);
+
+    fetch("/api/recommendations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: isTv ? "tv" : "movie",
+        id: activeMovieId,
+        media_type: isTv ? "tv" : "movie",
+        userSignals: {
+          preferredLanguages: user?.favorite_languages || [],
+          preferredGenres: user?.favorite_genres || [],
+          dismissedKeys: stored.dismissed,
+          detailVisitCounts: stored.visits,
+        },
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: MovieRecommendationsResponse | null) => {
+        if (!cancelled && data && data.id === activeMovieId) {
+          setHybridRecs(data);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMovieId, movie?.title, isTv, user?.id, user?.favorite_languages, user?.favorite_genres]);
+
+  const handleDismissRec = React.useCallback(
+    (compositeKey: string, title: string) => {
+      dismissRecommendationKey(compositeKey, user?.id);
+      setDismissedKeys((prev) => (prev.includes(compositeKey) ? prev : [compositeKey, ...prev]));
+      onNotify("Hidden from recommendations", title);
+    },
+    [user?.id, onNotify]
+  );
+
+  // Similar / More Like This Spotlight (powered by hybrid engine, graceful TMDB fallback)
+  const hybridByKey = React.useMemo(() => {
+    const map = new Map<string, ScoredRecommendation>();
+    for (const r of hybridRecs?.moreLikeThis || []) map.set(String(r.item.tmdb_id || r.item.id), r);
+    return map;
+  }, [hybridRecs]);
+
   const similarMovies: Movie[] = React.useMemo(() => {
+    const dismissedSet = new Set(dismissedKeys);
+    const mediaPrefix = isTv ? "tv" : "movie";
+    if (hybridRecs && hybridRecs.moreLikeThis.length > 0) {
+      return hybridRecs.moreLikeThis
+        .filter((r) => !dismissedSet.has(r.key))
+        .slice(0, 8)
+        .map((r) => r.item);
+    }
     const raw = movie?.recommendations || movie?.similar || [];
     const seen = new Set<number>();
     const out: Movie[] = [];
     for (const item of raw) {
       const id = Number(item?.tmdb_id || item?.id);
       if (!id || id === activeMovieId || seen.has(id)) continue;
+      if (dismissedSet.has(`${mediaPrefix}:${id}`)) continue;
       seen.add(id);
       out.push(item);
       if (out.length >= 6) break;
     }
     return out;
-  }, [movie?.recommendations, movie?.similar, activeMovieId]);
+  }, [hybridRecs, movie?.recommendations, movie?.similar, activeMovieId, dismissedKeys, isTv]);
+
+  const differentiatedShelves = React.useMemo<RecommendationShelfConfig[]>(() => {
+    if (!hybridRecs) return [];
+    const dismissedSet = new Set(dismissedKeys);
+    const clean = (arr: ScoredRecommendation[]) => arr.filter((r) => !dismissedSet.has(r.key));
+    const dirLabel = hybridRecs.sourceMeta.director_name
+      ? `From ${hybridRecs.sourceMeta.director_name}`
+      : "From the Same Director";
+
+    return [
+      {
+        id: "storytelling",
+        testId: "rec-shelf-storytelling",
+        eyebrow: "THEMATIC & STORY OVERLAP",
+        title: "Similar Storytelling",
+        subtitle: "Connected through TMDB plot keywords, subgenre archetypes, and narrative tone.",
+        items: clean(hybridRecs.similarStorytelling),
+      },
+      {
+        id: "director",
+        testId: "rec-shelf-director",
+        eyebrow: "FILMMAKER MATCH",
+        title: dirLabel,
+        subtitle: "Other notable titles verified by exact TMDB director credit ID.",
+        items: clean(hybridRecs.sameDirector),
+      },
+      {
+        id: "cast",
+        testId: "rec-shelf-cast",
+        eyebrow: "ENSEMBLE CONNECTION",
+        title: "More From This Cast",
+        subtitle: "Titles sharing verified lead cast members.",
+        items: clean(hybridRecs.moreFromCast),
+      },
+      {
+        id: "languages",
+        testId: "rec-shelf-languages",
+        eyebrow: "CROSS-LANGUAGE DISCOVERY",
+        title: "Explore Other Languages",
+        subtitle: "Indian regional and international films echoing the same genre and storytelling DNA.",
+        items: clean(hybridRecs.exploreOtherLanguages),
+        isLanguageShelf: true,
+      },
+    ];
+  }, [hybridRecs, dismissedKeys]);
 
   const { enrichMovie: enrichSimilarRating } = useExternalRatingsMap(similarMovies);
   const ratedSimilarMovies = React.useMemo(
@@ -1356,7 +1476,8 @@ export function MovieDossierDetails({
                   {activeSimilarGenres[0] ? ` · ${activeSimilarGenres[0]}` : ""}
                 </p>
                 <p className="text-sm leading-relaxed text-foreground/80 line-clamp-4">
-                  {buildConnectionRationale(movie, activeSimilar)}
+                  {hybridByKey.get(String(activeSimilarIdNum))?.reason ||
+                    buildConnectionRationale(movie, activeSimilar)}
                 </p>
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <button
@@ -1478,6 +1599,17 @@ export function MovieDossierDetails({
               })}
             </div>
           </div>
+
+          {/* Differentiated IMDb-Depth Recommendation Shelves (only non-empty sections shown) */}
+          <RecommendationShelves
+            shelves={differentiatedShelves}
+            watchlistMap={watchlistMap}
+            libraryMap={libraryMap}
+            onOpenMovie={onOpenMovie}
+            onToggleWatchlist={onToggleWatchlist}
+            onToggleFavorite={onToggleFavorite}
+            onDismiss={handleDismissRec}
+          />
         </section>
       )}
 

@@ -16,6 +16,7 @@ import {
 import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
+import { loadRecommendationSignals } from "@/lib/recommendation-signals";
 import { analyzeUserTaste } from "@/lib/taste-engine";
 import { isWatchedStatus, isUnwatchedStatus } from "@/lib/status-utils";
 import {
@@ -131,7 +132,13 @@ function DashboardContent() {
       ...(pools?.updatedMovies || []),
       ...(pools?.updatedSeries || []),
     ];
-    fetchTasteLoomRecommendations(library.movies || [], taste, updatedFallback, loomRefreshNonce)
+    const storedSignals = loadRecommendationSignals(user?.id);
+    fetchTasteLoomRecommendations(library.movies || [], taste, updatedFallback, loomRefreshNonce, {
+      preferredLanguages: user?.favorite_languages || [],
+      preferredGenres: user?.favorite_genres || [],
+      dismissedKeys: storedSignals.dismissed,
+      detailVisitCounts: storedSignals.visits,
+    })
       .then((data) => {
         if (!cancelled) setLoom(data);
       })

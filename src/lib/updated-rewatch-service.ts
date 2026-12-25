@@ -302,9 +302,19 @@ export async function fetchTasteLoomRecommendations(
   libraryMovies: Movie[],
   taste: UserTasteProfile,
   updatedFallback: Movie[] = [],
-  refreshOffset = 0
+  refreshOffset = 0,
+  userSignals?: {
+    preferredLanguages?: string[];
+    preferredGenres?: string[];
+    dismissedKeys?: string[];
+    detailVisitCounts?: Record<string, number>;
+  }
 ): Promise<TasteLoomData> {
-  const ownedKeys = new Set(libraryMovies.map((m) => getCompositeKey(m)));
+  const dismissedKeys = new Set(userSignals?.dismissedKeys || []);
+  const ownedKeys = new Set([
+    ...libraryMovies.map((m) => getCompositeKey(m)),
+    ...Array.from(dismissedKeys),
+  ]);
   const ownedTitles = new Set(
     libraryMovies.map((m) => normalizeTitleKey(m.title)).filter(Boolean)
   );
@@ -458,7 +468,37 @@ export async function fetchTasteLoomRecommendations(
       type TagRes = { res: { results?: Movie[] }; isTv: boolean; isDirect: boolean; isLangDiscover: boolean };
       const jobs: Promise<TagRes>[] = [];
 
-      // 1. Direct TMDB recommendation for this seed
+      // 0. Unified Hybrid Multilingual Engine (/api/recommendations: keywords, director, cast, subgenres & cross-language!)
+      if (seedId) {
+        jobs.push(
+          fetch("/api/recommendations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode: seedIsTv ? "tv" : "movie",
+              id: seedId,
+              media_type: seedIsTv ? "tv" : "movie",
+              userSignals: userSignals || undefined,
+            }),
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              const bucket = [
+                ...(Array.isArray(data?.moreLikeThis) ? data.moreLikeThis : []),
+                ...(Array.isArray(data?.similarStorytelling) ? data.similarStorytelling : []),
+                ...(Array.isArray(data?.exploreOtherLanguages) ? data.exploreOtherLanguages : []),
+              ]
+                .map((entry: any) =>
+                  entry?.item ? { ...entry.item, _hybridReason: entry.reason } : null
+                )
+                .filter(Boolean) as Movie[];
+              return { res: { results: bucket }, isTv: seedIsTv, isDirect: true, isLangDiscover: false };
+            })
+            .catch(() => ({ res: { results: [] }, isTv: seedIsTv, isDirect: true, isLangDiscover: false }))
+        );
+      }
+
+      // 1. Direct TMDB recommendation fallback for this seed
       if (seedId && !useIndianSpotlightForThisSlot) {
         jobs.push(
           tmdbFetch({
@@ -668,8 +708,14 @@ export async function fetchTasteLoomRecommendations(
     const sharedGenes = matchedGeneObjs.map((g) => g.label);
     const yr = getYear(m);
 
+    const hybridReason =
+      typeof (m as any)._hybridReason === "string" && (m as any)._hybridReason.trim()
+        ? String((m as any)._hybridReason).trim()
+        : "";
     let reason = "";
-    if (ctx.seedIsIndian && candLang === ctx.seedLang && langLabel) {
+    if (hybridReason && (!ctx.seedIsIndian || candLang === ctx.seedLang || INDIAN_LANG_SET.has(candLang))) {
+      reason = hybridReason;
+    } else if (ctx.seedIsIndian && candLang === ctx.seedLang && langLabel) {
       reason = `${langLabel} match for ${seed.title} · ${primaryGeneLabel}`;
     } else if (ctx.useIndianSpotlightForThisSlot && INDIAN_LANG_SET.has(candLang) && langLabel) {
       reason = `${langLabel} cinema pick matching ${seed.title} · ${primaryGeneLabel}`;
@@ -681,9 +727,10 @@ export async function fetchTasteLoomRecommendations(
       reason = `Matches ${seed.title} · ${primaryGeneLabel}`;
     }
 
+    const { _hybridReason: _hr, ...cleanItem } = m as Movie & { _hybridReason?: string };
     recs.push({
       key: ck,
-      item: m,
+      item: cleanItem,
       primarySeedKey: ctx.seedEntry.key,
       primaryGeneId,
       geneIds: Array.from(new Set([primaryGeneId, ...matchedGeneObjs.map((g) => g.id)])),

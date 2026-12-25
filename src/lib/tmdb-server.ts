@@ -96,7 +96,7 @@ export interface UpstreamResult<T = any> {
  * Queries official TMDB v3 REST API endpoints cleanly with server-side credentials,
  * v3/v4 auth auto-detection, rate-limit (429 Retry-After) handling, and timeout guards.
  */
-async function fetchOfficialTmdb<T = any>(
+export async function fetchOfficialTmdb<T = any>(
   endpointPath: string,
   params: Record<string, string | number | undefined> = {}
 ): Promise<UpstreamResult<T>> {
@@ -546,12 +546,13 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         .filter((p: string | null): p is string => Boolean(p))
         .slice(0, 6);
 
-      const keywords = Array.isArray(m.keywords?.keywords)
+      const keywordObjects = Array.isArray(m.keywords?.keywords)
         ? m.keywords.keywords
-            .map((k: any) => (typeof k?.name === "string" ? k.name.trim() : ""))
-            .filter(Boolean)
-            .slice(0, 8)
+            .filter((k: any) => k && Number.isInteger(Number(k.id)) && typeof k.name === "string" && k.name.trim())
+            .slice(0, 20)
+            .map((k: any) => ({ id: Number(k.id), name: k.name.trim() }))
         : [];
+      const keywords = keywordObjects.map((k: { id: number; name: string }) => k.name).slice(0, 12);
 
       const productionCountries = Array.isArray(m.production_countries)
         ? m.production_countries
@@ -626,6 +627,7 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         production_companies: Array.isArray(m.production_companies) ? m.production_companies : [],
         production_countries: productionCountries,
         keywords,
+        keyword_objects: keywordObjects,
         original_language: m.original_language || "",
         certification: certObj?.certification || null,
         trailer_key: trailer?.key || null,

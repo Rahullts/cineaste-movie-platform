@@ -38,6 +38,7 @@ import {
   mixMovieAndTv,
 } from "@/components/discover/discover-cinema-shared";
 import { DoubleFeatureSection } from "@/components/discover/discover-cinema-spotlights";
+import { DiscoverRecommendationBand } from "@/components/discover/discover-recommendation-band";
 import { UpdatedRewatchShowcase } from "@/components/shared/updated-rewatch-showcase";
 import {
   fetchUpdatedAndRewatchPools,
@@ -2195,6 +2196,19 @@ export function DiscoverCinemaEngine({
               })}
             </div>
           </section>
+
+          {/* ================================================================= */}
+          {/* 5A. CINEASTE HYBRID MULTILINGUAL RECOMMENDATIONS (SHARED ENGINE)  */}
+          {/* ================================================================= */}
+          {!isTvMode && (
+            <DiscoverRecommendationBand
+              watchlistMap={watchlistMap}
+              libraryMap={libraryMap}
+              onOpenDetail={onOpenDetail}
+              onToggleWatchlist={onToggleWatchlist}
+              onToggleFavorite={onToggleFavorite}
+            />
+          )}
 
           {/* ================================================================= */}
           {/* 5B. UPDATED 2025–26 & HIGH REPEAT VALUE TOP 10 (IMDb ONLY)        */}
