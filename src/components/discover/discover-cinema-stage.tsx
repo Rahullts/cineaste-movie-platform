@@ -140,6 +140,23 @@ export function DiscoverCinemaStage({
 
   React.useEffect(() => {
     setActiveIdx(0);
+    if (typeof window === "undefined") return;
+    // Preload all 5 widescreen backdrops and poster curtains so expanding any slice is instantaneous.
+    for (const item of deck) {
+      const h = getHeroBackdrop(item);
+      if (h) {
+        const img = new window.Image();
+        img.decoding = "async";
+        img.src = h;
+      }
+      const p = getCurtainPoster(item);
+      if (p) {
+        const img = new window.Image();
+        img.decoding = "async";
+        img.src = p;
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stageKey]);
 
   const safeIdx = deck.length > 0 ? Math.min(activeIdx, deck.length - 1) : 0;
@@ -551,6 +568,7 @@ export function DiscoverCinemaStage({
                         {(isActive ? heroSrc : curtainSrc) && !failedImages[imgKey] ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
+                            key={imgKey}
                             src={(isActive ? heroSrc : curtainSrc)!}
                             alt={item.title}
                             loading="eager"
@@ -818,6 +836,7 @@ export function DiscoverCinemaStage({
                     {getHeroBackdrop(activeItem) && !failedImages[`m:${activeKey}`] ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
+                        key={`m:${activeKey}`}
                         src={getHeroBackdrop(activeItem)!}
                         alt={activeItem.title}
                         loading="eager"
