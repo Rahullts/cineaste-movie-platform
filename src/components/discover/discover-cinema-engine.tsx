@@ -38,6 +38,7 @@ import {
   mixMovieAndTv,
 } from "@/components/discover/discover-cinema-shared";
 import { DoubleFeatureSection } from "@/components/discover/discover-cinema-spotlights";
+import { DiscoverCinemaStage } from "@/components/discover/discover-cinema-stage";
 import { DiscoverRecommendationBand } from "@/components/discover/discover-recommendation-band";
 import { UpdatedRewatchShowcase } from "@/components/shared/updated-rewatch-showcase";
 import {
@@ -774,8 +775,6 @@ export function DiscoverCinemaEngine({
                   : "Masterworks you can finish cleanly under two hours."
                 : "Acclaimed under-the-radar titles worth seeking out.";
 
-  const leadItem = ratedStage[0] || null;
-  const companionItems = ratedStage.slice(1, 5);
   const deckItems = ratedTrending.slice(0, 6);
   const risingItems = ratedTrending.slice(6, 10);
   const safeTrendingIdx = deckItems.length > 0 ? trendingIdx % deckItems.length : 0;
@@ -786,513 +785,46 @@ export function DiscoverCinemaEngine({
   const indianCompanions = ratedIndian.slice(1);
   const canStepIndian = indianPool.length > 4;
 
-  const modes = [
-    { id: "mood" as const, label: "Mood", hint: "By atmosphere", icon: Sparkles },
-    { id: "surprise" as const, label: "Surprise", hint: "Instant pick", icon: Shuffle },
-    { id: "genre" as const, label: "Genre", hint: "By category", icon: Film },
-    { id: "cinema" as const, label: "Cinema", hint: "By language", icon: Globe },
-    { id: "quick" as const, label: "Quick Pick", hint: "Fast curators", icon: Zap },
-  ];
-
   return (
     <div className="mx-auto max-w-[1400px] space-y-12 pb-16">
       {/* ================================================================= */}
-      {/* 1. DISCOVERY CENTER STAGE — 5-MODE DOCK + ASYMMETRIC BENTO        */}
+      {/* 1. DISCOVERY CENTER STAGE — KINETIC 5-SLICE CINEMA APERTURE       */}
       {/* ================================================================= */}
-      <section aria-label="Your Next Movie Starts Here" className="pt-2">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
-          <div>
-            <h2 className="font-heading text-2xl sm:text-[32px] font-extrabold tracking-tight text-[#F4F5F7] leading-tight">
-              {isTvMode ? "Your Next Series " : "Your Next Movie "}
-              <span
-                className="font-serif italic font-normal text-[30px] sm:text-[40px] transition-colors duration-200"
-                style={{ color: activeAccent }}
-              >
-                Starts Here
-              </span>
-            </h2>
-            <p className="mt-1 text-xs sm:text-[13px] text-[#8B94A8]">{contextNote}</p>
-          </div>
-
-          {onChangeContentType && (
-            <div
-              role="tablist"
-              aria-label="Content Type"
-              className="inline-flex self-start sm:self-auto items-center gap-1 rounded-full bg-[#0F1420] p-1"
-            >
-              {[
-                { id: "everything" as const, label: "All" },
-                { id: "movie" as const, label: "Movies" },
-                { id: "tv" as const, label: "Series" },
-              ].map((opt) => {
-                const active = contentType === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    role="tab"
-                    aria-selected={active}
-                    data-testid={`content-type-${opt.id}`}
-                    type="button"
-                    onClick={() => onChangeContentType(opt.id)}
-                    className={cn(
-                      "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-                      active ? "bg-[#F4F5F7] text-[#07090E]" : "text-[#8B94A8] hover:text-[#F4F5F7]"
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {showTvBlocked ? (
-          <div
-            data-testid="tv-credentials-notice"
-            className="rounded-2xl bg-[#0C1019] p-8 sm:p-10 text-center space-y-3"
-          >
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#8B94A8]">
-              Live TV Series Data Unavailable
-            </p>
-            <h3 className="font-heading text-xl font-semibold text-[#F4F5F7]">
-              Direct TMDB Credentials Required
-            </h3>
-            <p className="text-sm text-[#8B94A8] max-w-xl mx-auto">
-              {tvUnavailableMessage ||
-                "Live TV Series discovery requires TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN on the server."}
-            </p>
-            {onChangeContentType && (
-              <button
-                type="button"
-                onClick={() => onChangeContentType("movie")}
-                className="mt-2 rounded-full bg-[#F4F5F7] px-5 py-2 text-xs font-bold text-[#07090E] cursor-pointer"
-              >
-                Browse Movies
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
-            {/* Elevated 5-Mode Command Dock */}
-            <div className="rounded-2xl bg-[#0C1019] p-2 sm:p-2.5 mb-5">
-              <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 gap-1.5">
-                {modes.map((m) => {
-                  const Icon = m.icon;
-                  const active = mode === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setMode(m.id)}
-                      className={cn(
-                        "shrink-0 sm:shrink flex items-center justify-center sm:justify-start gap-2.5 rounded-xl px-4 py-3 text-left transition-colors cursor-pointer",
-                        active
-                          ? "bg-[#F4F5F7] text-[#07090E]"
-                          : "bg-transparent text-[#9BA4B8] hover:bg-[#141A29] hover:text-[#F4F5F7]"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
-                          active ? "bg-[#07090E]/10 text-[#07090E]" : "bg-white/[0.05] text-[#CBD2E0]"
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-[13px] font-bold leading-tight truncate">
-                          {m.label}
-                        </div>
-                        <div
-                          className={cn(
-                            "hidden md:block text-[10.5px] leading-tight truncate mt-0.5",
-                            active ? "text-[#07090E]/70 font-medium" : "text-[#6C7589]"
-                          )}
-                        >
-                          {m.hint}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-2.5 pt-2.5 px-1 sm:px-1.5">
-                {mode === "mood" && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {MOODS.map((mood) => {
-                      const active = selectedMood.id === mood.id;
-                      return (
-                        <button
-                          key={mood.id}
-                          type="button"
-                          onClick={() => setSelectedMood(mood)}
-                          className={cn(
-                            "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
-                            active
-                              ? "bg-[#1A2234] text-[#F4F5F7]"
-                              : "bg-[#101522] text-[#8B94A8] hover:bg-[#161D2E] hover:text-[#F4F5F7]"
-                          )}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="h-2 w-2 rounded-full shrink-0"
-                            style={{ backgroundColor: mood.accent, opacity: active ? 1 : 0.45 }}
-                          />
-                          <span>{mood.id}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {mode === "genre" && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {activeGenreOptions.map((g) => {
-                      const active = activeGenre.id === g.id;
-                      return (
-                        <button
-                          key={g.id}
-                          type="button"
-                          onClick={() => setSelectedGenre(g)}
-                          className={cn(
-                            "rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer",
-                            active
-                              ? "bg-[#38BDF8] text-[#07090E] font-bold"
-                              : "bg-[#101522] text-[#8B94A8] hover:bg-[#161D2E] hover:text-[#F4F5F7]"
-                          )}
-                        >
-                          {g.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {mode === "cinema" && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {CINEMA_REGIONS.map((region) => {
-                      const active = selectedCinema.id === region.id;
-                      return (
-                        <button
-                          key={region.id}
-                          type="button"
-                          onClick={() => setSelectedCinema(region)}
-                          className={cn(
-                            "rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer",
-                            active
-                              ? "bg-[#34D399] text-[#07090E] font-bold"
-                              : "bg-[#101522] text-[#8B94A8] hover:bg-[#161D2E] hover:text-[#F4F5F7]"
-                          )}
-                        >
-                          {region.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {mode === "quick" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {[
-                      { id: "unexpected" as const, label: "Something Unexpected", hint: "Surreal & genre-bending" },
-                      {
-                        id: "under_2h" as const,
-                        label: isTvMode ? "Gripping Mini-Series" : "Under 2 Hours",
-                        hint: "Complete & tightly paced",
-                      },
-                      { id: "hidden_gem" as const, label: "Hidden Gem", hint: "Under-the-radar acclaim" },
-                    ].map((q) => {
-                      const active = quickPrompt === q.id;
-                      return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          onClick={() => setQuickPrompt(q.id)}
-                          className={cn(
-                            "flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left transition-colors cursor-pointer",
-                            active
-                              ? "bg-[#C084FC] text-[#07090E]"
-                              : "bg-[#101522] text-[#CBD2E0] hover:bg-[#161D2E] hover:text-[#F4F5F7]"
-                          )}
-                        >
-                          <div>
-                            <div className="text-xs font-bold">{q.label}</div>
-                            <div className={cn("text-[11px] mt-0.5", active ? "text-[#07090E]/75 font-medium" : "text-[#757E94]")}>
-                              {q.hint}
-                            </div>
-                          </div>
-                          <Zap className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {mode === "surprise" && (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        aria-label="Surprise Genre"
-                        value={surpriseGenre}
-                        onChange={(e) => setSurpriseGenre(e.target.value)}
-                        className="rounded-full bg-[#131927] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-[#1A2234] outline-none cursor-pointer"
-                      >
-                        <option value="" className="bg-[#0D1119]">Any Genre</option>
-                        {activeGenreOptions.map((g) => (
-                          <option key={g.id} value={g.id} className="bg-[#0D1119]">{g.label}</option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Surprise Language"
-                        value={surpriseLang}
-                        onChange={(e) => setSurpriseLang(e.target.value)}
-                        className="rounded-full bg-[#131927] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-[#1A2234] outline-none cursor-pointer"
-                      >
-                        <option value="" className="bg-[#0D1119]">Any Language</option>
-                        {CINEMA_REGIONS.filter((c) => c.id !== "intl").map((c) => (
-                          <option key={c.id} value={c.lang} className="bg-[#0D1119]">{c.label}</option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Surprise Min Rating"
-                        value={surpriseMinRating}
-                        onChange={(e) => setSurpriseMinRating(Number(e.target.value))}
-                        className="rounded-full bg-[#131927] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-[#1A2234] outline-none cursor-pointer"
-                      >
-                        <option value={6.5} className="bg-[#0D1119]">6.5+ Acclaimed</option>
-                        <option value={7.5} className="bg-[#0D1119]">7.5+ High Score</option>
-                        <option value={8.0} className="bg-[#0D1119]">8.0+ Masterworks</option>
-                      </select>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleSpinSurprise}
-                      disabled={surpriseLoading}
-                      className="inline-flex items-center gap-2 rounded-full bg-[#F5B942] px-5 py-2 text-xs font-extrabold text-[#07090E] hover:brightness-110 transition-all cursor-pointer disabled:opacity-60"
-                    >
-                      <Shuffle className="h-3.5 w-3.5" />
-                      <span>{surpriseLoading ? "Picking..." : "Shuffle New Pick"}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 12-Col Asymmetric Bento Cinema Gallery (1 tall spotlight + 2x2 visual cards) */}
-            {!leadItem && (canvasLoading || isLoading) ? (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-pulse">
-                <div className="lg:col-span-5 min-h-[430px] lg:h-[512px] rounded-2xl bg-[#0C1019]" />
-                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:h-[512px]">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="min-h-[220px] rounded-2xl bg-[#0C1019]" />
-                  ))}
-                </div>
-              </div>
-            ) : leadItem ? (
-              <div className={cn("grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch transition-opacity duration-200", canvasLoading && "opacity-75")}>
-                {/* Left 5 Cols: Tall Featured Spotlight */}
-                <article
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement)?.closest("button, a")) return;
-                    onOpenDetail(leadItem);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onOpenDetail(leadItem);
-                    }
-                  }}
-                  className="group relative lg:col-span-5 min-h-[430px] lg:h-[512px] rounded-2xl overflow-hidden bg-[#0B0F17] cursor-pointer shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)]"
-                >
-                  <div className="absolute inset-0">
-                    <DiscoverArtwork movie={leadItem} aspect="still" imageSize="w780" loading="eager" showOverlay={false} className="h-full w-full aspect-auto" />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(180deg, rgba(7,9,14,0.18) 0%, rgba(7,9,14,0.42) 38%, rgba(7,9,14,0.96) 100%)",
-                      }}
-                    />
-                  </div>
-
-                  <DiscoverActionIcons
-                    movie={leadItem}
-                    inWatchlist={Boolean(watchlistMap[getCompositeKey(leadItem)])}
-                    inFavorite={Boolean(libraryMap[getCompositeKey(leadItem)]?.is_favorite)}
-                    onToggleWatchlist={onToggleWatchlist}
-                    onToggleFavorite={onToggleFavorite}
-                    className="absolute top-3.5 right-3.5 z-20"
-                  />
-
-                  <div className="relative z-10 flex h-full flex-col justify-between p-6">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className="rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#07090E]"
-                        style={{ backgroundColor: activeAccent }}
-                      >
-                        {contextEyebrow}
-                      </span>
-                      <span className="rounded-full bg-[#07090E]/75 backdrop-blur-md px-2.5 py-1 text-[10.5px] font-semibold text-[#F4F5F7]">
-                        {isTvSeries(leadItem) ? "TV Series" : "Feature Film"}
-                      </span>
-                    </div>
-
-                    <div>
-                      <div className="flex items-end gap-4">
-                        <div className="hidden sm:block w-[108px] aspect-[2/3] shrink-0 rounded-xl overflow-hidden bg-[#0E121B] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.95)]">
-                          <DiscoverArtwork movie={leadItem} aspect="poster" loading="eager" showOverlay={false} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                            {getGenres(leadItem, 3).map((g) => (
-                              <span
-                                key={g}
-                                className="rounded-md bg-white/[0.12] backdrop-blur-md px-2 py-0.5 text-[10px] font-semibold text-[#F4F5F7]"
-                              >
-                                {g}
-                              </span>
-                            ))}
-                          </div>
-                          <h3 className="font-heading text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#F4F5F7] leading-[1.1] line-clamp-2">
-                            {leadItem.title}
-                          </h3>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#CBD2E0]">
-                            <span>{formatYear(leadItem.release_date || leadItem.first_air_date) || "Cinema"}</span>
-                            <span className="opacity-40">·</span>
-                            <span>{getLangLabel(leadItem)}</span>
-                            <span className="opacity-40">·</span>
-                            <span>{formatDurationMeta(leadItem)}</span>
-                            {getVerifiedExternalRatings(leadItem).imdb && (
-                              <>
-                                <span className="opacity-40">·</span>
-                                {renderImdbInline(leadItem)}
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {leadItem.overview && (
-                        <p className="mt-3.5 font-serif italic text-[18px] text-[#E5E7EB] leading-snug line-clamp-2">
-                          &ldquo;{leadItem.overview}&rdquo;
-                        </p>
-                      )}
-
-                      <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onOpenDetail(leadItem)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-4 py-2 text-xs font-extrabold text-[#07090E] hover:bg-white transition-colors cursor-pointer"
-                        >
-                          <span>Explore {isTvSeries(leadItem) ? "Series" : "Film"}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onToggleWatchlist(leadItem)}
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition-colors cursor-pointer",
-                            watchlistMap[getCompositeKey(leadItem)]
-                              ? "bg-[#F4F5F7] text-[#07090E]"
-                              : "bg-white/[0.1] text-[#F4F5F7] hover:bg-white/[0.18]"
-                          )}
-                        >
-                          <Bookmark
-                            className="h-3.5 w-3.5"
-                            fill={watchlistMap[getCompositeKey(leadItem)] ? "currentColor" : "none"}
-                          />
-                          <span>{watchlistMap[getCompositeKey(leadItem)] ? "Saved" : "Watchlist"}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                {/* Right 7 Cols: 2x2 Visual Cinema Cards */}
-                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:h-[512px]">
-                  {companionItems.map((item) => {
-                    const ck = getCompositeKey(item);
-                    const genres = getGenres(item, 2);
-                    return (
-                      <article
-                        key={ck}
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement)?.closest("button, a")) return;
-                          onOpenDetail(item);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.target !== e.currentTarget) return;
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            onOpenDetail(item);
-                          }
-                        }}
-                        className="group relative min-h-[220px] lg:min-h-0 rounded-2xl overflow-hidden bg-[#0D1119] cursor-pointer shadow-[0_18px_44px_-20px_rgba(0,0,0,0.92)]"
-                      >
-                        <div className="absolute inset-0">
-                          <DiscoverArtwork movie={item} aspect="still" imageSize="w780" loading="eager" showOverlay={false} className="h-full w-full aspect-auto" />
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0"
-                            style={{
-                              background:
-                                "linear-gradient(180deg, rgba(7,9,14,0.14) 0%, rgba(7,9,14,0.38) 45%, rgba(7,9,14,0.94) 100%)",
-                            }}
-                          />
-                        </div>
-
-                        <DiscoverActionIcons
-                          movie={item}
-                          inWatchlist={Boolean(watchlistMap[ck])}
-                          inFavorite={Boolean(libraryMap[ck]?.is_favorite)}
-                          onToggleWatchlist={onToggleWatchlist}
-                          onToggleFavorite={onToggleFavorite}
-                          className="absolute top-3 right-3 z-20"
-                        />
-
-                        <div className="relative z-10 flex h-full flex-col justify-between p-4">
-                          <div className="flex flex-wrap items-center gap-1.5 pr-16">
-                            {genres.map((g) => (
-                              <span
-                                key={g}
-                                className="rounded-md bg-[#07090E]/75 backdrop-blur-md px-2 py-0.5 text-[10px] font-semibold text-[#F4F5F7]"
-                              >
-                                {g}
-                              </span>
-                            ))}
-                          </div>
-
-                          <div>
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-[#CBD2E0]">
-                              <span className="truncate">
-                                {getLangLabel(item)} · {formatYear(item.release_date || item.first_air_date) || "Cinema"} · {formatDurationMeta(item)}
-                              </span>
-                              {renderImdbInline(item)}
-                            </div>
-                            <h4 className="mt-1 font-heading text-lg font-extrabold text-[#F4F5F7] leading-snug truncate group-hover:text-white">
-                              {item.title}
-                            </h4>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-          </>
-        )}
-      </section>
+      <DiscoverCinemaStage
+        items={ratedStage}
+        isLoading={canvasLoading || isLoading}
+        isTvMode={isTvMode}
+        showTvBlocked={showTvBlocked}
+        tvUnavailableMessage={tvUnavailableMessage}
+        contentType={contentType}
+        onChangeContentType={onChangeContentType}
+        mode={mode}
+        onChangeMode={setMode}
+        selectedMood={selectedMood}
+        onSelectMood={setSelectedMood}
+        activeGenreOptions={activeGenreOptions}
+        activeGenre={activeGenre}
+        onSelectGenre={setSelectedGenre}
+        selectedCinema={selectedCinema}
+        onSelectCinema={setSelectedCinema}
+        quickPrompt={quickPrompt}
+        onSelectQuickPrompt={setQuickPrompt}
+        surpriseGenre={surpriseGenre}
+        onChangeSurpriseGenre={setSurpriseGenre}
+        surpriseLang={surpriseLang}
+        onChangeSurpriseLang={setSurpriseLang}
+        surpriseMinRating={surpriseMinRating}
+        onChangeSurpriseMinRating={setSurpriseMinRating}
+        surpriseLoading={surpriseLoading}
+        onSpinSurprise={handleSpinSurprise}
+        contextEyebrow={contextEyebrow}
+        contextNote={contextNote}
+        watchlistMap={watchlistMap}
+        libraryMap={libraryMap}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleFavorite={onToggleFavorite}
+      />
 
       {!showTvBlocked && (
         <>
