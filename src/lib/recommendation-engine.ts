@@ -131,17 +131,33 @@ export interface CollectionRef {
   name: string;
 }
 
+export interface CandidateMarketSignals {
+  trendingDay?: boolean;
+  trendingWeek?: boolean;
+  nowPlaying?: boolean;
+  upcoming?: boolean;
+  recentOtt?: boolean;
+  ottProviders?: string[];
+  digitalReleaseDate?: string | null;
+  reviewCount?: number | null; // Strictly actual written review count when supplied; never vote_count!
+}
+
+export type ReleaseClassification = "upcoming" | "new_release" | "recent" | "catalog";
+
 export interface RecommendationCandidate extends Omit<Movie, "production_countries"> {
   tagline?: string;
   popularity?: number;
   adult?: boolean;
   belongs_to_collection?: CollectionRef | null;
+  digital_release_date?: string | null;
   keyword_objects?: KeywordObject[];
   keywords?: string[];
   director_ids?: number[];
   writer_ids?: number[];
+  composer_ids?: number[];
   cast_ids?: number[];
   directors_refs?: PersonRef[];
+  composer_refs?: PersonRef[];
   cast_refs?: PersonRef[];
   production_countries?: Array<string | { name?: string; iso_3166_1?: string }>;
   _sources?: string[];
@@ -149,7 +165,9 @@ export interface RecommendationCandidate extends Omit<Movie, "production_countri
   _isSimilar?: boolean;
   _isFranchise?: boolean;
   _directorMatch?: PersonRef;
+  _composerMatch?: PersonRef;
   _castMatches?: PersonRef[];
+  _market?: CandidateMarketSignals;
 }
 
 export interface UserBehaviorSignals {
@@ -158,13 +176,17 @@ export interface UserBehaviorSignals {
   watchedKeys?: string[];
   watchlistKeys?: string[];
   favoriteKeys?: string[];
+  trailerKeys?: string[]; // Trailer plays = additional interest, NOT proof of watching
+  searchTerms?: string[]; // Search queries = weak interest signal
   dismissedKeys?: string[];
   detailVisitCounts?: Record<string, number>;
   genreAffinities?: Record<number, number>;
   languageAffinities?: Record<string, number>;
   directorIds?: number[];
+  composerIds?: number[];
   actorIds?: number[];
-  ratingMap?: Record<string, number>;
+  ratingMap?: Record<string, number>; // compositeKey -> explicit user rating (0..10)
+  watchRegion?: string; // ISO-3166-1 country code (defaults to "IN")
 }
 
 export interface ScoreBreakdown {
@@ -191,12 +213,20 @@ export interface ScoredRecommendation {
   sharedSubgenres: string[];
   sharedKeywords: string[];
   matchedDirector: string | null;
+  matchedComposer: string | null;
   matchedCast: string[];
   languageCode: string;
   languageLabel: string;
   isCrossLanguage: boolean;
   isIndianRegional: boolean;
   sourceBucket: string[];
+  // Distinct, honest market & metric taxonomy (never conflates popularity/votes/reviews/viewership)
+  marketBadges: string[];
+  popularityIndex: number | null;
+  reviewCount: number | null;
+  digitalReleaseDate: string | null;
+  ottProviders: string[];
+  releaseClassification: ReleaseClassification;
 }
 
 export function normalizeLangCode(raw?: string | null): string {
@@ -490,11 +520,27 @@ function computeEraScore(
   return isClassic ? Math.max(score, 0.82) : score;
 }
 
+function classifyReleaseStatus(
+  releaseDate?: string | null,
+  todayIso: string = new Date().toISOString().slice(0, 10)
+): ReleaseClassification {
+  const rd = String(releaseDate || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rd)) return "catalog";
+  if (rd > todayIso) return "upcoming";
+  const diffDays = Math.floor(
+    (new Date(`${todayIso}T00:00:00Z`).getTime() - new Date(`${rd}T00:00:00Z`).getTime()) /
+      86_400_000
+  );
+  if (diffDays <= 60) return "new_release";
+  if (diffDays <= 365) return "recent";
+  return "catalog";
+}
+
 function computeUserTasteScore(
   cand: RecommendationCandidate,
   signals?: UserBehaviorSignals | null
-): { value: number | null; reasonHint: string | null } {
-  if (!signals) return { value: null, reasonHint: null };
+): { value: number | null; penalty: number; reasonHint: string | null } {
+  if (!signals) return { value: null, penalty: 0, reasonHint: null };
 
   const prefLangs = new Set((signals.preferredLanguages || []).map(normalizeLangCode).filter(Boolean));
   const prefGenres = new Set<number>();
@@ -509,22 +555,56 @@ function computeUserTasteScore(
     Object.keys(signals.genreAffinities || {}).length > 0 ||
     Object.keys(signals.languageAffinities || {}).length > 0;
   const hasVisits = Object.keys(signals.detailVisitCounts || {}).length > 0;
+  const hasTrailers = (signals.trailerKeys?.length || 0) > 0;
+  const hasSearches = (signals.searchTerms?.length || 0) > 0;
+  const hasRatings = Object.keys(signals.ratingMap || {}).length > 0;
   const hasAnySignal =
     prefLangs.size > 0 ||
     prefGenres.size > 0 ||
     hasAffinities ||
     hasVisits ||
+    hasTrailers ||
+    hasSearches ||
+    hasRatings ||
     (signals.directorIds?.length || 0) > 0 ||
+    (signals.composerIds?.length || 0) > 0 ||
     (signals.actorIds?.length || 0) > 0;
-  if (!hasAnySignal) return { value: null, reasonHint: null };
+  if (!hasAnySignal) return { value: null, penalty: 0, reasonHint: null };
 
   let pts = 0;
   let denom = 0;
+  let penalty = 0;
   let reasonHint: string | null = null;
 
   const candGenres = resolveGenreIds(cand);
   const candLang = normalizeLangCode(cand.original_language);
   const ck = getCompositeKey(cand);
+
+  // Explicit user rating (only when explicitly rated — absence is NEVER treated as dislike)
+  const explicitRating = signals.ratingMap?.[ck];
+  if (typeof explicitRating === "number" && Number.isFinite(explicitRating) && explicitRating > 0) {
+    if (explicitRating >= 8.0) {
+      denom += 1.0;
+      pts += 1.0;
+      reasonHint = "Matches your highest-rated taste";
+    } else if (explicitRating >= 6.5) {
+      denom += 0.7;
+      pts += 0.5;
+    } else if (explicitRating < 5.5) {
+      penalty += 0.25;
+    }
+  }
+
+  // Favorite = strong positive interest; Watchlist = intention (not proof of liking)
+  if (signals.favoriteKeys?.includes(ck)) {
+    denom += 0.9;
+    pts += 0.9;
+    if (!reasonHint) reasonHint = "In your favourites";
+  } else if (signals.watchlistKeys?.includes(ck)) {
+    denom += 0.35;
+    pts += 0.28;
+    if (!reasonHint) reasonHint = "Matches your watchlist interest";
+  }
 
   if (prefGenres.size > 0) {
     denom += 1;
@@ -539,7 +619,9 @@ function computeUserTasteScore(
     denom += 0.9;
     if (prefLangs.has(candLang)) {
       pts += 0.9;
-      reasonHint = `Matches your ${getLangDisplayLabel(candLang)} language preference`;
+      if (!reasonHint) {
+        reasonHint = `Matches your ${getLangDisplayLabel(candLang)} language preference`;
+      }
     }
   }
 
@@ -547,14 +629,21 @@ function computeUserTasteScore(
     const maxG = Math.max(1, ...Object.values(signals.genreAffinities));
     const best = Math.max(0, ...candGenres.map((g) => signals.genreAffinities?.[g] || 0));
     denom += 1;
-    pts += best / maxG;
+    pts += Math.max(0, best / maxG);
   }
 
   if (signals.languageAffinities && candLang) {
     const maxL = Math.max(1, ...Object.values(signals.languageAffinities));
     const lScore = signals.languageAffinities[candLang] || 0;
     denom += 0.7;
-    pts += (lScore / maxL) * 0.7;
+    pts += Math.max(0, (lScore / maxL) * 0.7);
+  }
+
+  // Trailer interaction = additional curiosity (never proof of watching)
+  if (signals.trailerKeys?.includes(ck)) {
+    denom += 0.35;
+    pts += 0.3;
+    if (!reasonHint) reasonHint = "You checked the trailer recently";
   }
 
   // Repeated detail visits = mild possible interest (1 accidental click ignored!)
@@ -565,6 +654,20 @@ function computeUserTasteScore(
     if (!reasonHint) reasonHint = "You've revisited this title recently";
   }
 
+  // Search terms = weak topical interest signal
+  if (signals.searchTerms && signals.searchTerms.length > 0) {
+    const corpus = `${cand.title} ${cand.overview || ""} ${extractKeywordNames(cand).join(" ")}`.toLowerCase();
+    const matchedTerm = signals.searchTerms.find((t) => {
+      const clean = t.trim().toLowerCase();
+      return clean.length >= 3 && corpus.includes(clean);
+    });
+    if (matchedTerm) {
+      denom += 0.25;
+      pts += 0.2;
+      if (!reasonHint) reasonHint = `Related to your recent search`;
+    }
+  }
+
   if ((signals.directorIds?.length || 0) > 0 && cand._directorMatch?.id) {
     if (signals.directorIds!.includes(cand._directorMatch.id)) {
       denom += 0.8;
@@ -573,7 +676,17 @@ function computeUserTasteScore(
     }
   }
 
-  return denom > 0 ? { value: Math.min(1, pts / denom), reasonHint } : { value: null, reasonHint: null };
+  if ((signals.composerIds?.length || 0) > 0 && cand._composerMatch?.id) {
+    if (signals.composerIds!.includes(cand._composerMatch.id)) {
+      denom += 0.55;
+      pts += 0.55;
+      if (!reasonHint) reasonHint = `Score by ${cand._composerMatch.name}`;
+    }
+  }
+
+  return denom > 0
+    ? { value: Math.min(1, Math.max(0, pts / denom)), penalty, reasonHint }
+    : { value: null, penalty, reasonHint: null };
 }
 
 /**
@@ -664,14 +777,17 @@ export function scoreCandidate(
     }
   }
 
-  // 3. Director & filmmaker similarity (exact TMDB person IDs only — never text-only!)
+  // 3. Creative role similarity (strictly separates Director, Writer, Music Director/Composer by TMDB ID!)
   let filmmaker: number | null = null;
   let matchedDirector: string | null = null;
+  let matchedComposer: string | null = null;
   if (source) {
     const srcDirIds = new Set(source.director_ids || []);
     const srcWriterIds = new Set(source.writer_ids || []);
+    const srcCompIds = new Set(source.composer_ids || []);
     const candDirIds = new Set(cand.director_ids || []);
     const candWriterIds = new Set(cand.writer_ids || []);
+    const candCompIds = new Set(cand.composer_ids || []);
 
     if (cand._directorMatch?.id && srcDirIds.has(cand._directorMatch.id)) {
       filmmaker = 1.0;
@@ -685,6 +801,18 @@ export function scoreCandidate(
         }
       }
     }
+
+    if (cand._composerMatch?.id && srcCompIds.has(cand._composerMatch.id)) {
+      matchedComposer = cand._composerMatch.name;
+    } else if (srcCompIds.size > 0 && candCompIds.size > 0) {
+      for (const cid of srcCompIds) {
+        if (candCompIds.has(cid)) {
+          matchedComposer = source.composer_refs?.find((c) => c.id === cid)?.name || null;
+          break;
+        }
+      }
+    }
+
     if (filmmaker === null && srcWriterIds.size > 0 && candWriterIds.size > 0) {
       for (const wid of srcWriterIds) {
         if (candWriterIds.has(wid)) {
@@ -692,6 +820,11 @@ export function scoreCandidate(
           break;
         }
       }
+    }
+    if (filmmaker === null && matchedComposer) {
+      filmmaker = 0.58;
+    } else if (filmmaker !== null && matchedComposer && filmmaker < 1.0) {
+      filmmaker = Math.min(1.0, filmmaker + 0.18);
     }
   }
 
@@ -815,6 +948,23 @@ export function scoreCandidate(
       ? 0.06
       : 0;
 
+  // Live market & freshness boost strictly in Discover mode (source === null),
+  // so trending, newly released theatrical, and verified OTT premieres surface
+  // naturally without overwriting movie-to-movie franchise/classic precision.
+  const market = cand._market || {};
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const releaseClassification = market.upcoming
+    ? "upcoming"
+    : classifyReleaseStatus(cand.release_date || cand.first_air_date, todayIso);
+  let marketBoost = 0;
+  if (!source) {
+    if (market.trendingDay) marketBoost += 0.14;
+    else if (market.trendingWeek) marketBoost += 0.1;
+    if (market.recentOtt) marketBoost += 0.11;
+    else if (market.nowPlaying) marketBoost += 0.08;
+    if (releaseClassification === "new_release") marketBoost += 0.06;
+  }
+
   const finalScore =
     activeWeight > 0
       ? Math.min(
@@ -823,7 +973,9 @@ export function scoreCandidate(
             0,
             weightedSum / activeWeight +
               franchiseBoost +
-              classicPeerBoost -
+              classicPeerBoost +
+              marketBoost -
+              userEval.penalty -
               fillerPenalty -
               formatPenalty -
               obscurityPenalty
@@ -834,14 +986,29 @@ export function scoreCandidate(
   const srcLangLabel = getLangDisplayLabel(srcLang);
   const isCrossLanguage = Boolean(source && srcLang && candLang && srcLang !== candLang);
 
+  // Honest market badges built strictly from verified live endpoint flags (never "Most Watched")
+  const marketBadges: string[] = [];
+  if (market.trendingDay) marketBadges.push("Trending Today");
+  else if (market.trendingWeek) marketBadges.push("Trending This Week");
+  if (market.upcoming || releaseClassification === "upcoming") marketBadges.push("Upcoming");
+  else if (market.recentOtt && market.ottProviders && market.ottProviders.length > 0) {
+    marketBadges.push(`Streaming on ${market.ottProviders[0]}`);
+  } else if (market.recentOtt) {
+    marketBadges.push("Recent Digital Release");
+  } else if (market.nowPlaying) {
+    marketBadges.push("In Theatres");
+  }
+
   // Truthful explanation built STRICTLY from verified matching evidence
   const signalTags: string[] = [];
   if (cand._isFranchise) signalTags.push("Franchise");
   if (matchedDirector) signalTags.push("Director");
+  if (matchedComposer) signalTags.push("Music");
   if (matchedCast.length > 0) signalTags.push("Cast");
   if (sharedKeywords.length > 0 || sharedSubgenres.length > 0) signalTags.push("Themes");
   if (sharedGenres.length > 0) signalTags.push("Genre");
   if (isCrossLanguage) signalTags.push(candLangLabel);
+  if (marketBadges.length > 0) signalTags.push(marketBadges[0]);
 
   let reason = "";
   if (cand._isFranchise && matchedDirector && source) {
@@ -850,6 +1017,8 @@ export function scoreCandidate(
     reason = `From the same film universe as ${source.title}`;
   } else if (matchedDirector && source) {
     reason = `Also directed by ${matchedDirector}`;
+  } else if (matchedComposer && source && !isCrossLanguage) {
+    reason = `Music by ${matchedComposer}`;
   } else if (sharedKeywords.length >= 2) {
     reason = `Shares themes: ${sharedKeywords.slice(0, 2).join(" & ")}`;
   } else if (sharedSubgenres.length > 0 && isCrossLanguage && source) {
@@ -858,6 +1027,9 @@ export function scoreCandidate(
     reason = `Similar ${sharedSubgenres[0].toLowerCase()} storytelling to ${source.title}`;
   } else if (matchedCast.length > 0 && source) {
     reason = `Features ${matchedCast[0]} from ${source.title}${sharedGenres[0] ? ` · ${sharedGenres[0]}` : ""}`;
+  } else if (!source && marketBadges.length > 0) {
+    const genreLabel = sharedGenres[0] ? ` · ${candLangLabel} ${sharedGenres[0].toLowerCase()}` : ` · ${candLangLabel}`;
+    reason = `${marketBadges[0]}${genreLabel}`;
   } else if (isCrossLanguage && sharedGenres.length > 0 && source) {
     reason = `${candLangLabel} ${sharedGenres[0].toLowerCase()} pick echoing ${srcLangLabel === "English" ? source.title : `${srcLangLabel} cinema`}`;
   } else if (sharedKeywords.length === 1) {
@@ -881,13 +1053,18 @@ export function scoreCandidate(
     _isSimilar: _sm,
     _isFranchise: _fr,
     _directorMatch: _dm,
+    _composerMatch: _cmp,
     _castMatches: _cm,
+    _market: _mk,
     belongs_to_collection: _btc,
+    digital_release_date: rawDigitalDate,
     keyword_objects: _ko,
     director_ids: _di,
     writer_ids: _wi,
+    composer_ids: _cpi,
     cast_ids: _ci,
     directors_refs: _drf,
+    composer_refs: _cmrf,
     cast_refs: _crf,
     production_countries: rawCountries,
     ...restItem
@@ -928,12 +1105,24 @@ export function scoreCandidate(
     sharedSubgenres,
     sharedKeywords,
     matchedDirector,
+    matchedComposer,
     matchedCast,
     languageCode: candLang,
     languageLabel: candLangLabel,
     isCrossLanguage,
     isIndianRegional: candIsIndian,
     sourceBucket: Array.isArray(cand._sources) ? cand._sources : [],
+    marketBadges,
+    popularityIndex: Number.isFinite(Number(cand.popularity)) && Number(cand.popularity) > 0
+      ? Math.round(Number(cand.popularity) * 10) / 10
+      : null,
+    reviewCount:
+      typeof market.reviewCount === "number" && Number.isFinite(market.reviewCount)
+        ? market.reviewCount
+        : null,
+    digitalReleaseDate: market.digitalReleaseDate ?? rawDigitalDate ?? null,
+    ottProviders: Array.isArray(market.ottProviders) ? market.ottProviders : [],
+    releaseClassification,
   };
 }
 

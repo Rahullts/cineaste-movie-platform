@@ -82,8 +82,31 @@ export function DiscoverRecommendationBand({
 
     const genreAffinities: Record<number, number> = {};
     const languageAffinities: Record<string, number> = {};
+    const watchedKeys: string[] = [];
+    const watchlistKeys: string[] = [];
+    const favoriteKeys: string[] = [];
+    const ratingMap: Record<string, number> = {};
     for (const m of Object.values(libraryMap || {})) {
-      const w = m.is_favorite ? 3 : m.status === "watched" ? 1.5 : 0.7;
+      const ck = getCompositeKey(m);
+      const userRating = Number((m as any).user_rating ?? (m as any).rating ?? 0);
+      if (Number.isFinite(userRating) && userRating > 0 && userRating <= 10) {
+        ratingMap[ck] = userRating;
+      }
+      if (m.is_favorite) favoriteKeys.push(ck);
+      if (m.status === "watched") watchedKeys.push(ck);
+      else watchlistKeys.push(ck);
+
+      // Weight strictly by sentiment: Favorites strong positive, low explicit ratings negative,
+      // unrated watched neutral/mild history, watchlist = intention (never proof of liking).
+      const w = m.is_favorite
+        ? 3
+        : userRating >= 8
+          ? 2.8
+          : userRating > 0 && userRating < 5.5
+            ? -1.2
+            : m.status === "watched"
+              ? 1.0
+              : 0.65;
       for (const gid of m.genre_ids || []) {
         if (typeof gid === "number") genreAffinities[gid] = (genreAffinities[gid] || 0) + w;
       }
@@ -103,10 +126,17 @@ export function DiscoverRecommendationBand({
         userSignals: {
           preferredLanguages: hasCustomLangs ? user?.favorite_languages || [] : [],
           preferredGenres: isAuthenticated ? user?.favorite_genres || [] : [],
+          watchedKeys: watchedKeys.slice(0, 120),
+          watchlistKeys: watchlistKeys.slice(0, 120),
+          favoriteKeys: favoriteKeys.slice(0, 80),
+          ratingMap,
+          trailerKeys: stored.trailers,
+          searchTerms: stored.searches,
           dismissedKeys: stored.dismissed,
           detailVisitCounts: stored.visits,
           genreAffinities,
           languageAffinities,
+          watchRegion: "IN",
         },
       }),
     })

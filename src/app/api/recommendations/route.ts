@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   getDiscoverRecommendations,
+  getMarketSnapshot,
   getMovieRecommendations,
 } from "@/lib/recommendation-server";
 import type { UserBehaviorSignals } from "@/lib/recommendation-engine";
@@ -23,8 +24,8 @@ function sanitizeUserSignals(raw: any): UserBehaviorSignals | null {
     for (const [k, v] of Object.entries(raw.genreAffinities).slice(0, 25)) {
       const gid = Number(k);
       const val = Number(v);
-      if (Number.isInteger(gid) && Number.isFinite(val) && val > 0) {
-        genreAffinities[gid] = Math.min(100, val);
+      if (Number.isInteger(gid) && Number.isFinite(val)) {
+        genreAffinities[gid] = Math.max(-50, Math.min(100, val));
       }
     }
   }
@@ -33,8 +34,8 @@ function sanitizeUserSignals(raw: any): UserBehaviorSignals | null {
   if (raw.languageAffinities && typeof raw.languageAffinities === "object") {
     for (const [k, v] of Object.entries(raw.languageAffinities).slice(0, 20)) {
       const val = Number(v);
-      if (typeof k === "string" && k.length <= 8 && Number.isFinite(val) && val > 0) {
-        languageAffinities[k.toLowerCase()] = Math.min(100, val);
+      if (typeof k === "string" && k.length <= 8 && Number.isFinite(val)) {
+        languageAffinities[k.toLowerCase()] = Math.max(-50, Math.min(100, val));
       }
     }
   }
@@ -49,19 +50,109 @@ function sanitizeUserSignals(raw: any): UserBehaviorSignals | null {
     }
   }
 
+  const ratingMap: Record<string, number> = {};
+  if (raw.ratingMap && typeof raw.ratingMap === "object") {
+    for (const [k, v] of Object.entries(raw.ratingMap).slice(0, 120)) {
+      const val = Number(v);
+      if (typeof k === "string" && k.length <= 32 && Number.isFinite(val) && val > 0 && val <= 10) {
+        ratingMap[k] = val;
+      }
+    }
+  }
+
+  const watchRegion =
+    typeof raw.watchRegion === "string" && /^[A-Za-z]{2}$/.test(raw.watchRegion)
+      ? raw.watchRegion.toUpperCase()
+      : "IN";
+
   return {
     preferredLanguages: arrStr(raw.preferredLanguages, 15),
     preferredGenres: Array.isArray(raw.preferredGenres) ? raw.preferredGenres.slice(0, 20) : [],
     watchedKeys: arrStr(raw.watchedKeys, 120),
     watchlistKeys: arrStr(raw.watchlistKeys, 120),
     favoriteKeys: arrStr(raw.favoriteKeys, 80),
+    trailerKeys: arrStr(raw.trailerKeys, 60),
+    searchTerms: arrStr(raw.searchTerms, 25),
     dismissedKeys: arrStr(raw.dismissedKeys, 120),
     detailVisitCounts,
     genreAffinities,
     languageAffinities,
     directorIds: arrNum(raw.directorIds, 25),
+    composerIds: arrNum(raw.composerIds, 25),
     actorIds: arrNum(raw.actorIds, 30),
+    ratingMap,
+    watchRegion,
   };
+}
+
+export async function GET(req: Request) {
+  try {
+    const url = new URL(req.url);
+    const mode = url.searchParams.get("mode") || "market";
+    if (mode !== "market") {
+      return NextResponse.json({ error: `Unsupported GET mode: ${mode}` }, { status: 400 });
+    }
+    const regionParam = url.searchParams.get("region") || "IN";
+    const snapshot = await getMarketSnapshot(regionParam);
+    return NextResponse.json(
+      {
+        watchRegion: snapshot.watchRegion,
+        refreshedForDate: snapshot.refreshedForDate,
+        refreshPolicy: "Daily YYYY-MM-DD rollover + 6h server cache TTL",
+        hasViewershipData: false,
+        sourcesAvailable: snapshot.sourcesAvailable,
+        ottProvidersChecked: snapshot.ottProvidersChecked,
+        releasedCount: snapshot.releasedCandidates.length,
+        upcomingCount: snapshot.upcomingCandidates.length,
+        trendingSample: snapshot.releasedCandidates
+          .filter((c) => c._market?.trendingDay || c._market?.trendingWeek)
+          .slice(0, 10)
+          .map((c) => ({
+            id: c.tmdb_id || c.id,
+            media_type: c.media_type,
+            title: c.title,
+            language: c.original_language,
+            release_date: c.release_date,
+            popularity: c.popularity,
+            vote_average: c.vote_average,
+            vote_count: c.vote_count,
+            trendingDay: Boolean(c._market?.trendingDay),
+            trendingWeek: Boolean(c._market?.trendingWeek),
+            ottProviders: c._market?.ottProviders || [],
+            digitalReleaseDate: c._market?.digitalReleaseDate || null,
+          })),
+        recentOttSample: snapshot.releasedCandidates
+          .filter((c) => c._market?.recentOtt)
+          .slice(0, 12)
+          .map((c) => ({
+            id: c.tmdb_id || c.id,
+            title: c.title,
+            language: c.original_language,
+            theatrical_release_date: c.release_date,
+            digital_release_date: c._market?.digitalReleaseDate || null,
+            ottProviders: c._market?.ottProviders || [],
+            popularity: c.popularity,
+          })),
+        upcomingSample: snapshot.upcomingCandidates.slice(0, 10).map((c) => ({
+          id: c.tmdb_id || c.id,
+          title: c.title,
+          language: c.original_language,
+          release_date: c.release_date,
+        })),
+      },
+      {
+        headers: {
+          "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
+        },
+      }
+    );
+  } catch (err: any) {
+    console.error("[GET /api/recommendations]", err?.message || err);
+    return NextResponse.json(
+      { error: "Unable to read live market snapshot." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: Request) {

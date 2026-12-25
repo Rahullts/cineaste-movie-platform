@@ -32,6 +32,7 @@ import {
   dismissRecommendationKey,
   loadRecommendationSignals,
   recordDetailVisit,
+  recordTrailerInteraction,
 } from "@/lib/recommendation-signals";
 import type { MovieRecommendationsResponse } from "@/lib/recommendation-server";
 import type { ScoredRecommendation } from "@/lib/recommendation-engine";
@@ -589,8 +590,9 @@ export function MovieDossierDetails({
     if (vidIdx >= 0) {
       setMediaFilter("All");
       setLightboxIndex(vidIdx);
+      if (movie?.title) recordTrailerInteraction(movie, user?.id);
     }
-  }, [externalOpenLightboxNonce, mediaList]);
+  }, [externalOpenLightboxNonce, mediaList, movie, user?.id]);
 
   // Keyboard shortcuts for Lightbox & Slide-Over Drawer
   React.useEffect(() => {
@@ -641,6 +643,9 @@ export function MovieDossierDetails({
           preferredGenres: isAuthenticated ? user?.favorite_genres || [] : [],
           dismissedKeys: stored.dismissed,
           detailVisitCounts: stored.visits,
+          trailerKeys: stored.trailers,
+          searchTerms: stored.searches,
+          watchRegion: "IN",
         },
       }),
     })
@@ -720,6 +725,16 @@ export function MovieDossierDetails({
         title: dirLabel,
         subtitle: "Other notable titles verified by exact TMDB director credit ID.",
         items: clean(hybridRecs.sameDirector),
+      },
+      {
+        id: "composer",
+        testId: "rec-shelf-composer",
+        eyebrow: "MUSIC DIRECTOR & SCORE",
+        title: hybridRecs.sourceMeta.composer_name
+          ? `Music by ${hybridRecs.sourceMeta.composer_name}`
+          : "Same Music Composer",
+        subtitle: "Notable scores verified by exact TMDB music director / composer credit ID.",
+        items: clean(hybridRecs.sameComposer || []),
       },
       {
         id: "cast",

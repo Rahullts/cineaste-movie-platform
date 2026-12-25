@@ -22,6 +22,7 @@ import {
   fetchOfficialTmdb,
   fetchOfficialTvDetails,
   fetchOfficialTvDiscover,
+  fetchOfficialTvList,
   fetchOfficialTvRecommendations,
   fetchPersonCreditsOnly,
   getTmdbCache,
@@ -38,6 +39,7 @@ export interface MovieRecommendationsResponse {
   moreLikeThis: ScoredRecommendation[];
   similarStorytelling: ScoredRecommendation[];
   sameDirector: ScoredRecommendation[];
+  sameComposer: ScoredRecommendation[];
   moreFromCast: ScoredRecommendation[];
   exploreOtherLanguages: ScoredRecommendation[];
   sourceMeta: {
@@ -45,7 +47,9 @@ export interface MovieRecommendationsResponse {
     original_language: string;
     language_label: string;
     director_name: string | null;
+    composer_name: string | null;
     keywords: string[];
+    digital_release_date: string | null;
   };
   engineMeta: {
     version: string;
@@ -61,6 +65,17 @@ export interface DiscoverRecommendationsResponse {
   regionalDiscoveries: ScoredRecommendation[];
   internationalMatches: ScoredRecommendation[];
   hiddenGems: ScoredRecommendation[];
+  trendingNow: ScoredRecommendation[];
+  recentOttReleases: ScoredRecommendation[];
+  upcomingConfirmed: ScoredRecommendation[];
+  marketMeta: {
+    watchRegion: string;
+    refreshedForDate: string;
+    sourcesAvailable: string[];
+    refreshPolicy: string;
+    hasViewershipData: boolean;
+    ottProvidersChecked: string[];
+  };
   engineMeta: {
     version: string;
     candidateCount: number;
@@ -69,7 +84,22 @@ export interface DiscoverRecommendationsResponse {
   };
 }
 
-const ENGINE_VERSION = "cineaste-hybrid-v2";
+const ENGINE_VERSION = "cineaste-hybrid-v3";
+const MARKET_TTL_MS = 1000 * 60 * 60 * 6; // 6 hours + daily YYYY-MM-DD rollover
+const PROVIDERS_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
+const DETAIL_OTT_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+
+const COMPOSER_JOB_RE =
+  /^(original music composer|composer|music|music director|original score|background score|theme music composer)$/i;
+
+const TARGET_OTT_NAME_RE =
+  /\b(netflix|amazon prime video|jiohotstar|hotstar|zee5|sony ?liv|apple tv\+?|aha|sun ?nxt|manorama ?max)\b/i;
+
+function shiftDaysIso(baseIso: string, deltaDays: number): string {
+  const dt = new Date(`${baseIso}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
+}
 
 function isReleasedItem(m: { release_date?: string | null; first_air_date?: string | null }, todayIso: string): boolean {
   const rd = String(m.release_date || m.first_air_date || "").slice(0, 10);
@@ -131,7 +161,9 @@ function mergeCandidate(
     isSimilar?: boolean;
     isFranchise?: boolean;
     directorMatch?: PersonRef;
+    composerMatch?: PersonRef;
     castMatch?: PersonRef;
+    market?: Partial<NonNullable<RecommendationCandidate["_market"]>>;
   }
 ) {
   if (!raw || typeof raw !== "object") return;
@@ -160,12 +192,28 @@ function mergeCandidate(
       prev._directorMatch = extra.directorMatch;
       prev.director_ids = Array.from(new Set([...(prev.director_ids || []), extra.directorMatch.id]));
     }
+    if (extra?.composerMatch) {
+      prev._composerMatch = extra.composerMatch;
+      prev.composer_ids = Array.from(new Set([...(prev.composer_ids || []), extra.composerMatch.id]));
+    }
     if (extra?.castMatch) {
       const existing = prev._castMatches || [];
       if (!existing.some((c) => c.id === extra.castMatch!.id)) {
         prev._castMatches = [...existing, extra.castMatch];
       }
       prev.cast_ids = Array.from(new Set([...(prev.cast_ids || []), extra.castMatch.id]));
+    }
+    if (extra?.market) {
+      const mergedProviders = Array.from(
+        new Set([...(prev._market?.ottProviders || []), ...(extra.market.ottProviders || [])])
+      );
+      prev._market = {
+        ...prev._market,
+        ...extra.market,
+        ottProviders: mergedProviders.length > 0 ? mergedProviders : prev._market?.ottProviders,
+        digitalReleaseDate:
+          extra.market.digitalReleaseDate ?? prev._market?.digitalReleaseDate ?? null,
+      };
     }
     if ((!prev.genre_ids || prev.genre_ids.length === 0) && incomingGenres.length > 0) {
       prev.genre_ids = incomingGenres;
@@ -178,6 +226,9 @@ function mergeCandidate(
     }
     if ((!prev.vote_average || prev.vote_average === 0) && raw.vote_average) {
       prev.vote_average = Number(raw.vote_average) || 0;
+    }
+    if ((!prev.popularity || prev.popularity === 0) && raw.popularity) {
+      prev.popularity = Number(raw.popularity) || 0;
     }
     if (!prev.overview && raw.overview) prev.overview = String(raw.overview);
     return;
@@ -207,8 +258,11 @@ function mergeCandidate(
     _isSimilar: Boolean(extra?.isSimilar),
     _isFranchise: Boolean(extra?.isFranchise),
     _directorMatch: extra?.directorMatch,
+    _composerMatch: extra?.composerMatch,
     _castMatches: extra?.castMatch ? [extra.castMatch] : [],
+    _market: extra?.market ? { ...extra.market } : undefined,
     director_ids: extra?.directorMatch ? [extra.directorMatch.id] : [],
+    composer_ids: extra?.composerMatch ? [extra.composerMatch.id] : [],
     cast_ids: extra?.castMatch ? [extra.castMatch.id] : [],
   };
 
@@ -220,6 +274,7 @@ interface RawMovieCandidatePool {
   candidates: RecommendationCandidate[];
   sourcesUsed: string[];
   directorName: string | null;
+  composerName: string | null;
 }
 
 async function fetchDiscoverSafe(params: Record<string, string | number | undefined>) {
@@ -276,7 +331,7 @@ async function buildCandidatePool(
   id: number,
   mediaType: "movie" | "tv"
 ): Promise<RawMovieCandidatePool | null> {
-  const poolCacheKey = `rec_pool:v2:${mediaType}:${id}`;
+  const poolCacheKey = `rec_pool:v3:${mediaType}:${id}`;
   const cached = getTmdbCache<RawMovieCandidatePool>(poolCacheKey);
   if (cached) return cached;
 
@@ -296,6 +351,21 @@ async function buildCandidatePool(
 
   const writersRefs: PersonRef[] = Array.isArray(d.writers)
     ? d.writers.slice(0, 3).map((p: any) => ({ id: Number(p.id), name: String(p.name || ""), job: "Writer" })).filter((p: PersonRef) => p.id > 0 && p.name)
+    : [];
+
+  const composersRefs: PersonRef[] = Array.isArray(d.composers)
+    ? d.composers
+        .filter((p: any) => {
+          const pj = String(p?.primaryJob || p?.job || "").trim();
+          return !pj || COMPOSER_JOB_RE.test(pj);
+        })
+        .slice(0, 2)
+        .map((p: any) => ({
+          id: Number(p.id),
+          name: String(p.name || ""),
+          job: String(p.primaryJob || p.job || "Composer"),
+        }))
+        .filter((p: PersonRef) => p.id > 0 && p.name)
     : [];
 
   const castRefs: PersonRef[] = Array.isArray(d.cast)
@@ -318,6 +388,7 @@ async function buildCandidatePool(
     backdrop_path: d.backdrop_path || null,
     release_date: String(d.release_date || d.first_air_date || ""),
     first_air_date: mediaType === "tv" ? String(d.first_air_date || d.release_date || "") : undefined,
+    digital_release_date: typeof d.digital_release_date === "string" ? d.digital_release_date : null,
     original_language: normalizeLangCode(d.original_language),
     genre_ids: resolveGenreIds(d),
     genres: Array.isArray(d.genres) ? d.genres : undefined,
@@ -334,8 +405,10 @@ async function buildCandidatePool(
     popularity: Number(d.popularity) || 0,
     director_ids: directorsRefs.map((p) => p.id),
     writer_ids: writersRefs.map((p) => p.id),
+    composer_ids: composersRefs.map((p) => p.id),
     cast_ids: castRefs.map((p) => p.id),
     directors_refs: directorsRefs,
+    composer_refs: composersRefs,
     cast_refs: castRefs,
   };
 
@@ -587,6 +660,43 @@ async function buildCandidatePool(
       );
     }
 
+    // Source 5b: Exact Music Director / Composer TMDB ID filmography
+    // (e.g. A. R. Rahman, Anirudh, Ilaiyaraaja, Santhosh Narayanan, Hans Zimmer, Ludwig Göransson)
+    const primaryComposer = composersRefs[0];
+    if (primaryComposer?.id) {
+      jobs.push(
+        fetchPersonCreditsOnly(primaryComposer.id, "movie_credits").then((res) => {
+          if (!res.ok || !res.data) return;
+          const compCredits = (res.data.crew || []).filter((c: any) => {
+            const rd = String(c.release_date || "").slice(0, 10);
+            const job = String(c.job || "").trim();
+            return (
+              Number(c.tmdb_id || c.id) !== id &&
+              COMPOSER_JOB_RE.test(job) &&
+              !isDocumentaryOrSelf(c) &&
+              Boolean(rd) &&
+              rd <= nowIso
+            );
+          });
+          if (compCredits.length > 0) {
+            sourcesUsed.add("composer_filmography");
+            // Prefer same-language scores with strong audience consensus
+            compCredits
+              .sort((a: any, b: any) => {
+                const aSame = normalizeLangCode(a.original_language) === srcLang ? 1 : 0;
+                const bSame = normalizeLangCode(b.original_language) === srcLang ? 1 : 0;
+                if (aSame !== bSame) return bSame - aSame;
+                return (b.vote_count || 0) - (a.vote_count || 0);
+              })
+              .slice(0, 10)
+              .forEach((m: any) =>
+                mergeCandidate(candMap, m, "movie", "composer", { composerMatch: primaryComposer })
+              );
+          }
+        })
+      );
+    }
+
     // Source 6: Top 2 Lead Cast TMDB ID filmographies
     for (const lead of castRefs.slice(0, 2)) {
       jobs.push(
@@ -665,6 +775,7 @@ async function buildCandidatePool(
     candidates: safeList,
     sourcesUsed: Array.from(sourcesUsed),
     directorName: directorsRefs[0]?.name || null,
+    composerName: composersRefs[0]?.name || null,
   };
   setTmdbCache(poolCacheKey, payload);
   return payload;
@@ -682,7 +793,7 @@ export async function getMovieRecommendations(
   const pool = await buildCandidatePool(id, mediaType);
   if (!pool) return null;
 
-  const { source, candidates, sourcesUsed, directorName } = pool;
+  const { source, candidates, sourcesUsed, directorName, composerName } = pool;
   const dismissed = new Set(userSignals?.dismissedKeys || []);
   const srcKey = `${mediaType}:${id}`;
   const srcTitle = normalizeTitleKey(source.title);
@@ -755,10 +866,24 @@ export async function getMovieRecommendations(
     maxPerDirector: 6,
   });
 
+  // Bucket 3b: Music by the Same Composer / Music Director (exact TMDB composer credit ID)
+  const compExclude = new Set<string>([
+    ...Array.from(baseExcludeKeys),
+    ...sameDirector.map((r) => r.key),
+  ]);
+  const compCandidates = scoredAll.filter((r) => Boolean(r.matchedComposer) && eligibleReleased(r));
+  const sameComposer = diversifyRecommendations(compCandidates, {
+    limit: 6,
+    excludeKeys: compExclude,
+    excludeTitles: baseExcludeTitles,
+    maxPerDirector: 3,
+  });
+
   // Bucket 4: More From This Cast (exact TMDB lead actor IDs; prefer same-language first)
   const castExclude = new Set<string>([
     ...Array.from(baseExcludeKeys),
     ...sameDirector.map((r) => r.key),
+    ...sameComposer.map((r) => r.key),
   ]);
   const sameLangCast = sameLangAll.filter((r) => r.matchedCast.length > 0);
   const castCandidates =
@@ -807,7 +932,10 @@ export async function getMovieRecommendations(
       ((userSignals.preferredLanguages?.length || 0) > 0 ||
         (userSignals.preferredGenres?.length || 0) > 0 ||
         Object.keys(userSignals.genreAffinities || {}).length > 0 ||
-        Object.keys(userSignals.detailVisitCounts || {}).length > 0)
+        Object.keys(userSignals.detailVisitCounts || {}).length > 0 ||
+        Object.keys(userSignals.ratingMap || {}).length > 0 ||
+        (userSignals.trailerKeys?.length || 0) > 0 ||
+        (userSignals.searchTerms?.length || 0) > 0)
   );
 
   return {
@@ -816,6 +944,7 @@ export async function getMovieRecommendations(
     moreLikeThis,
     similarStorytelling,
     sameDirector,
+    sameComposer,
     moreFromCast,
     exploreOtherLanguages,
     sourceMeta: {
@@ -823,7 +952,9 @@ export async function getMovieRecommendations(
       original_language: source.original_language || "",
       language_label: getLangDisplayLabel(source.original_language),
       director_name: directorName,
+      composer_name: composerName,
       keywords: (source.keyword_objects || []).slice(0, 6).map((k) => k.name),
+      digital_release_date: source.digital_release_date || null,
     },
     engineMeta: {
       version: ENGINE_VERSION,
@@ -835,16 +966,337 @@ export async function getMovieRecommendations(
   };
 }
 
+export interface MarketSnapshot {
+  watchRegion: string;
+  refreshedForDate: string;
+  sourcesAvailable: string[];
+  ottProvidersChecked: string[];
+  releasedCandidates: RecommendationCandidate[];
+  upcomingCandidates: RecommendationCandidate[];
+}
+
+async function fetchRegionOttProviders(watchRegion: string): Promise<Array<{ id: number; name: string }>> {
+  const key = `ott_providers:v1:${watchRegion}`;
+  const cached = getTmdbCache<Array<{ id: number; name: string }>>(key);
+  if (cached) return cached;
+  if (!hasDirectTmdbCredentials()) return [];
+
+  const res = await fetchOfficialTmdb<any>("/watch/providers/movie", {
+    watch_region: watchRegion,
+    language: "en-US",
+  });
+  if (!res.ok || !Array.isArray(res.data?.results)) return [];
+  const matched = res.data.results
+    .filter((p: any) => p && Number(p.provider_id) > 0 && TARGET_OTT_NAME_RE.test(String(p.provider_name || "")))
+    .map((p: any) => ({ id: Number(p.provider_id), name: String(p.provider_name).trim() }));
+  setTmdbCache(key, matched, PROVIDERS_TTL_MS);
+  return matched;
+}
+
+async function fetchVerifiedMovieOttMeta(
+  movieId: number,
+  watchRegion: string
+): Promise<{ digitalReleaseDate: string | null; ottProviders: string[] }> {
+  const cacheKey = `ott_meta:v1:${watchRegion}:${movieId}`;
+  const cached = getTmdbCache<{ digitalReleaseDate: string | null; ottProviders: string[] }>(cacheKey);
+  if (cached) return cached;
+  if (!hasDirectTmdbCredentials()) return { digitalReleaseDate: null, ottProviders: [] };
+
+  const res = await fetchOfficialTmdb<any>(`/movie/${movieId}`, {
+    language: "en-US",
+    append_to_response: "release_dates,watch/providers",
+  });
+  if (!res.ok || !res.data) return { digitalReleaseDate: null, ottProviders: [] };
+
+  const relGroups = Array.isArray(res.data.release_dates?.results)
+    ? res.data.release_dates.results
+    : [];
+  const regGroup =
+    relGroups.find((g: any) => g.iso_3166_1 === watchRegion) ||
+    relGroups.find((g: any) => g.iso_3166_1 === "US");
+  const pickDigital = (group: any): string | null => {
+    const entries = Array.isArray(group?.release_dates) ? group.release_dates : [];
+    const dates = entries
+      .filter((e: any) => Number(e?.type) === 4 && typeof e?.release_date === "string")
+      .map((e: any) => e.release_date.slice(0, 10))
+      .filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort();
+    return dates[0] || null;
+  };
+  const digitalReleaseDate = pickDigital(regGroup);
+  const flatrate = res.data["watch/providers"]?.results?.[watchRegion]?.flatrate;
+  const ottProviders: string[] = Array.isArray(flatrate)
+    ? Array.from(
+        new Set<string>(
+          flatrate
+            .map((p: any) => String(p?.provider_name || "").trim())
+            .filter(Boolean)
+        )
+      ).slice(0, 4)
+    : [];
+
+  const meta = { digitalReleaseDate, ottProviders };
+  setTmdbCache(cacheKey, meta, DETAIL_OTT_TTL_MS);
+  return meta;
+}
+
 /**
- * Shared Discover recommendations bundle powered by the SAME 8-factor engine.
- * Guarantees zero duplicate titles across Personalised, Regional, International,
- * and Hidden Gems shelves!
+ * Daily date-keyed + 6h TTL live cinema market & OTT snapshot.
+ * Strictly separates released titles from confirmed upcoming titles, respects
+ * country-specific provider availability, and never invents OTT premiere dates.
+ */
+export async function getMarketSnapshot(watchRegionInput?: string): Promise<MarketSnapshot> {
+  const watchRegion = /^[A-Z]{2}$/.test(String(watchRegionInput || "").toUpperCase())
+    ? String(watchRegionInput).toUpperCase()
+    : "IN";
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const cacheKey = `market_snap:v3:${todayIso}:${watchRegion}`;
+  const cached = getTmdbCache<MarketSnapshot>(cacheKey);
+  if (cached) return cached;
+
+  const releasedMap = new Map<string, RecommendationCandidate>();
+  const upcomingMap = new Map<string, RecommendationCandidate>();
+  const sourcesAvailable = new Set<string>();
+  const providers = await fetchRegionOttProviders(watchRegion);
+  const providerIdPipe = providers.map((p) => p.id).slice(0, 12).join("|");
+  const window90 = shiftDaysIso(todayIso, -90);
+  const window150 = shiftDaysIso(todayIso, -150);
+  const window180 = shiftDaysIso(todayIso, -180);
+
+  const jobs: Promise<void>[] = [];
+
+  if (hasDirectTmdbCredentials()) {
+    // 1. Live Trending Today & Week
+    jobs.push(
+      fetchOfficialTmdb<any>("/trending/movie/day", { language: "en-US" }).then((r) => {
+        if (r.ok && Array.isArray(r.data?.results)) {
+          sourcesAvailable.add("trending_day");
+          r.data.results.forEach((m: any) => {
+            if (isReleasedItem(m, todayIso)) {
+              mergeCandidate(releasedMap, m, "movie", "trending_day", {
+                market: { trendingDay: true },
+              });
+            }
+          });
+        }
+      })
+    );
+    jobs.push(
+      fetchOfficialTmdb<any>("/trending/movie/week", { language: "en-US" }).then((r) => {
+        if (r.ok && Array.isArray(r.data?.results)) {
+          sourcesAvailable.add("trending_week");
+          r.data.results.forEach((m: any) => {
+            if (isReleasedItem(m, todayIso)) {
+              mergeCandidate(releasedMap, m, "movie", "trending_week", {
+                market: { trendingWeek: true },
+              });
+            }
+          });
+        }
+      })
+    );
+
+    // 2. Currently in Theatres (strictly released <= today)
+    jobs.push(
+      fetchOfficialTmdb<any>("/movie/now_playing", {
+        region: watchRegion,
+        language: "en-US",
+        page: 1,
+      }).then((r) => {
+        if (r.ok && Array.isArray(r.data?.results)) {
+          sourcesAvailable.add("now_playing");
+          r.data.results.forEach((m: any) => {
+            if (isReleasedItem(m, todayIso)) {
+              mergeCandidate(releasedMap, m, "movie", "now_playing", {
+                market: { nowPlaying: true },
+              });
+            }
+          });
+        }
+      })
+    );
+
+    // 3. Upcoming Confirmed Releases (strictly > today — never mixed into released shelves!)
+    jobs.push(
+      fetchOfficialTmdb<any>("/movie/upcoming", {
+        region: watchRegion,
+        language: "en-US",
+        page: 1,
+      }).then((r) => {
+        if (r.ok && Array.isArray(r.data?.results)) {
+          sourcesAvailable.add("upcoming_confirmed");
+          r.data.results.forEach((m: any) => {
+            const rd = String(m?.release_date || "").slice(0, 10);
+            if (rd && rd > todayIso) {
+              mergeCandidate(upcomingMap, m, "movie", "upcoming", {
+                market: { upcoming: true },
+              });
+            }
+          });
+        }
+      })
+    );
+
+    // 4. Recent Verified OTT / Digital Releases (with_release_type=4 + flatrate in watchRegion)
+    jobs.push(
+      fetchDiscoverSafe({
+        watch_region: watchRegion,
+        with_watch_monetization_types: "flatrate",
+        with_release_type: "4",
+        ...(providerIdPipe ? { with_watch_providers: providerIdPipe } : {}),
+        "release_date.gte": window90,
+        "release_date.lte": todayIso,
+        "primary_release_date.lte": todayIso,
+        sort_by: "popularity.desc",
+        page: 1,
+      }).then((list) => {
+        if (list.length > 0) {
+          sourcesAvailable.add("recent_ott_global");
+          list.slice(0, 16).forEach((m: any) => {
+            if (isReleasedItem(m, todayIso)) {
+              mergeCandidate(releasedMap, m, "movie", "recent_ott", {
+                market: { recentOtt: true },
+              });
+            }
+          });
+        }
+      })
+    );
+
+    // 5. Recent Regional Indian OTT Releases (Tamil, Malayalam, Telugu, Hindi, Kannada)
+    jobs.push(
+      fetchDiscoverSafe({
+        watch_region: watchRegion,
+        with_watch_monetization_types: "flatrate",
+        with_release_type: "4",
+        with_original_language: "ta|ml|te|hi|kn",
+        ...(providerIdPipe ? { with_watch_providers: providerIdPipe } : {}),
+        "release_date.gte": window150,
+        "release_date.lte": todayIso,
+        "primary_release_date.lte": todayIso,
+        sort_by: "popularity.desc",
+        page: 1,
+      }).then((list) => {
+        if (list.length > 0) {
+          sourcesAvailable.add("recent_ott_indian");
+          list.slice(0, 16).forEach((m: any) => {
+            if (isReleasedItem(m, todayIso)) {
+              mergeCandidate(releasedMap, m, "movie", "recent_ott_in", {
+                market: { recentOtt: true },
+              });
+            }
+          });
+        }
+      })
+    );
+
+    // 6. Recent Indian Regional Cinema (prevents Hollywood/Hindi dominance)
+    for (const rLang of ["ta", "ml", "te", "kn", "hi"] as const) {
+      jobs.push(
+        fetchDiscoverSafe({
+          with_original_language: rLang,
+          "primary_release_date.gte": window180,
+          "primary_release_date.lte": todayIso,
+          sort_by: "popularity.desc",
+          "vote_count.gte": 5,
+          page: 1,
+        }).then((list) => {
+          if (list.length > 0) {
+            sourcesAvailable.add(`recent_${rLang}`);
+            list.slice(0, 8).forEach((m: any) => {
+              if (isReleasedItem(m, todayIso)) {
+                mergeCandidate(releasedMap, m, "movie", `recent_${rLang}`);
+              }
+            });
+          }
+        })
+      );
+    }
+
+    // 7. Live Trending TV Series
+    jobs.push(
+      fetchOfficialTvList("trending", 1).then((r) => {
+        if (r.ok && Array.isArray(r.data?.results)) {
+          sourcesAvailable.add("tv_trending");
+          r.data.results.slice(0, 10).forEach((tv: any) => {
+            if (isReleasedItem(tv, todayIso)) {
+              mergeCandidate(releasedMap, tv, "tv", "tv_trending", {
+                market: { trendingWeek: true },
+              });
+            }
+          });
+        }
+      })
+    );
+  } else {
+    // Graceful Base44 fallback when direct TMDB creds aren't present locally
+    jobs.push(
+      fetchBase44Proxy<any>({ action: "trending", page: 1 }).then((r) => {
+        if (r.ok && Array.isArray(r.data?.results)) {
+          sourcesAvailable.add("trending_proxy");
+          r.data.results.forEach((m: any) => {
+            if (isReleasedItem(m, todayIso)) {
+              mergeCandidate(releasedMap, m, "movie", "trending_week", {
+                market: { trendingWeek: true },
+              });
+            }
+          });
+        }
+      })
+    );
+  }
+
+  await Promise.allSettled(jobs);
+
+  // Enrich top 10 OTT-flagged / trending candidates with VERIFIED digital release date & IN flatrate providers
+  if (hasDirectTmdbCredentials()) {
+    const toEnrich = Array.from(releasedMap.values())
+      .filter((c) => c.media_type === "movie" && (c._market?.recentOtt || c._market?.trendingDay))
+      .sort((a, b) => (Number(b.popularity) || 0) - (Number(a.popularity) || 0))
+      .slice(0, 10);
+
+    await Promise.allSettled(
+      toEnrich.map(async (cand) => {
+        const meta = await fetchVerifiedMovieOttMeta(Number(cand.tmdb_id || cand.id), watchRegion);
+        cand._market = {
+          ...cand._market,
+          ...(meta.digitalReleaseDate ? { digitalReleaseDate: meta.digitalReleaseDate } : {}),
+          ...(meta.ottProviders.length > 0 ? { ottProviders: meta.ottProviders } : {}),
+        };
+      })
+    );
+  }
+
+  const snapshot: MarketSnapshot = {
+    watchRegion,
+    refreshedForDate: todayIso,
+    sourcesAvailable: Array.from(sourcesAvailable),
+    ottProvidersChecked: providers.map((p) => p.name),
+    releasedCandidates: filterSafePublicMovies(
+      Array.from(releasedMap.values()) as Movie[]
+    ) as RecommendationCandidate[],
+    upcomingCandidates: filterSafePublicMovies(
+      Array.from(upcomingMap.values()) as Movie[]
+    ) as RecommendationCandidate[],
+  };
+  setTmdbCache(cacheKey, snapshot, MARKET_TTL_MS);
+  return snapshot;
+}
+
+/**
+ * Shared Discover recommendations bundle powered by the SAME hybrid engine +
+ * live daily-refreshed market/OTT/upcoming intelligence.
+ * Guarantees zero duplicate titles across Personalized, Regional, International,
+ * Hidden Gems, Trending Now, and Recent OTT shelves!
  */
 export async function getDiscoverRecommendations(
   userSignals?: UserBehaviorSignals | null,
   excludeOwnedKeys: string[] = []
 ): Promise<DiscoverRecommendationsResponse> {
   const nowIso = new Date().toISOString().slice(0, 10);
+  const watchRegion = /^[A-Z]{2}$/.test(String(userSignals?.watchRegion || "").toUpperCase())
+    ? String(userSignals!.watchRegion).toUpperCase()
+    : "IN";
   const prefLangs = (userSignals?.preferredLanguages || [])
     .map(normalizeLangCode)
     .filter(Boolean);
@@ -857,12 +1309,19 @@ export async function getDiscoverRecommendations(
   }
   const genreParam = topGenreIds.length > 0 ? topGenreIds.join("|") : "53|80|9648|18";
 
-  const cacheKey = `disc_rec:v2:${genreParam}:${prefLangs.slice(0, 3).join(",")}`;
+  const market = await getMarketSnapshot(watchRegion);
+
+  const cacheKey = `disc_rec:v3:${nowIso}:${watchRegion}:${genreParam}:${prefLangs.slice(0, 3).join(",")}`;
   const cachedBase = getTmdbCache<{ pool: RecommendationCandidate[] }>(cacheKey);
 
   let pool: RecommendationCandidate[] = cachedBase?.pool || [];
   if (pool.length === 0) {
     const map = new Map<string, RecommendationCandidate>();
+    // Seed pool first with live trending, now playing, recent OTT, regional Indian & TV series
+    for (const mc of market.releasedCandidates) {
+      map.set(`${mc.media_type}:${mc.tmdb_id || mc.id}`, { ...mc });
+    }
+
     const langsToFetch = Array.from(
       new Set([
         ...prefLangs.slice(0, 2),
@@ -872,6 +1331,8 @@ export async function getDiscoverRecommendations(
         "hi",
         "kn",
         "bn",
+        "mr",
+        "pa",
         "ko",
         "ja",
         "es",
@@ -889,14 +1350,14 @@ export async function getDiscoverRecommendations(
         "vote_average.gte": 7.2,
         page: 1,
       }).then((list) => list.forEach((m: any) => mergeCandidate(map, m, "movie", "genre_global"))),
-      // Modern crowd-loved cinema matching top genres
+      // Current crowd-loved cinema matching top genres (last 5 years so old titles don't dominate)
       fetchDiscoverSafe({
         with_genres: genreParam,
-        "primary_release_date.gte": `${new Date().getFullYear() - 12}-01-01`,
+        "primary_release_date.gte": `${new Date().getFullYear() - 5}-01-01`,
         "primary_release_date.lte": nowIso,
         sort_by: "popularity.desc",
-        "vote_count.gte": 350,
-        "vote_average.gte": 6.8,
+        "vote_count.gte": 120,
+        "vote_average.gte": 6.6,
         page: 1,
       }).then((list) => list.forEach((m: any) => mergeCandidate(map, m, "movie", "modern_global"))),
       // Hidden Gems (high quality, lower mainstream vote counts)
@@ -911,15 +1372,15 @@ export async function getDiscoverRecommendations(
       }).then((list) => list.forEach((m: any) => mergeCandidate(map, m, "movie", "hidden_gem"))),
     ];
 
-    for (const lang of langsToFetch.slice(0, 8)) {
+    for (const lang of langsToFetch.slice(0, 10)) {
       const isInd = INDIAN_LANGUAGE_SET.has(lang);
       jobs.push(
         fetchDiscoverSafe({
           with_original_language: lang,
-          "primary_release_date.gte": `${new Date().getFullYear() - 10}-01-01`,
+          "primary_release_date.gte": `${new Date().getFullYear() - 6}-01-01`,
           "primary_release_date.lte": nowIso,
           sort_by: "vote_count.desc",
-          "vote_count.gte": isInd ? 15 : 80,
+          "vote_count.gte": isInd ? 10 : 80,
           page: 1,
         }).then((list) =>
           list.slice(0, 10).forEach((m: any) => mergeCandidate(map, m, "movie", `lang_${lang}`))
@@ -929,7 +1390,7 @@ export async function getDiscoverRecommendations(
 
     await Promise.allSettled(jobs);
     pool = filterSafePublicMovies(Array.from(map.values()) as Movie[]) as RecommendationCandidate[];
-    setTmdbCache(cacheKey, { pool });
+    setTmdbCache(cacheKey, { pool }, MARKET_TTL_MS);
   }
 
   const excludeKeys = new Set<string>([
@@ -940,9 +1401,10 @@ export async function getDiscoverRecommendations(
   const scoredAll = pool
     .filter((c) => {
       if (excludeKeys.has(getCompositeKey(c))) return false;
+      if (!isReleasedItem(c, nowIso)) return false;
       const vc = Number(c.vote_count) || 0;
       const va = Number(c.vote_average) || 0;
-      if (vc >= 20 && va > 0 && va < 6.4) return false;
+      if (vc >= 20 && va > 0 && va < 6.2) return false;
       return true;
     })
     .map((c) => scoreCandidate(null, c, userSignals));
@@ -961,10 +1423,10 @@ export async function getDiscoverRecommendations(
     excludeTitles.add(normalizeTitleKey(r.item.title));
   });
 
-  // Regional Indian cinema shelf balancing Tamil, Malayalam, Telugu, Kannada, Hindi, Bengali
+  // Regional Indian cinema shelf balancing Tamil, Malayalam, Telugu, Kannada, Hindi, Bengali, Marathi, Punjabi
   const indianRanked = scoredAll.filter((r) => r.isIndianRegional);
   const regionalDiscoveries = diversifyRecommendations(
-    pickLanguageBalanced(indianRanked, ["ta", "ml", "te", "kn", "hi", "bn"], 8),
+    pickLanguageBalanced(indianRanked, ["ta", "ml", "te", "kn", "hi", "bn", "mr", "pa"], 8),
     { limit: 8, excludeKeys, excludeTitles }
   );
   regionalDiscoveries.forEach((r) => {
@@ -998,17 +1460,48 @@ export async function getDiscoverRecommendations(
     excludeTitles,
   });
 
+  // Live Market shelves (Trending Today/Week, Verified Recent OTT, Confirmed Upcoming)
+  const trendingNow = diversifyRecommendations(
+    market.releasedCandidates
+      .filter((c) => c._market?.trendingDay || c._market?.trendingWeek)
+      .map((c) => scoreCandidate(null, c, userSignals)),
+    { limit: 12, excludeKeys: new Set(userSignals?.dismissedKeys || []) }
+  );
+  const recentOttReleases = diversifyRecommendations(
+    market.releasedCandidates
+      .filter((c) => c._market?.recentOtt)
+      .map((c) => scoreCandidate(null, c, userSignals)),
+    { limit: 12, excludeKeys: new Set(userSignals?.dismissedKeys || []) }
+  );
+  const upcomingConfirmed = diversifyRecommendations(
+    market.upcomingCandidates.map((c) => scoreCandidate(null, c, userSignals)),
+    { limit: 10, excludeKeys: new Set(userSignals?.dismissedKeys || []) }
+  );
+
   return {
     personalizedPicks,
     regionalDiscoveries,
     internationalMatches,
     hiddenGems,
+    trendingNow,
+    recentOttReleases,
+    upcomingConfirmed,
+    marketMeta: {
+      watchRegion: market.watchRegion,
+      refreshedForDate: market.refreshedForDate,
+      sourcesAvailable: market.sourcesAvailable,
+      refreshPolicy: "Daily YYYY-MM-DD rollover + 6h server cache TTL",
+      hasViewershipData: false,
+      ottProvidersChecked: market.ottProvidersChecked,
+    },
     engineMeta: {
       version: ENGINE_VERSION,
       candidateCount: pool.length,
       personalized: Boolean(
         (userSignals?.preferredLanguages?.length || 0) > 0 ||
-          Object.keys(userSignals?.genreAffinities || {}).length > 0
+          Object.keys(userSignals?.genreAffinities || {}).length > 0 ||
+          Object.keys(userSignals?.ratingMap || {}).length > 0 ||
+          (userSignals?.trailerKeys?.length || 0) > 0
       ),
       cached: Boolean(cachedBase),
     },

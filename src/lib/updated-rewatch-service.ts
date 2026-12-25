@@ -308,6 +308,9 @@ export async function fetchTasteLoomRecommendations(
     preferredGenres?: string[];
     dismissedKeys?: string[];
     detailVisitCounts?: Record<string, number>;
+    trailerKeys?: string[];
+    searchTerms?: string[];
+    watchRegion?: string;
   }
 ): Promise<TasteLoomData> {
   const dismissedKeys = new Set(userSignals?.dismissedKeys || []);
@@ -319,14 +322,26 @@ export async function fetchTasteLoomRecommendations(
     libraryMovies.map((m) => normalizeTitleKey(m.title)).filter(Boolean)
   );
 
-  // Separate genuinely watched items from watchlist items
-  const watchedSorted = [...libraryMovies]
-    .filter((m) => isWatchedStatus(m.status))
-    .sort((a, b) => {
-      const tA = new Date(a.watched_at || a.watched_date || a.updated_date || a.created_date || 0).getTime();
-      const tB = new Date(b.watched_at || b.watched_date || b.updated_date || b.created_date || 0).getTime();
-      return tB - tA;
-    });
+  // Separate genuinely watched items from watchlist items; prioritize favorites / positively
+  // rated films as Taste Loom seeds and avoid seeding from explicitly disliked (< 5.5) titles
+  // when non-disliked watched movies are available. Unrated watched movies remain eligible!
+  const allWatched = libraryMovies.filter((m) => isWatchedStatus(m.status));
+  const ratingOf = (m: Movie): number => {
+    const r = Number((m as any).user_rating ?? (m as any).rating ?? 0);
+    return Number.isFinite(r) ? r : 0;
+  };
+  const nonDislikedWatched = allWatched.filter((m) => {
+    const r = ratingOf(m);
+    return r <= 0 || r >= 5.5;
+  });
+  const watchedPool = nonDislikedWatched.length >= 2 ? nonDislikedWatched : allWatched;
+  const watchedSorted = [...watchedPool].sort((a, b) => {
+    const favDiff = (b.is_favorite ? 1 : 0) - (a.is_favorite ? 1 : 0);
+    if (favDiff !== 0) return favDiff;
+    const tA = new Date(a.watched_at || a.watched_date || a.updated_date || a.created_date || 0).getTime();
+    const tB = new Date(b.watched_at || b.watched_date || b.updated_date || b.created_date || 0).getTime();
+    return tB - tA;
+  });
 
   const watchlistSorted = [...libraryMovies]
     .filter((m) => isUnwatchedStatus(m.status))

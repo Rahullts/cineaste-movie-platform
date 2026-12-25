@@ -42,7 +42,9 @@ import { RECENT_SEARCHES_STORAGE_KEY } from "@/lib/constants";
 import { filterSafePublicMovies } from "@/lib/content-safety";
 import { getCompositeKey, getMediaDetailPath, getMediaType } from "@/lib/media-identity";
 import { useLibrary } from "@/lib/library-store";
+import { useUser } from "@/lib/user-context";
 import { tmdbAiSearch, tmdbCheckTvStatus, tmdbFetch, tmdbMultiSearch } from "@/lib/tmdb-service";
+import { recordSearchInterest } from "@/lib/recommendation-signals";
 import { useVoiceSearch } from "@/lib/use-voice-search";
 import type { Movie } from "@/types";
 
@@ -159,6 +161,7 @@ function DiscoverContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const library = useLibrary();
+  const { user } = useUser();
 
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
   const queryRef = React.useRef("");
@@ -571,6 +574,7 @@ function DiscoverContent() {
     setSearchError(null);
     setAiInterpretation(null);
     persistRecentSearch(clean);
+    recordSearchInterest(clean, user?.id);
 
     try {
       const res = ai
@@ -603,7 +607,7 @@ function DiscoverContent() {
     } finally {
       setIsSearching(false);
     }
-  }, [tvSupported, contentType]);
+  }, [tvSupported, contentType, user?.id]);
 
   const handleSearchSubmit = React.useCallback(
     (e: React.FormEvent) => {

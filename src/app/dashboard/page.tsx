@@ -138,6 +138,9 @@ function DashboardContent() {
       preferredGenres: user?.favorite_genres || [],
       dismissedKeys: storedSignals.dismissed,
       detailVisitCounts: storedSignals.visits,
+      trailerKeys: storedSignals.trailers,
+      searchTerms: storedSignals.searches,
+      watchRegion: "IN",
     })
       .then((data) => {
         if (!cancelled) setLoom(data);

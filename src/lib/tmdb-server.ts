@@ -31,12 +31,13 @@ export function getTmdbCache<T = any>(key: string): T | null {
   return hit.data as T;
 }
 
-export function setTmdbCache(key: string, data: any) {
+export function setTmdbCache(key: string, data: any, ttlMs: number = CACHE_TTL_MS) {
   if (memoryCache.size >= MAX_CACHE_ENTRIES) {
     const oldest = memoryCache.keys().next().value;
     if (oldest) memoryCache.delete(oldest);
   }
-  memoryCache.set(key, { data, expiry: Date.now() + CACHE_TTL_MS });
+  const safeTtl = Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : CACHE_TTL_MS;
+  memoryCache.set(key, { data, expiry: Date.now() + safeTtl });
 }
 
 function stripWrappingQuotes(value: string): string {
@@ -313,6 +314,7 @@ export interface MovieCreditsBundle {
   directors: CategorizedCrewMember[];
   writers: CategorizedCrewMember[];
   producers: CategorizedCrewMember[];
+  composers: CategorizedCrewMember[];
   creditsSource: "tmdb_v3_credits" | "base44_details_credits";
 }
 
@@ -336,6 +338,7 @@ function buildMovieCreditsBundle(
     directors: byKey.get("director") || [],
     writers: byKey.get("writers") || [],
     producers: byKey.get("producers") || [],
+    composers: byKey.get("music") || [],
     creditsSource,
   };
 }
@@ -345,7 +348,7 @@ function buildMovieCreditsBundle(
  * or verified Base44 `details` response filtered strictly by `movieId`) and caches canonically per movie ID.
  */
 export async function fetchMovieCredits(movieId: number): Promise<UpstreamResult<MovieCreditsBundle>> {
-  const cacheKey = `v2:movie:credits:${movieId}`;
+  const cacheKey = `v3:movie:credits:${movieId}`;
   const cached = getTmdbCache<MovieCreditsBundle>(cacheKey);
   if (cached && cached.id === movieId) {
     return { ok: true, status: 200, data: cached };
@@ -494,7 +497,7 @@ async function resolvePublicMovieLogoUrl(opts: {
 }
 
 export async function fetchMovieDetailsWithCredits(movieId: number): Promise<UpstreamResult<any>> {
-  const cacheKey = `v3:movie:details:${movieId}`;
+  const cacheKey = `v4:movie:details:${movieId}`;
   const cached = getTmdbCache<any>(cacheKey);
   if (cached && Number(cached.tmdb_id || cached.id) === movieId) {
     return { ok: true, status: 200, data: cached };
@@ -565,6 +568,25 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         : null;
       const certObj = usRel?.release_dates?.find((d: any) => d.certification);
 
+      // Extract genuine TMDB Digital/OTT release date (type === 4), preferring IN then US.
+      // Never substitutes theatrical release date when digital date is unavailable.
+      const relGroups = Array.isArray(m.release_dates?.results) ? m.release_dates.results : [];
+      const inRel = relGroups.find((r: any) => r.iso_3166_1 === "IN");
+      const pickDigitalDate = (group: any): string | null => {
+        const list = Array.isArray(group?.release_dates) ? group.release_dates : [];
+        const dates = list
+          .filter((entry: any) => Number(entry?.type) === 4 && typeof entry?.release_date === "string")
+          .map((entry: any) => entry.release_date.slice(0, 10))
+          .filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+          .sort();
+        return dates[0] || null;
+      };
+      const digitalReleaseDate =
+        pickDigitalDate(inRel) ||
+        pickDigitalDate(usRel) ||
+        relGroups.map(pickDigitalDate).filter(Boolean).sort()[0] ||
+        null;
+
       const rawProviders = m["watch/providers"]?.results || {};
       const providers: Record<string, any> = {};
       for (const [cc, info] of Object.entries<any>(rawProviders)) {
@@ -631,6 +653,7 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         keyword_objects: keywordObjects,
         original_language: m.original_language || "",
         certification: certObj?.certification || null,
+        digital_release_date: digitalReleaseDate,
         trailer_key: trailer?.key || null,
         videos: normalizedVideos,
         stills,
@@ -645,6 +668,7 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
         director: bundle.directors[0]?.name || null,
         writers: bundle.writers,
         producers: bundle.producers,
+        composers: bundle.composers,
         creditsSource: bundle.creditsSource,
       };
 
@@ -713,6 +737,7 @@ export async function fetchMovieDetailsWithCredits(movieId: number): Promise<Ups
       null,
     writers: bundle.writers.length > 0 ? bundle.writers : b44.data.writers || [],
     producers: bundle.producers.length > 0 ? bundle.producers : b44.data.producers || [],
+    composers: bundle.composers.length > 0 ? bundle.composers : [],
     creditsSource: bundle.creditsSource,
   };
 
