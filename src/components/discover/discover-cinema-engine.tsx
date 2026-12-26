@@ -1052,6 +1052,25 @@ export function DiscoverCinemaEngine({
                   : "Masterworks you can finish cleanly under two hours."
                 : "Acclaimed under-the-radar titles worth seeking out.";
 
+  const enrichedShowcasePools = React.useMemo<UpdatedAndRewatchPools | null>(() => {
+    if (!showcasePools) return null;
+    const minYear = `${new Date().getFullYear() - 1}-01-01`;
+    const recentIndianMov = safeIndian.filter((m) => {
+      const rd = String(m.release_date || "").slice(0, 10);
+      return rd >= minYear && rd <= todayIso;
+    });
+    const recentIndianTv = indianTv.filter((m) => {
+      const rd = String(m.first_air_date || m.release_date || "").slice(0, 10);
+      return rd >= minYear && rd <= todayIso;
+    });
+    return {
+      updatedMovies: dedupeComposite([...showcasePools.updatedMovies, ...recentIndianMov]),
+      updatedSeries: dedupeComposite([...showcasePools.updatedSeries, ...recentIndianTv]),
+      rewatchMovies: dedupeComposite([...showcasePools.rewatchMovies, ...safeIndian]),
+      rewatchSeries: dedupeComposite([...showcasePools.rewatchSeries, ...indianTv]),
+    };
+  }, [showcasePools, safeIndian, indianTv, todayIso]);
+
   const isTrendingEmpty = ratedTrending.length === 0;
 
   return (
@@ -1452,7 +1471,7 @@ export function DiscoverCinemaEngine({
           {/* 6. UPDATED 2025–26 & HIGH REPEAT VALUE TOP 10 (COMPACT RAIL)      */}
           {/* ================================================================= */}
           <UpdatedRewatchShowcase
-            pools={showcasePools}
+            pools={enrichedShowcasePools}
             isLoading={showcaseLoading}
             watchlistMap={watchlistMap}
             libraryMap={libraryMap}
@@ -1689,7 +1708,7 @@ export function DiscoverCinemaEngine({
           {/* 7. CURATOR'S DOUBLE BILL — 1fr AUTO 1fr SYMMETRICAL PAIRING       */}
           {/* ================================================================= */}
           <DoubleFeatureSection
-            fallbackPool={blendedPool}
+            fallbackPool={blendedPool.filter((m) => !doubleBillExcludeKeys.has(getCompositeKey(m)))}
             tvSupported={tvSupported}
             excludeKeys={doubleBillExcludeKeys}
             watchlistMap={watchlistMap}

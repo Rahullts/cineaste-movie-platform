@@ -286,14 +286,37 @@ export function DoubleFeatureSection({
     };
   }, [current, resolvedPair]);
 
-  const leftItemRaw = resolvedPair[`${current.left.mediaType}:${current.left.tmdbId}`] || fallbackPool[0] || null;
-  const rightItemRaw = resolvedPair[`${current.right.mediaType}:${current.right.tmdbId}`] || fallbackPool[1] || null;
+  const leftTarget = resolvedPair[`${current.left.mediaType}:${current.left.tmdbId}`];
+  const rightTarget = resolvedPair[`${current.right.mediaType}:${current.right.tmdbId}`];
+  const unusedFallback = React.useMemo(
+    () => (excludeKeys ? fallbackPool.filter((m) => !excludeKeys.has(getCompositeKey(m))) : fallbackPool),
+    [fallbackPool, excludeKeys]
+  );
+  const leftItemRaw = leftTarget || null;
+  const rightItemRaw = rightTarget || null;
 
-  const { enrichMovie } = useExternalRatingsMap([leftItemRaw, rightItemRaw]);
+  const { enrichMovie } = useExternalRatingsMap([
+    leftItemRaw || unusedFallback[0] || null,
+    rightItemRaw || unusedFallback[1] || null,
+  ]);
   const leftItem = leftItemRaw ? enrichMovie(leftItemRaw) : null;
   const rightItem = rightItemRaw ? enrichMovie(rightItemRaw) : null;
 
-  if (!leftItem || !rightItem) return null;
+  if (!leftItem || !rightItem) {
+    return (
+      <section aria-label="Curator's Double Bill" className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 py-12">
+        <div className="rounded-2xl bg-[#0B0F17] p-6 sm:p-8 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.92)] animate-pulse">
+          <div className="h-3 w-40 rounded bg-white/[0.06] mb-3" />
+          <div className="h-8 w-80 rounded bg-white/[0.08] mb-6" />
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4">
+            <div className="h-44 rounded-xl bg-[#111623]" />
+            <div className="hidden md:block w-6" />
+            <div className="h-44 rounded-xl bg-[#111623]" />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Curator's Double Bill" className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 py-12">

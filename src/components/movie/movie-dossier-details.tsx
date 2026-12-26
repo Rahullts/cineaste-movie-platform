@@ -1182,9 +1182,9 @@ export function MovieDossierDetails({
             )}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Column 1: Director */}
-            <div data-testid="credits-col-director" className="lg:col-span-3 space-y-5">
+            <div data-testid="credits-col-director" className="lg:col-span-2 space-y-5">
               <h3 className="text-[11px] font-semibold tracking-[0.18em] uppercase text-muted-foreground">
                 {directorCredits.length > 1
                   ? directorCredits[0].label === "Creator"
@@ -1246,14 +1246,14 @@ export function MovieDossierDetails({
             </div>
 
             {/* Column 2: Cast */}
-            <div data-testid="credits-col-cast" className="lg:col-span-9 space-y-5">
+            <div data-testid="credits-col-cast" className="lg:col-span-10 space-y-5">
               <h3 className="text-[11px] font-semibold tracking-[0.18em] uppercase text-muted-foreground">
                 Cast
               </h3>
 
               {isLoadingDetails && fullCast.length === 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-5">
-                  {Array.from({ length: 5 }).map((_, idx) => (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+                  {Array.from({ length: 6 }).map((_, idx) => (
                     <div key={idx} className="space-y-3">
                       <div className="aspect-[3/4] rounded-2xl bg-card animate-pulse" />
                       <div className="h-3.5 w-2/3 rounded bg-card animate-pulse" />
@@ -1263,7 +1263,7 @@ export function MovieDossierDetails({
                 </div>
               ) : fullCast.length > 0 ? (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
                     {displayedCast.map((actor, idx) => {
                       const profileUrl = actor.profile_path
                         ? getTmdbImageUrl(actor.profile_path, "w342")
