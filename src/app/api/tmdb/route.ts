@@ -11,6 +11,7 @@ import {
   hasDirectTmdbCredentials,
   searchOfficialTmdbPeople,
   TV_CREDENTIALS_REQUIRED_ERROR,
+  fetchOfficialMovieDiscover,
   fetchOfficialTvDiscover,
   fetchOfficialTvList,
   fetchOfficialTvGenres,
@@ -1103,6 +1104,31 @@ export async function POST(request: Request) {
         results: fallbackSearchMatches,
         people: [],
       });
+    }
+
+    // When direct TMDB credentials exist and the discover query requires strict date bounds,
+    // origin-country filtering, or genre exclusions (which the Base44 proxy drops), route to TMDB v3 directly.
+    const needsOfficialMovieDiscover =
+      payload.action === "discover" &&
+      hasDirectTmdbCredentials() &&
+      Boolean(
+        payload["primary_release_date.gte"] ||
+          payload["primary_release_date.lte"] ||
+          payload.primary_release_date_gte ||
+          payload.primary_release_date_lte ||
+          payload.with_origin_country ||
+          payload.without_genres
+      );
+    if (needsOfficialMovieDiscover) {
+      const officialMovieRes = await fetchOfficialMovieDiscover(payload);
+      if (officialMovieRes.ok && officialMovieRes.data) {
+        const sanitized = {
+          ...officialMovieRes.data,
+          results: filterSafePublicMovies(officialMovieRes.data.results || []),
+        };
+        setTmdbCache(cacheKey, sanitized);
+        return NextResponse.json(sanitized);
+      }
     }
 
     // Attempt remote upstream fetch with proper 429 retry/status preservation

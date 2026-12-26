@@ -1107,6 +1107,7 @@ export async function fetchOfficialTvDiscover(params: Record<string, any> = {}):
   };
   if (params.with_genres) queryParams.with_genres = String(params.with_genres);
   if (params.without_genres) queryParams.without_genres = String(params.without_genres);
+  if (params.with_origin_country) queryParams.with_origin_country = String(params.with_origin_country);
   if (params.with_original_language || params.language) {
     queryParams.with_original_language = String(params.with_original_language || params.language);
   }
@@ -1143,6 +1144,70 @@ export async function fetchOfficialTvDiscover(params: Record<string, any> = {}):
       results: (Array.isArray(res.data.results) ? res.data.results : [])
         .map(normalizeTmdbTvItem)
         .filter(Boolean),
+    },
+  };
+}
+
+export async function fetchOfficialMovieDiscover(params: Record<string, any> = {}): Promise<UpstreamResult<any>> {
+  if (!hasDirectTmdbCredentials()) {
+    return { ok: false, status: 503, error: "TMDB direct API credentials are not configured." };
+  }
+  const queryParams: Record<string, string | number | undefined> = {
+    include_adult: "false",
+    language: "en-US",
+    page: Math.max(1, Number(params.page) || 1),
+    sort_by: typeof params.sort_by === "string" ? params.sort_by : "popularity.desc",
+  };
+  if (params.with_genres) queryParams.with_genres = String(params.with_genres);
+  if (params.without_genres) queryParams.without_genres = String(params.without_genres);
+  if (params.with_origin_country) queryParams.with_origin_country = String(params.with_origin_country);
+  if (params.with_original_language || params.language) {
+    queryParams.with_original_language = String(params.with_original_language || params.language);
+  }
+  if (params.min_votes || params["vote_count.gte"]) {
+    queryParams["vote_count.gte"] = Number(params.min_votes || params["vote_count.gte"]);
+  }
+  if (params.max_votes || params["vote_count.lte"]) {
+    queryParams["vote_count.lte"] = Number(params.max_votes || params["vote_count.lte"]);
+  }
+  if (params.min_rating || params["vote_average.gte"]) {
+    queryParams["vote_average.gte"] = Number(params.min_rating || params["vote_average.gte"]);
+  }
+  if (params.year || params.primary_release_year) {
+    queryParams.primary_release_year = Number(params.year || params.primary_release_year);
+  }
+  if (params.min_runtime || params["with_runtime.gte"]) {
+    queryParams["with_runtime.gte"] = Number(params.min_runtime || params["with_runtime.gte"]);
+  }
+  if (params.max_runtime || params["with_runtime.lte"]) {
+    queryParams["with_runtime.lte"] = Number(params.max_runtime || params["with_runtime.lte"]);
+  }
+  const relGte = params.primary_release_date_gte || params["primary_release_date.gte"];
+  const relLte = params.primary_release_date_lte || params["primary_release_date.lte"];
+  if (typeof relGte === "string" && /^\d{4}-\d{2}-\d{2}$/.test(relGte)) {
+    queryParams["primary_release_date.gte"] = relGte;
+  }
+  if (typeof relLte === "string" && /^\d{4}-\d{2}-\d{2}$/.test(relLte)) {
+    queryParams["primary_release_date.lte"] = relLte;
+  }
+  if (params.region) queryParams.region = String(params.region);
+  if (params.with_release_type) queryParams.with_release_type = String(params.with_release_type);
+
+  const res = await fetchOfficialTmdb<any>("/discover/movie", queryParams);
+  if (!res.ok || !res.data) return res;
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      page: res.data.page || 1,
+      total_pages: Math.min(500, res.data.total_pages || 1),
+      total_results: res.data.total_results || 0,
+      results: (Array.isArray(res.data.results) ? res.data.results : []).map((raw: any) => ({
+        ...raw,
+        id: Number(raw.id),
+        tmdb_id: Number(raw.id),
+        media_type: "movie" as const,
+      })),
     },
   };
 }

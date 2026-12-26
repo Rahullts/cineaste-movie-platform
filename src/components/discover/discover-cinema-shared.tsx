@@ -298,7 +298,6 @@ export const BEST_TABS = [
 ];
 
 export const FRESH_TABS = [
-  { id: "trending", label: "Trending This Week" },
   { id: "new_release", label: "New Releases" },
   { id: "coming_soon", label: "Coming Soon" },
 ];
@@ -432,6 +431,20 @@ export const DOUBLE_FEATURES: DoubleFeatureSeed[] = [
     note: "Wong Kar-wai's velvet 1962 Hong Kong corridors paired with Tamil cinema's tender golden-hour reunion.",
     left: { mediaType: "movie", tmdbId: 843 }, // In the Mood for Love (verified)
     right: { mediaType: "movie", tmdbId: 441717 }, // 96 (verified)
+  },
+  {
+    id: "df-crime-saga",
+    theme: "Empires of Crime & Consequence",
+    note: "Prestige serialized storytelling paired with an iconic Korean investigative masterpiece.",
+    left: { mediaType: "tv", tmdbId: 1396 }, // Breaking Bad (verified)
+    right: { mediaType: "movie", tmdbId: 11423 }, // Memories of Murder (verified)
+  },
+  {
+    id: "df-twin-mysteries",
+    theme: "Small Towns & Surreal Shadows",
+    note: "A landmark mystery series paired with a bold South Indian thriller of folklore and dread.",
+    left: { mediaType: "tv", tmdbId: 1920 }, // Twin Peaks (verified)
+    right: { mediaType: "movie", tmdbId: 1166133 }, // Bramayugam (verified)
   },
 ];
 

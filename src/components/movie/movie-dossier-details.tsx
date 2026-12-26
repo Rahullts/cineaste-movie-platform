@@ -349,6 +349,49 @@ export function MovieDossierDetails({
     [groupedCrew]
   );
 
+  // Director list for the strictly 2-column Credits section (Director | Cast).
+  // Underlying fullCrew/groupedCrew & composer recommendation shelf remain intact.
+  const directorCredits = React.useMemo(() => {
+    const out: { id: number; name: string; profile_path: string | null; label: string }[] = [];
+    const seen = new Set<number>();
+    const add = (id: number, name: string, profile_path: string | null, label: string) => {
+      const cleanName = String(name || "").trim();
+      if (!cleanName || (id > 0 && seen.has(id))) return;
+      if (id > 0) seen.add(id);
+      out.push({ id, name: cleanName, profile_path: profile_path || null, label });
+    };
+
+    const dirGroup = groupedCrew.find((g) => g.key === "director");
+    if (dirGroup && dirGroup.members.length > 0) {
+      for (const m of dirGroup.members) {
+        add(m.id, m.name, m.profile_path, m.jobs[0] || "Director");
+      }
+    }
+    if (out.length === 0 && Array.isArray(movie?.directors) && movie.directors.length > 0) {
+      for (const d of movie.directors) {
+        if (typeof d === "string") add(0, d, null, "Director");
+        else if (d?.name) add(Number(d.id) || 0, d.name, d.profile_path || null, "Director");
+      }
+    }
+    if (out.length === 0 && isTv) {
+      const tvCreators = Array.isArray(movie?.created_by)
+        ? movie.created_by
+        : Array.isArray(movie?.creators)
+          ? movie.creators
+          : [];
+      for (const c of tvCreators) {
+        if (typeof c === "string") add(0, c, null, "Creator");
+        else if (c?.name) add(Number(c.id) || 0, c.name, c.profile_path || null, "Creator");
+      }
+    }
+    if (out.length === 0 && typeof movie?.director === "string" && movie.director.trim()) {
+      for (const name of movie.director.split(",").map((s: string) => s.trim()).filter(Boolean)) {
+        add(0, name, null, isTv ? "Creator" : "Director");
+      }
+    }
+    return out;
+  }, [groupedCrew, movie?.directors, movie?.created_by, movie?.creators, movie?.director, isTv]);
+
   // Vertical Technical Dossier specs (strictly real TMDB values)
   const dossierRows = React.useMemo(() => {
     const rows: { label: string; value: string }[] = [];
@@ -1107,22 +1150,24 @@ export function MovieDossierDetails({
       )}
 
       {/* ==================================================================
-          PRINCIPAL CAST (6-Col Staggered 3:4 Portrait Grid)
+          CREDITS — STRICTLY TWO COLUMNS: DIRECTOR & CAST
          ================================================================== */}
-      {(isLoadingDetails || fullCast.length > 0) && (
-        <section data-testid="section-principal-cast" aria-label="Principal Cast">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+      {(isLoadingDetails || directorCredits.length > 0 || fullCast.length > 0) && (
+        <section data-testid="section-principal-cast" aria-label="Director and Cast">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
                 <span className="text-brand font-semibold">{castNum}</span>
-                <span>ENSEMBLE &amp; PERFORMANCE</span>
+                <span>CREDITS</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                Principal Cast
+                {directorCredits.length > 0 && directorCredits[0].label === "Creator"
+                  ? "Creator & Cast"
+                  : "Director & Cast"}
               </h2>
             </div>
 
-            {(fullCast.length > 0 || fullCrew.length > 0) && (
+            {fullCast.length > 0 && (
               <button
                 type="button"
                 data-testid="view-all-cast-btn"
@@ -1132,180 +1177,199 @@ export function MovieDossierDetails({
                 }}
                 className="text-xs font-semibold tracking-wide text-brand hover:text-foreground transition-colors cursor-pointer self-start sm:self-auto"
               >
-                Full Cast &amp; All Credits &rarr;
+                Full Cast ({fullCast.length}) &rarr;
               </button>
             )}
           </div>
 
-          {isLoadingDetails && fullCast.length === 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className={cn("space-y-3", idx % 2 === 1 && "lg:mt-6")}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* Column 1: Director */}
+            <div data-testid="credits-col-director" className="lg:col-span-3 space-y-5">
+              <h3 className="text-[11px] font-semibold tracking-[0.18em] uppercase text-muted-foreground">
+                {directorCredits.length > 1
+                  ? directorCredits[0].label === "Creator"
+                    ? "Creators"
+                    : "Directors"
+                  : directorCredits[0]?.label === "Creator"
+                    ? "Creator"
+                    : "Director"}
+              </h3>
+
+              {isLoadingDetails && directorCredits.length === 0 ? (
+                <div className="space-y-3 max-w-[220px]">
                   <div className="aspect-[3/4] rounded-2xl bg-card animate-pulse" />
                   <div className="h-3.5 w-2/3 rounded bg-card animate-pulse" />
-                  <div className="h-3 w-1/2 rounded bg-card animate-pulse" />
                 </div>
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
-                {displayedCast.map((actor, idx) => {
-                  const profileUrl = actor.profile_path
-                    ? getTmdbImageUrl(actor.profile_path, "w342")
-                    : null;
-                  const cardContent = (
-                    <div className={cn("group text-left", idx % 2 === 1 && "lg:mt-6")}>
-                      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-b from-elevated to-card mb-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.4)]">
-                        <ProxiedImage
-                          src={profileUrl}
-                          alt={actor.name}
-                          loading={idx < 6 ? "eager" : "lazy"}
-                          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                          fallback={
-                            <div className="w-full h-full grid place-items-center bg-gradient-to-b from-elevated to-card">
-                              <span className="font-heading text-2xl font-semibold tracking-widest text-foreground/40">
-                                {getInitials(actor.name)}
-                              </span>
-                            </div>
-                          }
-                        />
-                      </div>
-                      <h3 className="text-sm font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-brand transition-colors line-clamp-1">
-                        {actor.name}
-                      </h3>
-                      {actor.character && (
-                        <p className="italic text-xs sm:text-[13px] text-muted-foreground leading-snug line-clamp-1 mt-0.5">
-                          {actor.character}
+              ) : directorCredits.length > 0 ? (
+                <div className="grid grid-cols-2 lg:grid-cols-1 gap-5 max-w-[240px]">
+                  {directorCredits.slice(0, 3).map((person, idx) => {
+                    const profileUrl = person.profile_path
+                      ? getTmdbImageUrl(person.profile_path, "w342")
+                      : null;
+                    const cardContent = (
+                      <div className="group text-left">
+                        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-b from-elevated to-card mb-3 shadow-[0_14px_36px_rgba(0,0,0,0.4)]">
+                          <ProxiedImage
+                            src={profileUrl}
+                            alt={person.name}
+                            loading="eager"
+                            className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                            fallback={
+                              <div className="w-full h-full grid place-items-center bg-gradient-to-b from-elevated to-card">
+                                <span className="font-heading text-2xl font-semibold tracking-widest text-foreground/40">
+                                  {getInitials(person.name)}
+                                </span>
+                              </div>
+                            }
+                          />
+                        </div>
+                        <p className="text-sm font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-brand transition-colors line-clamp-1">
+                          {person.name}
                         </p>
-                      )}
-                    </div>
-                  );
-                  return actor.id ? (
-                    <Link key={`${actor.id}-${idx}`} href={`/person/${actor.id}`}>
-                      {cardContent}
-                    </Link>
-                  ) : (
-                    <div key={`${actor.name}-${idx}`}>{cardContent}</div>
-                  );
-                })}
-              </div>
-
-              {fullCast.length > 6 && (
-                <div className="mt-10 flex justify-center sm:justify-start">
-                  <button
-                    type="button"
-                    data-testid="toggle-full-cast-btn"
-                    onClick={() => setShowAllCastGrid((p) => !p)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card hover:bg-elevated text-xs font-medium text-foreground transition-colors cursor-pointer"
-                  >
-                    <span>
-                      {showAllCastGrid
-                        ? "Show Principal Six"
-                        : `Expand Ensemble (${Math.min(fullCast.length, 18)} of ${fullCast.length})`}
-                    </span>
-                    {showAllCastGrid ? (
-                      <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" />
+                        <p className="italic text-xs text-muted-foreground leading-snug mt-0.5">
+                          {person.label}
+                        </p>
+                      </div>
+                    );
+                    return person.id > 0 ? (
+                      <Link key={`dir-${person.id}-${idx}`} href={`/person/${person.id}`}>
+                        {cardContent}
+                      </Link>
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
-                    )}
-                  </button>
+                      <div key={`dir-${person.name}-${idx}`}>{cardContent}</div>
+                    );
+                  })}
                 </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Director credit unavailable.</p>
               )}
-            </>
-          )}
+            </div>
+
+            {/* Column 2: Cast */}
+            <div data-testid="credits-col-cast" className="lg:col-span-9 space-y-5">
+              <h3 className="text-[11px] font-semibold tracking-[0.18em] uppercase text-muted-foreground">
+                Cast
+              </h3>
+
+              {isLoadingDetails && fullCast.length === 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-5">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <div key={idx} className="space-y-3">
+                      <div className="aspect-[3/4] rounded-2xl bg-card animate-pulse" />
+                      <div className="h-3.5 w-2/3 rounded bg-card animate-pulse" />
+                      <div className="h-3 w-1/2 rounded bg-card animate-pulse" />
+                    </div>
+                  ))}
+                </div>
+              ) : fullCast.length > 0 ? (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-5">
+                    {displayedCast.map((actor, idx) => {
+                      const profileUrl = actor.profile_path
+                        ? getTmdbImageUrl(actor.profile_path, "w342")
+                        : null;
+                      const cardContent = (
+                        <div className="group text-left">
+                          <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-b from-elevated to-card mb-3 shadow-[0_14px_36px_rgba(0,0,0,0.4)]">
+                            <ProxiedImage
+                              src={profileUrl}
+                              alt={actor.name}
+                              loading={idx < 6 ? "eager" : "lazy"}
+                              className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                              fallback={
+                                <div className="w-full h-full grid place-items-center bg-gradient-to-b from-elevated to-card">
+                                  <span className="font-heading text-2xl font-semibold tracking-widest text-foreground/40">
+                                    {getInitials(actor.name)}
+                                  </span>
+                                </div>
+                              }
+                            />
+                          </div>
+                          <p className="text-sm font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-brand transition-colors line-clamp-1">
+                            {actor.name}
+                          </p>
+                          {actor.character && (
+                            <p className="italic text-xs sm:text-[13px] text-muted-foreground leading-snug line-clamp-1 mt-0.5">
+                              {actor.character}
+                            </p>
+                          )}
+                        </div>
+                      );
+                      return actor.id ? (
+                        <Link key={`${actor.id}-${idx}`} href={`/person/${actor.id}`}>
+                          {cardContent}
+                        </Link>
+                      ) : (
+                        <div key={`${actor.name}-${idx}`}>{cardContent}</div>
+                      );
+                    })}
+                  </div>
+
+                  {fullCast.length > 6 && (
+                    <div className="pt-2 flex justify-center sm:justify-start">
+                      <button
+                        type="button"
+                        data-testid="toggle-full-cast-btn"
+                        onClick={() => setShowAllCastGrid((p) => !p)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card hover:bg-elevated text-xs font-medium text-foreground transition-colors cursor-pointer"
+                      >
+                        <span>
+                          {showAllCastGrid
+                            ? "Show Principal Six"
+                            : `Expand Ensemble (${Math.min(fullCast.length, 18)} of ${fullCast.length})`}
+                        </span>
+                        {showAllCastGrid ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">Cast credits unavailable for this title.</p>
+              )}
+            </div>
+          </div>
         </section>
       )}
 
       {/* ==================================================================
-          04 · BEHIND THE FILM & TECHNICAL DOSSIER (12-Col 7/5 Split)
+          TECHNICAL DOSSIER (Non-People Production Specs Only)
          ================================================================== */}
-      {(primaryCraftCards.length > 0 || dossierRows.length > 0) && (
+      {dossierRows.length > 0 && (
         <section
           data-testid="section-behind-the-film"
-          aria-label="Behind the Film and Technical Dossier"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-16"
+          aria-label="Technical Dossier"
+          className="space-y-6"
         >
-          {/* Left 7 cols: Clickable Crew Role Cards */}
-          <div className="lg:col-span-7 space-y-8">
-            <div>
-              <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
-                <span className="text-brand font-semibold">{craftNum}</span>
-                <span>THE CRAFT</span>
-              </div>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                {isTv ? "Behind the Series" : "Behind the Film"}
-              </h2>
+          <div>
+            <div className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-3 flex items-center gap-3 tabular-nums">
+              <span className="text-brand font-semibold">{craftNum}</span>
+              <span>PRODUCTION SPECS</span>
             </div>
+            <h2 className="font-heading text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
+              Technical Dossier
+            </h2>
+          </div>
 
-            {primaryCraftCards.length > 0 ? (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {primaryCraftCards.map((c) => (
-                    <Link
-                      key={c.key}
-                      href={`/person/${c.id}`}
-                      className="group text-left p-5 rounded-2xl bg-card hover:bg-elevated transition-colors block"
-                    >
-                      <span className="block text-[10px] font-medium tracking-[0.18em] uppercase text-muted-foreground mb-1.5">
-                        {c.role}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-heading text-lg sm:text-xl font-semibold text-foreground group-hover:text-[#16A34A] dark:group-hover:text-brand transition-colors">
-                        <span>{c.name}</span>
-                        <ArrowUpRight
-                          className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                          strokeWidth={1.7}
-                        />
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-
-                {hasSecondaryCrew && (
-                  <button
-                    type="button"
-                    data-testid="toggle-more-crew-btn"
-                    onClick={() => setShowMoreCrew((p) => !p)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card hover:bg-elevated text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  >
-                    <span>{showMoreCrew ? "Show Key Departments Only" : "Show Additional Departments"}</span>
-                    {showMoreCrew ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 rounded-2xl bg-card overflow-hidden">
+            {dossierRows.map((row, idx) => (
+              <div
+                key={row.label}
+                className={cn(
+                  "py-3.5 px-5 flex items-baseline justify-between gap-4 text-xs sm:text-[13px]",
+                  idx % 2 === 1 && "bg-foreground/[0.025]"
                 )}
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">Crew credits unavailable for this title.</p>
-            )}
-          </div>
-
-          {/* Right 5 cols: Vertical Alternating Technical Dossier */}
-          <div className="lg:col-span-5">
-            <span className="block text-[11px] tracking-[0.14em] uppercase text-muted-foreground mb-6 lg:mt-1">
-              TECHNICAL DOSSIER
-            </span>
-            {dossierRows.length > 0 && (
-              <dl className="rounded-2xl bg-card overflow-hidden">
-                {dossierRows.map((row, idx) => (
-                  <div
-                    key={row.label}
-                    className={cn(
-                      "py-3.5 px-5 flex items-baseline justify-between gap-4 text-xs sm:text-[13px]",
-                      idx % 2 === 1 && "bg-foreground/[0.025]"
-                    )}
-                  >
-                    <dt className="text-muted-foreground shrink-0">{row.label}</dt>
-                    <dd className="text-foreground font-medium text-right tabular-nums">
-                      {row.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </div>
+              >
+                <dt className="text-muted-foreground shrink-0">{row.label}</dt>
+                <dd className="text-foreground font-medium text-right tabular-nums">
+                  {row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 

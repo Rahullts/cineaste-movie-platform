@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
+import { isCompatibleTitle } from "@/lib/discover-curation";
 import { getMovieLanguageLabel } from "@/lib/library-metadata";
 import { getMovieGenreLabels } from "@/components/layout/header-glass-shared";
 import { cn, formatYear, getGreeting } from "@/lib/utils";
@@ -189,6 +190,16 @@ export function PrivateScreeningHero({
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled) return;
+        const returnedTitle = d?.title || d?.name || "";
+        // Guard against stale local records whose TMDB ID belongs to a different title
+        if (returnedTitle && !isCompatibleTitle(hero.title, returnedTitle)) {
+          logoCacheRef.current.set(heroKey, {
+            logo: null,
+            backdrop: hero.backdrop_path ? getImgUrl(hero.backdrop_path, "w1280") : null,
+          });
+          setLogoUrl(null);
+          return;
+        }
         const resolved = d?.logo_path || d?.logo_url || null;
         const fullLogo = resolved ? getImgUrl(resolved, "w500") : null;
         const fullBackdrop = d?.backdrop_path ? getImgUrl(d.backdrop_path, "w1280") : null;

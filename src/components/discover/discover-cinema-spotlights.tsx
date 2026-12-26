@@ -228,6 +228,7 @@ export function BestActressesSection({
 export function DoubleFeatureSection({
   fallbackPool,
   tvSupported,
+  excludeKeys,
   watchlistMap,
   libraryMap,
   onOpenDetail,
@@ -236,6 +237,7 @@ export function DoubleFeatureSection({
 }: {
   fallbackPool: Movie[];
   tvSupported: boolean;
+  excludeKeys?: Set<string>;
   watchlistMap: Record<string, Movie>;
   libraryMap: Record<string, Movie>;
   onOpenDetail: (movie: Movie) => void;
@@ -247,13 +249,20 @@ export function DoubleFeatureSection({
 
   const availablePairs = React.useMemo(
     () =>
-      DOUBLE_FEATURES.filter((p) =>
-        tvSupported ? true : p.left.mediaType === "movie" && p.right.mediaType === "movie"
-      ),
-    [tvSupported]
+      DOUBLE_FEATURES.filter((p) => {
+        if (!tvSupported && (p.left.mediaType === "tv" || p.right.mediaType === "tv")) return false;
+        if (excludeKeys) {
+          const lk = `${p.left.mediaType}:${p.left.tmdbId}`;
+          const rk = `${p.right.mediaType}:${p.right.tmdbId}`;
+          if (excludeKeys.has(lk) || excludeKeys.has(rk)) return false;
+        }
+        return true;
+      }),
+    [tvSupported, excludeKeys]
   );
 
-  const current = availablePairs[pairIdx % Math.max(1, availablePairs.length)] || DOUBLE_FEATURES[0];
+  const effectivePairs = availablePairs.length > 0 ? availablePairs : DOUBLE_FEATURES.filter((p) => tvSupported || (p.left.mediaType === "movie" && p.right.mediaType === "movie"));
+  const current = effectivePairs[pairIdx % Math.max(1, effectivePairs.length)] || DOUBLE_FEATURES[0];
 
   React.useEffect(() => {
     let cancelled = false;
@@ -292,7 +301,7 @@ export function DoubleFeatureSection({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#F5B942]">
-              Curator&rsquo;s Double Bill
+              Classics &amp; Ambitious Cinema
             </p>
             <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7]">
               {current.theme}
@@ -304,7 +313,7 @@ export function DoubleFeatureSection({
           <button
             type="button"
             data-testid="next-pairing-btn"
-            onClick={() => setPairIdx((i) => (i + 1) % availablePairs.length)}
+            onClick={() => setPairIdx((i) => (i + 1) % Math.max(1, effectivePairs.length))}
             className="self-start sm:self-auto inline-flex items-center gap-2 rounded-lg bg-[#141A29] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:bg-[#F4F5F7] hover:text-[#07090E] transition-colors duration-200 cursor-pointer shrink-0"
           >
             <Shuffle className="h-3.5 w-3.5" />

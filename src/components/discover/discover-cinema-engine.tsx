@@ -20,6 +20,7 @@ import {
   CINEMA_REGIONS,
   DiscoverActionIcons,
   DiscoverArtwork,
+  DiscoverPosterCard,
   EXPLORE_COLLECTIONS,
   FRESH_TABS,
   GENRE_OPTIONS,
@@ -41,6 +42,17 @@ import { DoubleFeatureSection } from "@/components/discover/discover-cinema-spot
 import { DiscoverCinemaStage } from "@/components/discover/discover-cinema-stage";
 import { DiscoverIndianExhibition } from "@/components/discover/discover-indian-exhibition";
 import { UpdatedRewatchShowcase } from "@/components/shared/updated-rewatch-showcase";
+import {
+  dedupeComposite,
+  isIndianMedia,
+  isInternationalMedia,
+  isStrictlyRecentRelease,
+  isStrictlyReleased,
+  isStrictlyUpcoming,
+  mapMovieGenresToTv,
+  selectDiverseRow,
+  shiftDaysIso,
+} from "@/lib/discover-curation";
 import {
   fetchUpdatedAndRewatchPools,
   type UpdatedAndRewatchPools,
@@ -152,14 +164,20 @@ export function DiscoverCinemaEngine({
   const [tvTopRated, setTvTopRated] = React.useState<Movie[]>([]);
   const [tvOnTheAir, setTvOnTheAir] = React.useState<Movie[]>([]);
   const [tvPopular, setTvPopular] = React.useState<Movie[]>([]);
+  const [indianTv, setIndianTv] = React.useState<Movie[]>([]);
+  const [indianTvLoading, setIndianTvLoading] = React.useState(false);
+  const [newReleasesTv, setNewReleasesTv] = React.useState<Movie[]>([]);
+  const [upcomingTv, setUpcomingTv] = React.useState<Movie[]>([]);
+  const [upcomingMoviesLive, setUpcomingMoviesLive] = React.useState<Movie[]>([]);
+  const [intlTvMasterpieces, setIntlTvMasterpieces] = React.useState<Movie[]>([]);
 
   // Interactive controls
   const [trendingWindow, setTrendingWindow] = React.useState<"day" | "week">("week");
-  const [trendingIdx, setTrendingIdx] = React.useState(0);
   const [movieTrendingDay, setMovieTrendingDay] = React.useState<Movie[]>([]);
-  const [indianOffset, setIndianOffset] = React.useState(0);
-  const [worldExpandedIdx, setWorldExpandedIdx] = React.useState(0);
   const freshRailRef = React.useRef<HTMLDivElement>(null);
+
+  // Interactive accordion index state
+  const [worldExpandedIdx, setWorldExpandedIdx] = React.useState(0);
 
   // Center Stage 5-mode dock state
   const cacheRef = React.useRef<Map<string, Movie[]>>(new Map());
@@ -193,27 +211,103 @@ export function DiscoverCinemaEngine({
   const [showcasePools, setShowcasePools] = React.useState<UpdatedAndRewatchPools | null>(null);
   const [showcaseLoading, setShowcaseLoading] = React.useState(true);
 
-  // Initial TV loads
+  // Initial TV & live regional/date-strict feeds
   React.useEffect(() => {
-    if (!tvSupported || contentType === "movie") return;
-    if (tvTrendingWeek.length > 0 && tvTopRated.length > 0) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = shiftDaysIso(today, 1);
+    const sixMonthsAgo = shiftDaysIso(today, -180);
     let cancelled = false;
+
+    fetchDiscoverQuery({
+      sort_by: "popularity.desc",
+      "primary_release_date.gte": tomorrow,
+      page: 1,
+    }).then((upM) => {
+      if (!cancelled) setUpcomingMoviesLive(upM.filter((m) => isStrictlyUpcoming(m, today)));
+    });
+
+    if (!tvSupported || contentType === "movie") return;
+    if (tvTrendingWeek.length > 0 && tvTopRated.length > 0 && newReleasesTv.length > 0) return;
+
     Promise.all([
       fetchTvQuery("tv_trending", { time_window: "week" }),
       fetchTvQuery("tv_top_rated"),
       fetchTvQuery("tv_on_the_air"),
       fetchTvQuery("tv_popular"),
-    ]).then(([tr, top, air, pop]) => {
+      fetchTvQuery("tv_discover", {
+        first_air_date_gte: sixMonthsAgo,
+        first_air_date_lte: today,
+        without_genres: "10767|10763|10764|10766",
+        sort_by: "popularity.desc",
+        min_votes: 5,
+      }),
+      fetchTvQuery("tv_discover", {
+        first_air_date_gte: tomorrow,
+        without_genres: "10767|10763|10764|10766",
+        sort_by: "popularity.desc",
+      }),
+      fetchTvQuery("tv_discover", {
+        language: "ko|ja|fr|es|de|it",
+        without_genres: "10767|10763|10764|10766",
+        sort_by: "vote_average.desc",
+        min_votes: 200,
+      }),
+    ]).then(([tr, top, air, pop, nrTv, upTv, intlTv]) => {
       if (cancelled) return;
       setTvTrendingWeek(tr);
       setTvTopRated(top);
       setTvOnTheAir(air);
       setTvPopular(pop);
+      setNewReleasesTv(nrTv.filter((m) => isStrictlyRecentRelease(m, today, 180)));
+      setUpcomingTv(upTv.filter((m) => isStrictlyUpcoming(m, today)));
+      setIntlTvMasterpieces(intlTv.filter(isInternationalMedia));
     });
     return () => {
       cancelled = true;
     };
-  }, [tvSupported, contentType, tvTrendingWeek.length, tvTopRated.length]);
+  }, [tvSupported, contentType, tvTrendingWeek.length, tvTopRated.length, newReleasesTv.length]);
+
+  // Dedicated Indian TV Series fetch (excludes daily soaps, talk, news, reality)
+  React.useEffect(() => {
+    if (!tvSupported || contentType === "movie") {
+      setIndianTv([]);
+      return;
+    }
+    let cancelled = false;
+    setIndianTvLoading(true);
+    const params: Record<string, any> = {
+      with_origin_country: "IN",
+      without_genres: "10767|10763|10764|10766",
+      sort_by: indianLang === "all" ? "vote_count.desc" : "vote_average.desc",
+      min_votes: indianLang === "all" ? 15 : 5,
+    };
+    if (indianLang !== "all") params.language = indianLang;
+    fetchTvQuery("tv_discover", params)
+      .then((res) => {
+        if (!cancelled) {
+          const clean = res.filter(isIndianMedia);
+          if (clean.length >= 3 || indianLang === "all") {
+            setIndianTv(clean);
+          } else {
+            // Broaden min_votes cleanly for smaller regional TV catalogs without fabricating data
+            void fetchTvQuery("tv_discover", {
+              with_origin_country: "IN",
+              language: indianLang,
+              without_genres: "10767|10763|10764|10766",
+              sort_by: "popularity.desc",
+            }).then((broader) => {
+              if (!cancelled) setIndianTv(broader.filter(isIndianMedia));
+            });
+          }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIndianTvLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tvSupported, contentType, indianLang]);
 
   // Lazy Today trending fetch
   React.useEffect(() => {
@@ -240,15 +334,7 @@ export function DiscoverCinemaEngine({
     };
   }, [trendingWindow, isTvMode, contentType, tvSupported, movieTrendingDay.length, tvTrendingDay.length]);
 
-  // Reset pagination indices cleanly
-  React.useEffect(() => {
-    setTrendingIdx(0);
-  }, [trendingWindow, contentType]);
-
-  React.useEffect(() => {
-    setIndianOffset(0);
-  }, [indianLang, contentType]);
-
+  // Reset accordion index cleanly
   React.useEffect(() => {
     setWorldExpandedIdx(0);
   }, [worldTab.id, contentType]);
@@ -318,11 +404,8 @@ export function DiscoverCinemaEngine({
           }
           setCanvasLoading(true);
           res = await fetchTvQuery("tv_discover", {
-            with_genres: selectedMood.genres
-              .replace(/\b28\b/g, "10759")
-              .replace(/\b878\b/g, "10765")
-              .replace(/\b14\b/g, "10765"),
-            without_genres: "10767|10763",
+            with_genres: mapMovieGenresToTv(selectedMood.genres),
+            without_genres: "10767|10763|10764|10766",
             sort_by: "popularity.desc",
             min_votes: 80,
           });
@@ -335,7 +418,7 @@ export function DiscoverCinemaEngine({
           setCanvasLoading(true);
           res = await fetchTvQuery("tv_discover", {
             with_genres: activeGenre.id,
-            without_genres: "10767|10763",
+            without_genres: "10767|10763|10764|10766",
             sort_by: "popularity.desc",
             min_votes: 60,
           });
@@ -348,9 +431,9 @@ export function DiscoverCinemaEngine({
           setCanvasLoading(true);
           res = await fetchTvQuery("tv_discover", {
             language: selectedCinema.lang || undefined,
-            without_genres: "10767|10763",
+            without_genres: "10767|10763|10764|10766",
             sort_by: "popularity.desc",
-            min_votes: selectedCinema.lang && selectedCinema.lang !== "en" ? 15 : 80,
+            min_votes: selectedCinema.lang && selectedCinema.lang !== "en" ? 10 : 80,
           });
         } else {
           key = `tv:quick:${quickPrompt}`;
@@ -361,56 +444,79 @@ export function DiscoverCinemaEngine({
           setCanvasLoading(true);
           res =
             quickPrompt === "hidden_gem"
-              ? await fetchTvQuery("tv_discover", { sort_by: "vote_average.desc", min_votes: 80, max_votes: 1000, without_genres: "10767|10763" })
+              ? await fetchTvQuery("tv_discover", { sort_by: "vote_average.desc", min_votes: 80, max_votes: 1000, without_genres: "10767|10763|10764|10766" })
               : quickPrompt === "under_2h"
                 ? safeTvTop.slice(0, 6)
-                : await fetchTvQuery("tv_discover", { with_genres: "9648|10765", sort_by: "vote_average.desc", min_votes: 120, without_genres: "10767|10763" });
+                : await fetchTvQuery("tv_discover", { with_genres: "9648|10765", sort_by: "vote_average.desc", min_votes: 120, without_genres: "10767|10763|10764|10766" });
         }
       } else {
-        let params: Record<string, any> = {};
+        const wantMixedTv = contentType === "everything" && tvSupported;
+        let movieParams: Record<string, any> = {};
+        let tvParams: Record<string, any> = { without_genres: "10767|10763|10764|10766" };
+
         if (mode === "mood") {
-          key = `m:mood:${selectedMood.id}`;
-          params = { with_genres: selectedMood.genres, sort_by: "popularity.desc", min_votes: 200 };
+          key = `${wantMixedTv ? "all" : "m"}:mood:${selectedMood.id}`;
+          movieParams = { with_genres: selectedMood.genres, sort_by: "popularity.desc", min_votes: 200 };
+          tvParams = { ...tvParams, with_genres: mapMovieGenresToTv(selectedMood.genres), sort_by: "popularity.desc", min_votes: 80 };
         } else if (mode === "genre") {
-          key = `m:genre:${activeGenre.id}`;
-          params = { with_genres: activeGenre.id, sort_by: "popularity.desc", min_votes: 200 };
+          key = `${wantMixedTv ? "all" : "m"}:genre:${activeGenre.id}`;
+          movieParams = { with_genres: activeGenre.id, sort_by: "popularity.desc", min_votes: 200 };
+          tvParams = { ...tvParams, with_genres: mapMovieGenresToTv(activeGenre.id), sort_by: "popularity.desc", min_votes: 60 };
         } else if (mode === "cinema") {
-          key = `m:cinema:${selectedCinema.id}`;
-          params = {
+          key = `${wantMixedTv ? "all" : "m"}:cinema:${selectedCinema.id}`;
+          movieParams = {
             language: selectedCinema.lang || undefined,
             sort_by: "popularity.desc",
             min_votes: selectedCinema.lang && selectedCinema.lang !== "en" ? 30 : 250,
           };
+          tvParams = {
+            ...tvParams,
+            language: selectedCinema.lang || undefined,
+            sort_by: "popularity.desc",
+            min_votes: selectedCinema.lang && selectedCinema.lang !== "en" ? 8 : 80,
+          };
         } else if (quickPrompt === "hidden_gem") {
-          if (safeGems.length >= 6) {
-            setCanvasLoading(false);
-            return setCanvasResults(safeGems.slice(0, 6));
-          }
-          key = "m:quick:hidden_gem";
-          params = { sort_by: "vote_average.desc", min_votes: 80, max_votes: 900 };
+          key = `${wantMixedTv ? "all" : "m"}:quick:hidden_gem`;
+          movieParams = { sort_by: "vote_average.desc", min_votes: 80, max_votes: 900 };
+          tvParams = { ...tvParams, sort_by: "vote_average.desc", min_votes: 80, max_votes: 1000 };
         } else if (quickPrompt === "under_2h") {
-          key = "m:quick:under_2h";
-          params = { max_runtime: 120, sort_by: "vote_average.desc", min_votes: 1200 };
+          key = `${wantMixedTv ? "all" : "m"}:quick:under_2h`;
+          movieParams = { max_runtime: 120, sort_by: "vote_average.desc", min_votes: 1200 };
+          tvParams = { ...tvParams, sort_by: "vote_average.desc", min_votes: 300 };
         } else {
-          key = "m:quick:unexpected";
-          params = { with_genres: "9648|878|14", sort_by: "vote_average.desc", min_votes: 150, max_votes: 2500 };
+          key = `${wantMixedTv ? "all" : "m"}:quick:unexpected`;
+          movieParams = { with_genres: "9648|878|14", sort_by: "vote_average.desc", min_votes: 150, max_votes: 2500 };
+          tvParams = { ...tvParams, with_genres: "9648|10765", sort_by: "vote_average.desc", min_votes: 120 };
         }
+
         if (cacheRef.current.has(key)) {
           setCanvasLoading(false);
           return setCanvasResults(cacheRef.current.get(key)!);
         }
         setCanvasLoading(true);
-        const raw = await fetchDiscoverQuery(params);
-        res =
+
+        const [rawMovies, rawTv] = await Promise.all([
+          fetchDiscoverQuery(movieParams),
+          wantMixedTv ? fetchTvQuery("tv_discover", tvParams) : Promise.resolve([] as Movie[]),
+        ]);
+
+        const indBonus =
           mode === "mood" || mode === "genre"
-            ? blendGlobalAndIndian(
-                raw,
-                safeIndian.filter((m) =>
-                  mode === "genre" ? ((m as any).genre_ids || []).includes(Number(activeGenre.id)) : true
-                ),
-                6
+            ? safeIndian.filter((m) =>
+                mode === "genre" ? ((m as any).genre_ids || []).includes(Number(activeGenre.id)) : true
               )
-            : raw;
+            : [];
+        const indTvBonus = wantMixedTv && (mode === "mood" || mode === "genre") ? indianTv : [];
+
+        res = selectDiverseRow(
+          [...rawMovies, ...indBonus, ...rawTv, ...indTvBonus],
+          6,
+          {
+            mediaMix: wantMixedTv ? "mixed" : "movie",
+            geoPolicy: mode === "cinema" ? "any" : "balanced_5",
+            fallback: wantMixedTv ? [...safeTvWeek, ...safeTrending] : safeTrending,
+          }
+        );
       }
 
       if (cancelled) return;
@@ -447,14 +553,20 @@ export function DiscoverCinemaEngine({
     };
   }, [isTvMode, bestTab, exploreCol.id, intlMasterpieces.length]);
 
-  // Lazy New Releases
+  // Strict New Releases (strictly <= todayIso and within last 180 days)
   React.useEffect(() => {
     if (isTvMode || freshTab !== "new_release" || newReleases.length > 0) return;
     let cancelled = false;
-    fetchDiscoverQuery({ sort_by: "primary_release_date.desc", min_votes: 40 }).then((res) => {
+    const floorIso = shiftDaysIso(todayIso, -180);
+    fetchDiscoverQuery({
+      "primary_release_date.gte": floorIso,
+      "primary_release_date.lte": todayIso,
+      sort_by: "popularity.desc",
+      min_votes: 25,
+    }).then((res) => {
       if (!cancelled) {
-        const released = res.filter((m) => !m.release_date || m.release_date <= todayIso);
-        setNewReleases(released.length >= 4 ? released.slice(0, 12) : res.slice(0, 12));
+        const strictlyRecent = res.filter((m) => isStrictlyRecentRelease(m, todayIso, 180));
+        setNewReleases(strictlyRecent.length >= 4 ? strictlyRecent : res.filter((m) => isStrictlyReleased(m, todayIso)));
       }
     });
     return () => {
@@ -491,41 +603,51 @@ export function DiscoverCinemaEngine({
     };
   }, []);
 
-  // Lazy World Cinema regional tabs
+  // Lazy World Cinema regional tabs (100% International — mixes Movies + TV in All mode)
   React.useEffect(() => {
     if (showTvBlocked) return;
-    const cacheKey = `${isTvMode ? "tv" : "m"}:${worldTab.id}`;
+    const wantMixedTv = contentType === "everything" && tvSupported;
+    const cacheKey = `${isTvMode ? "tv" : wantMixedTv ? "all" : "m"}:${worldTab.id}`;
     if (worldCache[cacheKey]?.length) return;
     let cancelled = false;
     setWorldLoading(true);
-    const req = isTvMode
-      ? fetchTvQuery("tv_discover", {
-          language: worldTab.lang,
-          sort_by: "vote_average.desc",
-          min_votes: worldTab.id === "en" ? 600 : 250,
-          without_genres: "10767|10763",
-        })
+    const sortByQuality = (list: Movie[], minVotes: number) => {
+      const vetted = list.filter(
+        (m) => isInternationalMedia(m) && isStrictlyReleased(m, todayIso) && (Number(m.vote_count) || 0) >= minVotes
+      );
+      return (vetted.length >= 4 ? vetted : list.filter((m) => isInternationalMedia(m) && isStrictlyReleased(m, todayIso)))
+        .slice()
+        .sort((a, b) => {
+          const scoreA = (Number(a.vote_average) || 0) * Math.log10(Math.max(10, Number(a.vote_count) || 10));
+          const scoreB = (Number(b.vote_average) || 0) * Math.log10(Math.max(10, Number(b.vote_count) || 10));
+          return scoreB - scoreA;
+        });
+    };
+    const movieReq = isTvMode
+      ? Promise.resolve([] as Movie[])
       : fetchDiscoverQuery({
           language: worldTab.lang,
           sort_by: "vote_average.desc",
           min_votes: worldTab.id === "en" ? 4500 : 1200,
         });
-    req
-      .then((res) => {
-        if (!cancelled && res.length > 0) {
-          const vetted = res.filter((m) => {
-            const rd = String(m.release_date || m.first_air_date || "").slice(0, 10);
-            if (rd && rd > todayIso) return false;
-            return (Number(m.vote_count) || 0) >= (isTvMode ? 150 : 600);
-          });
-          const sorted = (vetted.length >= 4 ? vetted : res)
-            .slice()
-            .sort((a, b) => {
-              const scoreA = (Number(a.vote_average) || 0) * Math.log10(Math.max(10, Number(a.vote_count) || 10));
-              const scoreB = (Number(b.vote_average) || 0) * Math.log10(Math.max(10, Number(b.vote_count) || 10));
-              return scoreB - scoreA;
-            });
-          setWorldCache((prev) => ({ ...prev, [cacheKey]: sorted.slice(0, 8) }));
+    const tvReq =
+      isTvMode || wantMixedTv
+        ? fetchTvQuery("tv_discover", {
+            language: worldTab.lang,
+            sort_by: "vote_average.desc",
+            min_votes: worldTab.id === "en" ? 600 : 200,
+            without_genres: "10767|10763|10764|10766",
+          })
+        : Promise.resolve([] as Movie[]);
+    Promise.all([movieReq, tvReq])
+      .then(([mRes, tRes]) => {
+        if (!cancelled) {
+          const sortedM = sortByQuality(mRes, worldTab.id === "en" ? 600 : 300);
+          const sortedT = sortByQuality(tRes, worldTab.id === "en" ? 200 : 100);
+          const merged = dedupeComposite([...sortedM, ...sortedT]);
+          if (merged.length > 0) {
+            setWorldCache((prev) => ({ ...prev, [cacheKey]: merged }));
+          }
         }
       })
       .finally(() => {
@@ -534,23 +656,39 @@ export function DiscoverCinemaEngine({
     return () => {
       cancelled = true;
     };
-  }, [isTvMode, showTvBlocked, worldTab.id, worldTab.lang, worldCache, todayIso]);
+  }, [isTvMode, contentType, tvSupported, showTvBlocked, worldTab.id, worldTab.lang, worldCache, todayIso]);
 
   const handleSpinSurprise = async () => {
     if (showTvBlocked) return;
     setSurpriseLoading(true);
     try {
-      const params: Record<string, any> = {
+      const wantMixedTv = contentType === "everything" && tvSupported;
+      const movieParams: Record<string, any> = {
         sort_by: "vote_average.desc",
         min_rating: surpriseMinRating,
-        min_votes: surpriseLang && surpriseLang !== "en" ? 20 : isTvMode ? 120 : 250,
+        min_votes: surpriseLang && surpriseLang !== "en" ? 20 : 250,
         page: Math.floor(Math.random() * 3) + 1,
       };
-      if (surpriseGenre) params.with_genres = surpriseGenre;
-      if (surpriseLang) params.language = surpriseLang;
-      const pool = isTvMode
-        ? await fetchTvQuery("tv_discover", params)
-        : await fetchDiscoverQuery(params);
+      const tvParams: Record<string, any> = {
+        sort_by: "vote_average.desc",
+        min_rating: surpriseMinRating,
+        min_votes: surpriseLang && surpriseLang !== "en" ? 10 : 120,
+        without_genres: "10767|10763|10764|10766",
+        page: Math.floor(Math.random() * 3) + 1,
+      };
+      if (surpriseGenre) {
+        movieParams.with_genres = surpriseGenre;
+        tvParams.with_genres = mapMovieGenresToTv(surpriseGenre);
+      }
+      if (surpriseLang) {
+        movieParams.language = surpriseLang;
+        tvParams.language = surpriseLang;
+      }
+      const [mPool, tPool] = await Promise.all([
+        isTvMode ? Promise.resolve([] as Movie[]) : fetchDiscoverQuery(movieParams),
+        isTvMode || wantMixedTv ? fetchTvQuery("tv_discover", tvParams) : Promise.resolve([] as Movie[]),
+      ]);
+      const pool = dedupeComposite([...mPool, ...tPool]);
       const candidates = pool.length > 0 ? pool : blendedPool;
       if (candidates.length > 0) {
         const currKey = surpriseFilm ? getCompositeKey(surpriseFilm) : "";
@@ -563,52 +701,32 @@ export function DiscoverCinemaEngine({
     }
   };
 
-  // Stage 1: 5 distinct titles (1 tall spotlight + 2x2 generous visual bento cards)
-  const stageItems = React.useMemo(() => {
-    if (showTvBlocked) return [];
-    const primary =
-      mode === "surprise" && surpriseFilm
-        ? [surpriseFilm, ...canvasResults, ...blendedPool]
-        : canvasResults.length > 0
-          ? canvasResults
-          : blendedPool;
-    return fillDistinct(primary, blendedPool, 5);
-  }, [showTvBlocked, mode, surpriseFilm, canvasResults, blendedPool]);
+  // ========================================================================
+  // UNIFIED CROSS-SECTION DEDUPLICATION & DIVERSITY COORDINATOR (9 SECTIONS)
+  // Priority order ensures composite `media_type:tmdb_id` uniqueness across
+  // all visible Discover sections, backfilling lower sections cleanly.
+  // ========================================================================
+  const worldKey = `${isTvMode ? "tv" : contentType === "everything" && tvSupported ? "all" : "m"}:${worldTab.id}`;
 
-  // Stage 2: Trending Cinema Top 10 (#01-#06 split-deck + #07-#10 rising strip)
-  const trendingItems = React.useMemo(() => {
-    if (showTvBlocked) return [];
-    const movieSrc = trendingWindow === "day" && movieTrendingDay.length > 0 ? movieTrendingDay : safeTrending;
-    const tvSrc = trendingWindow === "day" && safeTvDay.length > 0 ? safeTvDay : safeTvWeek;
-    const combined = isTvMode
-      ? tvSrc
-      : contentType === "everything" && tvSupported && tvSrc.length > 0
-        ? mixMovieAndTv(movieSrc, tvSrc, 12)
-        : movieSrc;
-    return fillDistinct(combined, blendedPool, 10);
-  }, [showTvBlocked, trendingWindow, movieTrendingDay, safeTrending, safeTvDay, safeTvWeek, isTvMode, contentType, tvSupported, blendedPool]);
+  const {
+    stageItems,
+    trendingItems,
+    indianPool,
+    rankedFilms,
+    freshItems,
+    showcaseExcludeKeys,
+    worldItems,
+    doubleBillExcludeKeys,
+    collectionMap,
+  } = React.useMemo(() => {
+    const usedKeys = new Set<string>();
+    const mediaMix: "mixed" | "movie" | "tv" = isTvMode
+      ? "tv"
+      : contentType === "everything" && tvSupported
+        ? "mixed"
+        : "movie";
 
-  // Stage 3: Indian Cinema (strictly 5 languages, paginated 4-item adaptive exhibition wall)
-  const indianPool = React.useMemo(() => {
-    if (isTvMode) return [];
-    return safeIndian;
-  }, [isTvMode, safeIndian]);
-
-  const indianWindow = React.useMemo(() => {
-    const total = indianPool.length;
-    if (total === 0) return [];
-    const count = Math.min(4, total);
-    const start = indianOffset % total;
-    const list: Movie[] = [];
-    for (let i = 0; i < count; i += 1) {
-      list.push(indianPool[(start + i) % total]);
-    }
-    return list;
-  }, [indianPool, indianOffset]);
-
-  // Stage 4: Best Movies & TV Series (STRICTLY 10 TOTAL: 5+5 in All mode)
-  const rankedFilms = React.useMemo(() => {
-    const score = (m: Movie) => {
+    const scoreTitle = (m: Movie) => {
       const rating = Number(m.vote_average) || 0;
       const votes = Math.max(10, Number((m as any).vote_count) || 10);
       return rating * Math.log10(votes);
@@ -616,96 +734,255 @@ export function DiscoverCinemaEngine({
     const sortByQuality = (list: Movie[], minVotes: number) => {
       const vetted = list.filter((m) => (Number((m as any).vote_count) || 0) >= minVotes);
       const pool = vetted.length >= 5 ? vetted : list;
-      return [...pool].sort((a, b) => score(b) - score(a));
+      return [...pool].sort((a, b) => scoreTitle(b) - scoreTitle(a));
     };
 
-    if (isTvMode) {
-      if (!tvSupported) return [];
-      const src =
-        bestTab === "top_rated"
-          ? safeTvTop
-          : bestTab === "acclaimed"
-            ? [...safeTvTop].reverse()
-            : bestTab === "hidden_gem"
-              ? safeTvAir
-              : safeTvPop;
-      return fillDistinct(sortByQuality(src, 200), tvPool, 10);
-    }
+    const allFallbackPool = isTvMode
+      ? tvPool
+      : mediaMix === "mixed"
+        ? dedupeComposite([...safeTrending, ...safeTvWeek, ...safeIndian, ...indianTv, ...safeAcclaimed, ...safeTvTop, ...safeSciFi, ...safeAdrenaline, ...safeBeyond, ...safeTvPop, ...safeTvAir])
+        : movieBlendedPool;
 
-    const movieSrc: Movie[] =
+    // 1. Your Next Movie Starts Here (5 titles — ONLY hero-card section on Discover)
+    const stagePrimary =
+      mode === "surprise" && surpriseFilm
+        ? [surpriseFilm, ...canvasResults]
+        : canvasResults.length > 0
+          ? canvasResults
+          : blendedPool;
+    const sItems = showTvBlocked
+      ? []
+      : selectDiverseRow(stagePrimary, 5, {
+          usedKeys,
+          claim: true,
+          mediaMix,
+          geoPolicy: mode === "cinema" ? "any" : "balanced_5",
+          fallback: allFallbackPool,
+        });
+
+    // 2. Trending Cinema (10 titles — 2×5 compact poster grid, 1+1+3 per 5-item row)
+    const movieTrendSrc = trendingWindow === "day" && movieTrendingDay.length > 0 ? movieTrendingDay : safeTrending;
+    const tvTrendSrc = trendingWindow === "day" && safeTvDay.length > 0 ? safeTvDay : safeTvWeek;
+    const trendPrimary = isTvMode
+      ? tvTrendSrc
+      : mediaMix === "mixed"
+        ? [...movieTrendSrc, ...safeIndian, ...tvTrendSrc, ...indianTv]
+        : [...movieTrendSrc, ...safeIndian];
+    const tItems = showTvBlocked
+      ? []
+      : selectDiverseRow(trendPrimary, 10, {
+          usedKeys,
+          claim: true,
+          mediaMix,
+          geoPolicy: "balanced_5",
+          fallback: allFallbackPool,
+        });
+
+    // 3. Indian Cinema (100% Indian — mixes Indian Movies + Indian TV Series!)
+    const indRaw = isTvMode
+      ? indianTv.filter(isIndianMedia)
+      : mediaMix === "mixed"
+        ? [...safeIndian.filter(isIndianMedia), ...indianTv.filter(isIndianMedia)]
+        : safeIndian.filter(isIndianMedia);
+    const iPool = showTvBlocked
+      ? []
+      : selectDiverseRow(indRaw, 18, {
+          usedKeys,
+          claim: false,
+          mediaMix,
+          geoPolicy: "indian_only",
+        });
+    // Claim the first 6 visible Indian cards so lower sections never duplicate them
+    for (const m of iPool.slice(0, 6)) usedKeys.add(getCompositeKey(m));
+
+    // 4. Best Movies & TV Series (10 titles — 60/40 media + 1+1+3 geo except International Masterpieces)
+    const bestMovieSrc: Movie[] =
       bestTab === "top_rated"
-        ? blendGlobalAndIndian(safeAcclaimed, safeIndian, 18)
+        ? [...safeAcclaimed, ...safeIndian]
         : bestTab === "acclaimed"
-          ? blendGlobalAndIndian([...safeAcclaimed].reverse(), safeGems, 18)
+          ? [...[...safeAcclaimed].reverse(), ...safeGems, ...safeIndian]
           : bestTab === "hidden_gem"
             ? safeGems
             : intlMasterpieces.length > 0
-              ? intlMasterpieces
-              : safeIndian;
-    const sortedMovies = sortByQuality(movieSrc, bestTab === "hidden_gem" ? 150 : 600);
+              ? intlMasterpieces.filter(isInternationalMedia)
+              : safeAcclaimed.filter(isInternationalMedia);
+    const bestTvSrc: Movie[] =
+      bestTab === "top_rated"
+        ? [...safeTvTop, ...indianTv]
+        : bestTab === "acclaimed"
+          ? [...[...safeTvTop].reverse(), ...indianTv]
+          : bestTab === "hidden_gem"
+            ? safeTvAir
+            : intlTvMasterpieces.length > 0
+              ? intlTvMasterpieces.filter(isInternationalMedia)
+              : safeTvTop.filter(isInternationalMedia);
+    const sortedBestM = sortByQuality(bestMovieSrc, bestTab === "hidden_gem" ? 120 : 500);
+    const sortedBestT = sortByQuality(bestTvSrc, bestTab === "hidden_gem" ? 80 : 150);
+    const bestPrimary = isTvMode ? sortedBestT : mediaMix === "mixed" ? [...sortedBestM, ...sortedBestT] : sortedBestM;
+    const rFilms = showTvBlocked
+      ? []
+      : selectDiverseRow(bestPrimary, 10, {
+          usedKeys,
+          claim: true,
+          mediaMix,
+          geoPolicy: bestTab === "intl_masterpiece" ? "intl_only" : "balanced_5",
+          fallback: bestTab === "intl_masterpiece"
+            ? allFallbackPool.filter(isInternationalMedia)
+            : allFallbackPool,
+        });
 
-    if (contentType === "everything" && tvSupported && safeTvTop.length > 0) {
-      const sortedTv = sortByQuality(
-        bestTab === "hidden_gem" ? safeTvAir : safeTvTop,
-        bestTab === "hidden_gem" ? 120 : 400
-      );
-      const top5M = fillDistinct(sortedMovies, movieBlendedPool, 5);
-      const top5T = fillDistinct(sortedTv, tvPool, 5);
-      return [...top5M, ...top5T].sort((a, b) => score(b) - score(a)).slice(0, 10);
+    // 5. Fresh & Upcoming (STRICT date separation — NO Trending This Week!)
+    const fItems = showTvBlocked
+      ? []
+      : (() => {
+          if (freshTab === "coming_soon") {
+            const upMovies = dedupeComposite([...upcomingMoviesLive, ...safeComingSoon]).filter((m) =>
+              isStrictlyUpcoming(m, todayIso)
+            );
+            const upTv = upcomingTv.filter((m) => isStrictlyUpcoming(m, todayIso));
+            const src = isTvMode ? upTv : mediaMix === "mixed" ? [...upMovies, ...upTv] : upMovies;
+            return selectDiverseRow(src, 8, {
+              usedKeys,
+              claim: true,
+              mediaMix,
+              geoPolicy: "balanced_5",
+            });
+          }
+          // new_release: strictly <= todayIso and within last 180 days
+          const nrMovies = dedupeComposite([...newReleases, ...safeTrending, ...safeIndian]).filter((m) =>
+            isStrictlyRecentRelease(m, todayIso, 180)
+          );
+          const nrTv = dedupeComposite([...newReleasesTv, ...safeTvAir, ...safeTvWeek]).filter((m) =>
+            isStrictlyRecentRelease(m, todayIso, 180)
+          );
+          const src = isTvMode ? nrTv : mediaMix === "mixed" ? [...nrMovies, ...nrTv] : nrMovies;
+          return selectDiverseRow(src, 8, {
+            usedKeys,
+            claim: true,
+            mediaMix,
+            geoPolicy: "balanced_5",
+          });
+        })();
+
+    // Snapshot keys claimed by sections 1–5 so Top 10 showcase never repeats them
+    const sExclude = new Set<string>(usedKeys);
+
+    // 6. Top 10 reserve (avoid repeating visible default Updated Movies top 10 in World/More to Explore)
+    if (showcasePools?.updatedMovies) {
+      const top10Reserve = selectDiverseRow(showcasePools.updatedMovies, 10, {
+        usedKeys: sExclude,
+        mediaMix: "movie",
+        geoPolicy: "balanced_5",
+      });
+      for (const m of top10Reserve) usedKeys.add(getCompositeKey(m));
     }
-    return fillDistinct(sortedMovies, movieBlendedPool, 10);
-  }, [isTvMode, contentType, tvSupported, bestTab, safeTvTop, safeTvAir, safeTvPop, safeAcclaimed, safeIndian, safeGems, intlMasterpieces, movieBlendedPool, tvPool]);
 
-  // Stage 5: Fresh & Upcoming horizontal 16:9 stills
-  const freshItems = React.useMemo(() => {
-    if (isTvMode) {
-      if (!tvSupported) return [];
-      const src = freshTab === "trending" ? safeTvWeek : freshTab === "new_release" ? safeTvAir : safeTvPop;
-      return fillDistinct(src, tvPool, 8);
-    }
-    const base =
-      freshTab === "trending"
-        ? blendGlobalAndIndian(safeTrending, safeIndian, 10)
-        : freshTab === "new_release"
-          ? (newReleases.length > 0 ? newReleases : safeTrending)
-          : safeComingSoon;
-    const combined =
-      contentType === "everything" && tvSupported && safeTvWeek.length > 0
-        ? mixMovieAndTv(base, freshTab === "new_release" ? safeTvAir : safeTvWeek, 10)
-        : base;
-    return fillDistinct(combined, blendedPool, 8);
-  }, [isTvMode, contentType, tvSupported, freshTab, safeTvWeek, safeTvAir, safeTvPop, safeTrending, safeIndian, newReleases, safeComingSoon, blendedPool, tvPool]);
+    // 7. World Cinema (100% International — ZERO Indian duplicates, mixes Movies + TV!)
+    const cachedWorld = worldCache[worldKey] || [];
+    const worldFallback = dedupeComposite([...safeAcclaimed, ...safeTvTop, ...intlMasterpieces, ...intlTvMasterpieces, ...safeTrending, ...safeTvWeek]).filter(
+      (m) => isInternationalMedia(m) && isStrictlyReleased(m, todayIso)
+    );
+    const wItems = showTvBlocked
+      ? []
+      : selectDiverseRow(cachedWorld.filter(isInternationalMedia), 6, {
+          usedKeys,
+          claim: true,
+          mediaMix,
+          geoPolicy: "intl_only",
+          fallback: worldFallback,
+        });
 
-  // Stage 6: World Cinema 5-slice accordion
-  const worldKey = `${isTvMode ? "tv" : "m"}:${worldTab.id}`;
-  const worldItems = React.useMemo(() => {
-    const cached = worldCache[worldKey] || [];
-    return fillDistinct(cached, blendedPool, 5);
-  }, [worldCache, worldKey, blendedPool]);
+    // Snapshot keys before Classics & Ambitious Cinema (`DoubleFeatureSection`)
+    const dbExclude = new Set<string>(usedKeys);
 
-  // Stage 8: More to Explore (6 visual collection covers + 6-col poster shelf)
-  const collectionMap = React.useMemo(() => {
+    // 9. More to Explore (6 collections — mixed Movies + TV, unused items only)
     const getItemsFor = (id: string): Movie[] => {
-      if (isTvMode) {
-        if (!tvSupported) return [];
-        if (id === "under_120") return fillDistinct(safeTvAir, tvPool, 6);
-        if (id === "decades") return fillDistinct([...safeTvTop].sort((a, b) => (a.release_date || "").localeCompare(b.release_date || "")), tvPool, 6);
-        if (id === "intl") return fillDistinct(safeTvTop, tvPool, 6);
-        return fillDistinct(safeTvWeek, tvPool, 6);
+      if (id === "director") {
+        const src = [...safeAcclaimed, ...safeBeyond, ...safeTvTop, ...indianTv];
+        return selectDiverseRow(src, 6, { usedKeys, mediaMix, geoPolicy: "balanced_5", fallback: allFallbackPool });
       }
-      if (id === "director") return fillDistinct(blendGlobalAndIndian(safeAcclaimed, safeBeyond, 12), blendedPool, 6);
-      if (id === "under_120") return fillDistinct(under120Films.length > 0 ? under120Films : safeGems, blendedPool, 6);
-      if (id === "cult") return fillDistinct(safeGems, blendedPool, 6);
-      if (id === "weekend") return fillDistinct(blendGlobalAndIndian(safeAdrenaline, safeSciFi, 12), blendedPool, 6);
-      if (id === "decades") return fillDistinct([...safeAcclaimed].sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999")), blendedPool, 6);
-      return fillDistinct(intlMasterpieces.length > 0 ? intlMasterpieces : safeIndian, blendedPool, 6);
+      if (id === "under_120") {
+        const src = [...(under120Films.length > 0 ? under120Films : safeGems), ...safeTvAir, ...indianTv];
+        return selectDiverseRow(src, 6, { usedKeys, mediaMix, geoPolicy: "balanced_5", fallback: allFallbackPool });
+      }
+      if (id === "cult") {
+        const src = [...safeGems, ...safeTvPop, ...safeBeyond, ...indianTv];
+        return selectDiverseRow(src, 6, { usedKeys, mediaMix, geoPolicy: "balanced_5", fallback: allFallbackPool });
+      }
+      if (id === "weekend") {
+        const src = [...safeAdrenaline, ...safeSciFi, ...safeTvWeek, ...safeIndian, ...indianTv];
+        return selectDiverseRow(src, 6, { usedKeys, mediaMix, geoPolicy: "balanced_5", fallback: allFallbackPool });
+      }
+      if (id === "decades") {
+        const olderMovies = [...safeAcclaimed, ...safeIndian].sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999"));
+        const olderTv = [...safeTvTop, ...indianTv].sort((a, b) => (a.first_air_date || a.release_date || "9999").localeCompare(b.first_air_date || b.release_date || "9999"));
+        return selectDiverseRow([...olderMovies, ...olderTv], 6, { usedKeys, mediaMix, geoPolicy: "balanced_5", fallback: allFallbackPool });
+      }
+      const intlSrc = [...intlMasterpieces, ...intlTvMasterpieces, ...safeTvTop].filter(isInternationalMedia);
+      return selectDiverseRow(intlSrc, 6, {
+        usedKeys,
+        mediaMix,
+        geoPolicy: "intl_only",
+        fallback: worldFallback,
+      });
     };
-    const out: Record<string, Movie[]> = {};
-    for (const col of EXPLORE_COLLECTIONS) out[col.id] = getItemsFor(col.id);
-    return out;
-  }, [isTvMode, tvSupported, safeTvAir, safeTvTop, safeTvWeek, tvPool, safeAcclaimed, safeBeyond, under120Films, safeGems, safeAdrenaline, safeSciFi, intlMasterpieces, safeIndian, blendedPool]);
+    const cMap: Record<string, Movie[]> = {};
+    for (const col of EXPLORE_COLLECTIONS) cMap[col.id] = getItemsFor(col.id);
 
-  const activeExploreItems = collectionMap[exploreCol.id] || blendedPool.slice(0, 6);
+    return {
+      stageItems: sItems,
+      trendingItems: tItems,
+      indianPool: iPool,
+      rankedFilms: rFilms,
+      freshItems: fItems,
+      showcaseExcludeKeys: sExclude,
+      worldItems: wItems,
+      doubleBillExcludeKeys: dbExclude,
+      collectionMap: cMap,
+    };
+  }, [
+    isTvMode,
+    contentType,
+    tvSupported,
+    showTvBlocked,
+    mode,
+    surpriseFilm,
+    canvasResults,
+    blendedPool,
+    trendingWindow,
+    movieTrendingDay,
+    safeTrending,
+    safeTvDay,
+    safeTvWeek,
+    safeIndian,
+    indianTv,
+    bestTab,
+    safeAcclaimed,
+    safeGems,
+    intlMasterpieces,
+    intlTvMasterpieces,
+    safeTvTop,
+    safeTvAir,
+    safeTvPop,
+    freshTab,
+    upcomingMoviesLive,
+    safeComingSoon,
+    upcomingTv,
+    newReleases,
+    newReleasesTv,
+    todayIso,
+    showcasePools,
+    worldCache,
+    worldKey,
+    safeBeyond,
+    under120Films,
+    safeAdrenaline,
+    safeSciFi,
+    tvPool,
+    movieBlendedPool,
+  ]);
+
+  const activeExploreItems = collectionMap[exploreCol.id] || [];
 
   // Hydrate verified IMDb ratings in one shared batch hook
   const visibleForRatings = React.useMemo(
@@ -775,10 +1052,7 @@ export function DiscoverCinemaEngine({
                   : "Masterworks you can finish cleanly under two hours."
                 : "Acclaimed under-the-radar titles worth seeking out.";
 
-  const deckItems = ratedTrending.slice(0, 6);
-  const risingItems = ratedTrending.slice(6, 10);
-  const safeTrendingIdx = deckItems.length > 0 ? trendingIdx % deckItems.length : 0;
-  const spotlightItem = deckItems[safeTrendingIdx] || null;
+  const isTrendingEmpty = ratedTrending.length === 0;
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-12 pb-16">
@@ -824,11 +1098,12 @@ export function DiscoverCinemaEngine({
       {!showTvBlocked && (
         <>
           {/* ================================================================= */}
-          {/* 2. TRENDING CINEMA — SPLIT-DECK (#01–#06) + RISING STRIP (#07–#10) */}
+          {/* 2. TRENDING CINEMA — DISTINCT COMPACT 2×5 POSTER GRID             */}
+          {/*    (Zero hero-card duplication with Section 1)                    */}
           {/* ================================================================= */}
-          {spotlightItem && (
-            <section aria-label="Trending Cinema">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          {!isTrendingEmpty && (
+            <section aria-label="Trending Cinema" data-testid="trending-cinema-section">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
                 <div>
                   <p className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#8B94A8]">
                     <Flame className="h-3.5 w-3.5 text-[#F5B942]" />
@@ -869,300 +1144,45 @@ export function DiscoverCinemaEngine({
                 </div>
               </div>
 
-              {/* Height-Matched 12-Col Split-Deck (#01–#06) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                <div className="lg:col-span-5 flex flex-col justify-between gap-2">
-                  {deckItems.map((item, idx) => {
-                    const ck = getCompositeKey(item);
-                    const isActive = idx === safeTrendingIdx;
-                    const genres = getGenres(item, 2);
-                    return (
-                      <div
-                        key={ck}
-                        onMouseEnter={() => setTrendingIdx(idx)}
-                        onFocus={() => setTrendingIdx(idx)}
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement)?.closest("button, a")) return;
-                          if (isActive) onOpenDetail(item);
-                          else setTrendingIdx(idx);
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.target !== e.currentTarget) return;
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            if (isActive) onOpenDetail(item);
-                            else setTrendingIdx(idx);
-                          }
-                        }}
-                        className={cn(
-                          "group relative overflow-hidden rounded-xl flex items-center gap-3.5 px-3.5 py-3 cursor-pointer transition-colors",
-                          isActive ? "bg-[#151C2C]" : "bg-[#0B0F17] hover:bg-[#111726]"
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "w-6 shrink-0 font-mono text-sm font-extrabold tabular-nums transition-colors",
-                            isActive ? "text-[#F5B942]" : "text-[#5A6378] group-hover:text-[#CBD2E0]"
-                          )}
-                        >
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-
-                        <div className="w-10 h-14 shrink-0 rounded-md overflow-hidden bg-[#0E121B]">
-                          <DiscoverArtwork movie={item} aspect="poster" showOverlay={false} className="h-full w-full aspect-auto" />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <h3 className={cn("text-sm font-bold truncate", isActive ? "text-[#F4F5F7]" : "text-[#DCE1EB] group-hover:text-[#F4F5F7]")}>
-                            {item.title}
-                          </h3>
-                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#9BA4B8] truncate">
-                            {genres.length > 0 && (
-                              <>
-                                <span className="font-semibold text-[#CBD2E0] truncate">
-                                  {genres.join(", ")}
-                                </span>
-                                <span className="opacity-35">·</span>
-                              </>
-                            )}
-                            <span className="shrink-0">{formatYear(item.release_date || item.first_air_date) || "Cinema"}</span>
-                            <span className="opacity-35">·</span>
-                            <span className="truncate">{getLangLabel(item)}</span>
-                          </div>
-                        </div>
-
-                        <DiscoverActionIcons
-                          movie={item}
-                          inWatchlist={Boolean(watchlistMap[ck])}
-                          inFavorite={Boolean(libraryMap[ck]?.is_favorite)}
-                          onToggleWatchlist={onToggleWatchlist}
-                          onToggleFavorite={onToggleFavorite}
-                          className="hidden sm:flex shrink-0"
-                        />
-
-                        {renderImdbInline(item, "text-xs")}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Right 7 Cols: Theatrical Spotlight Canvas */}
-                <article
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement)?.closest("button, a")) return;
-                    onOpenDetail(spotlightItem);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onOpenDetail(spotlightItem);
-                    }
-                  }}
-                  className="group relative lg:col-span-7 min-h-[380px] lg:min-h-full rounded-2xl overflow-hidden bg-[#0B0F17] cursor-pointer shadow-[0_28px_72px_-26px_rgba(0,0,0,0.95)]"
-                >
-                  <div className="absolute inset-0">
-                    <DiscoverArtwork movie={spotlightItem} aspect="still" imageSize="w780" loading="eager" showOverlay={false} className="h-full w-full aspect-auto" />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(180deg, rgba(7,9,14,0.22) 0%, rgba(7,9,14,0.45) 45%, rgba(7,9,14,0.95) 100%), linear-gradient(90deg, rgba(7,9,14,0.88) 0%, rgba(7,9,14,0.35) 55%, rgba(7,9,14,0.12) 100%)",
-                      }}
+              <div
+                data-testid="trending-compact-grid"
+                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5 sm:gap-4"
+              >
+                {ratedTrending.map((item, idx) => {
+                  const ck = getCompositeKey(item);
+                  return (
+                    <DiscoverPosterCard
+                      key={ck}
+                      movie={item}
+                      rank={idx + 1}
+                      inWatchlist={Boolean(watchlistMap[ck])}
+                      inFavorite={Boolean(libraryMap[ck]?.is_favorite)}
+                      onSelect={onOpenDetail}
+                      onToggleWatchlist={onToggleWatchlist}
+                      onToggleFavorite={onToggleFavorite}
+                      loading={idx < 5 ? "eager" : "lazy"}
                     />
-                  </div>
-
-                  <DiscoverActionIcons
-                    movie={spotlightItem}
-                    inWatchlist={Boolean(watchlistMap[getCompositeKey(spotlightItem)])}
-                    inFavorite={Boolean(libraryMap[getCompositeKey(spotlightItem)]?.is_favorite)}
-                    onToggleWatchlist={onToggleWatchlist}
-                    onToggleFavorite={onToggleFavorite}
-                    className="absolute top-3.5 right-3.5 z-20"
-                  />
-
-                  <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-8">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-full bg-[#F5B942] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#07090E]">
-                        #{String(safeTrendingIdx + 1).padStart(2, "0")} Trending
-                      </span>
-                      <span className="rounded-full bg-[#07090E]/70 backdrop-blur-md px-2.5 py-1 text-[10.5px] font-semibold uppercase text-[#E5E7EB]">
-                        {isTvSeries(spotlightItem) ? "TV Series" : "Feature Film"}
-                      </span>
-                    </div>
-
-                    <div className="flex items-end gap-5 sm:gap-6 mt-10">
-                      <div className="hidden sm:block w-[132px] md:w-[150px] aspect-[2/3] shrink-0 rounded-xl overflow-hidden bg-[#0E121B] shadow-[0_22px_48px_-14px_rgba(0,0,0,0.95)]">
-                        <DiscoverArtwork movie={spotlightItem} aspect="poster" loading="eager" showOverlay={false} />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                          {getGenres(spotlightItem, 3).map((g) => (
-                            <span
-                              key={g}
-                              className="rounded-md bg-white/[0.12] backdrop-blur-md px-2.5 py-0.5 text-[10.5px] font-semibold text-[#F4F5F7]"
-                            >
-                              {g}
-                            </span>
-                          ))}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#CBD2E0]">
-                          <span>{formatYear(spotlightItem.release_date || spotlightItem.first_air_date) || "Cinema"}</span>
-                          <span className="opacity-40">·</span>
-                          <span>{getLangLabel(spotlightItem)}</span>
-                          <span className="opacity-40">·</span>
-                          <span>{formatDurationMeta(spotlightItem)}</span>
-                          {getVerifiedExternalRatings(spotlightItem).imdb && (
-                            <>
-                              <span className="opacity-40">·</span>
-                              <span className="inline-flex items-center gap-1 font-bold text-[#F4F5F7]">
-                                <Star className="h-3 w-3 text-[#F5B942]" fill="currentColor" />
-                                IMDb {getVerifiedExternalRatings(spotlightItem).imdb!.formatted}
-                              </span>
-                            </>
-                          )}
-                        </div>
-
-                        <h3 className="mt-2 font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F4F5F7] leading-[1.08] line-clamp-2">
-                          {spotlightItem.title}
-                        </h3>
-
-                        {spotlightItem.overview && (
-                          <p className="mt-2.5 font-serif italic text-lg sm:text-xl text-[#E5E7EB] leading-snug line-clamp-2">
-                            &ldquo;{spotlightItem.overview}&rdquo;
-                          </p>
-                        )}
-
-                        <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => onOpenDetail(spotlightItem)}
-                            className="inline-flex items-center gap-2 rounded-full bg-[#F4F5F7] px-5 py-2 text-xs font-extrabold text-[#07090E] hover:bg-white transition-colors cursor-pointer"
-                          >
-                            <span>Explore {isTvSeries(spotlightItem) ? "Series" : "Film"}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onToggleWatchlist(spotlightItem)}
-                            className={cn(
-                              "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold backdrop-blur-md transition-colors cursor-pointer",
-                              watchlistMap[getCompositeKey(spotlightItem)]
-                                ? "bg-[#F4F5F7] text-[#07090E]"
-                                : "bg-white/[0.1] text-[#F4F5F7] hover:bg-white/[0.18]"
-                            )}
-                          >
-                            <Bookmark
-                              className="h-3.5 w-3.5"
-                              fill={watchlistMap[getCompositeKey(spotlightItem)] ? "currentColor" : "none"}
-                            />
-                            <span>{watchlistMap[getCompositeKey(spotlightItem)] ? "Saved" : "Watchlist"}</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </article>
+                  );
+                })}
               </div>
-
-              {/* Bottom 4-Column Rising Strip (#07–#10) */}
-              {risingItems.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                  {risingItems.map((item, idx) => {
-                    const ck = getCompositeKey(item);
-                    const g = getGenres(item, 2);
-                    return (
-                      <article
-                        key={ck}
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement)?.closest("button, a")) return;
-                          onOpenDetail(item);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.target !== e.currentTarget) return;
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            onOpenDetail(item);
-                          }
-                        }}
-                        className="group relative aspect-[16/10] rounded-xl overflow-hidden bg-[#0D1119] cursor-pointer shadow-[0_18px_42px_-18px_rgba(0,0,0,0.92)]"
-                      >
-                        <div className="absolute inset-0">
-                          <DiscoverArtwork movie={item} aspect="still" imageSize="w780" showOverlay={false} className="h-full w-full aspect-auto" />
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0"
-                            style={{
-                              background:
-                                "linear-gradient(180deg, rgba(7,9,14,0.14) 0%, rgba(7,9,14,0.4) 48%, rgba(7,9,14,0.95) 100%)",
-                            }}
-                          />
-                        </div>
-
-                        <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
-                          <span className="rounded-md bg-[#07090E]/80 backdrop-blur-md px-2 py-0.5 font-mono text-[10px] font-bold text-[#F5B942]">
-                            #{String(idx + 7).padStart(2, "0")}
-                          </span>
-                          {g[0] && (
-                            <span className="rounded-md bg-[#07090E]/75 backdrop-blur-md px-2 py-0.5 text-[10px] font-semibold text-[#F4F5F7]">
-                              {g[0]}
-                            </span>
-                          )}
-                        </div>
-
-                        <DiscoverActionIcons
-                          movie={item}
-                          inWatchlist={Boolean(watchlistMap[ck])}
-                          inFavorite={Boolean(libraryMap[ck]?.is_favorite)}
-                          onToggleWatchlist={onToggleWatchlist}
-                          onToggleFavorite={onToggleFavorite}
-                          className="absolute top-2 right-2 z-20"
-                        />
-
-                        <div className="absolute inset-x-3 bottom-2.5 z-10">
-                          <div className="flex items-center justify-between gap-2 text-[10px] text-[#CBD2E0]">
-                            <span className="truncate">
-                              {[...g, formatYear(item.release_date || item.first_air_date)].filter(Boolean).join(" · ")}
-                            </span>
-                            {renderImdbInline(item, "text-[10.5px]")}
-                          </div>
-                          <h4 className="mt-0.5 text-[13px] font-bold text-[#F4F5F7] truncate group-hover:text-white">
-                            {item.title}
-                          </h4>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
             </section>
           )}
 
           {/* ================================================================= */}
-          {/* 3. INDIAN CINEMA — PANORAMIC FEATURE + 4-COLUMN GALLERY           */}
+          {/* 3. INDIAN CINEMA — COMPACT 6-COL GALLERY (MOVIES + TV SERIES)     */}
           {/* ================================================================= */}
-          {!isTvMode && (
-            <DiscoverIndianExhibition
-              movies={ratedIndianPool}
-              indianLang={indianLang}
-              onSelectIndianLang={onSelectIndianLang}
-              isLoading={isLoadingIndian}
-              watchlistMap={watchlistMap}
-              libraryMap={libraryMap}
-              onOpenDetail={onOpenDetail}
-              onToggleWatchlist={onToggleWatchlist}
-              onToggleFavorite={onToggleFavorite}
-            />
-          )}
+          <DiscoverIndianExhibition
+            movies={ratedIndianPool}
+            indianLang={indianLang}
+            onSelectIndianLang={onSelectIndianLang}
+            contentType={contentType}
+            isLoading={isLoadingIndian || indianTvLoading}
+            watchlistMap={watchlistMap}
+            libraryMap={libraryMap}
+            onOpenDetail={onOpenDetail}
+            onToggleWatchlist={onToggleWatchlist}
+            onToggleFavorite={onToggleFavorite}
+          />
 
           {/* ================================================================= */}
           {/* 4. BEST MOVIES & TV SERIES — STRICTLY 10 COMBINED (2×5 GRID)      */}
@@ -1327,6 +1347,13 @@ export function DiscoverCinemaEngine({
               </div>
             </div>
 
+            {ratedFresh.length === 0 ? (
+              <div className="rounded-2xl bg-[#0D1119] p-6 text-center text-xs text-[#8B94A8]">
+                {freshTab === "coming_soon"
+                  ? "No confirmed upcoming premieres matched right now. Check back soon as TMDB updates release schedules."
+                  : "No recent releases available right now."}
+              </div>
+            ) : (
             <div ref={freshRailRef} className="flex gap-4 overflow-x-auto no-scrollbar snap-x pb-2">
               {ratedFresh.map((item) => {
                 const ck = getCompositeKey(item);
@@ -1372,7 +1399,9 @@ export function DiscoverCinemaEngine({
                       <div className="absolute bottom-3 left-3 right-3 z-10 transition-transform duration-300 group-hover:-translate-y-12">
                         <div className="flex items-center gap-1.5">
                           <span className="rounded-md bg-[#07090E]/85 backdrop-blur-md px-2.5 py-1 text-[10.5px] font-bold text-[#F4F5F7]">
-                            {isTvSeries(item) ? (item as any).show_status || "Series" : formatReleaseLabel(item.release_date)}
+                            {isTvSeries(item)
+                              ? formatReleaseLabel(item.first_air_date || item.release_date)
+                              : formatReleaseLabel(item.release_date)}
                           </span>
                           <span className="rounded-md bg-[#07090E]/75 backdrop-blur-md px-2 py-1 text-[10.5px] text-[#D1D5DB]">
                             {isTvSeries(item) ? `TV · ${getLangLabel(item)}` : getLangLabel(item)}
@@ -1416,10 +1445,11 @@ export function DiscoverCinemaEngine({
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* ================================================================= */}
-          {/* 5. UPDATED 2025–26 & HIGH REPEAT VALUE TOP 10 (IMDb ONLY)         */}
+          {/* 6. UPDATED 2025–26 & HIGH REPEAT VALUE TOP 10 (COMPACT RAIL)      */}
           {/* ================================================================= */}
           <UpdatedRewatchShowcase
             pools={showcasePools}
@@ -1430,7 +1460,8 @@ export function DiscoverCinemaEngine({
             onToggleWatchlist={onToggleWatchlist}
             onToggleFavorite={onToggleFavorite}
             limit={10}
-            gridCols="5"
+            compactRail={true}
+            excludeKeys={showcaseExcludeKeys}
             showRankBadge={true}
           />
 
@@ -1466,11 +1497,11 @@ export function DiscoverCinemaEngine({
             </div>
 
             {worldLoading && ratedWorld.length === 0 ? (
-              <div className="h-[420px] rounded-2xl bg-[#0C1019] animate-pulse" />
+              <div className="h-[285px] rounded-2xl bg-[#0C1019] animate-pulse" />
             ) : (
               <>
-                {/* Desktop Expandable 5-Slice Accordion */}
-                <div className="hidden lg:flex gap-2.5 h-[420px]">
+                {/* Desktop Expandable Compact Accordion (Reduced Scale) */}
+                <div className="hidden lg:flex gap-2.5 h-[285px]">
                   {ratedWorld.map((item, idx) => {
                     const ck = getCompositeKey(item);
                     const isExpanded = idx === worldExpandedIdx;
@@ -1611,7 +1642,7 @@ export function DiscoverCinemaEngine({
                         role="button"
                         tabIndex={0}
                         onClick={() => onOpenDetail(item)}
-                        className="group relative w-[76vw] sm:w-[280px] aspect-[3/4] shrink-0 snap-start rounded-xl overflow-hidden bg-[#0D1119] cursor-pointer"
+                        className="group relative w-[168px] sm:w-[190px] aspect-[2/3] shrink-0 snap-start rounded-xl overflow-hidden bg-[#0D1119] cursor-pointer"
                       >
                         <DiscoverArtwork movie={item} aspect="poster" showOverlay={false} className="h-full w-full aspect-auto" />
                         <div
@@ -1660,6 +1691,7 @@ export function DiscoverCinemaEngine({
           <DoubleFeatureSection
             fallbackPool={blendedPool}
             tvSupported={tvSupported}
+            excludeKeys={doubleBillExcludeKeys}
             watchlistMap={watchlistMap}
             libraryMap={libraryMap}
             onOpenDetail={onOpenDetail}

@@ -40,6 +40,7 @@ import {
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { RECENT_SEARCHES_STORAGE_KEY } from "@/lib/constants";
 import { filterSafePublicMovies } from "@/lib/content-safety";
+import { isStrictlyUpcoming, shiftDaysIso } from "@/lib/discover-curation";
 import { getCompositeKey, getMediaDetailPath, getMediaType } from "@/lib/media-identity";
 import { useLibrary } from "@/lib/library-store";
 import { useUser } from "@/lib/user-context";
@@ -414,8 +415,8 @@ function DiscoverContent() {
         }),
         tmdbFetch({
           action: "discover",
-          sort_by: "primary_release_date.desc",
-          min_votes: 15,
+          sort_by: "popularity.desc",
+          "primary_release_date.gte": shiftDaysIso(new Date().toISOString().slice(0, 10), 1),
           page: 1,
         }),
       ]);
@@ -430,15 +431,12 @@ function DiscoverContent() {
 
       const todayIso = new Date().toISOString().slice(0, 10);
       const comingFiltered = dedupeMovies(
-        (comingRes.results || []).filter((m) => m.release_date && m.release_date >= "2025-10-01"),
-        12
-      ).sort((a, b) => {
-        const aUpcoming = (a.release_date || "") >= todayIso ? 1 : 0;
-        const bUpcoming = (b.release_date || "") >= todayIso ? 1 : 0;
-        if (aUpcoming !== bUpcoming) return bUpcoming - aUpcoming;
-        return (b.release_date || "").localeCompare(a.release_date || "");
-      });
-      setComingSoonMovies(comingFiltered.length > 0 ? comingFiltered : dedupeMovies(comingRes.results || [], 8));
+        (comingRes.results || []).filter((m) => isStrictlyUpcoming(m, todayIso)),
+        18
+      ).sort((a, b) =>
+        String(a.release_date || "").localeCompare(String(b.release_date || ""))
+      );
+      setComingSoonMovies(comingFiltered);
 
       if (trendingRes.error && acclaimedRes.error) {
         setSectionsError("Some catalog shelves are currently slow to respond.");

@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, BookmarkCheck, Film, Heart, Repeat, Sparkles, Star, Tv } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Film, Heart, Repeat, Sparkles, Star, Tv } from "lucide-react";
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
+import { selectDiverseRow } from "@/lib/discover-curation";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
@@ -89,6 +90,8 @@ export interface UpdatedRewatchShowcaseProps {
   sectionIndexLabel?: string;
   limit?: number;
   gridCols?: "5" | "6";
+  compactRail?: boolean;
+  excludeKeys?: Set<string>;
   showRankBadge?: boolean;
   className?: string;
 }
@@ -97,7 +100,7 @@ export interface UpdatedRewatchShowcaseProps {
  * Shared borderless editorial showcase mounted on BOTH Dashboard and Discover.
  * Displays fresh 2025–2026 Movies/Series and High Repeat-Value Rewatchables with
  * verified IMDb ratings (10-point scale; zero TMDB vote_average or Letterboxd).
- * Supports Dashboard Top 10 mode (`limit={10} gridCols="5" showRankBadge`).
+ * Supports compact horizontal Top 10 rail on Discover (`compactRail`).
  */
 export function UpdatedRewatchShowcase({
   pools,
@@ -110,19 +113,33 @@ export function UpdatedRewatchShowcase({
   sectionIndexLabel,
   limit = 12,
   gridCols = "6",
+  compactRail = false,
+  excludeKeys,
   showRankBadge = false,
   className,
 }: UpdatedRewatchShowcaseProps) {
   const [activeTab, setActiveTab] = React.useState<ShowcaseTabId>("updated_movies");
   const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
+  const railRef = React.useRef<HTMLDivElement>(null);
 
   const activeItems = React.useMemo<Movie[]>(() => {
     if (!pools) return [];
-    if (activeTab === "updated_series") return pools.updatedSeries;
-    if (activeTab === "rewatch_movies") return pools.rewatchMovies;
-    if (activeTab === "rewatch_series") return pools.rewatchSeries;
-    return pools.updatedMovies;
-  }, [pools, activeTab]);
+    const base =
+      activeTab === "updated_series"
+        ? pools.updatedSeries
+        : activeTab === "rewatch_movies"
+          ? pools.rewatchMovies
+          : activeTab === "rewatch_series"
+            ? pools.rewatchSeries
+            : pools.updatedMovies;
+    if (!compactRail) return base;
+    const isSeriesTab = activeTab === "updated_series" || activeTab === "rewatch_series";
+    return selectDiverseRow(base, limit, {
+      usedKeys: excludeKeys,
+      mediaMix: isSeriesTab ? "tv" : "movie",
+      geoPolicy: "balanced_5",
+    });
+  }, [pools, activeTab, compactRail, limit, excludeKeys]);
 
   const { enrichMovie } = useExternalRatingsMap(activeItems);
   const ratedItems = React.useMemo(() => {
@@ -143,10 +160,14 @@ export function UpdatedRewatchShowcase({
 
   const activeMeta = SHOWCASE_TABS.find((t) => t.id === activeTab) || SHOWCASE_TABS[0];
   const isRewatchTab = activeTab === "rewatch_movies" || activeTab === "rewatch_series";
-  const gridClass =
-    gridCols === "5"
+  const gridClass = compactRail
+    ? "flex gap-3.5 overflow-x-auto no-scrollbar snap-x pb-2"
+    : gridCols === "5"
       ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-5"
       : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5";
+  const cardWrapClass = compactRail
+    ? "group flex flex-col cursor-pointer w-[150px] sm:w-[164px] md:w-[174px] shrink-0 snap-start"
+    : "group flex flex-col cursor-pointer";
 
   const top10Heading: Record<ShowcaseTabId, string> = {
     updated_movies: "Top 10 Updated Movies",
@@ -185,40 +206,62 @@ export function UpdatedRewatchShowcase({
           </p>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Updated and Rewatchable Categories"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
-        >
-          {SHOWCASE_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const selected = activeTab === tab.id;
-            return (
+        <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Updated and Rewatchable Categories"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
+          >
+            {SHOWCASE_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={selected}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
+                    selected
+                      ? "bg-primary text-primary-foreground font-semibold"
+                      : "bg-card text-muted-foreground hover:text-foreground hover:bg-interactive"
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {compactRail && (
+            <div className="hidden md:flex items-center gap-1.5 shrink-0 pb-1">
               <button
-                key={tab.id}
-                role="tab"
                 type="button"
-                aria-selected={selected}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
-                  selected
-                    ? "bg-primary text-primary-foreground font-semibold"
-                    : "bg-card text-muted-foreground hover:text-foreground hover:bg-interactive"
-                )}
+                aria-label="Scroll Top 10 left"
+                onClick={() => railRef.current?.scrollBy({ left: -520, behavior: "smooth" })}
+                className="p-2 rounded-lg bg-[#0D1119] text-[#8B94A8] hover:bg-[#141A29] hover:text-[#F4F5F7] transition-colors cursor-pointer"
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{tab.label}</span>
+                <ChevronLeft className="h-3.5 w-3.5" />
               </button>
-            );
-          })}
+              <button
+                type="button"
+                aria-label="Scroll Top 10 right"
+                onClick={() => railRef.current?.scrollBy({ left: 520, behavior: "smooth" })}
+                className="p-2 rounded-lg bg-[#0D1119] text-[#8B94A8] hover:bg-[#141A29] hover:text-[#F4F5F7] transition-colors cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {isLoading && ratedItems.length === 0 ? (
         <div className={gridClass}>
-          {Array.from({ length: gridCols === "5" ? 5 : 6 }).map((_, i) => (
-            <div key={i} className="space-y-2.5 animate-pulse">
+          {Array.from({ length: compactRail ? 7 : gridCols === "5" ? 5 : 6 }).map((_, i) => (
+            <div key={i} className={cn("space-y-2.5 animate-pulse", compactRail && "w-[150px] sm:w-[164px] md:w-[174px] shrink-0")}>
               <div className="aspect-[2/3] rounded-2xl bg-card" />
               <div className="h-3.5 w-3/4 rounded bg-card" />
               <div className="h-3 w-1/2 rounded bg-card" />
@@ -230,7 +273,7 @@ export function UpdatedRewatchShowcase({
           No released titles available for this shelf right now.
         </div>
       ) : (
-        <div className={gridClass}>
+        <div ref={railRef} className={gridClass}>
           {ratedItems.map((m, idx) => {
             const ck = getCompositeKey(m);
             const inWl = Boolean(watchlistMap[ck]);
@@ -264,9 +307,9 @@ export function UpdatedRewatchShowcase({
                     onOpenDetail(m);
                   }
                 }}
-                className="group flex flex-col cursor-pointer"
+                className={cardWrapClass}
               >
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-elevated shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-elevated shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]">
                   {posterSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
