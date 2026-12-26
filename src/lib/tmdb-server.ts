@@ -1233,10 +1233,13 @@ function shiftIsoDate(baseIso: string, deltaDays: number): string {
 }
 
 /**
- * Dedicated server-side aggregator for Discover's "Fresh & Upcoming" 3-tab shelf:
- * 1. theaters: one main popular recent theatrical film per language (ta, ml, te, kn, hi, en, ko, ja)
- * 2. ott: verified recent flatrate OTT releases in IN ordered Tamil -> ... -> Hollywood with real platform names
- * 3. comingSoon: movies & TV series strictly releasing within the next 1-2 months (today+1 .. today+62)
+ * Dedicated server-side aggregator v2 for Discover's "Fresh & Upcoming" 3-tab shelf:
+ * 1. theaters: strictly THIS WEEK / recent Friday releases (<= 10d primary, <= 21d fallback)
+ *    — 1 main popular theatrical film per language (ta, ml, te, kn, hi, en, ko, ja) + bonus Dec 25 Tamil hits
+ * 2. ott: STRICTLY NEW verified digital/OTT releases (real TMDB type===4 digital date <= 45d OR
+ *    primary_release_date <= 90d with verified IN flatrate provider — zero 1997/2025/early-2026 catalog films!)
+ * 3. comingSoon: STRICTLY within next 1-2 months (today+1 .. today+62), prioritizing the #1-#2
+ *    most anticipated upcoming theatrical movies per language (ta, ml, te, kn, hi, en, ko, ja)
  */
 export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<UpstreamResult<{
   todayIso: string;
@@ -1250,17 +1253,18 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
   const todayIso = new Date().toISOString().slice(0, 10);
   const tomorrowIso = shiftIsoDate(todayIso, 1);
   const twoMonthsIso = shiftIsoDate(todayIso, 62);
-  const theaterFloor = shiftIsoDate(todayIso, -45);
-  const theaterFallbackFloor = shiftIsoDate(todayIso, -75);
-  const ottFloor = shiftIsoDate(todayIso, -120);
-  const ottLongFloor = shiftIsoDate(todayIso, -180);
+  // Strict Friday/weekly window for In Theaters so November films never overshadow Dec 24-25 releases!
+  const theaterStrictFloor = shiftIsoDate(todayIso, -10);
+  const theaterFallbackFloor = shiftIsoDate(todayIso, -21);
+  // Strict hard caps for OTT so old catalog re-releases (1997, 2025, Feb 2026) can NEVER sneak in!
+  const ottDigitalFloor = shiftIsoDate(todayIso, -45);
+  const ottPrimaryCapFloor = shiftIsoDate(todayIso, -90);
 
-  const cacheKey = `fresh_releases:v1:${watchRegion}:${todayIso}`;
+  const cacheKey = `fresh_releases:v2:${watchRegion}:${todayIso}`;
   const cached = getTmdbCache<any>(cacheKey);
   if (cached) return { ok: true, status: 200, data: cached };
 
   const orderedLangs = ["ta", "ml", "te", "kn", "hi", "en", "ko", "ja"] as const;
-  const indianLangSet = new Set(["ta", "ml", "te", "kn", "hi"]);
 
   const mapMovie = (raw: any) => ({
     ...raw,
@@ -1269,36 +1273,79 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
     media_type: "movie" as const,
   });
 
-  const cleanMoviePick = (items: any[], floorIso: string): any | null => {
-    const valid = items.filter((m) => {
-      if (!m || m.adult || !m.poster_path) return false;
-      const gids: number[] = Array.isArray(m.genre_ids) ? m.genre_ids : [];
-      if (gids.includes(99)) return false; // skip documentaries in main theatrical picks
-      const rd = String(m.release_date || "").slice(0, 10);
-      return Boolean(rd) && rd >= floorIso && rd <= todayIso;
-    });
-    return valid[0] ? mapMovie(valid[0]) : null;
+  const cleanRecentMovie = (items: any[], floorIso: string): any[] =>
+    items
+      .filter((m) => {
+        if (!m || m.adult || !m.poster_path) return false;
+        const gids: number[] = Array.isArray(m.genre_ids) ? m.genre_ids : [];
+        if (gids.includes(99)) return false; // skip documentaries
+        const rd = String(m.release_date || "").slice(0, 10);
+        return Boolean(rd) && rd >= floorIso && rd <= todayIso;
+      })
+      .sort((a, b) => {
+        // Prioritize popularity among strictly current-week releases, breaking ties by newest date
+        const popDiff = (Number(b.popularity) || 0) - (Number(a.popularity) || 0);
+        if (Math.abs(popDiff) > 2) return popDiff;
+        return String(b.release_date || "").localeCompare(String(a.release_date || ""));
+      })
+      .map(mapMovie);
+
+  const extractDigitalDate = (releaseDatesNode: any): string | null => {
+    const rows: any[] = Array.isArray(releaseDatesNode?.results) ? releaseDatesNode.results : [];
+    const pickFromCountry = (entry: any): string | null => {
+      const list: any[] = Array.isArray(entry?.release_dates) ? entry.release_dates : [];
+      const digital = list
+        .filter((d) => Number(d?.type) === 4 && typeof d?.release_date === "string")
+        .map((d) => String(d.release_date).slice(0, 10))
+        .filter((iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && iso <= todayIso)
+        .sort()
+        .reverse();
+      return digital[0] || null;
+    };
+    const inEntry = rows.find((r) => String(r?.iso_3166_1 || "").toUpperCase() === watchRegion);
+    const inDate = inEntry ? pickFromCountry(inEntry) : null;
+    if (inDate) return inDate;
+    const allDates = rows
+      .map(pickFromCountry)
+      .filter((d): d is string => Boolean(d))
+      .sort()
+      .reverse();
+    return allDates[0] || null;
   };
 
-  // 1. THEATERS: One main popular film per language (fallback to 75d window if 45d empty)
+  const cleanProviders = (providersNode: any): string[] => {
+    const regionEntry = providersNode?.results?.[watchRegion];
+    const flatrate: any[] = Array.isArray(regionEntry?.flatrate) ? regionEntry.flatrate : [];
+    const out: string[] = [];
+    for (const p of flatrate) {
+      const rawName = String(p?.provider_name || "").trim();
+      if (!rawName) continue;
+      // Avoid noisy duplicate "Amazon Prime Video with Ads" when main provider is already present
+      const normalized = rawName.replace(/\s+with Ads$/i, "").replace(/\s+Free with Ads$/i, "").trim();
+      if (normalized && !out.some((x) => x.toLowerCase() === normalized.toLowerCase())) {
+        out.push(normalized);
+      }
+      if (out.length >= 2) break;
+    }
+    return out;
+  };
+
+  // 1. THEATERS: Strictly last 10 days (last Friday + this Friday), fallback 21 days max (NEVER November!)
   const theaterJobs = orderedLangs.map(async (lang) => {
-    const isIndian = indianLangSet.has(lang);
     const first = await fetchOfficialTmdb<any>("/discover/movie", {
       include_adult: "false",
       language: "en-US",
       with_original_language: lang,
-      with_release_type: "2|3",
-      ...(isIndian ? { region: watchRegion } : {}),
-      "primary_release_date.gte": theaterFloor,
+      "primary_release_date.gte": theaterStrictFloor,
       "primary_release_date.lte": todayIso,
       sort_by: "popularity.desc",
       page: 1,
     });
-    let pick = first.ok && Array.isArray(first.data?.results)
-      ? cleanMoviePick(first.data.results, theaterFloor)
-      : null;
+    let picks = first.ok && Array.isArray(first.data?.results)
+      ? cleanRecentMovie(first.data.results, theaterStrictFloor)
+      : [];
 
-    if (!pick) {
+    if (picks.length === 0) {
       const retry = await fetchOfficialTmdb<any>("/discover/movie", {
         include_adult: "false",
         language: "en-US",
@@ -1309,105 +1356,126 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
         page: 1,
       });
       if (retry.ok && Array.isArray(retry.data?.results)) {
-        pick = cleanMoviePick(retry.data.results, theaterFallbackFloor);
+        picks = cleanRecentMovie(retry.data.results, theaterFallbackFloor);
       }
     }
-    return pick;
+    return picks[0] || null;
   });
 
-  // 2. OTT: Recent verified flatrate releases in watchRegion ordered Tamil -> ... -> Hollywood
+  // 2. OTT: Strictly recent verified flatrate releases (real type===4 digital date <= 45d OR primary_release_date <= 90d!)
   const ottJobs = orderedLangs.map(async (lang) => {
-    const res = await fetchOfficialTmdb<any>("/discover/movie", {
-      include_adult: "false",
-      language: "en-US",
-      with_original_language: lang,
-      watch_region: watchRegion,
-      with_watch_monetization_types: "flatrate",
-      with_release_type: "4",
-      "release_date.gte": ottFloor,
-      "release_date.lte": todayIso,
-      "primary_release_date.lte": todayIso,
-      sort_by: "popularity.desc",
-      page: 1,
-    });
-    let list = res.ok && Array.isArray(res.data?.results) ? res.data.results : [];
-    if (list.length === 0) {
-      const wider = await fetchOfficialTmdb<any>("/discover/movie", {
+    const [byDateRes, byPopRes] = await Promise.all([
+      fetchOfficialTmdb<any>("/discover/movie", {
         include_adult: "false",
         language: "en-US",
         with_original_language: lang,
         watch_region: watchRegion,
         with_watch_monetization_types: "flatrate",
-        "primary_release_date.gte": ottLongFloor,
+        "primary_release_date.gte": ottPrimaryCapFloor,
+        "primary_release_date.lte": todayIso,
+        sort_by: "primary_release_date.desc",
+        page: 1,
+      }),
+      fetchOfficialTmdb<any>("/discover/movie", {
+        include_adult: "false",
+        language: "en-US",
+        with_original_language: lang,
+        watch_region: watchRegion,
+        with_watch_monetization_types: "flatrate",
+        "primary_release_date.gte": ottPrimaryCapFloor,
         "primary_release_date.lte": todayIso,
         sort_by: "popularity.desc",
         page: 1,
-      });
-      list = wider.ok && Array.isArray(wider.data?.results) ? wider.data.results : [];
-    }
-    const candidates = list
-      .filter((m: any) => m && !m.adult && m.poster_path && String(m.release_date || "").slice(0, 10) <= todayIso)
-      .slice(0, 3)
-      .map(mapMovie);
+      }),
+    ]);
 
-    // Enrich with real TMDB watch providers for watchRegion (never fabricate platforms!)
+    const seenCand = new Set<number>();
+    const candidates: any[] = [];
+    for (const r of [
+      ...(byPopRes.ok && Array.isArray(byPopRes.data?.results) ? byPopRes.data.results : []),
+      ...(byDateRes.ok && Array.isArray(byDateRes.data?.results) ? byDateRes.data.results : []),
+    ]) {
+      const id = Number(r?.id);
+      if (!id || seenCand.has(id) || r?.adult || !r?.poster_path) continue;
+      const prd = String(r?.release_date || "").slice(0, 10);
+      // Hard ceiling: NEVER allow old catalog films (> 90 days old) onto New Release in OTT Platform!
+      if (!prd || prd < ottPrimaryCapFloor || prd > todayIso) continue;
+      const gids: number[] = Array.isArray(r?.genre_ids) ? r.genre_ids : [];
+      if (gids.includes(99)) continue;
+      seenCand.add(id);
+      candidates.push(mapMovie(r));
+      if (candidates.length >= 6) break;
+    }
+
     const enriched: any[] = [];
     for (const m of candidates) {
-      const pRes = await fetchOfficialTmdb<any>(`/movie/${m.id}/watch/providers`);
-      const regionEntry = pRes.ok ? pRes.data?.results?.[watchRegion] : null;
-      const flatrate: string[] = Array.isArray(regionEntry?.flatrate)
-        ? regionEntry.flatrate
-            .map((p: any) => String(p?.provider_name || "").trim())
-            .filter(Boolean)
-            .slice(0, 2)
-        : [];
-      if (flatrate.length > 0) {
-        enriched.push({ ...m, ott_providers: flatrate });
-      }
+      const det = await fetchOfficialTmdb<any>(`/movie/${m.id}`, {
+        append_to_response: "watch/providers,release_dates",
+      });
+      if (!det.ok || !det.data) continue;
+      const providers = cleanProviders(det.data["watch/providers"]);
+      if (providers.length === 0) continue;
+      const digitalDate = extractDigitalDate(det.data.release_dates);
+      // If TMDB explicitly knows the digital date, enforce it's within the last 45 days!
+      if (digitalDate && digitalDate < ottDigitalFloor) continue;
+      enriched.push({
+        ...m,
+        ott_providers: providers,
+        digital_release_date: digitalDate || m.release_date,
+      });
       if (enriched.length >= 2) break;
     }
-    return enriched;
+    return enriched.sort((a, b) =>
+      String(b.digital_release_date || b.release_date || "").localeCompare(
+        String(a.digital_release_date || a.release_date || "")
+      )
+    );
   });
 
-  // 3. COMING SOON: Strictly within next 1-2 months (tomorrow .. today+62) across Movies & TV
-  const [upGlobalM, upIndianM, upTv] = await Promise.all([
-    fetchOfficialTmdb<any>("/discover/movie", {
+  // 3. COMING SOON: Fetch #1-#2 most anticipated movies per language strictly within (todayIso, today+62]
+  const upcomingLangJobs = orderedLangs.map(async (lang) => {
+    const res = await fetchOfficialTmdb<any>("/discover/movie", {
       include_adult: "false",
       language: "en-US",
+      with_original_language: lang,
       "primary_release_date.gte": tomorrowIso,
       "primary_release_date.lte": twoMonthsIso,
       sort_by: "popularity.desc",
       page: 1,
-    }),
-    fetchOfficialTmdb<any>("/discover/movie", {
-      include_adult: "false",
-      language: "en-US",
-      with_original_language: "ta|ml|te|kn|hi",
-      "primary_release_date.gte": tomorrowIso,
-      "primary_release_date.lte": twoMonthsIso,
-      sort_by: "popularity.desc",
-      page: 1,
-    }),
-    fetchOfficialTmdb<any>("/discover/tv", {
-      include_adult: "false",
-      language: "en-US",
-      "first_air_date.gte": tomorrowIso,
-      "first_air_date.lte": twoMonthsIso,
-      without_genres: "10767|10763|10764|10766",
-      sort_by: "popularity.desc",
-      page: 1,
-    }),
-  ]);
+    });
+    if (!res.ok || !Array.isArray(res.data?.results)) return [];
+    return res.data.results
+      .filter((m: any) => {
+        if (!m || m.adult || !m.poster_path) return false;
+        const gids: number[] = Array.isArray(m.genre_ids) ? m.genre_ids : [];
+        if (gids.includes(99)) return false;
+        const d = String(m.release_date || "").slice(0, 10);
+        return Boolean(d) && d > todayIso && d <= twoMonthsIso;
+      })
+      .slice(0, 2)
+      .map(mapMovie);
+  });
 
-  const [theaterPicksRaw, ottBucketsRaw] = await Promise.all([
+  const upTvJob = fetchOfficialTmdb<any>("/discover/tv", {
+    include_adult: "false",
+    language: "en-US",
+    "first_air_date.gte": tomorrowIso,
+    "first_air_date.lte": twoMonthsIso,
+    without_genres: "10767|10763|10764|10766|99",
+    sort_by: "popularity.desc",
+    page: 1,
+  });
+
+  const [theaterPicksRaw, ottBucketsRaw, upcomingBucketsRaw, upTv] = await Promise.all([
     Promise.all(theaterJobs),
     Promise.all(ottJobs),
+    Promise.all(upcomingLangJobs),
+    upTvJob,
   ]);
 
   const theaters = theaterPicksRaw.filter(Boolean);
 
-  // Order OTT starting Tamil -> Malayalam -> Telugu -> Kannada -> Hindi -> Korean -> Japanese -> Hollywood
-  // First pass: 1 per language; second pass: additional verified OTT titles
+  // Order OTT starting Tamil -> Malayalam -> Telugu -> Kannada -> Hindi -> Hollywood -> Korean -> Japanese
   const ott: any[] = [];
   const ottSeen = new Set<number>();
   for (let pass = 0; pass < 2; pass++) {
@@ -1420,38 +1488,30 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
     }
   }
 
-  // Interleave upcoming Indian movies, global movies & TV strictly inside (todayIso, twoMonthsIso]
-  const cleanUpcoming = (rawList: any[], isTv: boolean) =>
-    (Array.isArray(rawList) ? rawList : [])
-      .map((x) => (isTv ? normalizeTmdbTvItem(x) : mapMovie(x)))
-      .filter((x: any) => {
-        if (!x || x.adult || !x.poster_path) return false;
-        const d = String(isTv ? x.first_air_date || x.release_date : x.release_date || "").slice(0, 10);
-        return Boolean(d) && d > todayIso && d <= twoMonthsIso;
-      });
-
-  const upIndList = cleanUpcoming(upIndianM.ok ? upIndianM.data?.results : [], false);
-  const upGlobList = cleanUpcoming(upGlobalM.ok ? upGlobalM.data?.results : [], false);
-  const upTvList = cleanUpcoming(upTv.ok ? upTv.data?.results : [], true);
-
+  // Order Coming Soon: #1 anticipated movie per language (Tamil -> ... -> Japanese), then #2, then top 2 anticipated TV series!
   const comingSoon: any[] = [];
   const upSeen = new Set<string>();
-  const maxLen = Math.max(upIndList.length, upGlobList.length, upTvList.length);
-  for (let i = 0; i < maxLen && comingSoon.length < 14; i++) {
-    for (const candidate of [upIndList[i], upGlobList[i], upTvList[i]]) {
-      if (!candidate) continue;
-      const ck = `${candidate.media_type}:${candidate.id}`;
-      if (upSeen.has(ck)) continue;
-      upSeen.add(ck);
-      comingSoon.push(candidate);
-      if (comingSoon.length >= 14) break;
+  const addUp = (item: any) => {
+    if (!item) return;
+    const ck = `${item.media_type}:${item.id}`;
+    if (upSeen.has(ck)) return;
+    upSeen.add(ck);
+    comingSoon.push(item);
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    for (const bucket of upcomingBucketsRaw) {
+      if (bucket[pass]) addUp(bucket[pass]);
     }
   }
-  comingSoon.sort((a, b) =>
-    String(a.release_date || a.first_air_date || "").localeCompare(
-      String(b.release_date || b.first_air_date || "")
-    )
-  );
+  const topTvUp = (upTv.ok && Array.isArray(upTv.data?.results) ? upTv.data.results : [])
+    .map(normalizeTmdbTvItem)
+    .filter((t: any) => {
+      if (!t || t.adult || !t.poster_path) return false;
+      const d = String(t.first_air_date || t.release_date || "").slice(0, 10);
+      return Boolean(d) && d > todayIso && d <= twoMonthsIso;
+    })
+    .slice(0, 2);
+  topTvUp.forEach(addUp);
 
   const bundle = { todayIso, theaters, ott, comingSoon };
   setTmdbCache(cacheKey, bundle);

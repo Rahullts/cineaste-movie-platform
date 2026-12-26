@@ -1137,8 +1137,14 @@ export async function POST(request: Request) {
           payload["primary_release_date.lte"] ||
           payload.primary_release_date_gte ||
           payload.primary_release_date_lte ||
+          payload["release_date.gte"] ||
+          payload["release_date.lte"] ||
+          payload.release_date_gte ||
+          payload.release_date_lte ||
           payload.with_origin_country ||
-          payload.without_genres
+          payload.without_genres ||
+          payload.with_watch_providers ||
+          payload.watch_region
       );
     if (needsOfficialMovieDiscover) {
       const officialMovieRes = await fetchOfficialMovieDiscover(payload);

@@ -1514,7 +1514,9 @@ export function DiscoverCinemaEngine({
                           <span className="rounded-md bg-[#07090E]/85 backdrop-blur-md px-2.5 py-1 text-[10.5px] font-bold text-[#F4F5F7]">
                             {isTvSeries(item)
                               ? formatReleaseLabel(item.first_air_date || item.release_date)
-                              : formatReleaseLabel(item.release_date)}
+                              : freshTab === "ott"
+                                ? formatReleaseLabel((item as any).digital_release_date || item.release_date)
+                                : formatReleaseLabel(item.release_date)}
                           </span>
                           <span className="rounded-md bg-[#07090E]/75 backdrop-blur-md px-2 py-1 text-[10.5px] text-[#D1D5DB]">
                             {isTvSeries(item)
