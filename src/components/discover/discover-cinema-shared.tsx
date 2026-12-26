@@ -298,7 +298,8 @@ export const BEST_TABS = [
 ];
 
 export const FRESH_TABS = [
-  { id: "new_release", label: "New Releases" },
+  { id: "theaters", label: "New Release in Theaters" },
+  { id: "ott", label: "New Release in OTT Platform" },
   { id: "coming_soon", label: "Coming Soon" },
 ];
 

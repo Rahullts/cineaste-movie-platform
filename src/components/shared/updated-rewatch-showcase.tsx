@@ -5,6 +5,7 @@ import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Film, Heart, Repeat
 import { TMDB_GENRES } from "@/lib/constants/tmdb-genres";
 import { selectDiverseRow } from "@/lib/discover-curation";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useDragScroll } from "@/lib/use-drag-scroll";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getMovieLanguageLabel } from "@/lib/library-metadata";
@@ -120,7 +121,8 @@ export function UpdatedRewatchShowcase({
 }: UpdatedRewatchShowcaseProps) {
   const [activeTab, setActiveTab] = React.useState<ShowcaseTabId>("updated_movies");
   const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
-  const railRef = React.useRef<HTMLDivElement>(null);
+  const dragRail = useDragScroll<HTMLDivElement>();
+  const railRef = dragRail.ref;
 
   const activeItems = React.useMemo<Movie[]>(() => {
     if (!pools) return [];
@@ -273,7 +275,11 @@ export function UpdatedRewatchShowcase({
           No released titles available for this shelf right now.
         </div>
       ) : (
-        <div ref={railRef} className={gridClass}>
+        <div
+          ref={railRef}
+          {...(compactRail ? dragRail.handlers : {})}
+          className={cn(gridClass, compactRail && dragRail.className)}
+        >
           {ratedItems.map((m, idx) => {
             const ck = getCompositeKey(m);
             const inWl = Boolean(watchlistMap[ck]);

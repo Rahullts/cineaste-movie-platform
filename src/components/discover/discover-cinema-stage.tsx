@@ -24,6 +24,7 @@ import {
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useDragScroll } from "@/lib/use-drag-scroll";
 import { cn, formatYear } from "@/lib/utils";
 import type { Movie } from "@/types";
 
@@ -138,6 +139,7 @@ export function DiscoverCinemaStage({
   const deck = items.slice(0, 5);
   const [activeIdx, setActiveIdx] = React.useState(0);
   const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
+  const stageStripDrag = useDragScroll<HTMLDivElement>();
   const stageKey = deck.map((m) => getCompositeKey(m)).join("|");
 
   React.useEffect(() => {
@@ -678,7 +680,12 @@ export function DiscoverCinemaStage({
 
               {/* ── Simple, Classy Borderless 5-Poster Selector Row ── */}
               <div
-                className="flex gap-3 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 sm:gap-4"
+                ref={stageStripDrag.ref}
+                {...stageStripDrag.handlers}
+                className={cn(
+                  "flex gap-3 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 sm:gap-4",
+                  stageStripDrag.className
+                )}
                 aria-label="Featured lineup"
               >
                 {deck.map((item, idx) => {

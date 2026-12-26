@@ -18,6 +18,7 @@ import {
 import { getTmdbImageUrl } from "@/lib/image-util";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useDragScroll } from "@/lib/use-drag-scroll";
 import { cn, formatYear } from "@/lib/utils";
 import type { Movie } from "@/types";
 
@@ -62,6 +63,7 @@ export function DiscoverIndianExhibition({
 }: DiscoverIndianExhibitionProps) {
   const [pageOffset, setPageOffset] = React.useState(0);
   const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
+  const langTabsDrag = useDragScroll<HTMLElement>();
 
   React.useEffect(() => {
     setPageOffset(0);
@@ -138,9 +140,14 @@ export function DiscoverIndianExhibition({
 
       {/* ── Full-Width Borderless 6-Language Selector ── */}
       <nav
+        ref={langTabsDrag.ref}
+        {...langTabsDrag.handlers}
         aria-label="Indian Cinema Languages"
         data-testid="indian-cinema-tabs"
-        className="w-full flex overflow-x-auto no-scrollbar lg:grid lg:grid-cols-6 gap-2 mb-5"
+        className={cn(
+          "w-full flex overflow-x-auto no-scrollbar lg:grid lg:grid-cols-6 gap-2 mb-5",
+          langTabsDrag.className
+        )}
       >
         {INDIAN_TABS.map((tab) => {
           const active = indianLang === tab.code;

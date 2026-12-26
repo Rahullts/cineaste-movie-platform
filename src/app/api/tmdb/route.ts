@@ -11,6 +11,7 @@ import {
   hasDirectTmdbCredentials,
   searchOfficialTmdbPeople,
   TV_CREDENTIALS_REQUIRED_ERROR,
+  fetchFreshReleasesBundle,
   fetchOfficialMovieDiscover,
   fetchOfficialTvDiscover,
   fetchOfficialTvList,
@@ -767,6 +768,26 @@ export async function POST(request: Request) {
 
       setTmdbCache(cacheKey, aiResponse);
       return NextResponse.json(aiResponse);
+    }
+
+    // Dedicated 3-tab Fresh & Upcoming aggregator (Theaters / Verified OTT / 1-2 Month Coming Soon)
+    if (payload.action === "fresh_releases") {
+      const region = typeof payload.region === "string" && /^[A-Z]{2}$/i.test(payload.region)
+        ? payload.region.toUpperCase()
+        : "IN";
+      const freshRes = await fetchFreshReleasesBundle(region);
+      if (!freshRes.ok || !freshRes.data) {
+        return NextResponse.json(
+          { todayIso: new Date().toISOString().slice(0, 10), theaters: [], ott: [], comingSoon: [], error: freshRes.error },
+          { status: freshRes.status || 503 }
+        );
+      }
+      return NextResponse.json({
+        todayIso: freshRes.data.todayIso,
+        theaters: filterSafePublicMovies(freshRes.data.theaters),
+        ott: filterSafePublicMovies(freshRes.data.ott),
+        comingSoon: filterSafePublicMovies(freshRes.data.comingSoon),
+      });
     }
 
     // Handle genres action directly if needed

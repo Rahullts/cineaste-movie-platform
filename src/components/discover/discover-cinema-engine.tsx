@@ -59,6 +59,7 @@ import {
 } from "@/lib/updated-rewatch-service";
 import { getCompositeKey, isTvSeries } from "@/lib/media-identity";
 import { getVerifiedExternalRatings } from "@/lib/external-ratings";
+import { useDragScroll } from "@/lib/use-drag-scroll";
 import { useExternalRatingsMap } from "@/lib/use-external-ratings";
 import { cn, formatYear } from "@/lib/utils";
 import type { Movie } from "@/types";
@@ -174,7 +175,15 @@ export function DiscoverCinemaEngine({
   // Interactive controls
   const [trendingWindow, setTrendingWindow] = React.useState<"day" | "week">("week");
   const [movieTrendingDay, setMovieTrendingDay] = React.useState<Movie[]>([]);
-  const freshRailRef = React.useRef<HTMLDivElement>(null);
+  const freshDrag = useDragScroll<HTMLDivElement>();
+  const freshRailRef = freshDrag.ref;
+  const worldMobileDrag = useDragScroll<HTMLDivElement>();
+  const [freshBundle, setFreshBundle] = React.useState<{
+    theaters: Movie[];
+    ott: Movie[];
+    comingSoon: Movie[];
+  } | null>(null);
+  const [freshBundleLoading, setFreshBundleLoading] = React.useState(true);
 
   // Interactive accordion index state
   const [worldExpandedIdx, setWorldExpandedIdx] = React.useState(0);
@@ -553,20 +562,49 @@ export function DiscoverCinemaEngine({
     };
   }, [isTvMode, bestTab, exploreCol.id, intlMasterpieces.length]);
 
-  // Strict New Releases (strictly <= todayIso and within last 180 days)
+  // Dedicated 3-tab Fresh & Upcoming fetch:
+  // (1) Theaters: 1 main popular film/language, (2) OTT: verified IN platforms ta->en, (3) Coming Soon: 1-2 months only
   React.useEffect(() => {
-    if (isTvMode || freshTab !== "new_release" || newReleases.length > 0) return;
     let cancelled = false;
-    const floorIso = shiftDaysIso(todayIso, -180);
+    setFreshBundleLoading(true);
+    fetch("/api/tmdb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "fresh_releases", region: "IN" }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data) {
+          setFreshBundle({
+            theaters: dedupeComposite(data.theaters || []),
+            ott: dedupeComposite(data.ott || []),
+            comingSoon: dedupeComposite(data.comingSoon || []),
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setFreshBundleLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Strict fallback New Releases (strictly <= todayIso and within last 60 days)
+  React.useEffect(() => {
+    if (isTvMode || freshTab !== "theaters" || newReleases.length > 0) return;
+    let cancelled = false;
+    const floorIso = shiftDaysIso(todayIso, -60);
     fetchDiscoverQuery({
       "primary_release_date.gte": floorIso,
       "primary_release_date.lte": todayIso,
       sort_by: "popularity.desc",
-      min_votes: 25,
+      min_votes: 10,
     }).then((res) => {
       if (!cancelled) {
-        const strictlyRecent = res.filter((m) => isStrictlyRecentRelease(m, todayIso, 180));
-        setNewReleases(strictlyRecent.length >= 4 ? strictlyRecent : res.filter((m) => isStrictlyReleased(m, todayIso)));
+        const strictlyRecent = res.filter((m) => isStrictlyRecentRelease(m, todayIso, 60));
+        setNewReleases(strictlyRecent);
       }
     });
     return () => {
@@ -831,29 +869,57 @@ export function DiscoverCinemaEngine({
             : allFallbackPool,
         });
 
-    // 5. Fresh & Upcoming (STRICT date separation — NO Trending This Week!)
+    // 5. Fresh & Upcoming — STRICTLY 3 Tabs:
+    //    - theaters: 1 main popular recent film per language (Tamil -> ... -> Japanese)
+    //    - ott: verified IN flatrate OTT releases (Tamil -> ... -> Hollywood) with real provider badges
+    //    - coming_soon: strictly within next 1-2 months (tomorrow .. today+62 days)
+    const twoMonthsIso = shiftDaysIso(todayIso, 62);
     const fItems = showTvBlocked
       ? []
       : (() => {
           if (freshTab === "coming_soon") {
-            const upMovies = dedupeComposite([...upcomingMoviesLive, ...safeComingSoon]).filter((m) =>
-              isStrictlyUpcoming(m, todayIso)
-            );
-            const upTv = upcomingTv.filter((m) => isStrictlyUpcoming(m, todayIso));
-            const src = isTvMode ? upTv : mediaMix === "mixed" ? [...upMovies, ...upTv] : upMovies;
-            return selectDiverseRow(src, 8, {
-              usedKeys,
-              claim: true,
-              mediaMix,
-              geoPolicy: "balanced_5",
+            const bundleUp = (freshBundle?.comingSoon || []).filter((m) => {
+              const d = String(isTvSeries(m) ? m.first_air_date || m.release_date : m.release_date || "").slice(0, 10);
+              return Boolean(d) && d > todayIso && d <= twoMonthsIso && (!isTvMode || isTvSeries(m));
             });
+            if (bundleUp.length > 0) {
+              for (const m of bundleUp) usedKeys.add(getCompositeKey(m));
+              return bundleUp;
+            }
+            const upMovies = dedupeComposite([...upcomingMoviesLive, ...safeComingSoon]).filter((m) => {
+              const d = String(m.release_date || "").slice(0, 10);
+              return Boolean(d) && d > todayIso && d <= twoMonthsIso;
+            });
+            const upTv = upcomingTv.filter((m) => {
+              const d = String(m.first_air_date || m.release_date || "").slice(0, 10);
+              return Boolean(d) && d > todayIso && d <= twoMonthsIso;
+            });
+            const src = isTvMode ? upTv : mediaMix === "mixed" ? [...upMovies, ...upTv] : upMovies;
+            return src
+              .sort((a, b) =>
+                String(a.release_date || a.first_air_date || "").localeCompare(
+                  String(b.release_date || b.first_air_date || "")
+                )
+              )
+              .slice(0, 12);
           }
-          // new_release: strictly <= todayIso and within last 180 days
+
+          if (freshTab === "ott") {
+            const ottList = (freshBundle?.ott || []).filter((m) => (isTvMode ? isTvSeries(m) : true));
+            for (const m of ottList) usedKeys.add(getCompositeKey(m));
+            return ottList;
+          }
+
+          // theaters: keep 1 main popular recent theatrical film per language
+          if (freshBundle?.theaters && freshBundle.theaters.length > 0 && !isTvMode) {
+            for (const m of freshBundle.theaters) usedKeys.add(getCompositeKey(m));
+            return freshBundle.theaters;
+          }
           const nrMovies = dedupeComposite([...newReleases, ...safeTrending, ...safeIndian]).filter((m) =>
-            isStrictlyRecentRelease(m, todayIso, 180)
+            isStrictlyRecentRelease(m, todayIso, 60)
           );
           const nrTv = dedupeComposite([...newReleasesTv, ...safeTvAir, ...safeTvWeek]).filter((m) =>
-            isStrictlyRecentRelease(m, todayIso, 180)
+            isStrictlyRecentRelease(m, todayIso, 90)
           );
           const src = isTvMode ? nrTv : mediaMix === "mixed" ? [...nrMovies, ...nrTv] : nrMovies;
           return selectDiverseRow(src, 8, {
@@ -965,6 +1031,7 @@ export function DiscoverCinemaEngine({
     safeTvAir,
     safeTvPop,
     freshTab,
+    freshBundle,
     upcomingMoviesLive,
     safeComingSoon,
     upcomingTv,
@@ -1366,17 +1433,39 @@ export function DiscoverCinemaEngine({
               </div>
             </div>
 
-            {ratedFresh.length === 0 ? (
+            {freshBundleLoading && ratedFresh.length === 0 ? (
+              <div className="flex gap-4 overflow-hidden pb-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="w-[82vw] sm:w-[340px] md:w-[376px] aspect-video shrink-0 rounded-xl bg-[#0D1119] animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : ratedFresh.length === 0 ? (
               <div className="rounded-2xl bg-[#0D1119] p-6 text-center text-xs text-[#8B94A8]">
                 {freshTab === "coming_soon"
-                  ? "No confirmed upcoming premieres matched right now. Check back soon as TMDB updates release schedules."
-                  : "No recent releases available right now."}
+                  ? "No confirmed premieres within the next 1–2 months matched right now."
+                  : freshTab === "ott"
+                    ? "No verified recent OTT flatrate releases found in this region right now."
+                    : "No recent theatrical releases available right now."}
               </div>
             ) : (
-            <div ref={freshRailRef} className="flex gap-4 overflow-x-auto no-scrollbar snap-x pb-2">
+            <div
+              ref={freshRailRef}
+              {...freshDrag.handlers}
+              data-testid="fresh-drag-rail"
+              className={cn(
+                "flex gap-4 overflow-x-auto no-scrollbar snap-x pb-2",
+                freshDrag.className
+              )}
+            >
               {ratedFresh.map((item) => {
                 const ck = getCompositeKey(item);
                 const genres = getGenres(item, 2);
+                const ottProviders: string[] = Array.isArray((item as any).ott_providers)
+                  ? (item as any).ott_providers
+                  : [];
                 return (
                   <article
                     key={ck}
@@ -1416,14 +1505,23 @@ export function DiscoverCinemaEngine({
                       />
 
                       <div className="absolute bottom-3 left-3 right-3 z-10 transition-transform duration-300 group-hover:-translate-y-12">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {freshTab === "ott" && ottProviders.length > 0 && (
+                            <span className="rounded-md bg-[#00C878] px-2.5 py-1 text-[10.5px] font-extrabold text-[#07090E]">
+                              {ottProviders[0]}
+                            </span>
+                          )}
                           <span className="rounded-md bg-[#07090E]/85 backdrop-blur-md px-2.5 py-1 text-[10.5px] font-bold text-[#F4F5F7]">
                             {isTvSeries(item)
                               ? formatReleaseLabel(item.first_air_date || item.release_date)
                               : formatReleaseLabel(item.release_date)}
                           </span>
                           <span className="rounded-md bg-[#07090E]/75 backdrop-blur-md px-2 py-1 text-[10.5px] text-[#D1D5DB]">
-                            {isTvSeries(item) ? `TV · ${getLangLabel(item)}` : getLangLabel(item)}
+                            {isTvSeries(item)
+                              ? `TV · ${getLangLabel(item)}`
+                              : freshTab === "theaters"
+                                ? `In Theaters · ${getLangLabel(item)}`
+                                : getLangLabel(item)}
                           </span>
                         </div>
                       </div>
@@ -1651,7 +1749,14 @@ export function DiscoverCinemaEngine({
                 </div>
 
                 {/* Mobile & Tablet Horizontal Snap Gallery */}
-                <div className="flex lg:hidden gap-3.5 overflow-x-auto no-scrollbar snap-x pb-2">
+                <div
+                  ref={worldMobileDrag.ref}
+                  {...worldMobileDrag.handlers}
+                  className={cn(
+                    "flex lg:hidden gap-3.5 overflow-x-auto no-scrollbar snap-x pb-2",
+                    worldMobileDrag.className
+                  )}
+                >
                   {ratedWorld.map((item) => {
                     const ck = getCompositeKey(item);
                     const genres = getGenres(item, 2);
