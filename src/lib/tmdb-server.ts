@@ -1260,7 +1260,7 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
   const ottDigitalFloor = shiftIsoDate(todayIso, -45);
   const ottPrimaryCapFloor = shiftIsoDate(todayIso, -90);
 
-  const cacheKey = `fresh_releases:v2:${watchRegion}:${todayIso}`;
+  const cacheKey = `fresh_releases:v3:${watchRegion}:${todayIso}`;
   const cached = getTmdbCache<any>(cacheKey);
   if (cached) return { ok: true, status: 200, data: cached };
 
@@ -1283,9 +1283,14 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
         return Boolean(rd) && rd >= floorIso && rd <= todayIso;
       })
       .sort((a, b) => {
-        // Prioritize popularity among strictly current-week releases, breaking ties by newest date
-        const popDiff = (Number(b.popularity) || 0) - (Number(a.popularity) || 0);
-        if (Math.abs(popDiff) > 2) return popDiff;
+        // Rank current-week theatrical picks by TMDB audience score (when voted) + live popularity + recency
+        const score = (x: any) => {
+          const votes = Number(x?.vote_count) || 0;
+          const avg = votes >= 5 ? Number(x?.vote_average) || 0 : 0;
+          return avg * 8 + (Number(x?.popularity) || 0);
+        };
+        const diff = score(b) - score(a);
+        if (Math.abs(diff) > 2) return diff;
         return String(b.release_date || "").localeCompare(String(a.release_date || ""));
       })
       .map(mapMovie);
@@ -1345,7 +1350,7 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
       ? cleanRecentMovie(first.data.results, theaterStrictFloor)
       : [];
 
-    if (picks.length === 0) {
+    if (picks.length < 2) {
       const retry = await fetchOfficialTmdb<any>("/discover/movie", {
         include_adult: "false",
         language: "en-US",
@@ -1356,10 +1361,18 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
         page: 1,
       });
       if (retry.ok && Array.isArray(retry.data?.results)) {
-        picks = cleanRecentMovie(retry.data.results, theaterFallbackFloor);
+        const extra = cleanRecentMovie(retry.data.results, theaterFallbackFloor);
+        const seenIds = new Set(picks.map((p) => p.id));
+        for (const m of extra) {
+          if (!seenIds.has(m.id)) {
+            seenIds.add(m.id);
+            picks.push(m);
+            if (picks.length >= 2) break;
+          }
+        }
       }
     }
-    return picks[0] || null;
+    return picks.slice(0, 2);
   });
 
   // 2. OTT: Strictly recent verified flatrate releases (real type===4 digital date <= 45d OR primary_release_date <= 90d!)
@@ -1473,7 +1486,8 @@ export async function fetchFreshReleasesBundle(watchRegion = "IN"): Promise<Upst
     upTvJob,
   ]);
 
-  const theaters = theaterPicksRaw.filter(Boolean);
+  // 2 movies per language grouped cleanly (Tamil #1 & #2 right at the front, e.g. Thagappan + Irandu Vaanam)
+  const theaters = theaterPicksRaw.flat().filter(Boolean);
 
   // Order OTT starting Tamil -> Malayalam -> Telugu -> Kannada -> Hindi -> Hollywood -> Korean -> Japanese
   const ott: any[] = [];

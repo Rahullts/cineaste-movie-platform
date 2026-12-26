@@ -770,24 +770,6 @@ export function MovieDossierDetails({
         items: clean(hybridRecs.sameDirector),
       },
       {
-        id: "composer",
-        testId: "rec-shelf-composer",
-        eyebrow: "MUSIC DIRECTOR & SCORE",
-        title: hybridRecs.sourceMeta.composer_name
-          ? `Music by ${hybridRecs.sourceMeta.composer_name}`
-          : "Same Music Composer",
-        subtitle: "Notable scores verified by exact TMDB music director / composer credit ID.",
-        items: clean(hybridRecs.sameComposer || []),
-      },
-      {
-        id: "cast",
-        testId: "rec-shelf-cast",
-        eyebrow: "ENSEMBLE CONNECTION",
-        title: "More From This Cast",
-        subtitle: "Titles sharing verified lead cast members.",
-        items: clean(hybridRecs.moreFromCast),
-      },
-      {
         id: "languages",
         testId: "rec-shelf-languages",
         eyebrow: "CROSS-LANGUAGE DISCOVERY",
