@@ -264,7 +264,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#22C55E]">
             <Sparkles className="w-4 h-4" />
-            <span>Step {step} of 3 • Personalize Cineaste</span>
+            <span>Step {step} of 3 • Personalize CIMA</span>
           </div>
 
           <button
@@ -323,7 +323,7 @@ export function OnboardingModal({ isOpen, onClose, onComplete }: OnboardingModal
                 What genres pull you in?
               </h1>
               <p className="text-xs sm:text-sm text-[#A0A6B2]">
-                Pick a few genres you enjoy. Cineaste uses this to seed your Personal Movie Intelligence.
+                Pick a few genres you enjoy. CIMA uses this to seed your Personal Movie Intelligence.
               </p>
             </div>
 

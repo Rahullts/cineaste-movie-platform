@@ -503,7 +503,7 @@ export function MoviePosterCard({
           <div className="flex items-center gap-1.5 min-w-0 truncate">
             {resolvedPersonalRating !== null && (
               <span
-                title="Your Personal Cineaste Rating"
+                title="Your Personal CIMA Rating"
                 className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary shrink-0"
               >
                 <Star className="w-3 h-3 fill-current stroke-none" />

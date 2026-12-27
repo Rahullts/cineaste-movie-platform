@@ -34,7 +34,7 @@ const ARCHITECTURAL_CHAPTERS = [
   {
     code: "01 // FLEETING REELS & VIDEO ESSAYS",
     title: "Your best recommendations shouldn't vanish two scrolls later.",
-    desc: "Paste any Instagram reel, YouTube video essay, or friend recommendation straight into Cineaste. Live TMDB matching verifies the exact film before adding it cleanly—never twice.",
+    desc: "Paste any Instagram reel, YouTube video essay, or friend recommendation straight into CIMA. Live TMDB matching verifies the exact film before adding it cleanly—never twice.",
     tag: "Deduplicated Capture",
     anim: "landing-slab-daylight-a",
   },

@@ -1,7 +1,15 @@
-import { type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
+  // Rewrite Android Web Share Target POST submissions to the dedicated route handler
+  // before Supabase session middleware touches the request stream.
+  if (request.method === "POST" && request.nextUrl.pathname === "/share-target") {
+    const target = request.nextUrl.clone();
+    target.pathname = "/api/share-target";
+    return NextResponse.rewrite(target);
+  }
+
   return await updateSession(request);
 }
 

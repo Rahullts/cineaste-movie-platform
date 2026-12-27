@@ -340,7 +340,7 @@ export function InteractiveColorPetalShowcase({
           tag: clean.length > 22 ? `${clean.slice(0, 20)}...` : clean,
           language: String(m.original_language || "INT").toUpperCase(),
           poster: `/api/image?path=${encodeURIComponent(m.poster_path)}&w=w500`,
-          matchReason: data.interpretation || "Matched via Cineaste Live Index",
+          matchReason: data.interpretation || "Matched via CIMA Live Index",
         }));
 
       if (mapped.length > 0) {
@@ -352,7 +352,7 @@ export function InteractiveColorPetalShowcase({
       }
     } catch {
       setLiveFilms(null);
-      setInterpretation(`Explore "${clean}" inside your unlocked Cineaste account.`);
+      setInterpretation(`Explore "${clean}" inside your unlocked CIMA account.`);
     } finally {
       setIsQuerying(false);
     }

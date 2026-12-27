@@ -58,7 +58,7 @@ export function CineasteLogo({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="shrink-0"
-        aria-label="Cineaste Application Icon"
+        aria-label="CIMA Application Icon"
         {...props}
       >
         <rect
@@ -85,7 +85,7 @@ export function CineasteLogo({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="shrink-0 transition-transform duration-200 group-hover:translate-x-[1px]"
-        aria-label="Cineaste Aperture Symbol"
+        aria-label="CIMA Aperture Symbol"
         {...props}
       >
         {/* Chamfered Cinema Projection Gate with negative-space center channel */}
@@ -114,10 +114,10 @@ export function CineasteLogo({
 
       {(resolvedMode === "horizontal" || showWordmark) && (
         <span
-          aria-label="CINEASTE"
+          aria-label="CIMA"
           className="font-heading font-semibold text-[13px] sm:text-[15px] tracking-[0.18em] sm:tracking-[0.24em] uppercase leading-none text-current"
         >
-          CINEASTE
+          CIMA
         </span>
       )}
     </span>

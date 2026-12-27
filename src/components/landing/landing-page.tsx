@@ -666,7 +666,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
   // ACT V — 3D Founding Pass + 3 Membership Plans (Zero Personal PII Defaults)
   // =========================================================================
   const [passName, setPassName] = React.useState("Collector");
-  const [passHandle, setPassHandle] = React.useState("@cineaste");
+  const [passHandle, setPassHandle] = React.useState("@cima");
   const [passFinish, setPassFinish] = React.useState<FinishId>("crimson");
   const [passFilmKey, setPassFilmKey] = React.useState(SWATCH_KEYS[0]);
   const [selectedPlanId, setSelectedPlanId] = React.useState<MembershipPlan["id"]>("pro");
@@ -793,7 +793,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
     ctx.fillStyle = "#D5D9E2";
     ctx.font = '500 26px "JetBrains Mono", monospace';
     ctx.fillText(
-      passHandle.startsWith("@") ? passHandle : `@${passHandle || "cineaste"}`,
+      passHandle.startsWith("@") ? passHandle : `@${passHandle || "cima"}`,
       74,
       428
     );
@@ -2122,7 +2122,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                       >
                         {passHandle.startsWith("@")
                           ? passHandle
-                          : `@${passHandle || "cineaste"}`}
+                          : `@${passHandle || "cima"}`}
                       </div>
                     </div>
 

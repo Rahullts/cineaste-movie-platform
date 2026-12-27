@@ -265,9 +265,14 @@ export function AuthModal({
     setLoading(true);
     try {
       // Derive callback strictly from the active browser origin so production stays on Render
-      // and local development stays on its localhost port, always landing on /dashboard.
+      // and local development stays on its localhost port. Preserve /share-target context when
+      // signing in during an incoming Share-to-Watchlist flow.
+      const nextPath =
+        window.location.pathname === "/share-target"
+          ? `${window.location.pathname}${window.location.search}`
+          : "/dashboard";
       const redirectUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-        "/dashboard"
+        nextPath
       )}`;
 
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -356,7 +361,7 @@ export function AuthModal({
                 className="font-heading text-2xl sm:text-[1.65rem] font-semibold tracking-tight text-white"
               >
                 {mode === "signin"
-                  ? "Sign in to Cineaste"
+                  ? "Sign in to CIMA"
                   : mode === "signup"
                   ? "Create your account"
                   : "Reset your password"}
@@ -602,7 +607,7 @@ export function AuthModal({
           <div className="mt-5 text-center text-xs text-[#A0A6B2]">
             {mode === "signin" ? (
               <p>
-                New to Cineaste?{" "}
+                New to CIMA?{" "}
                 <button
                   type="button"
                   onClick={() => {

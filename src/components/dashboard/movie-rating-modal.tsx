@@ -94,7 +94,7 @@ export function MovieRatingModal({
             >
               Log Screening
             </h2>
-            <p className="text-xs text-[#9496A1]">Save your personal Cineaste rating</p>
+            <p className="text-xs text-[#9496A1]">Save your personal CIMA rating</p>
           </div>
         </div>
 
@@ -125,7 +125,7 @@ export function MovieRatingModal({
               <p className="text-xs tabular-nums text-[#9496A1] mt-0.5">{releaseYear}</p>
             )}
             <p className="text-[11px] text-[#F2F4F7] font-medium mt-0.5">
-              Personal Cineaste Vault Entry
+              Personal CIMA Vault Entry
             </p>
           </div>
         </div>

@@ -56,7 +56,7 @@ export function AppShell({ children }: AppShellProps) {
       )}>
         <div className="flex flex-wrap items-center justify-between gap-y-3">
           <div className="flex items-center gap-2">
-            <span>&copy; {new Date().getFullYear()} Cineaste</span>
+            <span>&copy; {new Date().getFullYear()} CIMA</span>
             <span className="opacity-40" aria-hidden="true">•</span>
             <span className="text-primary font-medium">Your Second Brain for Movies</span>
           </div>

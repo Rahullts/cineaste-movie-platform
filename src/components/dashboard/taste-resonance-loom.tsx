@@ -301,7 +301,7 @@ export function TasteResonanceLoom({
     const crossTxt = loom.crossLanguageLabel
       ? ` · Cross-language pick: ${loom.crossLanguageLabel}`
       : "";
-    return `1-to-1 matched picks powered by ${loom.engineVersion || "cineaste-hybrid-v3"} across director, composer, storytelling, trending & OTT signals${crossTxt}.`;
+    return `1-to-1 matched picks powered by CIMA Hybrid Intelligence across director, composer, storytelling, trending & OTT signals${crossTxt}.`;
   })();
 
   const hasFilter = Boolean(activeGeneId || lockedSeedKey);

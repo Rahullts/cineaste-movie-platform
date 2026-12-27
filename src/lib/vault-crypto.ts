@@ -108,7 +108,7 @@ export async function decryptVaultBackup(
       !parsed.ivB64 ||
       !parsed.ciphertextB64
     ) {
-      return { ok: false, error: "File is not a valid Cineaste encrypted vault backup." };
+      return { ok: false, error: "File is not a valid CIMA encrypted vault backup." };
     }
     const salt = b64ToBytes(parsed.saltB64);
     const iv = b64ToBytes(parsed.ivB64);

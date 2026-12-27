@@ -4,7 +4,7 @@ export default function LicensingPage() {
   return (
     <LegalDocumentLayout
       title="Licensing & Attribution"
-      subtitle="Metadata, imagery, and external data source notices for Cineaste."
+      subtitle="Metadata, imagery, and external data source notices for CIMA."
       sections={[
         {
           heading: "1. TMDB Attribution",

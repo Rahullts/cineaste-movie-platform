@@ -70,7 +70,7 @@ export function CinematicWelcomeHero({
   return (
     <section
       id="section-welcome-hero"
-      aria-label="Welcome to Cineaste"
+      aria-label="Welcome to CIMA"
       className="relative w-full min-h-[480px] sm:min-h-[540px] lg:min-h-[62vh] lg:max-h-[78vh] flex flex-col justify-end overflow-hidden select-none"
     >
       {/* ── Atmospheric Backdrop Image with Multi-Layer Gradients ── */}

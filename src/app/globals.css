@@ -714,3 +714,33 @@ input[type="range"].cineaste-range::-moz-range-thumb {
     animation-name: none;
   }
 }
+
+/* CIMA Mobile Shell Typography & Restrained Motion */
+.cima-display {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.cima-body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+@keyframes cimaSubtleDrift {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.06) translate3d(-1%, -0.8%, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+.cima-ambient-hero {
+  animation: cimaSubtleDrift 22s ease-in-out infinite;
+}
+@keyframes cimaMinimalWave {
+  0%, 100% { transform: scaleY(0.32); opacity: 0.45; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+.cima-minimal-bar {
+  animation: cimaMinimalWave 1.25s ease-in-out infinite;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cima-ambient-hero,
+  .cima-minimal-bar {
+    animation: none;
+  }
+}

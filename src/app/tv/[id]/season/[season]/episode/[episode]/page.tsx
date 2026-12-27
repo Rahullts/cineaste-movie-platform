@@ -3,7 +3,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import EpisodeDetailClient from "./episode-detail-client";
 
 export const metadata = {
-  title: "Episode Details | Cineaste",
+  title: "Episode Details | CIMA",
   description:
     "Explore full episode synopsis, air date, runtime, guest stars, director and writer credits, and watched progress.",
 };

@@ -46,6 +46,10 @@ import {
 import { encryptVaultBackup, decryptVaultBackup } from "@/lib/vault-crypto";
 import { cn } from "@/lib/utils";
 import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  getAutoSaveSharedPreference,
+  setAutoSaveSharedPreference,
+} from "@/lib/share/preferences";
 import type { UserSettings } from "@/types";
 
 const REGIONS = [
@@ -180,6 +184,39 @@ function SettingsContent() {
     handleSettingChange("theme", newTheme);
   };
 
+  // Share-to-Watchlist auto-save preference (scoped per user, synced across tabs)
+  const sharePrefUid =
+    isAuthenticated && user.id && !user.id.startsWith("guest-") ? user.id : null;
+  const [autoSaveShared, setAutoSaveShared] = React.useState(true);
+  const [isStandalonePwa, setIsStandalonePwa] = React.useState(false);
+
+  React.useEffect(() => {
+    setAutoSaveShared(getAutoSaveSharedPreference(sharePrefUid));
+    if (typeof window !== "undefined") {
+      setIsStandalonePwa(
+        window.matchMedia?.("(display-mode: standalone)")?.matches ||
+          Boolean((navigator as any).standalone)
+      );
+    }
+    const onPrefEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ enabled?: boolean }>).detail;
+      if (typeof detail?.enabled === "boolean") setAutoSaveShared(detail.enabled);
+    };
+    window.addEventListener("cima:auto-save-pref-change", onPrefEvent);
+    return () => window.removeEventListener("cima:auto-save-pref-change", onPrefEvent);
+  }, [sharePrefUid]);
+
+  const handleToggleAutoSaveShared = () => {
+    const next = !autoSaveShared;
+    setAutoSaveShared(next);
+    setAutoSaveSharedPreference(sharePrefUid, next);
+    showToast(
+      next
+        ? "Auto-save enabled for high-confidence shares"
+        : "Shares will now ask for confirmation before saving"
+    );
+  };
+
   // Notifications: real browser Notification API inspection
   const [notifPermission, setNotifPermission] = React.useState<string>("checking");
   React.useEffect(() => {
@@ -202,7 +239,7 @@ function SettingsContent() {
           : await Notification.requestPermission();
       setNotifPermission(perm);
       if (perm === "granted") {
-        new Notification("Cineaste Watchlist Alert", {
+        new Notification("CIMA Watchlist Alert", {
           body: "Browser notifications are active and ready for OTT premieres.",
         });
         showToast("Test browser notification sent!");
@@ -382,7 +419,7 @@ function SettingsContent() {
 
   const buildArchivePayload = () => ({
     exportedAt: new Date().toISOString(),
-    app: "Cineaste Vault",
+    app: "CIMA Vault",
     user: {
       display_name: user.display_name,
       handle: user.handle,
@@ -985,6 +1022,29 @@ function SettingsContent() {
                 ))}
               </select>
             </div>
+
+            <div className="p-5 sm:p-6 rounded-3xl bg-card/75 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.85)] space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-base font-semibold text-foreground">
+                    Auto-save recognized movies
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+                    When sharing links or posts to CIMA from other apps, automatically add high-confidence matches to your Watchlist. Uncertain or multi-title matches always ask for confirmation.
+                  </p>
+                </div>
+                <SwitchToggle
+                  checked={autoSaveShared}
+                  label="Auto-save recognized movies"
+                  onToggle={handleToggleAutoSaveShared}
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {isStandalonePwa
+                  ? "Running as installed app — share links or recommendations from supported apps directly to CIMA."
+                  : "On Android Chrome, install CIMA from the browser menu to register it in your native Share sheet."}
+              </p>
+            </div>
           </section>
         )}
 
@@ -1054,7 +1114,7 @@ function SettingsContent() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { id: "public" as const, label: "Public", desc: "Visible across public Cineaste collections" },
+                  { id: "public" as const, label: "Public", desc: "Visible across public CIMA collections" },
                   { id: "friends" as const, label: "Friends Only", desc: "Visible only to approved connections" },
                   { id: "private" as const, label: "Private Vault", desc: "Strictly private personal archive" },
                 ].map((v) => {
@@ -1350,7 +1410,7 @@ function SettingsContent() {
                   Interface Language
                 </label>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Choose the display language saved to your Cineaste preferences.
+                  Choose the display language saved to your CIMA preferences.
                 </p>
               </div>
               <select
@@ -1661,7 +1721,7 @@ function SettingsContent() {
                   <div className="space-y-1">
                     <p className="text-sm font-semibold text-foreground">Cloud Account Deletion</p>
                     <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-                      You&apos;re browsing in Local Guest Mode without a cloud account. Sign in if you need to delete an existing Cineaste account.
+                      You&apos;re browsing in Local Guest Mode without a cloud account. Sign in if you need to delete an existing CIMA account.
                     </p>
                   </div>
                   <button
@@ -1779,7 +1839,7 @@ export default function SettingsPage() {
       fallback={
         <AppShell>
           <div className="w-full max-w-6xl mx-auto py-16 text-center text-xs text-muted-foreground">
-            Loading Cineaste settings studio...
+            Loading CIMA settings studio...
           </div>
         </AppShell>
       }

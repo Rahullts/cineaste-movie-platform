@@ -99,7 +99,7 @@ export function WatchlistCompactView({
               if (movie.rating) {
                 return (
                   <span
-                    title="Your Personal Cineaste Rating"
+                    title="Your Personal CIMA Rating"
                     className="text-sm text-primary font-mono font-bold shrink-0 hidden sm:inline-flex items-center gap-1"
                   >
                     <Star className="w-3.5 h-3.5 fill-current" />

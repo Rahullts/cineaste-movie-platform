@@ -92,7 +92,7 @@ export function Sidebar({
                 </div>
                 <div className="flex flex-col">
                   <span className="font-heading text-sm font-black tracking-widest text-[#F3F4F6]">
-                    CINEASTE
+                    CIMA
                   </span>
                   <span className="text-[8px] uppercase tracking-wider text-[#9496A1] font-medium -mt-0.5">
                     YOUR SECOND BRAIN FOR MOVIES
@@ -148,10 +148,10 @@ export function Sidebar({
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-[#F3F4F6] truncate">
-                    Cineaste Member
+                    CIMA Member
                   </p>
                   <p className="text-xs text-[#9496A1] truncate">
-                    member@cineaste.vault
+                    member@cima.vault
                   </p>
                 </div>
               </Link>
@@ -179,7 +179,7 @@ export function Sidebar({
             {!collapsed && (
               <div className="flex flex-col min-w-0">
                 <span className="font-heading text-sm font-black tracking-widest text-foreground truncate">
-                  CINEASTE
+                  CIMA
                 </span>
                 <span className="text-[8px] uppercase tracking-wider text-muted-foreground font-medium -mt-0.5 truncate">
                   YOUR SECOND BRAIN FOR MOVIES

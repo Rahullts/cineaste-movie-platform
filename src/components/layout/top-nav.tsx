@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Compass,
+  Home,
   Bookmark,
   Search,
   Plus,
@@ -43,7 +43,6 @@ type ActivePopover = "search" | "add" | "profile" | null;
  */
 export function TopNav({}: TopNavProps) {
   const pathname = usePathname();
-  const isDiscoverRoute = pathname.startsWith("/discover");
   const isDashboard = pathname === "/" || pathname === "/dashboard";
   const isMovieDetail = pathname.startsWith("/movie/") || pathname.startsWith("/tv/");
   const isFullBleed = isDashboard || isMovieDetail;
@@ -151,13 +150,13 @@ export function TopNav({}: TopNavProps) {
 
   const navItems = [
     {
-      label: "Discover",
-      href: "/discover",
-      active: isDiscoverRoute,
-      icon: Compass,
+      label: "Home",
+      href: "/dashboard",
+      active: isDashboard,
+      icon: Home,
     },
     {
-      label: "My Library",
+      label: "Library",
       href: "/library",
       active: isLibraryRoute,
       icon: Bookmark,
@@ -210,7 +209,7 @@ export function TopNav({}: TopNavProps) {
         <div className="flex items-center gap-4 sm:gap-7 lg:gap-8 shrink-0 pointer-events-auto bg-transparent border-0">
           <Link
             href="/dashboard"
-            aria-label="Cineaste Home"
+            aria-label="CIMA Home"
             className={cn(
               "group/brand inline-flex items-center min-h-[44px] py-1 px-0 bg-transparent border-0 rounded-none cursor-pointer transition-colors duration-150 shrink-0",
               heroReadabilityClass

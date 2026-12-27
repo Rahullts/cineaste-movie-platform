@@ -379,7 +379,7 @@ export function CollectionDetailSheet({
                         if (movie.rating) {
                           return (
                             <div
-                              title="Your Personal Cineaste Rating"
+                              title="Your Personal CIMA Rating"
                               className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-[#22C55E]"
                             >
                               ★ {movie.rating}/10
