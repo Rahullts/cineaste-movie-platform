@@ -259,7 +259,7 @@ export function CinemaSpotlightHero({
       ? "YOUR NEXT SCREENING"
       : mode === "watched"
       ? "RECENTLY SCREENED"
-      : "CIMA PRESENTS";
+      : "CINEASTE PRESENTS";
 
   return (
     <section

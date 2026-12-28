@@ -189,7 +189,7 @@ export function WatchlistListView({
                 if (movie.rating) {
                   return (
                     <div
-                      title="Your Personal CIMA Rating"
+                      title="Your Personal Cineaste Rating"
                       className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs sm:text-sm font-semibold tabular-nums"
                     >
                       <Star className="w-3.5 h-3.5 fill-current" />

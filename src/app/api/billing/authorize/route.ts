@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
     if (authChallengeType === "password" && hasEmailPassword) {
       const password = String(body.accountPassword || "");
       if (!password) {
-        return NextResponse.json({ error: "Enter your CIMA password to authenticate this payment mandate." }, { status: 400 });
+        return NextResponse.json({ error: "Enter your Cineaste password to authenticate this payment mandate." }, { status: 400 });
       }
       const { error: reauthErr } = await supabase.auth.signInWithPassword({
         email: user.email || "",

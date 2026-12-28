@@ -4,12 +4,12 @@ export default function TermsOfServicePage() {
   return (
     <LegalDocumentLayout
       title="Terms of Service"
-      subtitle="General usage guidelines for the CIMA personal cinema discovery and tracking web application."
+      subtitle="General usage guidelines for the Cineaste personal cinema discovery and tracking web application."
       sections={[
         {
           heading: "1. Service Scope",
           body: [
-            "CIMA provides a personal movie tracking interface for discovering films, maintaining watchlists, recording watch history, and organizing collections.",
+            "Cineaste provides a personal movie tracking interface for discovering films, maintaining watchlists, recording watch history, and organizing collections.",
           ],
         },
         {

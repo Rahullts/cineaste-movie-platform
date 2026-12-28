@@ -99,7 +99,7 @@ export function CinemaHero({ backdropFilm, posters, onAuth }: CinemaHeroProps) {
             style={{ backgroundColor: activeMood.accentHex }}
             aria-hidden="true"
           />
-          <span>CIMA Monograph • {activeFilm.title} ({activeFilm.year})</span>
+          <span>Cineaste Monograph • {activeFilm.title} ({activeFilm.year})</span>
         </div>
 
         <h1

@@ -357,7 +357,7 @@ export default function TvDetailClient({ id }: { id: string }) {
     const url = window.location.href;
     try {
       if (navigator.share) {
-        await navigator.share({ title: details?.title || "CIMA", url });
+        await navigator.share({ title: details?.title || "Cineaste", url });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
         setShareFeedback("Copied");

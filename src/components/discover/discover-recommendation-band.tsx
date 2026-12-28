@@ -196,7 +196,7 @@ export function DiscoverRecommendationBand({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#34D399]">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>CIMA Hybrid Intelligence</span>
+            <span>Cineaste Hybrid Intelligence</span>
           </div>
           <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F5F7]">
             Discover Beyond the Usual

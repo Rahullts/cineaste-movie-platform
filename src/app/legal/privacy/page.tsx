@@ -4,12 +4,12 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalDocumentLayout
       title="Privacy Policy"
-      subtitle="Overview of how CIMA handles guest browser storage, optional account authentication, and external film metadata requests."
+      subtitle="Overview of how Cineaste handles guest browser storage, optional account authentication, and external film metadata requests."
       sections={[
         {
           heading: "1. Guest Mode Storage",
           body: [
-            "When you browse CIMA without signing in, any movies added to your Watchlist, marked as Watched, favorited, or organized into collections are stored locally in your web browser using localStorage.",
+            "When you browse Cineaste without signing in, any movies added to your Watchlist, marked as Watched, favorited, or organized into collections are stored locally in your web browser using localStorage.",
             "Guest library data stays on your device unless you explicitly choose to create an account or sign in, at which point genuine local items can be synchronized to your personal cloud account.",
           ],
         },
@@ -23,13 +23,13 @@ export default function PrivacyPolicyPage() {
         {
           heading: "3. Third-Party Film Metadata",
           body: [
-            "Film posters, backdrops, credits, trailers, and catalog metadata are retrieved on demand from The Movie Database (TMDB) API and proxied cleanly by the CIMA server.",
+            "Film posters, backdrops, credits, trailers, and catalog metadata are retrieved on demand from The Movie Database (TMDB) API and proxied cleanly by the Cineaste server.",
           ],
         },
         {
           heading: "4. Policy Updates",
           body: [
-            "This draft document describes the current technical behavior of the CIMA application and will be updated with finalized controller contact details and statutory disclosures prior to commercial launch.",
+            "This draft document describes the current technical behavior of the Cineaste application and will be updated with finalized controller contact details and statutory disclosures prior to commercial launch.",
           ],
         },
       ]}

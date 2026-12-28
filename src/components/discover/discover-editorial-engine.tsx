@@ -1052,7 +1052,7 @@ export function DiscoverEditorialEngine({
         <div className="relative z-10 mx-auto max-w-5xl min-[1360px]:max-w-[920px] min-[1440px]:max-w-[928px] 2xl:max-w-5xl">
           <div className="text-center max-w-2xl mx-auto px-2">
             <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-muted-foreground">
-              CIMA Discovery Engine
+              Cineaste Discovery Engine
             </p>
             <h2 className="mt-2.5 font-heading text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-foreground leading-[1.08]">
               {isTvMode ? "YOUR NEXT SERIES STARTS HERE" : "YOUR NEXT MOVIE STARTS HERE"}
@@ -1113,7 +1113,7 @@ export function DiscoverEditorialEngine({
               </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 {tvUnavailableMessage ||
-                  "Live TV Series discovery, search, seasons, and episode guides require TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN configured on the server. CIMA will never display Movie records disguised as TV shows."}
+                  "Live TV Series discovery, search, seasons, and episode guides require TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN configured on the server. Cineaste will never display Movie records disguised as TV shows."}
               </p>
               <p className="text-xs text-muted-foreground/85 leading-relaxed">
                 Add <code className="font-mono text-foreground">TMDB_API_KEY</code> or{" "}

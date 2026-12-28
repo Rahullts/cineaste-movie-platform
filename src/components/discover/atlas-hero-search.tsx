@@ -64,7 +64,7 @@ export function AtlasHeroSearch({
         : "https://cineaste-cinema.onrender.com/discover";
     try {
       if (navigator.share) {
-        await navigator.share({ title: "CIMA — Discover", url });
+        await navigator.share({ title: "Cineaste — Discover", url });
         return;
       }
       await navigator.clipboard.writeText(url);

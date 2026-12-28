@@ -4,7 +4,7 @@ export default function DataPolicyPage() {
   return (
     <LegalDocumentLayout
       title="Data Policy"
-      subtitle="How CIMA stores, isolates, exports, and deletes personal cinema vault records."
+      subtitle="How Cineaste stores, isolates, exports, and deletes personal cinema vault records."
       sections={[
         {
           heading: "1. Account & Guest Isolation",

@@ -489,7 +489,7 @@ export function MovieDetailView({
     const url = window.location.href;
     try {
       if (navigator.share) {
-        await navigator.share({ title: movie?.title || "CIMA", url });
+        await navigator.share({ title: movie?.title || "Cineaste", url });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
         setShareFeedback("Copied");

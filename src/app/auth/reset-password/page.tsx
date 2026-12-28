@@ -98,7 +98,7 @@ export default function ResetPasswordPage() {
             <h1 className="text-xl font-bold font-serif tracking-wide text-[#f4f4f5]">
               Reset Password
             </h1>
-            <p className="text-xs text-[#a1a1aa]">CIMA Account Security</p>
+            <p className="text-xs text-[#a1a1aa]">Cineaste Account Security</p>
           </div>
         </div>
 
@@ -224,7 +224,7 @@ export default function ResetPasswordPage() {
                 href="/dashboard"
                 className="inline-flex items-center gap-1.5 text-xs text-[#a1a1aa] hover:text-white transition"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to CIMA
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to Cineaste
               </Link>
             </div>
           </form>

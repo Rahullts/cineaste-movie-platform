@@ -234,7 +234,7 @@ export function LiquidGlassProfileDock({
     openAuthModal("signin");
   };
 
-  const displayName = user.display_name || "CIMA Member";
+  const displayName = user.display_name || "Cineaste Member";
   const displayEmail = user.email || "";
   const showAvatarImg = Boolean(isAuthenticated && user.avatar_url && !avatarFailed);
 
@@ -412,28 +412,6 @@ export function LiquidGlassProfileDock({
                 <span>Log In</span>
                 <ThresholdArrowIcon />
               </button>
-
-              <div
-                className="cineaste-pc-stagger grid grid-cols-2 gap-1.5"
-                style={{ "--st": "120ms" } as React.CSSProperties}
-              >
-                <Link
-                  href="/discover"
-                  role="menuitem"
-                  onClick={onClose}
-                  className="h-[34px] rounded-[10px] bg-white/[0.035] hover:bg-white/[0.08] text-[11.5px] font-medium text-[#C9CBD2] hover:text-[#F4F2EC] flex items-center justify-center transition-colors"
-                >
-                  Discover
-                </Link>
-                <Link
-                  href="/settings"
-                  role="menuitem"
-                  onClick={onClose}
-                  className="h-[34px] rounded-[10px] bg-white/[0.035] hover:bg-white/[0.08] text-[11.5px] font-medium text-[#C9CBD2] hover:text-[#F4F2EC] flex items-center justify-center transition-colors"
-                >
-                  Settings
-                </Link>
-              </div>
             </div>
           ) : (
             <>
@@ -654,20 +632,11 @@ export function LiquidGlassProfileDock({
                 </div>
               </div>
 
-              {/* ZONE D — Quick Discover & Sign Out Threshold */}
+              {/* ZONE D — Compact Sign Out Threshold */}
               <div
-                className="cineaste-pc-stagger relative z-[2] px-[11px] pt-0.5 pb-[11px] flex flex-col gap-1.5"
+                className="cineaste-pc-stagger relative z-[2] px-[11px] pt-0.5 pb-[11px]"
                 style={{ "--st": "165ms" } as React.CSSProperties}
               >
-                <Link
-                  href="/discover"
-                  role="menuitem"
-                  onClick={onClose}
-                  className="group/disc w-full h-[34px] rounded-[11px] px-[13px] bg-white/[0.025] hover:bg-[#F4F2EC]/[0.07] text-[11.5px] font-medium text-[#C9CBD2] hover:text-[#F4F2EC] flex items-center justify-between transition-all duration-200"
-                >
-                  <span>Explore Discover</span>
-                  <ThresholdArrowIcon className="group-hover/disc:translate-x-[3px]" />
-                </Link>
                 <button
                   type="button"
                   role="menuitem"

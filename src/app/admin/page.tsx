@@ -84,7 +84,7 @@ const DEFAULT_USERS: AdminUser[] = [
   {
     id: "usr-01",
     full_name: "Rahul",
-    email: "rahul@cima.vault",
+    email: "rahul@cineaste.vault",
     role: "admin",
     plan: "free",
     created_date: "2024-07-15",
@@ -161,7 +161,7 @@ const DEFAULT_FEATURED: FeaturedFilm[] = [
 const DEFAULT_ANNOUNCEMENTS: Announcement[] = [
   {
     id: "ann-1",
-    title: "CIMA 2.0 Launched with Watchlist Favorites & Activity Hub",
+    title: "Cineaste 2.0 Launched with Watchlist Favorites & Activity Hub",
     body: "Explore our refined experience featuring Favorites directly inside Watchlist, and custom Collections and diary imports inside Activity Hub.",
     type: "success",
     target: "all",

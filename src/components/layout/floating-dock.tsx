@@ -3,42 +3,48 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme-context";
-import { CinematicLibraryIcon } from "@/components/icons/cinematic-icons";
+import {
+  CinematicDiscoverIcon,
+  CinematicLibraryIcon,
+  CinematicSettingsIcon,
+} from "@/components/icons/cinematic-icons";
 
 /**
- * Mobile / Compact Floating Bottom Navigation (< md breakpoints).
- * Strictly 2 primary destinations matching the top navigation:
- * - Home (/dashboard) — integrated Search remains in the header
- * - Library (/library) — Watchlist, Watched, Favorites, Diary & Collections
+ * Mobile / Compact Floating Bottom Icons (< md breakpoints).
+ * Matches top navigation: strictly 3 destinations (Discover, My Library, Settings)
+ * floating as individual separated circles — zero combined container bar or borders.
  */
 export function FloatingDock() {
   const pathname = usePathname() || "";
   const { resolvedTheme } = useTheme();
   const isLightMode = resolvedTheme === "light";
 
-  const isHomeActive = pathname === "/" || pathname === "/dashboard";
-  const isLibraryActive =
-    pathname.startsWith("/library") ||
-    pathname.startsWith("/watchlist") ||
-    pathname === "/watched" ||
-    pathname === "/favorites" ||
-    pathname === "/collections";
+  const isDiscoverActive =
+    pathname.startsWith("/discover") || pathname.startsWith("/movie");
+  const isLibraryActive = pathname.startsWith("/library");
+  const isSettingsActive =
+    pathname.startsWith("/settings") || pathname.startsWith("/preferences");
 
   const navItems = [
     {
-      label: "Home",
-      href: "/dashboard",
-      active: isHomeActive,
-      renderIcon: () => <Home className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />,
+      label: "Discover",
+      href: "/discover",
+      active: isDiscoverActive,
+      icon: CinematicDiscoverIcon,
     },
     {
-      label: "Library",
+      label: "My Library",
       href: "/library",
       active: isLibraryActive,
-      renderIcon: () => <CinematicLibraryIcon size={18} />,
+      icon: CinematicLibraryIcon,
+    },
+    {
+      label: "Settings",
+      href: "/settings",
+      active: isSettingsActive,
+      icon: CinematicSettingsIcon,
     },
   ];
 
@@ -57,28 +63,32 @@ export function FloatingDock() {
     >
       <nav
         aria-label="Mobile Navigation"
-        className="mx-auto max-w-xs flex items-center justify-around gap-2.5"
+        className="mx-auto max-w-sm flex items-center justify-around gap-2"
       >
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-label={item.label}
-            aria-current={item.active ? "page" : undefined}
-            title={item.label}
-            className={cn(
-              "relative flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-200 active:scale-95",
-              item.active
-                ? "bg-primary text-primary-foreground shadow-[0_6px_18px_-6px_rgba(0,0,0,0.45)]"
-                : floatSurfaceClass
-            )}
-          >
-            {item.renderIcon()}
-            <span className="text-[12px] font-semibold leading-none tracking-[0.01em] truncate">
-              {item.label}
-            </span>
-          </Link>
-        ))}
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const shortLabel = item.label === "My Library" ? "Library" : item.label;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-label={item.label}
+              aria-current={item.active ? "page" : undefined}
+              title={item.label}
+              className={cn(
+                "relative flex-1 min-w-0 min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-full transition-all duration-200 active:scale-95",
+                item.active
+                  ? "bg-primary text-primary-foreground shadow-[0_6px_18px_-6px_rgba(0,0,0,0.45)]"
+                  : floatSurfaceClass
+              )}
+            >
+              <Icon size={18} />
+              <span className="text-[10px] font-semibold leading-none tracking-[0.01em] truncate max-w-full">
+                {shortLabel}
+              </span>
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

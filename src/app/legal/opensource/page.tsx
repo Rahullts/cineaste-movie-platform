@@ -4,12 +4,12 @@ export default function OpenSourcePage() {
   return (
     <LegalDocumentLayout
       title="Open Source Notices"
-      subtitle="Core open-source frameworks and libraries powering the CIMA web application."
+      subtitle="Core open-source frameworks and libraries powering the Cineaste web application."
       sections={[
         {
           heading: "1. Framework & Runtime",
           body: [
-            "CIMA is built with Next.js (App Router), React, TypeScript, and Tailwind CSS.",
+            "Cineaste is built with Next.js (App Router), React, TypeScript, and Tailwind CSS.",
           ],
         },
         {

@@ -349,7 +349,7 @@ export function EditorialStorySections({
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12">
           <div className="max-w-3xl space-y-3 landing-card-rise">
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#F2F4F7]">
-              Plate VII — The CIMA Flow
+              Plate VII — The Cineaste Flow
             </p>
             <h2
               className="text-[#FAF8F5] leading-[1.04]"
@@ -486,7 +486,7 @@ export function EditorialStorySections({
           </h2>
 
           <p className="font-editorial text-base sm:text-xl text-[#D6D0C4] max-w-[46ch] mx-auto">
-            Make every movie count. Start building your personal cinema with CIMA.
+            Make every movie count. Start building your personal cinema with Cineaste.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -503,7 +503,7 @@ export function EditorialStorySections({
               href="/discover"
               className="min-h-[48px] px-6 rounded-md text-[#FAF8F5] hover:text-[#F2F4F7] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
             >
-              <span>Explore CIMA</span>
+              <span>Explore Cineaste</span>
             </Link>
           </div>
         </div>

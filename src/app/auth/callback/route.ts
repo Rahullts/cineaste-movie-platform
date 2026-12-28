@@ -10,12 +10,7 @@ import {
 function sanitizeInternalPath(nextParam: string | null): string {
   if (!nextParam) return "/dashboard";
   const trimmed = nextParam.trim();
-  if (
-    !trimmed.startsWith("/") ||
-    trimmed.startsWith("//") ||
-    trimmed.startsWith("/\\") ||
-    /[\u0000-\u001F\u007F]/.test(trimmed)
-  ) {
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
     return "/dashboard";
   }
   return trimmed;

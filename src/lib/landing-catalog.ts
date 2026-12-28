@@ -223,7 +223,7 @@ export function normalizeLandingMovie(raw: any): LandingMovieItem | null {
     id,
     title,
     year,
-    overview: typeof raw?.overview === "string" && raw.overview.trim() ? raw.overview.trim() : "Curated in CIMA TMDB Index.",
+    overview: typeof raw?.overview === "string" && raw.overview.trim() ? raw.overview.trim() : "Curated in Cineaste TMDB Index.",
     posterPath,
     backdropPath,
     voteAverage: Number(raw?.vote_average) || 0,

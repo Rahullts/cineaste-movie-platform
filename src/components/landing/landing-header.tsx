@@ -51,7 +51,7 @@ export function LandingHeader({ onAuth }: LandingHeaderProps) {
         }`}
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="shrink-0 group" aria-label="CIMA home">
+          <Link href="/" className="shrink-0 group" aria-label="Cineaste home">
             <CineasteLogo
               size={24}
               showWordmark={true}

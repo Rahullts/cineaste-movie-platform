@@ -65,7 +65,7 @@ export function DiscoverHero({
             <span className="font-heading font-black text-black text-xs">C</span>
           </div>
           <span className="text-xs font-semibold tracking-[0.2em] text-[#9496A1] uppercase">
-            CIMA
+            Cineaste
           </span>
         </div>
 

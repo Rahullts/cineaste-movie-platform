@@ -62,7 +62,7 @@ export function LegalDocumentLayout({
         </div>
 
         <p className="text-xs text-muted-foreground/80 leading-relaxed">
-          Notice: This document is a draft informational placeholder for the CIMA web application and does not constitute legal advice or a binding formal policy until reviewed and approved by the application maintainer.
+          Notice: This document is a draft informational placeholder for the Cineaste web application and does not constitute legal advice or a binding formal policy until reviewed and approved by the application maintainer.
         </p>
       </div>
     </AppShell>

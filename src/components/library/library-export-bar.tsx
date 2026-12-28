@@ -17,7 +17,7 @@ export function LibraryExportBar({ movies, collections, activities }: LibraryExp
   const handleExportJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      source: "CIMA",
+      source: "Cineaste",
       titles: movies,
       collections,
       activities,
