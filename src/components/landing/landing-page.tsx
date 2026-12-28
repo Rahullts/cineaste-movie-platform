@@ -15,8 +15,8 @@ import {
 import { useUser } from "@/lib/user-context";
 import { useLibrary } from "@/lib/library-store";
 import { cn } from "@/lib/utils";
-import { AuthModal } from "@/components/auth/auth-modal";
-import { GuestProfileGlyph, MonogramCrest } from "@/components/ui/profile-crest";
+import { AdmissionPassModal } from "./admission-pass-modal";
+import { MonogramCrest } from "@/components/ui/profile-crest";
 import { BorderlessSearchVeil } from "@/components/layout/header-search-veil";
 import { LiquidGlassProfileDock } from "@/components/layout/header-profile-dock";
 import {
@@ -284,6 +284,7 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [vaultOpen, setVaultOpen] = React.useState(false);
   const [profileOpen, setProfileOpen] = React.useState(false);
+  const [profilePulse, setProfilePulse] = React.useState(false);
   const [aura, setAura] = React.useState<ProfileAura>(PROFILE_AURAS[0]);
   const [avatarError, setAvatarError] = React.useState(false);
   const [dossierFilm, setDossierFilm] = React.useState<FlagshipFilm | null>(null);
@@ -988,27 +989,41 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
               <Bookmark className="w-[19px] h-[19px]" strokeWidth={1.75} aria-hidden="true" />
             </button>
 
-            {/* 3. Morphing Architectural Profile Trigger — EXACT Dashboard TopNav trigger & popover */}
+            {/* 3. Landing Page Profile Trigger — Opens Cineaste Admission Pass when signed out */}
             <button
               type="button"
               data-testid="topnav-profile-btn"
               onClick={() => {
                 setSearchOpen(false);
                 setVaultOpen(false);
-                setProfileOpen((prev) => !prev);
+                setProfilePulse(true);
+                window.setTimeout(() => setProfilePulse(false), 260);
+                if (isAuthenticated) {
+                  setProfileOpen((prev) => !prev);
+                } else {
+                  setAuthMode("signin");
+                  setAuthOpen(true);
+                }
               }}
               aria-label="Profile"
-              aria-expanded={profileOpen}
-              title={isAuthenticated ? user.display_name : "Profile"}
+              aria-expanded={isAuthenticated ? profileOpen : authOpen}
+              title={isAuthenticated ? user.display_name : "Profile — Sign in"}
               className={cn(
-                "relative inline-flex items-center justify-center w-[34px] h-[34px] border-0 outline-none ring-0 shrink-0 cursor-pointer overflow-hidden transition-[border-radius,transform,background-color,color,box-shadow] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#F4F2EC]/45",
+                "relative inline-flex items-center justify-center w-9 h-9 border-0 outline-none ring-0 shrink-0 cursor-pointer overflow-visible transition-[border-radius,transform,background-color,color,box-shadow] duration-200 ease-out hover:-translate-y-px hover:scale-105 focus-visible:ring-2 focus-visible:ring-emerald-400/50",
+                profilePulse ? "scale-90" : "scale-100",
                 isAuthenticated ? "rounded-[10px]" : "rounded-full",
-                profileOpen
-                  ? "bg-[#F4F2EC] text-[#040507] shadow-[0_0_0_4px_rgba(244,242,236,0.09),0_12px_28px_-6px_rgba(0,0,0,0.95)]"
-                  : "bg-gradient-to-br from-[#171A22] to-[#0B0C10] text-[#F4F2EC] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_20px_-6px_rgba(0,0,0,0.92)]",
-                showAvatarImg && "p-0"
+                (isAuthenticated ? profileOpen : authOpen)
+                  ? "bg-[#F4F2EC] text-[#08080A] shadow-[0_0_0_4px_rgba(52,211,153,0.14),0_12px_28px_-6px_rgba(0,0,0,0.95)]"
+                  : "bg-[#1B1B21]/90 backdrop-blur-md text-[#F5F5F7] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_20px_-6px_rgba(0,0,0,0.88)]",
+                showAvatarImg && "p-0 overflow-hidden"
               )}
             >
+              {profilePulse && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-emerald-400/25 animate-ping"
+                />
+              )}
               {showAvatarImg ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -1026,7 +1041,27 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
                   size={16}
                 />
               ) : (
-                <GuestProfileGlyph size={15} />
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="12"
+                    cy="8.5"
+                    r="3.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M5.5 19.5C6.8 16.4 9.2 15 12 15C14.8 15 17.2 16.4 18.5 19.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
               )}
             </button>
           </div>
@@ -2499,12 +2534,6 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
         onRemove={toggleVaultFilm}
       />
 
-      <AuthModal
-        isOpen={authOpen}
-        onClose={() => setAuthOpen(false)}
-        defaultMode={authMode}
-      />
-
       <div
         role="status"
         aria-live="polite"
@@ -2514,7 +2543,15 @@ export function LandingPage({ initialCatalog }: LandingPageProps) {
       </div>
     </div>
 
-    {/* Exact Dashboard Header Popovers rendered outside .flagship-root so zero Landing CSS resets leak */}
+    {/* Landing Overlays rendered outside .flagship-root so zero Landing CSS resets leak */}
+    <AdmissionPassModal
+      isOpen={authOpen}
+      onClose={() => setAuthOpen(false)}
+      defaultMode={authMode}
+      onSuccess={() => router.push("/dashboard")}
+      onToast={showToast}
+    />
+
     <BorderlessSearchVeil
       isOpen={searchOpen}
       onClose={() => setSearchOpen(false)}
